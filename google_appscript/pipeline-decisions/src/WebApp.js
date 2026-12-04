@@ -2,7 +2,11 @@
 
 // The page arrives with the first Decisions list already in it, so it paints without a second
 // round trip. If that read fails the page loads the list itself and shows the error there.
-function doGet() {
+function doGet(event) {
+  if (event && event.parameter && event.parameter.ui === 'vue') {
+    return HtmlService.createHtmlOutputFromFile('Workspace').setTitle('Horology workspace')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+  }
   const page = HtmlService.createTemplateFromFile('Review');
   let initial = null;
   try { initial = getReviewDashboard(); } catch (error) { console.log('First list not embedded: ' + error.message); }

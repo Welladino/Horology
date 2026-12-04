@@ -1,0 +1,17 @@
+{
+  "name": "horology-workspace",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "vite",
+    "test": "node build.mjs --check"
+  },
+  "dependencies": {
+    "vue": "^3.5.47"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^6.1.1",
+    "vite": "^7.3.8"
+  }
+}
