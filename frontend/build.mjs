@@ -1,12 +1,18 @@
 import {build} from 'vite'
+import {Script} from 'node:vm'
 import {readFile, writeFile} from 'node:fs/promises'
 
-const builds = await build({define: {'process.env.NODE_ENV': JSON.stringify('production')}, build: {
+// Apps Script's HTML processing corrupts // inside JavaScript template literals.
+// Lower them to ordinary strings before embedding the bundle.
+const builds = await build({esbuild: {supported: {'template-literal': false}}, define: {'process.env.NODE_ENV': JSON.stringify('production')}, build: {
   write: false, lib: {entry: 'src/main.js', name: 'HorologyWorkspace', formats: ['iife']},
   cssCodeSplit: false
 }})
 const {output} = Array.isArray(builds) ? builds[0] : builds
 const js = output.find(file => file.type === 'chunk').code.replace(/<\/script/gi, '<\\/script')
+new Script(js) // Catch malformed generated JavaScript before upload.
+// Conservative invariant for this inline bundle: no template-literal delimiters.
+if (js.includes('`')) throw Error('Apps Script inline bundle must not contain template literals')
 const css = output.find(file => file.fileName.endsWith('.css')).source
 const template = await readFile('index.html', 'utf8')
 const html = template.replace('</head>', () => '<style>' + css + '</style></head>')
