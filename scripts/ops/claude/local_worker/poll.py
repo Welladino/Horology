@@ -4,7 +4,7 @@ import os
 import re
 from urllib.parse import urlparse
 
-from worker import claude_local, process_one
+from worker import LOCAL_LAUNCHERS, process_one
 
 GRAPH = "https://document-graph-366292507424.us-central1.run.app/mcp"
 
@@ -49,7 +49,7 @@ async def main():
             return data["result"]
 
         while True:
-            await process_one(queue, graph, claude_local)
+            await process_one(queue, graph, LOCAL_LAUNCHERS)
             await asyncio.sleep(30)
 
 

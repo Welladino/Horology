@@ -7,7 +7,7 @@ function localId_(id) {
 }
 
 function localReady_(item) {
-  return item['Agent status'] === 'Ready' && item['Agent type'] === 'Claude Code' &&
+  return item['Agent status'] === 'Ready' && ['Claude Code', 'Codex'].includes(item['Agent type']) &&
     ['', 'Local'].includes(item['Run location']) && item.Status !== 'Awaiting decision';
 }
 
@@ -37,8 +37,9 @@ function requestLocalRun(id, previousTicket) {
     if (!status.enabled) throw Error('Local worker is disabled.');
     if (status.request && (status.request.ticket !== previousTicket ||
         !['failed', 'released'].includes(status.request.state) && !status.request.closed)) return status;
-    if (!localReady_(getPipelineItem(id))) throw Error('Item must be Ready for Claude Code Local.');
-    const request = {id, ticket: Utilities.getUuid(), state: 'queued', updated: Date.now()};
+    const item = getPipelineItem(id);
+    if (!localReady_(item)) throw Error('Item must be Ready for a local Claude Code or Codex run.');
+    const request = {id, agentType: item['Agent type'], ticket: Utilities.getUuid(), state: 'queued', updated: Date.now()};
     props.setProperty('local.request.' + id, JSON.stringify(request));
     return localStatus_(props, id);
   });

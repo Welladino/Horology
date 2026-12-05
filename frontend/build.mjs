@@ -11,7 +11,7 @@ const css = output.find(file => file.fileName.endsWith('.css')).source
 const template = await readFile('index.html', 'utf8')
 const html = template.replace('</head>', () => '<style>' + css + '</style></head>')
   .replace(/<script type="module".*?<\/script>/, () => '<script>' + js + '</script>')
-const target = '../src/Workspace.html'
+const target = new URL('../google_appscript/pipeline-decisions/src/Workspace.html', import.meta.url)
 if (process.argv.includes('--check')) {
   if (await readFile(target, 'utf8') !== html) throw Error('Workspace.html needs rebuilding')
 } else await writeFile(target, html)

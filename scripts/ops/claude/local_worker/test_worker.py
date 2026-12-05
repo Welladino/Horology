@@ -1,33 +1,63 @@
+import asyncio
+import os
 import unittest
-from unittest.mock import AsyncMock
-from worker import process_one
+from pathlib import Path
+from unittest.mock import AsyncMock, Mock, patch
+from worker import claude_local, codex_local, process_one
 
 
 class WorkerTests(unittest.IsolatedAsyncioTestCase):
-    async def exercise(self, items=None, history=None, claim=True, spawn_error=False):
-        ready = {"ID":"1","Agent type":"Claude Code","Agent status":"Ready","Run location":"Local"}
+    async def exercise(self, items=None, history=None, claim=True, spawn_error=False, agent_type=None):
+        ready = {"ID":"1","Agent type":agent_type or "Claude Code","Agent status":"Ready","Run location":"Local"}
         self.reads = iter(items or [ready, ready])
         self.events = []
+        self.reports = []
+
         async def queue(action, **kw):
             if action == "poll":
-                return {"id":"1","ticket":"fixture"}
+                request = {"id":"1","ticket":"fixture"}
+                if agent_type is not None:
+                    request["agentType"] = agent_type
+                return request
             if action == "read":
                 return next(self.reads)
+            self.reports.append(kw)
             self.events.append(kw["state"])
+
         async def graph(name, **kw):
             self.events.append((name, kw))
             if name == "list_runs":
                 return history or []
             if name == "claim_item":
                 return {"claimed":claim,"run_id":"R-2"}
-        launcher = AsyncMock(side_effect=OSError() if spawn_error else None, return_value="demo")
-        await process_one(queue, graph, launcher)
-        return launcher
+
+        self.launchers = {name: AsyncMock(side_effect=OSError() if spawn_error else None, return_value="demo")
+                          for name in ("Claude Code", "Codex")}
+        await process_one(queue, graph, self.launchers)
+        if isinstance(agent_type, str) or agent_type is None:
+            return self.launchers.get(agent_type or "Claude Code")
 
     async def test_normal(self):
         (await self.exercise()).assert_awaited_once_with("1","R-2")
         self.assertEqual(self.events[-1],"review")
         self.assertIn(("claim_item",dict(pipeline_id=1,agent_type="Claude Code",run_location="Local",kind="run")),self.events)
+        self.launchers["Codex"].assert_not_awaited()
+
+    async def test_codex_uses_its_launcher_and_durable_status(self):
+        history = [{"run_id": "R-2", "status": "done", "session_link": "saved-id"}]
+        (await self.exercise(agent_type="Codex", history=history)).assert_awaited_once_with("1", "R-2")
+        self.launchers["Claude Code"].assert_not_awaited()
+        self.assertIn(("claim_item", dict(pipeline_id=1, agent_type="Codex", run_location="Local", kind="run")), self.events)
+        self.assertEqual(self.reports[-1]["sessionLink"], "saved-id")
+        self.assertTrue(self.reports[-1]["closed"])
+
+    async def test_unsupported_agent_is_released_without_claim(self):
+        for agent_type in ("Hermes", "ChatGPT Work", ["Codex"]):
+            with self.subTest(agent_type=agent_type):
+                await self.exercise(agent_type=agent_type)
+                self.assertEqual(self.events, ["released"])
+                for launch in self.launchers.values():
+                    launch.assert_not_awaited()
 
     async def test_reassigned(self):
         for field,value in [("Agent type","Codex"),("Run location","Cloud"),("Agent status","Plan"),("Status","Awaiting decision")]:
@@ -41,13 +71,40 @@ class WorkerTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_stale_after_claim(self):
         item={"ID":"1","Agent type":"Claude Code","Run location":"","Agent status":"Ready"}
-        (await self.exercise(items=[item,{}])).assert_not_awaited()
+        reassigned = {**item, "Agent type": "Codex"}
+        (await self.exercise(items=[item,reassigned])).assert_not_awaited()
+        self.launchers["Codex"].assert_not_awaited()
         self.assertEqual(self.events[-2][1]["status"],"released")
 
     async def test_launch_failure(self):
-        await self.exercise(spawn_error=True)
+        await self.exercise(agent_type="Codex", spawn_error=True)
         self.assertEqual(self.events[-2][1]["status"],"failed")
         self.assertEqual(self.events[-1],"failed")
+        self.assertIn("Codex", self.reports[-1]["message"])
+
+
+class LauncherTests(unittest.IsolatedAsyncioTestCase):
+    async def test_uses_fixed_cli_arguments_and_removes_worker_credentials(self):
+        prompt = "Use the horology-supervisor skill in item mode for Pipeline item 1, run R-2."
+        thread_id = "0199a213-81c0-7800-8aa1-bbab2a035a53"
+        cases = [
+            (claude_local, ("claude", "-p", prompt, "--permission-mode", "auto", "--output-format", "json"),
+             b'{"session_id":"claude-session"}', "claude-session"),
+            (codex_local, ("codex", "exec", "--json", "--sandbox", "workspace-write",
+                           "-c", 'approval_policy="never"', prompt),
+             b'cli notice\nnull\n{"type":"turn.started"}\n'
+             + f'{{"type":"thread.started","thread_id":"{thread_id}"}}\n'.encode(), thread_id),
+        ]
+        for launch, args, output, expected in cases:
+            with self.subTest(cli=args[0]), patch.dict(os.environ, {"HOROLOGY_WORKER_TOKEN": "fixture"}):
+                proc = Mock(communicate=AsyncMock(return_value=(output, None)))
+                with patch("worker.asyncio.create_subprocess_exec", new=AsyncMock(return_value=proc)) as spawn:
+                    self.assertEqual(await launch("1", "R-2"), expected)
+                spawn.assert_awaited_once()
+                self.assertEqual(spawn.await_args.args, args)
+                self.assertEqual(spawn.await_args.kwargs["cwd"], Path(__file__).resolve().parents[4])
+                self.assertEqual(spawn.await_args.kwargs["stdin"], asyncio.subprocess.DEVNULL)
+                self.assertNotIn("HOROLOGY_WORKER_TOKEN", spawn.await_args.kwargs["env"])
 
 
 if __name__ == "__main__":
