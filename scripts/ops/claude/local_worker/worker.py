@@ -68,7 +68,9 @@ async def process_one(queue, graph, launchers):
 def item_prompt(pipeline_id, run_id):
     # Only supervisor identifiers enter the fixed prompt. The queue cannot choose
     # a working directory, executable, flag, environment variable, or command.
-    return f"Use the horology-supervisor skill in item mode for Pipeline item {pipeline_id}, run {run_id}."
+    return (f"Read plugins/horology-workflows/skills/horology-supervisor/SKILL.md and use it in item mode "
+            f"for Pipeline item {pipeline_id}, run {run_id}. The worker already obtained this run claim; "
+            "use that run ID and do not dispatch other items. Read the referenced workflow and specialist skills from this checkout.")
 
 
 async def run_cli(*args):

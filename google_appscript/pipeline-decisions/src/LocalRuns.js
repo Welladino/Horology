@@ -52,8 +52,16 @@ function doPost(e) {
     const body = JSON.parse(e.postData.contents);
     const result = localLocked_(props => {
       const token = props.getProperty('LOCAL_WORKER_TOKEN');
-      if (!token || token !== body.token || props.getProperty('LOCAL_RUN_ENABLED') !== 'true')
-        throw Error('Worker unavailable.');
+      if (!token || token !== body.token) throw Error('Worker unavailable.');
+      // Non-mutating connection check: no ticket reservation or heartbeat update.
+      if (body.action === 'health') {
+        const states = Object.entries(props.getProperties())
+          .filter(([key]) => key.startsWith('local.request.')).map(([,value]) => JSON.parse(value).state);
+        return {enabled:props.getProperty('LOCAL_RUN_ENABLED') === 'true',
+          queued:states.filter(state => state === 'queued').length,
+          active:states.filter(state => ['reserved','claimed'].includes(state)).length};
+      }
+      if (props.getProperty('LOCAL_RUN_ENABLED') !== 'true') throw Error('Worker unavailable.');
       props.setProperty('LOCAL_WORKER_SEEN', String(Date.now()));
       if (body.action === 'poll') {
         const rows = Object.entries(props.getProperties())

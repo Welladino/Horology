@@ -46,3 +46,11 @@ item.Status='Researching'
 item['Agent type']='Hermes'
 assert.throws(()=>ctx.requestLocalRun('3'),/Ready/)
 console.log('Local queue authentication, reservation, eligibility and duplicate checks passed')
+
+const beforeHealth = JSON.stringify(data)
+assert.equal(worker({action:'health'}).ok,true)
+assert.equal(JSON.stringify(data),beforeHealth)
+data.LOCAL_RUN_ENABLED='false'
+assert.equal(worker({action:'health'}).result.enabled,false)
+assert.equal(worker({action:'poll'}).ok,false)
+assert.equal(post({action:'health',token:'wrong'}).ok,false)

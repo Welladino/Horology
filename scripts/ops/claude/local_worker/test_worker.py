@@ -3,7 +3,7 @@ import os
 import unittest
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
-from worker import claude_local, codex_local, process_one
+from worker import claude_local, codex_local, process_one, item_prompt
 
 
 class WorkerTests(unittest.IsolatedAsyncioTestCase):
@@ -85,7 +85,10 @@ class WorkerTests(unittest.IsolatedAsyncioTestCase):
 
 class LauncherTests(unittest.IsolatedAsyncioTestCase):
     async def test_uses_fixed_cli_arguments_and_removes_worker_credentials(self):
-        prompt = "Use the horology-supervisor skill in item mode for Pipeline item 1, run R-2."
+        prompt = item_prompt("1", "R-2")
+        self.assertIn("Pipeline item 1, run R-2", prompt)
+        self.assertIn("plugins/horology-workflows/skills/horology-supervisor/SKILL.md", prompt)
+        self.assertIn("do not dispatch other items", prompt)
         thread_id = "0199a213-81c0-7800-8aa1-bbab2a035a53"
         cases = [
             (claude_local, ("claude", "-p", prompt, "--permission-mode", "auto", "--output-format", "json"),

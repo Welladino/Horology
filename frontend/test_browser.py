@@ -12,6 +12,12 @@ const item={ID:'41',Title:'Test item',Status:'Researching','Agent status':'Ready
 const review={id:'7',title:'Calendar',editable:true,question:'Choose cadence?',version:'v1',options:[],links:[],proposal:'Publish on alternate Fridays.'};
 let request=null;
 const rpc={
+ getWorkspaceKnowledge:()=>({nodes:[{id:'item:41',type:'item',pipelineId:'41',label:'Test item'},
+ {id:'decision:7',type:'decision',recordId:'7',label:'Calendar'},
+ {id:'document:12',type:'document',label:'Evidence document',url:'https://example.org/evidence'}],
+ edges:[{source:'decision:7',target:'item:41',label:'Decision for'},
+ {source:'document:12',target:'item:41',label:'Document for'},
+ {source:'decision:7',target:'document:12',label:'Supported by'}],warnings:[]}),
  getPipelineOverview:()=>({rows:[item]}), getPipelineItem:()=>item,
  getLocalRunStatus:()=>{if(window.failStatus) throw Error('offline');return {enabled:true,online:false,request}},
  requestLocalRun:()=>({enabled:true,online:false,request:request={state:'queued'}}),
@@ -63,6 +69,18 @@ with sync_playwright() as pw:
         page.get_by_role("button",name="Test item",exact=False).click()
         expect(page.get_by_role("heading",name="Codex",exact=True)).to_be_visible()
         expect(page.get_by_role("button",name="Request run")).to_be_enabled()
+        page.get_by_role("button",name="Knowledge",exact=True).click()
+        expect(page.get_by_role("heading",name="Knowledge",exact=True)).to_be_visible()
+        expect(page.get_by_role("group",name="Connected record map")).to_be_visible()
+        page.get_by_role("button",name="List",exact=True).click()
+        page.get_by_role("button",name="Document for Evidence document document:12",exact=True).click()
+        expect(page.get_by_role("link",name="Open source")).to_have_attribute("href","https://example.org/evidence")
+        page.get_by_role("searchbox",name="Find a record").fill("Calendar")
+        page.get_by_role("button",name="Decisions · decision:7 Calendar",exact=True).click()
+        page.get_by_role("button",name="Open decision",exact=True).click()
+        expect(page.get_by_role("heading",name="Calendar",exact=True)).to_be_visible()
+        page.get_by_role("button",name="Knowledge",exact=True).click()
+        expect(page.get_by_role("group",name="Connected record map")).to_be_visible()
         page.screenshot(path=f"/private/tmp/horology-workspace-{width}.png",full_page=True)
         assert not errors, errors
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
