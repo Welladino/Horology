@@ -338,19 +338,14 @@ test('a request opens each workbook once', () => {
   w.ctx.getDecisionReview('1');
   assert.deepEqual([...new Set(w.opened)].length, w.opened.length);
 });
-test('the page arrives with the first Decisions list embedded safely', () => {
+test('the default web app serves the Vue workspace', () => {
   const w = webWorkbooks();
-  w.register.rows[3][5] = 'Close it? </script><script>alert(1)</script>';
-  let template;
+  let file;
   const output = {setTitle() { return this; }, addMetaTag() { return this; }};
-  vm.runInContext('this.HtmlService = h;', Object.assign(w.ctx, {h: {createTemplateFromFile: () =>
-    (template = {evaluate: () => output})}}));
-  w.ctx.doGet();
-  assert.doesNotMatch(template.initialJson, /<\//);
-  assert.equal(JSON.parse(template.initialJson).recent[0].question, 'Close it? </script><script>alert(1)</script>');
-  w.ctx.CacheService = {getScriptCache: () => { throw Error('cache down'); }};
-  w.ctx.doGet();
-  assert.equal(template.initialJson, 'null');  // the page loads the list itself and shows any error
+  vm.runInContext('this.HtmlService = h;', Object.assign(w.ctx, {h: {createHtmlOutputFromFile: name =>
+    (file = name, output)}}));
+  assert.equal(w.ctx.doGet(), output);
+  assert.equal(file, 'Workspace');
 });
 test('web review accepts a different option and applies the Pipeline transition immediately', () => {
   const w = webWorkbooks(), version = w.ctx.getDecisionReview('1').version;
@@ -655,7 +650,7 @@ test('Quick edit rejects an unknown domain, an entity of another domain, stale d
 
 // The page script in a minimal browser: elements accept anything, and server calls are recorded.
 function page({embedded = null, hash = ''} = {}) {
-  const html = fs.readFileSync(path.join(dir,'Review.html'),'utf8');
+  const html = fs.readFileSync(path.join(__dirname,'fixtures/Review.html'),'utf8');
   assert.match(html, /<script type="application\/json" id="initial-data"><\?!= initialJson \?><\/script>/);
   const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
   const element = () => new Proxy(function () {}, {
@@ -785,7 +780,7 @@ test('the item view loads the quick-edit fields and offers only the allowed Agen
   assert.equal(opened.calls.filter(c => c.method === 'getPipelineFormData').length, 1);
   assert.equal(run("formData !== null"), true);
   // The Domain hint is placed after its control (the page's DOM is a stub, so check the source).
-  const html = fs.readFileSync(path.join(dir,'Review.html'),'utf8');
+  const html = fs.readFileSync(path.join(__dirname,'fixtures/Review.html'),'utf8');
   assert.match(html, /\.field small\.hint-after \{ margin:6px 0 0; \}/);
   assert.match(html, /domain\.hint\.className = 'hint-after'; domain\.wrap\.appendChild\(domain\.hint\);/);
   assert.deepEqual(run("agentStatusChoices({Status:'In progress','Agent status':'No action',readyStatuses:['Inbox','In progress']})"),

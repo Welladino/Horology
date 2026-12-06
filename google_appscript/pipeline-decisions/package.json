@@ -3,10 +3,9 @@
   "private": true,
   "version": "0.1.0",
   "scripts": {
-    "test": "node ../shared-ui/build.mjs pipeline-decisions --check && node tests/test-decisions.cjs && node tests/test-folders.cjs && node tests/test-knowledge.cjs && node tests/test-local-runs.cjs",
-    "ui:build": "node ../shared-ui/build.mjs pipeline-decisions",
+    "test": "node tests/test-decisions.cjs && node tests/test-folders.cjs && node tests/test-knowledge.cjs && node tests/test-local-runs.cjs",
     "clasp:status": "clasp status",
-    "clasp:push": "node ../shared-ui/build.mjs pipeline-decisions && clasp push"
+    "clasp:push": "clasp push"
   },
   "devDependencies": {
     "@google/clasp": "3.4.1"

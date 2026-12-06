@@ -48,7 +48,10 @@ export function useWorkspace() {
         ? await call(method, input, worker.value?.request?.ticket || '')
         : await call(method, input)
       if (method === 'requestLocalRun') {worker.value = result; statusError.value = ''}
-      else {
+      else if (method === 'reviseDecisionReview') {
+        detail.value = {...detail.value,revisable:false,status:input.action}
+        notice.value = 'Decision revised; Pipeline updated.'
+      } else {
         detail.value = {...detail.value, editable:false}
         notice.value = result.warning || (result.applied ? 'Decision saved and applied.' : 'Decision saved. Pipeline update pending.')
       }

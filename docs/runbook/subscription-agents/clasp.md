@@ -78,15 +78,15 @@ clasp status
 
 ## Publish a change
 
-For `pipeline-decisions`, build the UI fragment first and use the package script to push it:
+For `pipeline-decisions`, build the Vue workspace before pushing:
 
 ```sh
-npm run ui:build
+npm --prefix ../../frontend run build
 npm test
 npm run clasp:push
 ```
 
-The UI source is `google_appscript/shared-ui/`; its generated `src/SharedUi.html` must be current. `npm test` checks this. For `clickup-sync`, which has no HTML fragment, use the ordinary commands below.
+The UI source is `frontend/`; its build generates `src/Workspace.html`. The web app serves Vue at the normal URL. For `clickup-sync`, which has no HTML bundle, use the ordinary commands below.
 
 ```sh
 npm test

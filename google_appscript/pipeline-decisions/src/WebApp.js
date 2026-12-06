@@ -1,30 +1,7 @@
-/* Founder decision review page. Master sheets remain the only records. */
-
-// The page arrives with the first Decisions list already in it, so it paints without a second
-// round trip. If that read fails the page loads the list itself and shows the error there.
-function doGet(event) {
-  if (event && event.parameter && event.parameter.ui === 'vue') {
-    return HtmlService.createHtmlOutputFromFile('Workspace').setTitle('Horology workspace')
-      .addMetaTag('viewport', 'width=device-width, initial-scale=1');
-  }
-  const page = HtmlService.createTemplateFromFile('Review');
-  let initial = null;
-  try { initial = getReviewDashboard(); } catch (error) { console.log('First list not embedded: ' + error.message); }
-  page.initialJson = embeddedJson(initial);
-  return page.evaluate()
-    .setTitle('Horology workspace')
+/* Vue workspace entry point. Master sheets remain the only records. */
+function doGet() {
+  return HtmlService.createHtmlOutputFromFile('Workspace').setTitle('Horology workspace')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
-}
-
-// JSON that is safe inside a <script> element: no "<" can close it early.
-function embeddedJson(value) {
-  return JSON.stringify(value == null ? null : value).replace(/</g, '\\u003c')
-    .replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
-}
-
-function include(name) {
-  if (name !== 'SharedUi') throw Error('Unknown HTML fragment.');
-  return HtmlService.createHtmlOutputFromFile(name).getContent();
 }
 
 /* Lists are cached for a short time so reloading the page or returning to a view is quick.

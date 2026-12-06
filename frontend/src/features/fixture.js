@@ -24,12 +24,17 @@ export const fixture = {
     {source:'document:12',target:'item:42',label:'Document for'},
     {source:'decision:7',target:'document:12',label:'Supported by'}],warnings:[]}),
   getPipelineOverview:() => ({rows:items}),
-  getPipelineFormData:()=>({domains:{Product:[],Editorial:[]},options:{Type:['Idea','Research','Direction','Plan','Feature','Enhancement','Refactor','Fix']}}),
+  getPipelineFormData:()=>({domains:{Product:[],Editorial:[]},options:{Type:['Idea','Research','Direction','Plan','Feature','Enhancement','Refactor','Fix'],'Agent type':['Unassigned','Claude Code','Codex','ChatGPT Work','Hermes','Manual'],'Run location':['Local','Cloud'],'Link type':['GitHub','Website','Service endpoint','Other']}}),
   addPipelineItemFromWeb:form=>{const id=String(Math.max(...items.map(item=>Number(item.ID)))+1);items.push({ID:id,...form,Status:'Inbox',Stage:'Stage 0'});return {id,title:form.Title,status:'Inbox',stage:'Stage 0'}},
   getPipelineItem:id => items.find(x => x.ID === id),
+  searchPipelineItems:query=>items.filter(x=>Object.values(x).join(' ').toLowerCase().includes(query.toLowerCase())).map(x=>x.ID),
+  updatePipelineItemFromWeb:({pipelineId,fields})=>{Object.assign(items.find(x=>x.ID===pipelineId),fields);return {saved:true,changed:true,id:pipelineId}},
+  getFolderOverview:()=>({count:2,tree:{roots:[{name:'Product',domain:'Product',kind:'Root folder',type:'Workspace',purpose:'Product work',url:'https://drive.google.com/drive/folders/example',children:[{name:'Research',domain:'Product',kind:'Subfolder',type:'Research',purpose:'Research documents',url:'https://drive.google.com/drive/folders/example2',children:[]}]}],unplaced:[]}}),
+  checkFoldersAgainstDrive:()=>({count:2,updates:[],problems:[],suggestions:[],tree:fixture.getFolderOverview().tree}),
   getReviewDashboard:() => ({pending:decision.editable ? [decision] : [],recent:decision.editable ? [] : [decision]}),
   getDecisionReview:() => ({...decision}),
   getLocalRunStatus:id => ({enabled:true,online:false,request:requests[id] || null}),
   requestLocalRun:id => ({enabled:true,online:false,request:requests[id] ||= {id,state:'queued',updated:Date.now()}}),
   submitDecisionReview:() => {decision.editable=false; return {saved:true,applied:true}}
+  ,reviseDecisionReview:()=>({saved:true,set:{Status:'Approved'}})
 }
