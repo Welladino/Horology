@@ -22,9 +22,9 @@ function makeContext({documentIndexAccessible = true} = {}) {
         ['Document Index', 'https://docs.google.com/spreadsheets/d/document-book/edit']
       ]),
       Master:cells([
-        ['ID', 'Title', 'Status', 'Current decision ID', 'URL'],
-        ['42', 'Launch research', 'Awaiting decision', '9', PIPELINE_URL],
-        ['oops/1', 'Malformed item', 'Inbox', '', '']
+        ['ID', 'Title', 'Status', 'Type', 'Current decision ID', 'URL'],
+        ['42', 'Launch research', 'Awaiting decision', 'Research', '9', PIPELINE_URL],
+        ['oops/1', 'Malformed item', 'Inbox', 'Idea', '', '']
       ])
   });
   const decision = workbook('decision-book', {Master:cells([
@@ -34,13 +34,13 @@ function makeContext({documentIndexAccessible = true} = {}) {
       ['bad/id', '42', 'proposed', 'Bad ID decision', '']
     ])});
   const docs = workbook('document-book', {'Document Index':cells([
-      ['Document ID', 'Title', 'Drive URL', 'Pipeline ID', 'Document Status', 'Graph Inclusion',
+      ['Document ID', 'Title', 'Drive URL', 'Pipeline ID', 'Document Status', 'Document Type', 'Graph Inclusion',
         'Graph Sync Status', 'Supersedes document ID'],
-      ['31', 'Stage 1 research', PIPELINE_URL, '42', 'Approved', 'FALSE', 'not synced', ''],
-      ['32', 'Decision evidence', EVIDENCE_URL, '42', 'Draft', 'FALSE', 'error', '31'],
-      ['33', 'Explicitly unavailable', 'https://example.com/private', '999', 'Draft', 'TRUE', 'not shared', ''],
-      ['invalid/id', 'Bad identifier', OLD_URL, '42', 'Draft', 'TRUE', 'synced', ''],
-      ['34', 'Bad pipeline join', OLD_URL, 'bad', 'Draft', 'TRUE', 'synced', '999']
+      ['31', 'Stage 1 research', PIPELINE_URL, '42', 'Approved', 'Research', 'FALSE', 'not synced', ''],
+      ['32', 'Decision evidence', EVIDENCE_URL, '42', 'Draft', 'Decision brief', 'FALSE', 'error', '31'],
+      ['33', 'Explicitly unavailable', 'https://example.com/private', '999', 'Draft', 'Research', 'TRUE', 'not shared', ''],
+      ['invalid/id', 'Bad identifier', OLD_URL, '42', 'Draft', 'Research', 'TRUE', 'synced', ''],
+      ['34', 'Bad pipeline join', OLD_URL, 'bad', 'Draft', 'Research', 'TRUE', 'synced', '999']
     ])});
   const books = {'pipeline-book':pipeline, 'decision-book':decision};
   const ctx = vm.createContext({console:{log(){}}, Date, JSON, Object, Array, String, Error, Set,
@@ -60,6 +60,8 @@ assert.deepEqual(graph.nodes.map(node => node.id), [
   'item:42', 'decision:9', 'decision:10', 'document:31', 'document:32', 'document:34'
 ]);
 assert.equal(graph.nodes.find(node => node.id === 'document:31').status, 'Approved');
+assert.equal(graph.nodes.find(node => node.id === 'item:42').workType, 'Research');
+assert.equal(graph.nodes.find(node => node.id === 'document:31').documentType, 'Research');
 assert.equal(graph.nodes.find(node => node.id === 'document:31').url, PIPELINE_URL);
 assert.deepEqual(graph.edges.map(edge => [edge.source, edge.target, edge.label]), [
   ['item:42', 'decision:9', 'current decision'],

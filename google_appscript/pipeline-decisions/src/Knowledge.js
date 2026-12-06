@@ -6,7 +6,7 @@ function getWorkspaceKnowledge() {
   const warnings = [], nodes = [], edges = [];
   const ids = knowledgeRegisterIds();
   const pipeline = readMaster(ids.PIPELINE_ID,
-    ['ID', 'Title', 'Status', 'Current decision ID']);
+    ['ID', 'Title', 'Status', 'Type', 'Current decision ID']);
   const register = readMaster(ids.DECISIONS_ID,
     ['Decision ID', 'Pipeline ID', 'Status']);
   let index = {rows:[]};
@@ -22,7 +22,7 @@ function getWorkspaceKnowledge() {
     const id = knowledgeText(row.data.ID, 80);
     if (!/^\d+$/.test(id)) { warnings.push('Skipped Pipeline item with malformed ID.'); return; }
     const node = {id:'item:' + id, type:'item', label:knowledgeText(row.data.Title, KNOWLEDGE_LIMITS.text) || 'Untitled item',
-      status:knowledgeText(row.data.Status, 80), pipelineId:id, url:knowledgeUrl(row.data.URL)};
+      status:knowledgeText(row.data.Status, 80), workType:knowledgeText(row.data.Type, 80) || 'Other', pipelineId:id, url:knowledgeUrl(row.data.URL)};
     nodes.push(node); itemById[id] = node;
     currentDecisionByItem[id] = knowledgeText(row.data['Current decision ID'], 80);
   });
@@ -41,7 +41,7 @@ function getWorkspaceKnowledge() {
   index.rows.forEach(doc => {
     if (documentById[doc.id]) return;
     const node = {id:'document:' + doc.id, type:'document', label:doc.title || 'Untitled document',
-      status:doc.status, url:doc.url, pipelineId:doc.pipelineIds[0] || ''};
+      status:doc.status, documentType:doc.type || 'Other', url:doc.url, pipelineId:doc.pipelineIds[0] || ''};
     nodes.push(node); documentById[doc.id] = doc;
     if (Object.prototype.hasOwnProperty.call(documentByDriveId, doc.driveId)) {
       documentByDriveId[doc.driveId] = null;
@@ -121,7 +121,7 @@ function readKnowledgeDocuments(spreadsheetId, warnings) {
       .filter(value => /^\d+$/.test(value)));
     const badIds = row['Pipeline ID'].split(',').map(value => knowledgeText(value, 80)).filter(value => value && !/^\d+$/.test(value));
     if (badIds.length) warnings.push('Document ' + id + ' has malformed Pipeline IDs; those links were skipped.');
-    rows.push({id, title:knowledgeText(row.Title, KNOWLEDGE_LIMITS.text), status:knowledgeText(row['Document Status'] || row['Graph Sync Status'], 80),
+    rows.push({id, title:knowledgeText(row.Title, KNOWLEDGE_LIMITS.text), type:knowledgeText(row['Document Type'] || row.Type, 80), status:knowledgeText(row['Document Status'] || row['Graph Sync Status'], 80),
       url, driveId, pipelineIds, supersedesId:knowledgeText(row['Supersedes document ID'], 80)});
   });
   return {rows};

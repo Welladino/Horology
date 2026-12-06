@@ -16,14 +16,16 @@ const decision = {id:'7', title:items.find(item=>item.ID==='42').Title, question
 const requests = {}
 export const fixture = {
   getWorkspaceKnowledge:()=>({nodes:[
-    {id:'item:42',type:'item',pipelineId:'42',label:'Review the editorial calendar',status:'Awaiting decision'},
+    {id:'item:42',type:'item',pipelineId:'42',label:'Review the editorial calendar',status:'Awaiting decision',workType:'Plan'},
     {id:'decision:7',type:'decision',recordId:'7',pipelineId:'42',label:'Choose the editorial cadence',status:'Proposed'},
-    {id:'document:12',type:'document',recordId:'12',pipelineId:'42',label:'Editorial research and evidence',url:'https://example.org/editorial'},
-    {id:'item:43',type:'item',pipelineId:'43',label:'Improve the workspace onboarding',status:'Researching'}
+    {id:'document:12',type:'document',documentType:'Research',recordId:'12',pipelineId:'42',label:'Editorial research and evidence',url:'https://example.org/editorial'},
+    {id:'item:43',type:'item',pipelineId:'43',label:'Improve the workspace onboarding',status:'Researching',workType:'Feature'}
   ],edges:[{source:'decision:7',target:'item:42',label:'Decision for'},
     {source:'document:12',target:'item:42',label:'Document for'},
     {source:'decision:7',target:'document:12',label:'Supported by'}],warnings:[]}),
   getPipelineOverview:() => ({rows:items}),
+  getPipelineFormData:()=>({domains:{Product:[],Editorial:[]},options:{Type:['Idea','Research','Direction','Plan','Feature','Enhancement','Refactor','Fix']}}),
+  addPipelineItemFromWeb:form=>{const id=String(Math.max(...items.map(item=>Number(item.ID)))+1);items.push({ID:id,...form,Status:'Inbox',Stage:'Stage 0'});return {id,title:form.Title,status:'Inbox',stage:'Stage 0'}},
   getPipelineItem:id => items.find(x => x.ID === id),
   getReviewDashboard:() => ({pending:decision.editable ? [decision] : [],recent:decision.editable ? [] : [decision]}),
   getDecisionReview:() => ({...decision}),
