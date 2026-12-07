@@ -3,6 +3,7 @@ import {computed,onMounted,ref} from 'vue'
 import {call} from '../features/api'
 import BaseButton from './BaseButton.vue'
 import NativeSelect from './NativeSelect.vue'
+import LoadingState from './LoadingState.vue'
 const props=defineProps({item:Object})
 const emit=defineEmits(['saved','cancel'])
 const data=ref(null),busy=ref(false),error=ref(''),fields=ref({})
@@ -11,7 +12,7 @@ const statuses=computed(()=>{const current=props.item['Agent status']||'No actio
 onMounted(async()=>{fields.value=Object.fromEntries(['Title','Type','Summary / Why','Next step / Research question','Revisit trigger','Agent status','Agent type','Run location','Domain','Entity'].map(k=>[k,props.item[k]||'']));try{data.value=await call('getPipelineFormData')}catch(e){error.value=e.message||String(e)}})
 async function save(){if(busy.value)return;busy.value=true;error.value='';try{await call('updatePipelineItemFromWeb',{pipelineId:props.item.ID,version:props.item.version,fields:fields.value});emit('saved',props.item.ID)}catch(e){error.value=e.message||String(e)}finally{busy.value=false}}
 </script>
-<template><section class="surface-card capture-page"><p v-if="error" role="alert" class="alert">{{error}}</p><p v-if="!data" role="status">Loading choices…</p><form v-else @submit.prevent="save"><div class="capture-grid">
+<template><section class="capture-page"><p v-if="error" role="alert" class="alert">{{error}}</p><LoadingState v-if="!data" label="Loading choices…"/><form v-else class="surface-card" @submit.prevent="save"><div class="capture-grid">
   <label class="capture-field capture-wide">Title<input v-model="fields.Title" required maxlength="240" /></label>
   <NativeSelect v-model="fields.Type" label="Work type"><option value="">Choose a type</option><option v-for="v in data.options.Type" :key="v">{{v}}</option></NativeSelect>
   <NativeSelect v-model="fields.Domain" label="Domain" @change="fields.Entity=''"><option v-for="v in Object.keys(data.domains)" :key="v">{{v}}</option></NativeSelect>

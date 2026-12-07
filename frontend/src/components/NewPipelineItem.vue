@@ -3,6 +3,7 @@ import {computed,onMounted,ref} from 'vue'
 import {call} from '../features/api'
 import NativeSelect from './NativeSelect.vue'
 import BaseButton from './BaseButton.vue'
+import LoadingState from './LoadingState.vue'
 const emit=defineEmits(['created','cancel'])
 const data=ref(null), loading=ref(true), saving=ref(false), error=ref('')
 const form=ref({Title:'',Domain:'',Entity:'',Type:'','Summary / Why':'','Next step / Research question':'','Revisit trigger':'','Link type':'',URL:'','GitHub branch':''})
@@ -18,7 +19,7 @@ onMounted(load)
   <div class="capture-page">
     <button class="back-link" type="button" @click="emit('cancel')">← Back to Pipeline</button>
     <p v-if="error" role="alert" class="alert">{{error}}</p>
-    <p v-if="loading" role="status">Loading Pipeline choices…</p>
+    <LoadingState v-if="loading" label="Loading Pipeline choices…" />
     <form v-else class="surface-card capture-form" @submit.prevent="save"><div class="capture-grid">
       <label class="capture-field capture-wide"><span>Title</span><input v-model="form.Title" required maxlength="240" autocomplete="off" /></label>
       <NativeSelect v-model="form.Domain" label="Domain" required @change="form.Entity=''"><option value="" disabled>Choose a domain</option><option v-for="domain in Object.keys(data.domains)" :key="domain" :value="domain">{{domain}}</option></NativeSelect>
