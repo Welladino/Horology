@@ -1,17 +1,21 @@
 <script setup>
-import {computed,onMounted,ref} from 'vue'
+import {computed,onMounted,ref,watch} from 'vue'
 import {call,safeLink} from '../features/api'
 import BaseButton from '../components/BaseButton.vue'
 import TextInput from '../components/TextInput.vue'
 import EmptyState from '../components/EmptyState.vue'
 import LoadingState from '../components/LoadingState.vue'
+import {getCachedView,setCachedView} from '../features/viewCache'
 const emit=defineEmits(['open-item','open-decision'])
-const data=ref({nodes:[],edges:[],warnings:[]}),loading=ref(false),error=ref(''),query=ref(''),selectedId=ref(''),mode=ref('Map'),view=ref('Work')
+const initialKnowledge=getCachedView('knowledge')
+const data=ref(initialKnowledge||{nodes:[],edges:[],warnings:[]}),loading=ref(!initialKnowledge),refreshing=ref(false),error=ref(''),query=ref(''),selectedId=ref(initialKnowledge?.nodes?.find(n=>n.type==='item')?.id||initialKnowledge?.nodes?.[0]?.id||''),mode=ref('Map'),view=ref('Work'),resultLimit=ref(40)
 const kinds=['item','decision','document']
 const titles={item:'Pipeline',decision:'Decisions',document:'Documents'}
 const viewNodes=computed(()=>data.value.nodes.filter(n=>view.value==='Work'||n.type==='document'))
 const matches=computed(()=>viewNodes.value.filter(n=>`${n.label} ${n.id} ${n.status || ''} ${n.workType || ''} ${n.documentType || ''}`.toLowerCase().includes(query.value.toLowerCase())))
-const groups=computed(()=>Object.entries(matches.value.reduce((all,n)=>{const key=view.value==='Work' ? (n.type==='item' ? n.workType || 'Other work' : titles[n.type]) : n.documentType || 'Other documents';(all[key] ||= []).push(n);return all},{})).sort(([a],[b])=>a.localeCompare(b)))
+const shownMatches=computed(()=>matches.value.slice(0,resultLimit.value))
+const groups=computed(()=>Object.entries(shownMatches.value.reduce((all,n)=>{const key=view.value==='Work' ? (n.type==='item' ? n.workType || 'Other work' : titles[n.type]) : n.documentType || 'Other documents';(all[key] ||= []).push(n);return all},{})).sort(([a],[b])=>a.localeCompare(b)))
+watch([query,view],()=>{resultLimit.value=40})
 const selected=computed(()=>data.value.nodes.find(n=>n.id===selectedId.value))
 const documentEdges=computed(()=>{
   const explicit=data.value.edges.filter(e=>e.label?.toLowerCase()==='supersedes' && e.source.startsWith('document:') && e.target.startsWith('document:'))
@@ -37,25 +41,26 @@ const visibleEdges=computed(()=>activeEdges.value.filter(e=>positions.value[e.so
 const relationships=computed(()=>activeEdges.value.filter(e=>e.source===selectedId.value||e.target===selectedId.value).map(e=>({
   ...e,node:data.value.nodes.find(n=>n.id===(e.source===selectedId.value?e.target:e.source))
 })).filter(e=>e.node))
-async function load(){loading.value=true;error.value='';try{const result=await call('getWorkspaceKnowledge');data.value=result
+async function load(fresh=false){const cached=getCachedView('knowledge');loading.value=!cached;refreshing.value=!!cached;error.value='';try{const result=await call('getWorkspaceKnowledge',{fresh});data.value=result;setCachedView('knowledge',result)
  if(!result.nodes.some(n=>n.id===selectedId.value && (view.value==='Work'||n.type==='document')))selectedId.value=result.nodes.find(n=>view.value==='Documents'?n.type==='document':n.type==='item')?.id||result.nodes[0]?.id||''
-}catch(e){error.value=e?.message||String(e)||'Could not load workspace relationships.'}finally{loading.value=false}}
+}catch(e){error.value=e?.message||String(e)||'Could not load workspace relationships.'}finally{loading.value=false;refreshing.value=false}}
 function setView(next){view.value=next;query.value='';selectedId.value=data.value.nodes.find(n=>next==='Documents'?n.type==='document':n.type==='item')?.id||''}
 function curve(e){const a=positions.value[e.source],b=positions.value[e.target]; const right=a.x<=b.x;const x1=a.x+(right?244:0),x2=b.x+(right?0:244);return `M ${x1} ${a.y+30} C ${(x1+x2)/2} ${a.y+30}, ${(x1+x2)/2} ${b.y+30}, ${x2} ${b.y+30}`}
-onMounted(load)
+onMounted(()=>load(false))
 </script>
 <template>
 <section class="knowledge page-content">
-  <div class="knowledge-heading"><div><span class="eyebrow">Connected context</span><h1>Knowledge</h1><p class="muted">Trace the work, the decisions behind it, and the documents that support them.</p></div><BaseButton :disabled="loading" @click="load">Refresh knowledge</BaseButton></div>
+  <div class="knowledge-heading"><div><span class="eyebrow">Connected context</span><h1>Knowledge</h1><p class="muted">Trace the work, the decisions behind it, and the documents that support them.</p></div><BaseButton :disabled="loading || refreshing" @click="load(true)">Refresh knowledge</BaseButton></div>
   <div class="knowledge-view-tabs" role="group" aria-label="Knowledge view"><BaseButton v-for="name in ['Work','Documents']" :key="name" :aria-pressed="view===name" @click="setView(name)">{{name}}</BaseButton></div>
-  <div v-if="error" class="alert" role="alert">{{error}} <BaseButton @click="load">Try again</BaseButton></div>
+  <div v-if="error" class="alert" role="alert">{{error}} <BaseButton @click="load(true)">Try again</BaseButton></div>
+  <p v-if="refreshing" class="hint" role="status">Updating relationships…</p>
   <LoadingState v-if="loading" label="Loading workspace relationships…" />
   <template v-else>
   <p v-for="warning in data.warnings" :key="warning" class="knowledge-warning" role="status">{{warning}}</p>
   <EmptyState v-if="!data.nodes.length && !error" title="No linked records yet" description="Pipeline, Decision Register, and Document Index records will appear here as they become available." />
   <div v-else-if="data.nodes.length" class="knowledge-grid">
     <section class="knowledge-browser" aria-label="Find a record"><label for="knowledge-search">Find a record</label><TextInput id="knowledge-search" v-model="query" type="search" placeholder="Search titles or IDs" /><small>{{matches.length}} records</small>
-      <div class="knowledge-results"><div v-for="[group,nodes] in groups" :key="group" class="knowledge-group"><h2>{{group}}</h2><BaseButton v-for="node in nodes" :key="node.id" :aria-pressed="selectedId===node.id" @click="selectedId=node.id"><span class="knowledge-kind" :class="node.type">{{titles[node.type]}} · {{node.id}}</span><strong>{{node.label}}</strong></BaseButton></div><p v-if="!matches.length">No matching records.</p></div>
+      <div class="knowledge-results"><div v-for="[group,nodes] in groups" :key="group" class="knowledge-group"><h2>{{group}}</h2><BaseButton v-for="node in nodes" :key="node.id" :aria-pressed="selectedId===node.id" @click="selectedId=node.id"><span class="knowledge-kind" :class="node.type">{{titles[node.type]}} · {{node.id}}</span><strong>{{node.label}}</strong></BaseButton></div><p v-if="!matches.length">No matching records.</p><BaseButton v-if="matches.length>resultLimit" @click="resultLimit+=40">Show more records</BaseButton></div>
     </section>
     <section class="knowledge-main" aria-label="Record relationships">
       <div class="knowledge-toolbar"><span>{{neighborhood.length}} connected records</span><div role="group" aria-label="Relationship view"><BaseButton v-for="view in ['Map','List']" :key="view" :aria-pressed="mode===view" @click="mode=view">{{view}}</BaseButton></div></div>

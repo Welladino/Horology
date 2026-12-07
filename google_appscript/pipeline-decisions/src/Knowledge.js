@@ -2,7 +2,11 @@
  * this endpoint never fetches document contents or writes to any workbook. */
 const KNOWLEDGE_LIMITS = {nodes:500, edges:1500, text:240, url:2000};
 
-function getWorkspaceKnowledge() {
+function getWorkspaceKnowledge(request) {
+  return cachedList('workspaceKnowledge', !!(request && request.fresh), buildWorkspaceKnowledge);
+}
+
+function buildWorkspaceKnowledge() {
   const warnings = [], nodes = [], edges = [];
   const ids = knowledgeRegisterIds();
   const pipeline = readMaster(ids.PIPELINE_ID,

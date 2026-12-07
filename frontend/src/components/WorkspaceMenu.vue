@@ -6,11 +6,32 @@ const props=defineProps({activeSection:{type:String,required:true},disabled:{typ
 const emit=defineEmits(['navigate'])
 const sections=['Pipeline','Decisions','Knowledge','Folders']
 const open=ref(false),trigger=ref(null),panel=ref(null)
-let previousOverflow=''
+let previousOverflow='',hoverOpened=false,hoverTimer=0
 
 function close(restoreFocus=true){
+  clearTimeout(hoverTimer)
+  hoverOpened=false
   open.value=false
   if(restoreFocus)nextTick(()=>trigger.value?.focus())
+}
+function onTriggerEnter(event){
+  if(props.disabled||event.pointerType!=='mouse')return
+  clearTimeout(hoverTimer)
+  hoverOpened=true
+  open.value=true
+}
+function onPanelEnter(){clearTimeout(hoverTimer)}
+function scheduleHoverClose(){
+  if(!hoverOpened)return
+  clearTimeout(hoverTimer)
+  hoverTimer=setTimeout(()=>{
+    if(!trigger.value?.matches(':hover')&&!panel.value?.matches(':hover'))close(false)
+  },220)
+}
+function onTriggerClick(){
+  if(open.value&&hoverOpened){hoverOpened=false;nextTick(()=>panel.value?.querySelector('[aria-current="page"]')?.focus())}
+  else if(open.value)close(false)
+  else{hoverOpened=false;open.value=true}
 }
 function choose(section){emit('navigate',section);close()}
 function onKeydown(event){
@@ -28,20 +49,20 @@ watch(open,async value=>{
     document.body.style.overflow='hidden'
     document.addEventListener('keydown',onKeydown)
     await nextTick()
-    panel.value?.querySelector('[aria-current="page"]')?.focus()
+    if(!hoverOpened)panel.value?.querySelector('[aria-current="page"]')?.focus()
   }else{
     document.body.style.overflow=previousOverflow
     document.removeEventListener('keydown',onKeydown)
   }
 })
 watch(()=>props.disabled,value=>{if(value&&open.value)close(false)})
-onUnmounted(()=>{document.body.style.overflow=previousOverflow;document.removeEventListener('keydown',onKeydown)})
+onUnmounted(()=>{clearTimeout(hoverTimer);document.body.style.overflow=previousOverflow;document.removeEventListener('keydown',onKeydown)})
 </script>
 <template>
-  <button ref="trigger" class="workspace-menu-trigger" type="button" :disabled="disabled" :aria-expanded="open" aria-controls="workspace-navigation" :aria-label="open?'Close workspace menu':'Open workspace menu'" @click="open?close(false):open=true"><PhList :size="20" aria-hidden="true" /></button>
+  <button ref="trigger" class="workspace-menu-trigger" type="button" :disabled="disabled" :aria-expanded="open" aria-controls="workspace-navigation" :aria-label="open?'Close workspace menu':'Open workspace menu'" @pointerenter="onTriggerEnter" @pointerleave="scheduleHoverClose" @click="onTriggerClick"><PhList :size="20" aria-hidden="true" /></button>
   <div v-if="open" class="workspace-menu-overlay">
     <button type="button" class="workspace-menu-backdrop" aria-label="Close workspace menu" @click="close()"></button>
-    <div id="workspace-navigation" ref="panel" class="workspace-menu-panel" role="dialog" aria-modal="true" aria-label="Workspace menu">
+    <div id="workspace-navigation" ref="panel" class="workspace-menu-panel" role="dialog" aria-modal="true" aria-label="Workspace menu" @pointerenter="onPanelEnter" @pointerleave="scheduleHoverClose">
       <div class="workspace-menu-head"><span>WORKSPACE</span><button type="button" class="workspace-menu-close" aria-label="Close workspace menu" @click="close()"><PhX :size="20" aria-hidden="true" /></button></div>
       <nav class="workspace-menu-links" aria-label="Workspace navigation"><button v-for="section in sections" :key="section" type="button" :disabled="disabled" :aria-current="activeSection===section?'page':undefined" @click="choose(section)"><span>{{section}}</span><PhArrowUpRight :size="19" aria-hidden="true" /></button></nav>
       <div class="workspace-menu-foot">Personal workspace</div>

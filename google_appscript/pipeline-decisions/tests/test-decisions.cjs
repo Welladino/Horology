@@ -237,7 +237,7 @@ test('a missing or duplicated Decision Register row stops the run before any wri
   assert.deepEqual(w.pipeline.writes, []);
 });
 
-// CacheService's script cache, with its 100 KB per-value limit (counted in UTF-8 bytes).
+// CacheService's user cache, with its 100 KB per-value limit (counted in UTF-8 bytes).
 function fakeCache() {
   const store = {};
   const put = (k, v) => {
@@ -279,7 +279,7 @@ function webWorkbooks(tabs = {}) {
   const cache = fakeCache(), opened = [];
   const ctx = load({SpreadsheetApp:{openById:id => { opened.push(id); return book(id); },getActiveSpreadsheet:()=>null,
     DataValidationCriteria:{VALUE_IN_LIST:'list'}},
-    LockService:{getScriptLock:()=>lock}, CacheService:{getScriptCache:()=>cache}});
+    LockService:{getScriptLock:()=>lock}, CacheService:{getUserCache:()=>cache}});
   return {ctx,pipeline,register,cache,opened};
 }
 

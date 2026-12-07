@@ -43,8 +43,13 @@ function makeContext({documentIndexAccessible = true} = {}) {
       ['34', 'Bad pipeline join', OLD_URL, 'bad', 'Draft', 'Research', 'TRUE', 'synced', '999']
     ])});
   const books = {'pipeline-book':pipeline, 'decision-book':decision};
+  const entries = {};
+  const cache = {get:key => entries[key] || null, getAll:keys => Object.fromEntries(keys.filter(key => key in entries).map(key => [key, entries[key]])),
+    put:(key,value) => {entries[key] = value;}, putAll:values => Object.assign(entries,values),
+    remove:key => {delete entries[key];}, removeAll:keys => keys.forEach(key => delete entries[key])};
   const ctx = vm.createContext({console:{log(){}}, Date, JSON, Object, Array, String, Error, Set,
     DECISIONS_CONFIG:{WEB_PIPELINE_SHEET_ID:'pipeline-book'},
+    CacheService:{getUserCache:() => cache},
     SpreadsheetApp:{openById:id => {
       if (id === 'document-book' && !documentIndexAccessible) throw Error('permission denied');
       if (!books[id] && id === 'document-book') return docs;
@@ -55,7 +60,10 @@ function makeContext({documentIndexAccessible = true} = {}) {
   return ctx;
 }
 
-const graph = JSON.parse(JSON.stringify(makeContext().getWorkspaceKnowledge()));
+const live = makeContext();
+const graph = JSON.parse(JSON.stringify(live.getWorkspaceKnowledge()));
+assert.equal(live.getWorkspaceKnowledge().cachedAt > 0,true,'return visit should use the cached graph');
+assert.equal(live.getWorkspaceKnowledge({fresh:true}).cachedAt,0,'Refresh should read the graph again');
 assert.deepEqual(graph.nodes.map(node => node.id), [
   'item:42', 'decision:9', 'decision:10', 'document:31', 'document:32', 'document:34'
 ]);

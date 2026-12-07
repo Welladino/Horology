@@ -11,10 +11,13 @@ function doGet() {
  * split into chunks of at most 30,000 characters, under CacheService's 100 KB limit per key
  * even when every character takes three bytes.
  */
-const LIST_CACHE = {seconds: 60, chunk: 30000, maxChunks: 30, keys: ['reviewDashboard', 'pipelineOverview']};
+const LIST_CACHE = {seconds: 60, chunk: 30000, maxChunks: 30,
+  ttl: {reviewDashboard:60, pipelineOverview:60, workspaceKnowledge:180, folderOverview:300},
+  keys: ['reviewDashboard', 'pipelineOverview', 'workspaceKnowledge', 'folderOverview']};
 
 function cachedList(key, fresh, build) {
-  const cache = CacheService.getScriptCache();
+  const cache = CacheService.getUserCache();
+  const seconds = LIST_CACHE.ttl[key] || LIST_CACHE.seconds;
   if (!fresh) {
     const meta = JSON.parse(cache.get(key) || 'null');
     if (meta && meta.chunks) {
@@ -33,15 +36,19 @@ function cachedList(key, fresh, build) {
     const parts = {};
     for (let i = 0; i < chunks; i++)
       parts[key + ':' + stamp + ':' + i] = json.slice(i * LIST_CACHE.chunk, (i + 1) * LIST_CACHE.chunk);
-    cache.putAll(parts, LIST_CACHE.seconds);
-    cache.put(key, JSON.stringify({stamp, chunks}), LIST_CACHE.seconds);
+    cache.putAll(parts, seconds);
+    cache.put(key, JSON.stringify({stamp, chunks}), seconds);
   } else cache.remove(key);
   value.cachedAt = 0;
   return value;
 }
 
 function clearListCache() {
-  CacheService.getScriptCache().removeAll(LIST_CACHE.keys);
+  CacheService.getUserCache().removeAll(LIST_CACHE.keys);
+}
+
+function clearCachedList(key) {
+  CacheService.getUserCache().remove(key);
 }
 
 function webRegisterIds() {

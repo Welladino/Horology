@@ -2,9 +2,11 @@ import {ref,onMounted,onUnmounted} from 'vue'
 import {call} from '../features/api'
 
 export function useWorkspace() {
-  const area = ref('Pipeline'), rows = ref([]), detail = ref(null), worker = ref(null)
-  const busy = ref(false), mutating = ref(false), error = ref(''), notice = ref(''), statusError = ref('')
+  const area = ref('Pipeline'), rows = ref([]), detail = ref(null), requestedId = ref(null), worker = ref(null)
+  const busy = ref(false), refreshing = ref(false), mutating = ref(false), error = ref(''), notice = ref(''), statusError = ref('')
+  const listCache = new Map()
   let generation = 0, timer, checking = false
+  function invalidateLists(){listCache.clear()}
   async function refreshStatus() {
     if (checking || busy.value || mutating.value || area.value !== 'Pipeline' || !detail.value || document.hidden) return
     const seq = generation, id = detail.value.ID
@@ -17,11 +19,12 @@ export function useWorkspace() {
   }
   onMounted(()=>{timer = setInterval(refreshStatus,15000)})
   onUnmounted(()=>{clearInterval(timer); generation++})
-  async function load(section = area.value, id) {
+  async function load(section = area.value, id, {fresh = false} = {}) {
     if (mutating.value) return
     const seq = ++generation
-    area.value = section; detail.value = null; worker.value = null; rows.value = []
-    busy.value = true; error.value = ''; notice.value = ''; statusError.value = ''
+    const cached = !id && listCache.get(section)
+    area.value = section; requestedId.value = id || null; detail.value = null; worker.value = null; rows.value = cached || []
+    busy.value = !cached; refreshing.value = !!cached; error.value = ''; notice.value = ''; statusError.value = ''
     try {
       const pipeline = section === 'Pipeline'
       if (id) {
@@ -33,15 +36,20 @@ export function useWorkspace() {
           catch (_) {if (seq === generation) statusError.value = 'Run status is unavailable. Refresh status to reconnect.'}
         }
       } else {
-        const list = await call(pipeline ? 'getPipelineOverview' : 'getReviewDashboard', {fresh:true})
-        if (seq === generation) rows.value = pipeline ? list.rows : [...list.pending, ...list.recent]
+        const list = await call(pipeline ? 'getPipelineOverview' : 'getReviewDashboard', {fresh})
+        if (seq === generation) {
+          const next = pipeline ? list.rows : [...list.pending, ...list.recent]
+          listCache.set(section, next)
+          rows.value = next
+        }
       }
     } catch (e) { if (seq === generation) error.value = e?.message || String(e) }
-    finally { if (seq === generation) busy.value = false }
+    finally { if (seq === generation) {busy.value = false; refreshing.value = false} }
   }
   async function mutate(method, input) {
     if (mutating.value) return
     generation++ // Discard an older status response if it races with this write.
+    invalidateLists(); busy.value = false; refreshing.value = false
     mutating.value = true; error.value = ''; notice.value = ''
     try {
       const result = method === 'requestLocalRun'
@@ -58,5 +66,5 @@ export function useWorkspace() {
     } catch (e) { error.value = e?.message || String(e) }
     finally { mutating.value = false }
   }
-  return {area,rows,detail,worker,busy,mutating,error,notice,statusError,load,mutate,refreshStatus}
+  return {area,rows,detail,requestedId,worker,busy,refreshing,mutating,error,notice,statusError,load,mutate,refreshStatus,invalidateLists}
 }

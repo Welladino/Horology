@@ -40,6 +40,10 @@ with sync_playwright() as pw:
         page.on("pageerror",lambda e:errors.append(str(e)))
         page.evaluate(mock)
         page.set_content(bundle.read_text())
+        page.get_by_role("button",name="Open workspace menu").hover()
+        expect(page.get_by_role("dialog",name="Workspace menu")).to_be_visible()
+        page.keyboard.press("Escape")
+        expect(page.get_by_role("dialog",name="Workspace menu")).to_have_count(0)
         def navigate(name):
             page.get_by_role("button",name="Open workspace menu").click()
             expect(page.get_by_role("dialog",name="Workspace menu")).to_be_visible()

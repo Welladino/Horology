@@ -17,9 +17,11 @@ function readFolderLocations() {
   return {sheet, headers, rows};
 }
 
-function getFolderOverview() {
-  const table = readFolderLocations();
-  return {count: table.rows.length, tree: buildTree(table.rows.map(row => row.data))};
+function getFolderOverview(request) {
+  return cachedList('folderOverview', !!(request && request.fresh), () => {
+    const table = readFolderLocations();
+    return {count: table.rows.length, tree: buildTree(table.rows.map(row => row.data))};
+  });
 }
 
 function checkFoldersAgainstDrive() {
@@ -35,6 +37,7 @@ function checkFoldersAgainstDrive() {
       table.sheet.getRange(locationRow(table, record), table.headers.indexOf(update.field) + 1).setValue(update.to);
       record.data[update.field] = update.to;
     });
+    clearCachedList('folderOverview');
     return {count: rows.length, ...result, tree: buildTree(rows)};
   } finally {
     lock.releaseLock();
