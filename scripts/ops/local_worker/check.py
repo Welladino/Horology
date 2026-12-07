@@ -8,7 +8,7 @@ import subprocess
 
 NAMES = ("HOROLOGY_WORKER_WEB_URL", "HOROLOGY_WORKER_GOOGLE_OAUTH",
          "HOROLOGY_WORKER_GRAPH_OAUTH", "HOROLOGY_WORKER_TOKEN")
-URL = re.compile(r"https://script\.google\.com/(?:a/macros/[\w.-]+|macros)/s/[\w-]+/exec")
+URL = re.compile(r"https://script\.google\.com/(?:a/macros/[\w.-]+|a/[\w.-]+/macros|macros)/s/[\w-]+/exec")
 
 
 def main(google_clasp_auth=None):

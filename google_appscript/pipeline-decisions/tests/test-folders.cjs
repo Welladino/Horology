@@ -30,6 +30,7 @@ const ctx = vm.createContext({console,JSON,Object,Array,String,Error,Drive,
   SpreadsheetApp:{openById:() => ({getSheetByName:name => name === 'Locations' ? sheet : null})},
   LockService:{getScriptLock:() => lock}, CacheService:{getUserCache:() => cache}});
 vm.runInContext(sources,ctx);
+vm.runInContext("DECISIONS_CONFIG.WEB_PIPELINE_SHEET_ID = 'pipeline';",ctx);
 const overview = JSON.parse(JSON.stringify(ctx.getFolderOverview()));
 assert.equal(overview.count,2);
 assert.equal(overview.tree.roots[0].children[0].name,'Old');

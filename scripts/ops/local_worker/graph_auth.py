@@ -9,7 +9,7 @@ from mcp.client.auth import OAuthClientProvider
 from mcp.shared.auth import AuthorizationCodeResult, OAuthClientInformationFull, OAuthClientMetadata, OAuthToken
 
 GRAPH = "https://document-graph-366292507424.us-central1.run.app/mcp"
-STORE = Path(__file__).resolve().parents[4] / ".auth" / "local-worker-graph.json"
+STORE = Path(__file__).resolve().parents[3] / ".auth" / "local-worker-graph.json"
 
 
 class Storage:
@@ -51,8 +51,14 @@ class Storage:
         self._write("client", client_info)
 
 
-async def login():
-    """Complete OAuth login without invoking a graph tool or queue action."""
+async def login(fresh=False):
+    """Complete OAuth login without invoking a graph tool or queue action.
+
+    `fresh` drops saved credentials first: an expired or revoked sign-in, or a client
+    registered for an earlier loopback port, would otherwise be reused.
+    """
+    if fresh:
+        STORE.unlink(missing_ok=True)
     import httpx2
     from mcp import ClientSession
     from mcp.client.streamable_http import streamable_http_client

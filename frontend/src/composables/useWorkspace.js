@@ -1,9 +1,10 @@
 import {ref,onMounted,onUnmounted} from 'vue'
 import {call} from '../features/api'
+import {errorText,toast} from './useToasts'
 
 export function useWorkspace() {
   const area = ref('Pipeline'), rows = ref([]), detail = ref(null), requestedId = ref(null), worker = ref(null)
-  const busy = ref(false), refreshing = ref(false), mutating = ref(false), error = ref(''), notice = ref(''), statusError = ref('')
+  const busy = ref(false), refreshing = ref(false), mutating = ref(false), error = ref(''), statusError = ref('')
   const listCache = new Map()
   let generation = 0, timer, checking = false
   function invalidateLists(){listCache.clear()}
@@ -24,7 +25,8 @@ export function useWorkspace() {
     const seq = ++generation
     const cached = !id && listCache.get(section)
     area.value = section; requestedId.value = id || null; detail.value = null; worker.value = null; rows.value = cached || []
-    busy.value = !cached; refreshing.value = !!cached; error.value = ''; notice.value = ''; statusError.value = ''
+    busy.value = !cached; refreshing.value = !!cached; error.value = ''; statusError.value = ''
+    toast.clear('error')
     try {
       const pipeline = section === 'Pipeline'
       if (id) {
@@ -43,28 +45,37 @@ export function useWorkspace() {
           rows.value = next
         }
       }
-    } catch (e) { if (seq === generation) error.value = e?.message || String(e) }
+    } catch (e) {
+      if (seq !== generation) return
+      error.value = errorText(e)
+      toast.error(error.value, {action:{label:'Try again', run:() => load(section, id, {fresh:true})}})
+    }
     finally { if (seq === generation) {busy.value = false; refreshing.value = false} }
   }
+  // What a saved review changes on the open decision, so the page reflects it before a reload.
+  const recorded = input => ({status:input.action,
+    ...(input.action === 'accepted' && input.wording ? {proposal:input.wording} : {})})
   async function mutate(method, input) {
     if (mutating.value) return
     generation++ // Discard an older status response if it races with this write.
     invalidateLists(); busy.value = false; refreshing.value = false
-    mutating.value = true; error.value = ''; notice.value = ''
+    mutating.value = true; error.value = ''
     try {
-      const result = method === 'requestLocalRun'
+      const result = ['requestLocalRun', 'releaseLocalRun'].includes(method)
         ? await call(method, input, worker.value?.request?.ticket || '')
         : await call(method, input)
-      if (method === 'requestLocalRun') {worker.value = result; statusError.value = ''}
+      if (method === 'requestLocalRun') {worker.value = result; statusError.value = ''; toast.success('Run requested. It starts when the local runner picks it up.')}
+      else if (method === 'releaseLocalRun') {worker.value = result; statusError.value = ''; toast.success('Request released. You can request a run again.')}
       else if (method === 'reviseDecisionReview') {
-        detail.value = {...detail.value,revisable:false,status:input.action}
-        notice.value = 'Decision revised; Pipeline updated.'
+        detail.value = {...detail.value,...recorded(input),revisable:false}
+        toast.success('Decision revised; Pipeline updated.')
       } else {
-        detail.value = {...detail.value, editable:false}
-        notice.value = result.warning || (result.applied ? 'Decision saved and applied.' : 'Decision saved. Pipeline update pending.')
+        detail.value = {...detail.value,...recorded(input),editable:false}
+        if (result.warning) toast.warning(result.warning)
+        else toast.success(result.applied ? 'Decision saved and applied.' : 'Decision saved. Pipeline update pending.')
       }
-    } catch (e) { error.value = e?.message || String(e) }
+    } catch (e) { toast.error(errorText(e)) }
     finally { mutating.value = false }
   }
-  return {area,rows,detail,requestedId,worker,busy,refreshing,mutating,error,notice,statusError,load,mutate,refreshStatus,invalidateLists}
+  return {area,rows,detail,requestedId,worker,busy,refreshing,mutating,error,statusError,load,mutate,refreshStatus,invalidateLists}
 }

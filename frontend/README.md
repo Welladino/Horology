@@ -11,39 +11,24 @@ npm run dev
 
 The unchanged web app URL opens the classic workspace. After owner review and a separate deployment, `?ui=vue` opens the Vue workspace. The spreadsheet menu offers both entries. The Vue review form passes the version returned by getDecisionReview to submitDecisionReview, including the selected outcome, wording and note. The server owns validation and application. The classic workspace also supports revising prior decisions, folder browsing and item editing.
 
-## Local runner prototype
+## Local runner
 
-The default configuration disables both the request queue and the local process. Test the worker offline from the repository root with:
+Connecting a computer, setting agent locations, and starting, stopping and recovering the runner are in the [local runner runbook](../docs/runbook/subscription-agents/local_runner.md). The page is `src/views/Computers.vue`; the queue and computer records are in `google_appscript/pipeline-decisions/src/LocalRuns.js`; the runner is `scripts/ops/local_worker/`.
 
-```sh
-python scripts/ops/claude/local_worker/test_worker.py
-```
+An explicit request creates one queued ticket per item in Script Properties under the script lock. The runner asks for work with `next`, which also returns the agent locations saved for that computer. It rereads the item, checks recent active runs, obtains the atomic supervisor claim, and verifies the assignment again before invoking the fixed CLI adapter. The adapter uses the location this computer checked. The child receives only the numeric item ID and the validated run ID. The Codex adapter runs noninteractively with the `workspace-write` sandbox and approval policy `never`. While the CLI runs, the runner checks in every 60 seconds. After the session exits, the runner reads the durable run outcome and asks for review. The launch request never updates Pipeline status or approves a proposal. Cancelling a running session from the workspace is not supported.
 
-The prototype supports Ready Pipeline items assigned to Claude Code or Codex when Run location is Local or empty. Items awaiting a decision cannot be launched. The Apps Script transport and CLI handoff are experimental. Owner authentication, Google web app redirects, graph credentials and actual CLI dispatch require separate verification in a disposable sandbox. Fixture tests run offline with synthetic data.
+## Set up
 
-For a future opt-in sandbox, deploy and verify the worker in a disposable environment before enabling the request queue. Keep the Apps Script web app owner-only. Set the Script Properties `LOCAL_RUN_ENABLED` to `true` and `LOCAL_WORKER_TOKEN` to a dedicated high-entropy secret. The foreground Python worker at `scripts/ops/claude/local_worker/poll.py` requires the repository's MCP SDK version (`mcp` 2.2.0), `httpx` and the SDK's `httpx2` client. It reads `HOROLOGY_WORKER_ENABLE` (literal `1`), `HOROLOGY_WORKER_WEB_URL` (owner-only execution URL), `HOROLOGY_WORKER_GOOGLE_OAUTH` (owner access token), `HOROLOGY_WORKER_GRAPH_OAUTH` (authorized graph access token) and `HOROLOGY_WORKER_TOKEN` (matching secret). Provision the tokens outside the worker. The worker excludes them from child processes. Run from a dedicated local Horology checkout with the supervisor skill available to the selected CLI. The prototype uses that checkout as its working directory. Confirm a fresh worker poll before submitting the first request.
+The Set up page (`#setup`, `src/views/Setup.vue`) opens from the **Set up** button at the right of the top bar on every page, not from the menu. The button shows a progress ring and the count of steps done, such as 2/5, and a tick with "Set up" when all five are done. The page lists the steps on the left (copy the files, domains and folders, sharing, MCP access, a connected computer) and shows the selected one on the right. The folders step uses `src/components/SetupFolders.vue`, a tree of Locations where you add domains, businesses and folders, copy their links and remove the example rows. It calls `getSetupStatus`, `copySetupFiles`, `addSetupFolder`, `setSetupFolderLink`, `removeSetupExamples`, `updateSetupDropdowns` and `setSetupShared` in `Setup.js`, and the top bar calls `getSetupProgress`. The MCP page reads the sharing tick from it and links back to it.
 
-An explicit request creates one queued ticket per item in Script Properties under the script lock. A poll reserves one ticket. The worker rereads the item, checks recent active runs, obtains the atomic supervisor claim, and verifies the assignment again before invoking the fixed local CLI adapter. The child receives only the numeric item ID and validated run ID. The Codex adapter runs noninteractively with the `workspace-write` sandbox and approval policy `never`. Live execution approvals and cancellation are outside the workspace prototype's scope. The item session owns its completion report. The worker records a failed launch if process creation fails. After the session exits it reads the durable run outcome and asks for review. The launch request never updates Pipeline status or approves a proposal.
-
-The UI refreshes run status every 15 seconds while the Pipeline item is open. Use **Refresh status** to check immediately. The worker is shown as offline if its last poll is at least 90 seconds old. A long-running CLI process can exceed that interval. A reserved or claimed ticket after an interruption requires manual reconciliation with the graph and local session. A review with an unconfirmed run blocks another request. A confirmed closed run, release or failure can be requested again only while the item is eligible. Script Properties keep only the latest ticket for each item. Graph history remains authoritative. Disable `LOCAL_RUN_ENABLED` and stop the foreground process to stop intake. Review any already launched session independently.
+The Guide page (`#guide`, `src/views/Guide.vue`) explains how Horology works. It is in the menu and linked from Set up. Its sheet pictures are drawn from example data.
 
 ## Knowledge and shared UI
 
 The Vue workspace has a Knowledge page with searchable Pipeline, decision, and document records, a keyboard-accessible relationship map, and a list alternative. `getWorkspaceKnowledge` reads explicit relationships from the three Sheets; it does not connect to a database or fetch Drive document contents. Graph Inclusion and indexing state do not hide valid Document Index records. Missing/ambiguous links are reported, and large graphs are bounded to 500 nodes and 1,500 edges.
 
-Shared buttons, text inputs, status badges, cards, and empty states live in `src/components/`. The classic URL remains available; the new interface uses `?ui=vue`.
+## Pages
 
-## Authorize and start the local runner
+The Pages page (`#pages`, `src/views/Pages.vue`) lists the private pages agents have published, newest first and grouped by month, with a link to each page and to its Pipeline item. `getPublishedPages` in `google_appscript/pipeline-decisions/src/Pages.js` reads the Document Index's **Pages** tab by column name ([workspace records](../docs/architecture/subscription-agents/workspace-records.md)). Only `https` addresses are shown as links.
 
-Run these commands from the repository root using the Python environment that has the MCP dependencies. CLI sign-ins and MCP connections belong to the local user. The runner explicitly points each CLI at the supervisor skill in this checkout.
-
-```sh
-.venv/bin/python scripts/ops/claude/local_worker/poll.py --graph-login
-.venv/bin/python scripts/ops/claude/local_worker/poll.py --config .auth/local-worker.json --google-clasp-auth ~/.clasprc.json --check
-.venv/bin/python scripts/ops/claude/local_worker/poll.py --config .auth/local-worker.json --google-clasp-auth ~/.clasprc.json --probe
-HOROLOGY_WORKER_ENABLE=1 .venv/bin/python scripts/ops/claude/local_worker/poll.py --config .auth/local-worker.json --google-clasp-auth ~/.clasprc.json
-```
-
-The private configuration contains `HOROLOGY_WORKER_WEB_URL` and `HOROLOGY_WORKER_TOKEN`; the token must match the Apps Script `LOCAL_WORKER_TOKEN` property. Set `LOCAL_RUN_ENABLED=true` only when ready to accept explicitly queued requests. Keep configuration and graph OAuth credentials in ignored `.auth/` files with user-only permissions. The selected clasp refresh credentials obtain Google access tokens in memory; graph OAuth refresh credentials stay in `.auth/local-worker-graph.json`. Do not share or commit these files.
-
-`--check` inspects local prerequisites without contacting the queue. `--probe` initializes the graph connection and reads authenticated queue health without reserving work or updating the heartbeat. An enabled foreground worker polls every 30 seconds and processes one request at a time. Stop it with Ctrl+C; disabling `LOCAL_RUN_ENABLED` stops new intake but does not cancel a child already running. No login-startup service is installed.
+Shared buttons, text inputs, status badges, cards, and empty states live in `src/components/`. Page actions such as Refresh, New item and Edit item sit in the secondary bar as black icon buttons (`IconAction.vue`), with their label as a tooltip. The classic URL remains available; the new interface uses `?ui=vue`.

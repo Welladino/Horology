@@ -123,7 +123,7 @@ Bound to the Pipeline workbook. **Extensions → Horology — Pipeline decisions
    npm run clasp:push
    ```
 
-3. In the Apps Script editor: **Deploy → Manage deployments**, select the existing web-app deployment, **Edit** (pencil), Version **New version**, **Deploy**. Keep the same deployment so `WEB_APP_URL` and the Extensions menu link stay valid; a *new* deployment gets a new URL.
+3. In the Apps Script editor: **Deploy → Manage deployments**, select the existing web-app deployment, **Edit** (pencil), Version **New version**, **Deploy**. Keep the same deployment so the workspace URL and the Extensions menu link stay valid; a *new* deployment gets a new URL.
 4. Expected result: open the workspace from **Extensions → Horology — Pipeline decisions → Open Horology workspace**. A proposed decision with Options rows shows one card per row with the recommended one marked; an item with Steps rows shows **Planned steps**; a decided current decision on an Approved, Parked, Rejected, Rework or Completed item shows **Revise this decision**.
    Then check the loading behaviour:
    - The Decisions list appears with the page, with no separate "Loading decisions…" step.

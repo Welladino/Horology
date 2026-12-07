@@ -13,12 +13,13 @@ The workspace UI source is in [`frontend/`](../../../frontend/). Its build write
 
 ## Where settings live
 
-The bound decision script discovers its workbook from the open Pipeline. The web page has no open spreadsheet UI, so its project has the Pipeline workbook ID in `WEB_PIPELINE_SHEET_ID`; a copied workbook needs that setting changed before deploying its own page. The Decision Register still comes from the Pipeline's Registers tab.
+The bound decision script discovers its workbook from the open Pipeline. A web-app request has no open spreadsheet, so the first time the script runs from the sheet (the menu or a trigger) it saves the Pipeline's ID as the `setup.pipelineId` Script Property, and the web page reads it from there. The menu link is the project's own deployment URL (`ScriptApp.getService().getUrl()`). A copied workbook gets its own script and so finds its own Pipeline without any edit. `Config.js` keeps the original project's IDs only as a fallback for that one project (matched by script ID). The Decision Register still comes from the Pipeline's Registers tab.
 
 | Setting                              | Where                                                                                                                          |
 | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
 | The Pipeline workbook                | The workbook a bound project lives in; for ClickUp Sync, the `PIPELINE_SHEET_ID` Script Property                               |
-| Decision workspace web page          | `WEB_PIPELINE_SHEET_ID` and `WEB_APP_URL` in Pipeline decisions `Config.js`; the latter is the Extensions menu link |
+| Decision workspace web page          | `setup.pipelineId` Script Property, recorded from the sheet; the deployment's own URL for the Extensions menu link |
+| Setup page state                     | Script Properties `setup.folders` (the folder **Copy to my Drive** made), `setup.made` (the last 200 folder IDs the page created), `setup.shared` (the sharing step was ticked) and `setup.progress` (the step count from the last full check) |
 | Decision Register and Document Index | Their links on the Pipeline's **Registers** tab, matched by name ("Decision Register", "Document Index"); exactly one row each |
 | Domains                              | The Pipeline's **Domains** tab, built from the Root folder rows in Locations                                                   |
 | ClickUp task mapping                 | The confirmed URL in each Pipeline row's **ClickUp Pipeline URL** column                                                       |
@@ -26,6 +27,16 @@ The bound decision script discovers its workbook from the open Pipeline. The web
 | Behaviour switches                   | Each project's `Config.js` (write gates, intervals and batch size)                                                            |
 
 Triggers and authorisation never come with a copy; the new owner installs them once.
+
+## Setup page
+
+`Setup.js` serves the workspace's **Set up** page (`#setup`, opened from the top bar). `getSetupStatus` reports, for each row of the Registers and Templates tabs, whether the linked file is the owner's own or still a starter file (named "(starter)", or owned by someone else outside a shared drive). `copySetupFiles` copies those files into a new My Drive folder with the advanced Drive service and relinks each row straight after its copy, so a rerun copies only what is left. `updateSetupDropdowns` rewrites the Domain and Entity dropdowns of the three register tables from Locations with the advanced Sheets service (`updateTable`, sending every column back). The project's Drive scopes are `drive.readonly` (read the starter files and folders) and `drive.file` (create the folder and copies); it cannot move or edit Drive files it did not create.
+
+The page has five steps: copy the files, domains and folders, sharing, MCP access and a connected computer. `getSetupStatus` saves the count of steps done, and `getSetupProgress` returns it for the top-bar button without rereading Drive. The folders step is done when Locations has a domain, no example rows (Domain containing "(Example)"), a link on every row and dropdowns that match.
+
+`addSetupFolder` creates a domain, business or subfolder in Drive and appends its Locations row by header name, then updates the dropdowns. A domain goes in the folder **Copy to my Drive** made. A business or subfolder goes only inside a folder whose ID is in `setup.made`, because `drive.file` cannot create inside folders the script did not make. It refuses names with slashes or "(Example)", duplicates, and a loose subfolder in a domain that has businesses. `setSetupFolderLink` saves a pasted folder link on a Locations row. `removeSetupExamples` deletes example rows that have no link, from the bottom up. Nothing on the page deletes or moves a Drive folder.
+
+The **Guide** page (`#guide`) explains the pieces and how work moves, with sheet-style pictures drawn from example data rather than screenshots, so it never shows a real workspace.
 
 ## Pipeline decisions
 

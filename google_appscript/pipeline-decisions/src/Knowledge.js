@@ -95,7 +95,9 @@ function knowledgeRegisterIds() {
   if (name < 0 || link < 0) throw Error('The Registers tab needs Register and Location columns.');
   const documents = values.slice(1).filter(row => /document index/i.test(String(row[name] || '')));
   const documentId = documents.length === 1 ? knowledgeSpreadsheetId(documents[0][link]) : '';
-  return {PIPELINE_ID:book.getId(), DECISIONS_ID:registerIdFrom(values, /decision register/i), DOCUMENTS_ID:documentId};
+  const agents = values.slice(1).filter(row => /agent register/i.test(String(row[name] || '')));
+  const agentsId = agents.length === 1 ? knowledgeSpreadsheetId(agents[0][link]) : '';
+  return {PIPELINE_ID:book.getId(), DECISIONS_ID:registerIdFrom(values, /decision register/i), DOCUMENTS_ID:documentId, AGENTS_ID:agentsId};
 }
 
 function knowledgeSpreadsheetId(value) {

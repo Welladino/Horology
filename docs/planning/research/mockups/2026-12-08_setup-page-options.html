@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Set up page: layout options</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b0b0d;color:#ededf1;font:14px 'DM Sans',system-ui,sans-serif}
+.doc{max-width:1400px;margin:0 auto;padding:40px 30px 80px}
+.doc>h1{font:800 26px Manrope,sans-serif;margin:0 0 6px}.doc>p.lead{color:#aaaab4;margin:0 0 34px;max-width:900px;line-height:1.6}
+h2.opt{font:800 19px Manrope,sans-serif;margin:56px 0 4px}.opt-note{color:#aaaab4;margin:0 0 16px;max-width:980px;line-height:1.6;font-size:13px}
+.frame{border:1px solid #34343c;border-radius:12px;overflow:hidden;background:#111113}
+.topbar{height:56px;display:flex;align-items:center;gap:14px;padding:0 26px;background:#171719;border-bottom:1px solid #2d2c35}
+.menu{width:34px;height:34px;border:1px solid #41414a;border-radius:8px;display:grid;place-items:center;color:#ddd}
+.brand{color:#fff;font-size:11px;font-weight:700;letter-spacing:.17em}
+.crumbs{margin-left:auto;color:#a4a4af;font-size:12px}.crumbs b{color:#f0f0f3}
+.sbtn{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 11px;border:1px solid #41414a;border-radius:8px;color:#e6e6eb;font-size:12px;font-weight:600;background:transparent}
+.sbtn.on{background:#fff;color:#17171b;border-color:#fff}
+.ring{width:18px;height:18px;border-radius:50%;background:conic-gradient(#c0b8ff var(--p),#3a3a42 0);display:grid;place-items:center}.ring::after{content:'';width:12px;height:12px;border-radius:50%;background:#171719}.sbtn.on .ring::after{background:#fff}
+.count{font-variant-numeric:tabular-nums;color:#c9c9d0}.sbtn.on .count{color:#444}
+.done{color:#8fd19e}
+.second{min-height:56px;display:flex;align-items:center;gap:16px;padding:8px 30px;background:#f5f5f5;color:#202024;border-bottom:1px solid #d8d8d8}
+.second h3{margin:0;font:800 17px Manrope,sans-serif}.second p{margin:0;color:#5b5b61;font-size:12px}.second .r{margin-left:auto;display:flex;gap:10px;align-items:center;font-size:12px}
+.blk{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:8px;background:#202024;color:#fff}
+.pbar{width:160px;height:6px;border-radius:9px;background:#dcdce0;overflow:hidden}.pbar i{display:block;height:100%;width:var(--p);background:#202024}
+.card{background:#1a1a1e;border:1px solid #34343c;border-radius:12px}
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700;border:1px solid #4a4a52;color:#c9c9d0;white-space:nowrap}
+.chip.g{color:#a6e3b4;border-color:#3b6547}.chip.y{color:#f0d27a;border-color:#6b5a2a}.chip.v{color:#c9bfff;border-color:#4d4675}
+.btn{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border:1px solid #3b3b42;border-radius:7px;background:#242428;color:#e6e6eb;font-size:12px;font-weight:600}
+.btn.p{background:#c0b8ff;border-color:#c0b8ff;color:#191527}.btn.s{height:26px;padding:0 9px;font-size:11px}
+.muted{color:#8e8e98}.small{font-size:12px}
+.mark{width:22px;height:22px;border-radius:50%;border:2px solid #5a5a64;flex:none;display:grid;place-items:center;font-size:12px}
+.mark.ok{border:0;background:#2f5a3a;color:#a6e3b4}.mark.part{border-color:#f0d27a}.mark.cur{border-color:#c0b8ff}
+input.in{height:32px;border:1px solid #3b3b42;border-radius:7px;background:#202024;color:#ededf1;padding:0 10px;font:inherit;font-size:12px}
+select.in{height:32px;border:1px solid #3b3b42;border-radius:7px;background:#202024;color:#ededf1;padding:0 8px;font:inherit;font-size:12px}
+.tree{font-size:13px}.tree .row{display:grid;grid-template-columns:minmax(0,1fr) 120px 150px;align-items:center;gap:10px;padding:7px 10px;border-bottom:1px solid #26262b}
+.tree .row:hover{background:#202024}.tree .nm{display:flex;align-items:center;gap:8px;min-width:0}.tree .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tree .act{display:flex;gap:10px;justify-content:flex-end;color:#c9bfff;font-size:11px;font-weight:600}
+.ico{width:16px;text-align:center;color:#c9bfff}
+.adding{background:#1f1d2a;border:1px dashed #6d64a8;border-radius:9px;padding:10px;margin:6px 10px 8px 40px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:#aaaab4;margin-top:10px}
+.shot{border:1px solid #3b3b42;border-radius:8px;background:#fff;color:#222;font-size:10px;overflow:hidden}
+.shot .bar{background:#f1f3f4;padding:5px 8px;border-bottom:1px solid #ddd;color:#555}
+.shot table{border-collapse:collapse;width:100%}.shot td,.shot th{border:1px solid #e3e3e3;padding:3px 5px;text-align:left;white-space:nowrap}.shot th{background:#25323a;color:#fff;font-weight:600}
+.callout{background:#fbefc0;color:#3a3214;border:1px solid #e6cf72;border-radius:8px;padding:8px 10px;font-size:12px}
+</style></head><body><div class="doc">
+<h1>Set up page: layout options</h1>
+<p class="lead">Mockups for the founder to choose from, 08/12/2026. All three use the same five steps. Folders and dropdowns become one step: you build your domains, businesses and folders on the page, Drive folders and Locations rows are created for you, and the dropdowns update after each change. The register table is gone from that step. Copy links sit next to every folder.</p>
+
+<h2 class="opt">Top bar button</h2>
+<p class="opt-note">A small progress ring and a count while steps are left. When everything is done it shrinks to a short tick label. It is white when you're on the Set up page.</p>
+<div class="frame" style="padding:18px 26px;display:flex;gap:26px;align-items:center;flex-wrap:wrap;background:#171719">
+  <span class="sbtn"><span class="ring" style="--p:0%"></span>Set up <span class="count">0/5</span></span>
+  <span class="sbtn"><span class="ring" style="--p:60%"></span>Set up <span class="count">3/5</span></span>
+  <span class="sbtn on"><span class="ring" style="--p:60%"></span>Set up <span class="count">3/5</span></span>
+  <span class="sbtn"><span class="done">✓</span> Set up</span>
+  <span class="muted small">Not started · in progress · on the page · all done</span>
+</div>
+
+<!-- OPTION A -->
+<h2 class="opt">Option A: steps on the left, the work on the right</h2>
+<p class="opt-note">A narrow list of steps stays on the left with its status. The selected step fills the rest of the page, so the folder builder gets the full width. This uses the space best and suits the folder step, which is the biggest one. It feels like a settings page.</p>
+<div class="frame">
+  <div class="topbar"><span class="menu">≡</span><span class="brand">HOROLOGY</span><span class="crumbs">Workspace / <b>Set up</b></span><span class="sbtn on"><span class="ring" style="--p:40%"></span>Set up <span class="count">2/5</span></span></div>
+  <div class="second"><h3>Set up</h3><p>Get your workspace ready, one step at a time.</p><span class="r"><span class="pbar" style="--p:40%"><i></i></span>2 of 5 done<span class="blk">↻</span></span></div>
+  <div style="display:grid;grid-template-columns:290px minmax(0,1fr);min-height:640px">
+    <nav style="border-right:1px solid #2c2c33;padding:18px 12px;display:grid;align-content:start;gap:4px">
+      <div style="display:flex;gap:11px;align-items:center;padding:10px;border-radius:8px"><span class="mark ok">✓</span><div><b class="small">Copy your registers</b><div class="muted small">All 9 are your copies</div></div></div>
+      <div style="display:flex;gap:11px;align-items:center;padding:10px;border-radius:8px;background:#26252e;border:1px solid #4d4675"><span class="mark cur"></span><div><b class="small">Domains and folders</b><div class="muted small">2 domains · 3 folders need links</div></div></div>
+      <div style="display:flex;gap:11px;align-items:center;padding:10px;border-radius:8px"><span class="mark ok">✓</span><div><b class="small">Share with Horology</b><div class="muted small">Marked as shared</div></div></div>
+      <div style="display:flex;gap:11px;align-items:center;padding:10px;border-radius:8px"><span class="mark part"></span><div><b class="small">MCP access</b><div class="muted small">Requested 08/12</div></div></div>
+      <div style="display:flex;gap:11px;align-items:center;padding:10px;border-radius:8px"><span class="mark"></span><div><b class="small">Connect a computer</b><div class="muted small">None yet</div></div></div>
+      <div style="margin-top:18px;border-top:1px solid #2c2c33;padding:14px 10px 0" class="small"><b>New to Horology?</b><div class="muted" style="margin:4px 0 8px">How the sheets, agents and decisions fit together.</div><span class="btn s">Read the guide</span></div>
+    </nav>
+    <main style="padding:22px 28px">
+      <div style="display:flex;align-items:center;gap:12px;margin-bottom:4px"><h3 style="margin:0;font:800 17px Manrope">Domains and folders</h3><span class="chip y">3 folders need links</span><span style="margin-left:auto;display:flex;gap:8px"><span class="btn">Open Locations ↗</span><span class="btn p">+ Add domain</span></span></div>
+      <p class="muted small" style="margin:0 0 14px;max-width:760px">A domain is an area of work, like a product or a shop. Inside it you can add businesses and folders. Each one you add here is created in your Drive and added to Locations, and the Domain and Entity dropdowns update to match.</p>
+      <div class="card tree">
+        <div class="row muted small" style="font-weight:700"><span>Folder</span><span>Type</span><span style="text-align:right">Link</span></div>
+        <div class="row"><span class="nm"><span class="ico">▾</span>📁<span><b>02_Software</b></span><span class="chip v">Domain</span></span><span class="muted small">Hub</span><span class="act">Copy link · Open ↗ · + Add inside</span></div>
+        <div class="row"><span class="nm" style="padding-left:22px"><span class="ico">▾</span>📁<span>01_Horology_app</span><span class="chip">Business</span></span><span class="muted small">Node</span><span class="act">Copy link · Open ↗ · + Add inside</span></div>
+        <div class="row"><span class="nm" style="padding-left:46px">📁<span>01_Research</span></span><span><span class="chip g">Agents save here</span></span><span class="act">Copy link · Open ↗</span></div>
+        <div class="row"><span class="nm" style="padding-left:46px">📁<span>02_Brand</span></span><span><span class="chip v">Agents read this</span></span><span class="act">Copy link · Open ↗</span></div>
+        <div class="adding"><b class="small">New folder in 01_Horology_app</b><input class="in" value="03_Plans" style="width:170px"><select class="in"><option>Agents save here</option><option>Agents read this</option><option>Holds other folders</option><option>Agents leave alone</option></select><span class="btn p s">Create in Drive</span><span class="btn s">Cancel</span></div>
+        <div class="row"><span class="nm"><span class="ico">▾</span>📁<span><b>03_Shop</b></span><span class="chip v">Domain</span></span><span class="muted small">Hub</span><span class="act">Copy link · Open ↗ · + Add inside</span></div>
+        <div class="row"><span class="nm" style="padding-left:22px">📁<span>01_Strategy</span></span><span><span class="chip g">Agents save here</span></span><span class="act"><span class="chip y">No link</span> Paste link</span></div>
+        <div class="row" style="opacity:.6"><span class="nm"><span class="ico">▸</span>📁<span>Software (Example) and 2 more examples</span></span><span class="muted small">Examples</span><span class="act">Hide examples</span></div>
+      </div>
+      <div class="legend"><span><span class="chip g">Agents save here</span> Agent output</span><span><span class="chip v">Agents read this</span> Agent reference</span><span>Holds other folders = Node</span><span>Agents leave alone = Others</span></div>
+    </main>
+  </div>
+</div>
+
+<!-- OPTION B -->
+<h2 class="opt">Option B: an overview grid with a side panel</h2>
+<p class="opt-note">All five steps show at once as compact tiles, each with its status and main button. Selecting one opens its detail in the right-hand panel, the same pattern as the item and MCP pages. The whole setup is visible at a glance. The folder builder has less room, about 460px.</p>
+<div class="frame">
+  <div class="topbar"><span class="menu">≡</span><span class="brand">HOROLOGY</span><span class="crumbs">Workspace / <b>Set up</b></span><span class="sbtn on"><span class="ring" style="--p:40%"></span>Set up <span class="count">2/5</span></span></div>
+  <div class="second"><h3>Set up</h3><p>Get your workspace ready, one step at a time.</p><span class="r">2 of 5 done<span class="blk">↻</span></span></div>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) 470px;min-height:560px">
+    <main style="padding:24px 28px">
+      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px">
+        <div class="card" style="padding:16px"><div style="display:flex;gap:10px;align-items:center"><span class="mark ok">✓</span><b>Copy your registers</b></div><p class="muted small" style="margin:8px 0 12px">All 9 files are your own copies.</p><span class="chip g">Done</span></div>
+        <div class="card" style="padding:16px;border-color:#8c80ba;background:#201f28"><div style="display:flex;gap:10px;align-items:center"><span class="mark cur"></span><b>Domains and folders</b></div><p class="muted small" style="margin:8px 0 12px">2 domains, 6 folders. 3 folders need a link.</p><span class="btn s">Open</span></div>
+        <div class="card" style="padding:16px"><div style="display:flex;gap:10px;align-items:center"><span class="mark ok">✓</span><b>Share with Horology</b></div><p class="muted small" style="margin:8px 0 12px">Marked as shared.</p><span class="chip g">Done</span></div>
+        <div class="card" style="padding:16px"><div style="display:flex;gap:10px;align-items:center"><span class="mark part"></span><b>MCP access</b></div><p class="muted small" style="margin:8px 0 12px">Requested 08/12. Waiting for the admin.</p><span class="btn s">Open MCP</span></div>
+        <div class="card" style="padding:16px"><div style="display:flex;gap:10px;align-items:center"><span class="mark"></span><b>Connect a computer</b></div><p class="muted small" style="margin:8px 0 12px">None connected yet.</p><span class="btn s">Open Computers</span></div>
+        <div class="card" style="padding:16px;border-style:dashed"><div style="display:flex;gap:10px;align-items:center"><span class="ico">?</span><b>How Horology works</b></div><p class="muted small" style="margin:8px 0 12px">The sheets, agents and decisions, with pictures.</p><span class="btn s">Read the guide</span></div>
+      </div>
+    </main>
+    <aside style="border-left:1px solid #43434b;background:#17171b;padding:18px 20px">
+      <div class="muted small" style="font-weight:700;letter-spacing:.1em">STEP 2</div><h3 style="margin:2px 0 6px;font:800 16px Manrope">Domains and folders</h3>
+      <p class="muted small" style="margin:0 0 12px">Each folder you add is created in Drive and added to Locations. Dropdowns update after each change.</p>
+      <div style="display:flex;gap:8px;margin-bottom:10px"><span class="btn p s">+ Add domain</span><span class="btn s">Open Locations ↗</span></div>
+      <div class="card tree" style="font-size:12px">
+        <div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span class="nm">▾ 📁 <b>02_Software</b></span><span class="act">Copy · ↗ · +</span></div>
+        <div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span class="nm" style="padding-left:18px">▾ 📁 01_Horology_app</span><span class="act">Copy · ↗ · +</span></div>
+        <div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span class="nm" style="padding-left:36px">📁 01_Research <span class="chip g">save</span></span><span class="act">Copy · ↗</span></div>
+        <div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span class="nm" style="padding-left:36px">📁 02_Brand <span class="chip v">read</span></span><span class="act">Copy · ↗</span></div>
+        <div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span class="nm">▾ 📁 <b>03_Shop</b></span><span class="act">Copy · ↗ · +</span></div>
+        <div class="row" style="grid-template-columns:minmax(0,1fr) auto"><span class="nm" style="padding-left:18px">📁 01_Strategy <span class="chip y">no link</span></span><span class="act">Paste link</span></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<!-- OPTION C -->
+<h2 class="opt">Option C: a guided walk-through with the guide alongside</h2>
+<p class="opt-note">One step at a time, with Back and Next, and a stepper across the top. The right column shows the part of the guide for that step, with a picture of the sheet it changes. This is the most hand-holding, and good for a first-time user. It is slower to jump around in once you know your way.</p>
+<div class="frame">
+  <div class="topbar"><span class="menu">≡</span><span class="brand">HOROLOGY</span><span class="crumbs">Workspace / <b>Set up</b></span><span class="sbtn on"><span class="ring" style="--p:40%"></span>Set up <span class="count">2/5</span></span></div>
+  <div class="second"><h3>Set up</h3><p>Get your workspace ready, one step at a time.</p><span class="r"><span class="blk">↻</span></span></div>
+  <div style="display:flex;align-items:center;gap:10px;padding:16px 30px;border-bottom:1px solid #2c2c33;font-size:12px">
+    <span class="mark ok">✓</span>Copy<span class="muted">——</span><span class="mark cur"></span><b>Domains and folders</b><span class="muted">——</span><span class="mark ok">✓</span>Share<span class="muted">——</span><span class="mark part"></span>MCP access<span class="muted">——</span><span class="mark"></span>Computer
+  </div>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) 400px;min-height:560px">
+    <main style="padding:22px 30px">
+      <h3 style="margin:0 0 6px;font:800 17px Manrope">Step 2 of 5 · Domains and folders</h3>
+      <p class="muted small" style="margin:0 0 14px">Add an area of work, then the folders agents save to and read from.</p>
+      <div class="card tree">
+        <div class="row"><span class="nm">▾ 📁 <b>02_Software</b> <span class="chip v">Domain</span></span><span class="muted small">Hub</span><span class="act">Copy link · Open ↗ · + Add inside</span></div>
+        <div class="row"><span class="nm" style="padding-left:22px">📁 01_Research</span><span><span class="chip g">Agents save here</span></span><span class="act">Copy link · Open ↗</span></div>
+        <div class="row"><span class="nm" style="padding-left:22px">📁 02_Brand</span><span><span class="chip v">Agents read this</span></span><span class="act">Copy link · Open ↗</span></div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:12px"><span class="btn p">+ Add domain</span></div>
+      <div style="display:flex;justify-content:space-between;margin-top:40px"><span class="btn">← Back</span><span class="btn p">Next: share with Horology →</span></div>
+    </main>
+    <aside style="border-left:1px solid #2c2c33;padding:20px 22px;background:#151518">
+      <div class="muted small" style="font-weight:700;letter-spacing:.1em">FROM THE GUIDE</div>
+      <h3 style="margin:4px 0 8px;font:800 15px Manrope">Where agents find and save work</h3>
+      <p class="muted small" style="line-height:1.6;margin:0 0 12px">Agents never guess a folder. They read the Locations tab, save into folders marked Agents save here, and read folders marked Agents read this for context.</p>
+      <div class="shot"><div class="bar">Pipeline · Locations tab</div><table><tr><th>Domain</th><th>Kind</th><th>Name</th><th>Type</th></tr><tr><td>Software</td><td>Root folder</td><td>02_Software</td><td>Hub</td></tr><tr><td>Software</td><td>Subfolder</td><td>01_Research</td><td>Agent output</td></tr><tr><td>Software</td><td>Subfolder</td><td>02_Brand</td><td>Agent reference</td></tr></table></div>
+      <p class="small" style="margin:12px 0 0"><a style="color:#c8c0ff">Read the whole guide →</a></p>
+    </aside>
+  </div>
+</div>
+
+<!-- GUIDE -->
+<h2 class="opt">The guide: a page of its own</h2>
+<p class="opt-note">A Guide page, linked from Set up and from the menu. It is the plain-language "How Horology works" from the docs, with real screenshots of the sheets and the workspace taken from the starter pack, so nothing private shows. Sections are on the left, and the text and pictures are on the right.</p>
+<div class="frame">
+  <div class="topbar"><span class="menu">≡</span><span class="brand">HOROLOGY</span><span class="crumbs">Workspace / <b>Guide</b></span><span class="sbtn"><span class="done">✓</span> Set up</span></div>
+  <div class="second"><h3>How Horology works</h3><p>The sheets, the agents and your part, in plain words.</p></div>
+  <div style="display:grid;grid-template-columns:240px minmax(0,1fr);min-height:520px">
+    <nav style="border-right:1px solid #2c2c33;padding:18px 14px;display:grid;align-content:start;gap:2px;font-size:13px">
+      <div style="padding:8px 10px;border-radius:7px;background:#26252e"><b>1. The pieces</b></div><div style="padding:8px 10px" class="muted">2. How work moves</div><div style="padding:8px 10px" class="muted">3. Reviewing a decision</div><div style="padding:8px 10px" class="muted">4. What the agents do</div><div style="padding:8px 10px" class="muted">5. Watchers</div><div style="padding:8px 10px" class="muted">6. Your part, day to day</div>
+    </nav>
+    <main style="padding:24px 32px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start">
+      <div><h3 style="margin:0 0 8px;font:800 17px Manrope">The pieces</h3>
+        <p class="small" style="line-height:1.7;color:#c7c7ce">Everything lives in your own Google account. The <b>Pipeline</b> is your list of work, one row per item. When an agent finishes, it asks you to decide, and that question goes to the <b>Decision Register</b>. Every document an agent writes is listed in the <b>Document Index</b>, and the document graph reads that list so agents can find what's already been done.</p>
+        <p class="small" style="line-height:1.7;color:#c7c7ce">This workspace is a friendlier view over the same sheets. Change something here and the sheet changes too.</p>
+        <div class="callout">Tip: you never have to edit the sheets by hand. The workspace and the agents keep them in order.</div></div>
+      <div style="display:grid;gap:12px">
+        <div class="shot"><div class="bar">Pipeline · Master tab</div><table><tr><th>ID</th><th>Title</th><th>Domain</th><th>Status</th><th>Agent status</th></tr><tr><td>1</td><td>Pick a newsletter platform</td><td>Newsletter</td><td>Awaiting decision</td><td>No action</td></tr><tr><td>2</td><td>Price the starter plan</td><td>Software</td><td>Inbox</td><td>Ready</td></tr></table></div>
+        <div class="shot"><div class="bar">Decision Register · Master tab</div><table><tr><th>Decision ID</th><th>Pipeline ID</th><th>Question</th><th>Status</th></tr><tr><td>1</td><td>1</td><td>Which platform should we use?</td><td>proposed</td></tr></table></div>
+        <span class="muted small">Pictures are drawn here as tables. The real page uses screenshots of the starter sheets.</span>
+      </div>
+    </main>
+  </div>
+</div>
+</div></body></html>

@@ -1,20 +1,151 @@
 const items = [
-  {ID:'43', Title:'Improve the workspace onboarding', Domain:'Product', Status:'Researching',
-    'Summary / Why':'Make the first run easier to understand for new users.',
+  {ID:'43', Title:'Improve the workspace onboarding', Domain:'Product', Status:'Researching', Stage:'Stage 1', Type:'Research',
+    Entity:'Horology', Updated:'07/12/2026', 'Revisit trigger':'After the next onboarding cohort',
+    'Summary / Why':'Make the first run easier to understand for new users. New users currently land on an empty Pipeline with no explanation of stages, agents or decisions, and most of them leave before adding a first item. The setup guide is long and assumes the reader already knows how the workbook, Drive folders and agents relate to each other. A simpler first run should explain the minimum needed to capture one item, show where agent work appears, and point to the decision queue. It should also check that the Locations tab is filled in before suggesting any agent run, because runs fail when an agent cannot find the Drive folder for a domain.',
+    steps:[{number:'1',task:'Review the current setup guide and first-run screens',status:'Done',specialist:'Explorer'},{number:'2',task:'Propose a three-step first-run flow',status:'',specialist:'Operator'},{number:'3',task:'Draft the empty-state copy for Pipeline and Decisions',status:'',specialist:''}],
     'Next step / Research question':'Review the setup flow and propose a simpler first-run experience.',
     'Agent type':'Codex', 'Agent status':'Ready', 'Run location':'Local'},
   {ID:'41', Title:'Evaluate the autumn collection', Domain:'Product', Status:'Researching',
     'Summary / Why':'Compare the collection shortlist against the original buying brief.',
     'Next step / Research question':'Review the reference materials and record the strongest candidates.',
     'Agent type':'Claude Code', 'Agent status':'Ready', 'Run location':'Local', URL:'https://example.org/collection'},
-  {ID:'42', Title:'Review the editorial calendar', Domain:'Editorial', Status:'Awaiting decision',
-    'Agent status':'No action', 'Current decision ID':'7', 'Summary / Why':'Choose the publication cadence for the next series.'}
+  {ID:'42', Title:'Review the editorial calendar', Domain:'Editorial', Status:'Awaiting decision', Stage:'Stage 2', Type:'Plan',
+    'Agent status':'No action', 'Current decision ID':'7', 'Summary / Why':'Choose the publication cadence for the next series.\n\nThe last series ran weekly and two pieces slipped because editing could not keep up. Writers have asked for a steadier rhythm.',
+    'Next step / Research question':'Agree a cadence the editors can sustain.\nDone when:\n1. The cadence is chosen and recorded as a decision.\n2. The calendar for the next three months is drafted.\n3. Writers have confirmed their slots.\n\n05/12/2026 progress:\n- Editing capacity measured at about 6 hours a piece.\n- Two writers confirmed for the first month.\nStill open: confirm the third writer.'}
 ]
+// Earlier decisions, so the Decisions list, board and filters have something to show in preview.
+const pastDecisions = [
+  {id:'3',pipelineId:'38',title:'Newsletter platform choice',domain:'Editorial',entity:'',stage:'Investigation proposal',status:'Accepted',question:'Which email platform should the newsletters use?',editable:false,date:'02/12/2026'},
+  {id:'4',pipelineId:'39',title:'Sourcing workflow',domain:'Editorial',entity:'',stage:'Specialist deliverable',status:'Accepted',question:'Is the sourcing workflow ready to use for the first issue?',editable:false,date:'03/12/2026'},
+  {id:'5',pipelineId:'40',title:'Org-level cloud setup',domain:'Operations',entity:'',stage:'Investigation proposal',status:'Parked',question:'What light cloud foundation should every project start from?',editable:false,date:'04/12/2026'},
+  {id:'6',pipelineId:'41',title:'Store analytics events',domain:'Commerce',entity:'Shop',stage:'Implementation question',status:'Rework',question:'Should analytics events be sent from the server or the browser?',editable:false,date:'05/12/2026'},
+  {id:'8',pipelineId:'44',title:'Paid ads trial',domain:'Commerce',entity:'Shop',stage:'Investigation proposal',status:'Rejected',question:'Should we trial paid ads before the store has reviews?',editable:false,date:'06/12/2026'}]
 const decision = {id:'7', title:items.find(item=>item.ID==='42').Title, question:'Which publication cadence should we adopt?',
   editable:true, version:'fixture-1', proposal:'Publish the series fortnightly.', reason:'A fortnight gives each feature time for editing.',
-  options:[{code:'A',context:'Publish the series fortnightly.',recommended:true}], links:['https://example.org/editorial']}
+  status:'Proposed', stage:'Investigation proposal', domain:'Editorial', entity:'', pipelineId:'42',
+  reasonPoints:['A fortnight gives each feature time for editing.','Two pieces a month matches current writer capacity.'],
+  options:[{code:'A',context:'Publish the series fortnightly.',recommended:true,figures:['2 pieces a month','About 6 hours of editing each']},
+    {code:'B',context:'Publish weekly for the first month, then fortnightly.',recommended:false,figures:['6 pieces in the first two months']},
+    {code:'C',context:'Publish monthly as a longer feature.',recommended:false,figures:[]}], links:['https://example.org/editorial']}
 const requests = {}
+// Preview data for the MCP page.
+const mcp = {operatorEmail:'admin@example.com', request:null}
+
+// Preview data for the Set up page: a fresh copy of the starter Pipeline.
+const sheetLink = id => 'https://docs.google.com/spreadsheets/d/'+id+'/edit'
+const setup = {
+  pipeline:{name:'Horology — Pipeline (starter)',url:sheetLink('1PreviewPipelineSheetId0000000000'),starter:true},
+  registers:[
+    {row:2,key:'pipeline',name:'Horology — Pipeline',url:sheetLink('1StarterPipeline00000000000000'),state:'relink'},
+    {row:3,key:'decisions',name:'Horology — Decision Register',url:sheetLink('1StarterDecisions0000000000000'),state:'starter'},
+    {row:4,key:'documents',name:'Horology — Document Index',url:sheetLink('1StarterDocuments0000000000000'),state:'starter'},
+    {row:5,key:'agents',name:'Horology — Agent Register',url:sheetLink('1StarterAgents000000000000000'),state:'starter'}],
+  templates:[
+    {row:2,key:'',name:'Research — Template',url:'https://docs.google.com/document/d/1StarterResearch00000000000/edit',state:'starter'},
+    {row:3,key:'',name:'Plan — Template',url:'https://docs.google.com/document/d/1StarterPlan0000000000000000/edit',state:'starter'}],
+  dropdowns:[{key:'pipeline',label:'Pipeline',domain:{current:['Software (Example)','E-commerce (Example)','Newsletter (Example)'],missing:[],extra:[]},entity:{current:['My app (Example)','My shop (Example)'],missing:[],extra:[]},matches:true},
+    {key:'decisions',label:'Decision Register',error:'Copy the Decision Register to your Drive first.'},
+    {key:'documents',label:'Document Index',error:'Copy the Document Index to your Drive first.'}],
+  shared:{account:'document-graph-sync@example.iam.gserviceaccount.com',done:false},
+  mcp:{status:''},computers:{connected:1,online:1},folder:null}
+// Locations rows: the starter's three example domains, which have no folder links.
+const example = (row,domain,entity,kind,parent,name,type,purpose) => ({row,domain,entity,kind,parent,name,type,url:'',purpose,example:true,canAdd:false})
+const locations = [
+  example(2,'Software (Example)','','Root folder','','Software','Hub','A software product'),
+  example(3,'Software (Example)','My app (Example)','Entity folder','Software','My app','Node','One app'),
+  example(4,'Software (Example)','My app (Example)','Subfolder','My app','01_Research','Agent output','Research the agents write'),
+  example(5,'Software (Example)','My app (Example)','Subfolder','My app','02_Plans','Agent reference','Plans and notes for context'),
+  example(6,'E-commerce (Example)','','Root folder','','E-commerce','Hub','An online shop'),
+  example(7,'E-commerce (Example)','My shop (Example)','Entity folder','E-commerce','My shop','Node','One shop'),
+  example(8,'Newsletter (Example)','','Root folder','','Newsletter','Hub','A newsletter'),
+  example(9,'Newsletter (Example)','','Subfolder','Newsletter','01_Issues','Agent output','Drafts of each issue')]
+const folderLink = name => 'https://drive.google.com/drive/folders/preview-'+encodeURIComponent(name)
+function locationSummary(){
+  const unique = list => list.filter((v,i) => v && list.indexOf(v) === i)
+  return {folders:locations, rows:locations.length,
+    domains:unique(locations.filter(f => f.kind==='Root folder').map(f => f.domain)),
+    entities:unique(locations.filter(f => f.kind==='Entity folder').map(f => f.entity)),
+    missingLinks:locations.filter(f => !f.url).length, examples:locations.filter(f => f.example).length}
+}
+function setupProgress(status){
+  const open = list => list.some(f => f.state !== 'yours'), loc = status.locations
+  const steps = {files:!status.pipeline.starter && !open(status.registers) && !open(status.templates),
+    folders:loc.domains.length > 0 && !loc.examples && !loc.missingLinks && !status.dropdowns.some(d => !d.matches),
+    share:status.shared.done === true,
+    mcp:status.mcp.status==='granted' ? true : status.mcp.status==='requested' ? 'partly' : false,
+    computer:status.computers.connected > 0}
+  return {steps, done:Object.values(steps).filter(v => v===true).length, total:5}
+}
+function syncDropdowns(){
+  const loc = locationSummary()
+  setup.dropdowns.forEach(d => { if (!d.error) { d.domain = {current:loc.domains,missing:[],extra:[]}; d.entity = {current:loc.entities,missing:[],extra:[]}; d.matches = true } })
+}
+const setupView = () => { const status = {...JSON.parse(JSON.stringify(setup)), locations:JSON.parse(JSON.stringify(locationSummary())), mcp:{status:mcp.request?.status||''}}; status.progress = setupProgress(status); return status }
+function addPreviewFolder(request){
+  const label = String(request.label||'').trim()
+  if (!label || /\(example\)|[\/\\]/i.test(label)) throw new Error('Use a name without slashes or "(Example)".')
+  if (!setup.folder) throw new Error('Copy your registers first. New domains go in that folder.')
+  const parent = locations.find(f => f.row === request.parentRow)
+  const siblings = locations.filter(f => request.kind==='domain' ? f.kind==='Root folder' && !f.example : f.parent===parent?.name && f.domain===parent?.domain)
+  const name = request.kind==='business' ? label : String(siblings.length+1).padStart(2,'0')+'_'+label.replace(/\s+/g,'_')
+  const row = Math.max(1,...locations.map(f => f.row))+1
+  const folder = request.kind==='domain' ? {domain:label,entity:'',kind:'Root folder',parent:'',type:'Hub',purpose:''}
+    : request.kind==='business' ? {domain:parent.domain,entity:label,kind:'Entity folder',parent:parent.name,type:'Node',purpose:''}
+    : {domain:parent.domain,entity:parent.entity,kind:'Subfolder',parent:parent.name,type:request.type||'Agent output',purpose:''}
+  const created = {...folder,row,name,url:folderLink(name),example:false}
+  created.canAdd = created.kind!=='Subfolder' || created.type==='Node'
+  locations.push(created); syncDropdowns()
+  return {created:{name,url:created.url},warnings:[],status:setupView()}
+}
+const mcpView = () => ({...mcp, shared:setup.shared.done,
+  services:[{key:'document-graph',name:'Document graph',required:true,url:'https://document-graph.example.com/mcp',purpose:'Claims and records runs, and finds what has already been researched and decided.'},
+    {key:'gateway',name:'Gateway',required:false,url:'https://gateway.example.com/mcp',purpose:'Capped web search and extraction, page scraping and private page publishing.'}],
+  syncAccount:'document-graph-sync@example.iam.gserviceaccount.com',
+  registers:{pipeline:'1PreviewPipelineSheetId0000000000',decisions:'1PreviewDecisionSheetId0000000000',documents:'1PreviewDocumentSheetId0000000000',agents:''},
+  computers:[{name:'My Mac',online:true,graph:{connected:false,message:'Sign-in needed: restart the runner in Terminal and open the sign-in link it prints.',checkedAt:Date.now()-120000}}]})
+
+// Preview data for the Computers page: one connected Mac with Claude Code ready and Codex missing.
+const local = {enabled:false, legacyRunner:false, pairingExpires:0, webUrl:'https://script.google.com/macros/s/PREVIEW/exec',
+  agents:[{name:'Claude Code',command:'claude'},{name:'Codex',command:'codex'}],
+  devices:[{id:'preview0device01',name:'Studio Mac',pairedAt:Date.now()-86400000,seen:Date.now()-20000,online:true,checkedAt:Date.now()-60000,
+    paths:{'Claude Code':'/opt/homebrew/bin/claude'},
+    checks:{'Claude Code':{path:'/opt/homebrew/bin/claude',found:true,signedIn:true,version:'2.1.267 (Claude Code)',message:''},
+      Codex:{path:'',found:false,signedIn:false,version:'',message:'Not installed or not found.'}},
+    detected:{'Claude Code':['/opt/homebrew/bin/claude'],Codex:[]}}]}
+const localView = () => JSON.parse(JSON.stringify(local))
 export const fixture = {
+  getLocalAgents:() => localView(),
+  getPublishedPages:() => ({warnings:[],pages:[
+    {row:2,pipelineId:'42',documentId:'D-31',title:'Editorial calendar: fortnightly or weekly?',description:'Compares three publishing cadences against writer capacity and editing time.',url:'https://example.com/pages/editorial-calendar/',published:'05/12/2026',runId:'R-101'},
+    {row:3,pipelineId:'40',documentId:'D-28',title:'Org-level cloud setup',description:'A light cloud foundation every project can start from, with costs.',url:'https://example.com/pages/cloud-setup/',published:'04/12/2026',runId:'R-97'},
+    {row:4,pipelineId:'38',documentId:'D-19',title:'Newsletter platform choice',description:'',url:'https://example.com/pages/newsletter/',published:'28/11/2026',runId:'R-80'}]}),
+  getSetupStatus:() => setupView(),
+  copySetupFiles:request => {
+    const copied = []
+    setup.registers.concat(setup.templates).forEach(f => { if (f.state==='starter') copied.push(f.name); if (f.state!=='missing') f.state='yours' })
+    setup.pipeline = {...setup.pipeline,name:'Horology — Pipeline',starter:false}
+    setup.folder = {url:'https://drive.google.com/drive/folders/preview-'+encodeURIComponent(request.folderName||'Horology')}
+    setup.dropdowns.forEach(d => { if (d.error) delete d.error }); syncDropdowns()
+    return {copied,failed:[],folder:setup.folder,status:setupView()}},
+  updateSetupDropdowns:() => ({updated:['Pipeline','Decision Register','Document Index'],skipped:[],status:setupView()}),
+  setSetupShared:done => {setup.shared.done = done === true; return setupView()},
+  getSetupProgress:() => setupView().progress,
+  addSetupFolder:request => addPreviewFolder(request),
+  setSetupFolderLink:request => { const f = locations.find(x => x.row===request.row); if (!/^https:\/\/drive\.google\.com\//.test(request.url||'')) throw new Error('Paste a Google Drive folder link.'); f.url = request.url; return setupView() },
+  removeSetupExamples:() => { const before = locations.length; for (let i = locations.length-1; i >= 0; i--) if (locations[i].example && !locations[i].url) locations.splice(i,1); syncDropdowns(); return {removed:before-locations.length,warnings:[],status:setupView()} },
+  getMcpSetup:() => mcpView(),
+  checkMcpServices:() => ({services:{'document-graph':{online:true,code:200},gateway:{online:true,code:200}},checkedAt:Date.now(),seconds:1}),
+  recordMcpAccessRequest:request => {mcp.request={...request,requestedAt:Date.now(),status:'requested'}; return mcpView()},
+  setMcpAccessStatus:status => {mcp.request={...(mcp.request||{requestedAt:0}),status}; return mcpView()},
+  setLocalRunsEnabled:enabled => {local.enabled = enabled === true; return localView()},
+  createLocalPairingCode:name => {local.pairingExpires = Date.now()+600000; return {code:'7F3A-91C2',expires:local.pairingExpires,name:name||'My Mac',webUrl:local.webUrl}},
+  saveLocalAgentPath:(deviceId,agent,path) => {
+    if (path && !/^(\/|~\/)/.test(path)) throw new Error('Enter the full path, starting with / or ~/.')
+    const command = agent === 'Codex' ? 'codex' : 'claude'
+    if (path && path.split('/').pop() !== command) throw new Error('The path must end in /'+command+'.')
+    const device = local.devices.find(d => d.id === deviceId); device.paths[agent] = path; delete device.checks[agent]
+    return JSON.parse(JSON.stringify(device))},
+  disconnectLocalDevice:deviceId => {local.devices = local.devices.filter(d => d.id !== deviceId); return localView()},
   getWorkspaceKnowledge:()=>({nodes:[
     {id:'item:42',type:'item',pipelineId:'42',label:'Review the editorial calendar',status:'Awaiting decision',workType:'Plan'},
     {id:'decision:7',type:'decision',recordId:'7',pipelineId:'42',label:'Choose the editorial cadence',status:'Proposed'},
@@ -31,10 +162,11 @@ export const fixture = {
   updatePipelineItemFromWeb:({pipelineId,fields})=>{Object.assign(items.find(x=>x.ID===pipelineId),fields);return {saved:true,changed:true,id:pipelineId}},
   getFolderOverview:()=>({count:2,tree:{roots:[{name:'Product',domain:'Product',kind:'Root folder',type:'Workspace',purpose:'Product work',url:'https://drive.google.com/drive/folders/example',children:[{name:'Research',domain:'Product',kind:'Subfolder',type:'Research',purpose:'Research documents',url:'https://drive.google.com/drive/folders/example2',children:[]}]}],unplaced:[]}}),
   checkFoldersAgainstDrive:()=>({count:2,updates:[],problems:[],suggestions:[],tree:fixture.getFolderOverview().tree}),
-  getReviewDashboard:() => ({pending:decision.editable ? [decision] : [],recent:decision.editable ? [] : [decision]}),
+  getReviewDashboard:() => ({pending:decision.editable ? [decision] : [],recent:(decision.editable ? [] : [decision]).concat(pastDecisions)}),
   getDecisionReview:() => ({...decision}),
   getLocalRunStatus:id => ({enabled:true,online:false,request:requests[id] || null}),
+  releaseLocalRun:id => ({enabled:true,online:false,request:Object.assign(requests[id] || {id},{state:'released',message:'Released from the workspace.',updated:Date.now()})}),
   requestLocalRun:id => ({enabled:true,online:false,request:requests[id] ||= {id,state:'queued',updated:Date.now()}}),
-  submitDecisionReview:() => {decision.editable=false; return {saved:true,applied:true}}
+  submitDecisionReview:review => {decision.editable=false; decision.revisable=true; decision.status=review.action; if(review.wording)decision.proposal=review.wording; return {saved:true,applied:true}}
   ,reviseDecisionReview:()=>({saved:true,set:{Status:'Approved'}})
 }

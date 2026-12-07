@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "scripts": {
-    "test": "node tests/test-decisions.cjs && node tests/test-folders.cjs && node tests/test-knowledge.cjs && node tests/test-local-runs.cjs",
+    "test": "node tests/test-decisions.cjs && node tests/test-folders.cjs && node tests/test-knowledge.cjs && node tests/test-local-runs.cjs && node tests/test-mcp.cjs && node tests/test-pages.cjs && node tests/test-setup.cjs",
     "clasp:status": "clasp status",
     "clasp:push": "clasp push"
   },

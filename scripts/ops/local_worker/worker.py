@@ -13,17 +13,61 @@ def ready(item, pipeline_id, agent_type):
             and item.get("Status") != "Awaiting decision")
 
 
-async def process_one(queue, graph, launchers):
-    request = await queue("poll")
+HEARTBEAT_SECONDS = 60
+
+
+async def heartbeat(queue, seconds=HEARTBEAT_SECONDS):
+    # Keeps the computer shown as connected while a long run holds the loop.
+    while True:
+        await asyncio.sleep(seconds)
+        try:
+            await queue("ping")
+        except Exception:  # A missed check-in must not stop the run.
+            pass
+
+
+async def process_one(queue, graph, launchers, request=None, programs=None, on_claim=None, resume=""):
+    """Handle one ticket. `request` comes from the `next` action; without it the queue is polled.
+    `programs` maps each agent to the executable this computer checked; by default the command name.
+    `on_claim` is told the run ID as soon as the graph grants it.
+    `resume` is a run this computer claimed earlier and never started; if it is still claimed, it is used
+    instead of a new claim.
+    If anything goes wrong, the run and the ticket are closed as failed and the error is raised."""
+    if request is None:
+        request = await queue("poll")
     if not request:
         return
     pipeline_id = request["id"]
     if not re.fullmatch(r"[1-9]\d{0,9}", pipeline_id):
         raise ValueError("Invalid item ID")
     ticket = {"id": pipeline_id, "ticket": request["ticket"]}
+    # Once the agent has started, its session owns finish_run, so an error after that only closes the ticket.
+    state = {"run_id": "", "closed": False, "launched": False}
 
-    async def report(state, message, **fields):
-        await queue("report", **ticket, state=state, message=message, **fields)
+    async def report(new_state, message, **fields):
+        await queue("report", **ticket, state=new_state, message=message, **fields)
+        state["closed"] = True
+
+    try:
+        await _process(queue, graph, launchers, request, programs, ticket, report, state, on_claim, resume)
+    except Exception as error:
+        if not state["closed"]:
+            message = "The runner hit an error: " + str(error)[:300]
+            run_id = state["run_id"]
+            for step in ((lambda: graph("finish_run", run_id=run_id, status="failed", notes=message))
+                         if run_id and not state["launched"] else None,
+                         lambda: queue("report", **ticket, state="failed", message=message,
+                                       **({"runId": run_id} if run_id else {}))):
+                if step:
+                    try:
+                        await step()
+                    except Exception:
+                        pass
+        raise
+
+
+async def _process(queue, graph, launchers, request, programs, ticket, report, state, on_claim, resume):
+    pipeline_id = ticket["id"]
 
     # Tickets from before agent routing was added were only issued for Claude Code.
     agent_type = request.get("agentType", "Claude Code")
@@ -34,29 +78,48 @@ async def process_one(queue, graph, launchers):
         await report("released", "Readiness or assignment changed.")
         return
     history = await graph("list_runs", pipeline_id=int(pipeline_id), since_hours=24)
-    if any(r["status"] in ("claimed", "running") and not r["expired"] for r in history):
+    held = [r for r in history if r["status"] in ("claimed", "running") and not r["expired"]]
+    if resume and [r["run_id"] for r in held] == [resume] and held[0]["status"] == "claimed":
+        claim = {"claimed": True, "run_id": resume}
+    elif held:
         await report("released", "Another run holds this item.")
         return
-    claim = await graph("claim_item", pipeline_id=int(pipeline_id), agent_type=agent_type,
-                        run_location="Local", kind="run")
+    else:
+        claim = await graph("claim_item", pipeline_id=int(pipeline_id), agent_type=agent_type,
+                            run_location="Local", kind="run")
     if claim["claimed"] is False:
         await report("released", "Claim declined by the supervisor.", runId=claim.get("run_id", ""))
         return
     run_id = claim["run_id"]
+    if claim["claimed"] is True and isinstance(run_id, str) and re.fullmatch(r"R-[1-9]\d*", run_id):
+        state["run_id"] = run_id
+        if on_claim:
+            on_claim(run_id)
     if claim["claimed"] is not True or not re.fullmatch(r"R-[1-9]\d*", run_id):
         raise ValueError("Unexpected claim response")
     if not ready(await queue("read", **ticket), pipeline_id, agent_type):
         await graph("finish_run", run_id=run_id, status="released", notes="Assignment changed before launch.")
         await report("released", "Assignment changed before launch.", runId=run_id)
         return
+    program = DEFAULT_PROGRAMS[agent_type] if programs is None else programs.get(agent_type, "")
+    if not program:
+        message = f"{agent_type} was not found at its saved location on this computer. Check the Computers page."
+        await graph("finish_run", run_id=run_id, status="failed", notes=message)
+        await report("failed", message, runId=run_id)
+        return
     await report("claimed", "Claim obtained.", runId=run_id)
+    state["closed"] = False  # "claimed" is not a final state; it still needs an outcome.
+    beat = asyncio.create_task(heartbeat(queue))
+    state["launched"] = True
     try:
-        session = await launchers[agent_type](pipeline_id, run_id)
+        session = await launchers[agent_type](pipeline_id, run_id, program)
     except OSError:
         message = f"Could not start the local {agent_type} CLI."
         await graph("finish_run", run_id=run_id, status="failed", notes=message)
         await report("failed", message, runId=run_id)
         return
+    finally:
+        beat.cancel()
     # A CLI exit cannot certify item completion. Follow the durable record.
     history = await graph("list_runs", pipeline_id=int(pipeline_id), since_hours=24)
     record = next((r for r in history if r["run_id"] == run_id), {})
@@ -76,15 +139,15 @@ def item_prompt(pipeline_id, run_id):
 async def run_cli(*args):
     env = {k:v for k,v in os.environ.items() if not k.startswith("HOROLOGY_WORKER_")}
     proc = await asyncio.create_subprocess_exec(
-        *args, cwd=Path(__file__).resolve().parents[4], env=env, stdin=asyncio.subprocess.DEVNULL,
+        *args, cwd=Path(__file__).resolve().parents[3], env=env, stdin=asyncio.subprocess.DEVNULL,
         stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
     output, _ = await proc.communicate()
     return output
 
 
-async def claude_local(pipeline_id, run_id):
+async def claude_local(pipeline_id, run_id, program="claude"):
     output = await run_cli(
-        "claude", "-p", item_prompt(pipeline_id, run_id), "--permission-mode", "auto", "--output-format", "json")
+        program, "-p", item_prompt(pipeline_id, run_id), "--permission-mode", "auto", "--output-format", "json")
     try:
         data = json.loads(output)
         return data.get("session_id", "") if isinstance(data, dict) else ""
@@ -92,9 +155,9 @@ async def claude_local(pipeline_id, run_id):
         return ""
 
 
-async def codex_local(pipeline_id, run_id):
+async def codex_local(pipeline_id, run_id, program="codex"):
     output = await run_cli(
-        "codex", "exec", "--json", "--sandbox", "workspace-write", "-c", 'approval_policy="never"',
+        program, "exec", "--json", "--sandbox", "workspace-write", "-c", 'approval_policy="never"',
         item_prompt(pipeline_id, run_id))
     for line in output.splitlines():
         try:
@@ -109,3 +172,4 @@ async def codex_local(pipeline_id, run_id):
 
 
 LOCAL_LAUNCHERS = {"Claude Code": claude_local, "Codex": codex_local}
+DEFAULT_PROGRAMS = {"Claude Code": "claude", "Codex": "codex"}

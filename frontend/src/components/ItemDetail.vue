@@ -1,47 +1,110 @@
 <script setup>
-import {computed} from 'vue'
+import {computed,ref} from 'vue'
 import BaseButton from './BaseButton.vue'
 import StatusBadge from './StatusBadge.vue'
-import SurfaceCard from './SurfaceCard.vue'
+import MetaChip from './MetaChip.vue'
+import SheetText from './SheetText.vue'
 import {safeLink} from '../features/api'
-import {runBlockReason,runLabels} from '../features/runState'
-import {PhArrowClockwise,PhArrowRight,PhArrowUpRight} from '@phosphor-icons/vue'
+import {runBlockReason,runLabels,runStuck} from '../features/runState'
+import {PhArrowClockwise,PhArrowRight,PhArrowUpRight,PhCheck,PhGitBranch,PhLink,PhListChecks,PhQuestion,PhScales,PhTable,PhWarning} from '@phosphor-icons/vue'
 const props = defineProps({item:Object,worker:Object,busy:Boolean,statusError:String})
-defineEmits(['run','decision','refresh'])
+defineEmits(['run','release','decision','refresh'])
+// Stage names from workflow.yaml's stages, shortened for the tracker.
+const stages = [['Stage 0','Capture'],['Stage 1','Investigation'],['Stage 2','Decision'],['Stage 3','Deliverable'],['Stage 4','Synthesis']]
+const stageIndex = computed(() => stages.findIndex(([name]) => name === String(props.item.Stage || '').trim()))
 const blocked = computed(()=>runBlockReason(props.item,props.worker))
 const request = computed(()=>props.worker?.request)
-const links = computed(()=>[['Evidence',props.item.URL],['GitHub branch',props.item['GitHub branch']],
-  ['ClickUp',props.item['ClickUp Pipeline URL']],['Pipeline row',props.item.sheetUrl]].filter(([,url])=>safeLink(url)))
+const stuck = computed(()=>runStuck(request.value,props.worker))
+const links = computed(()=>[['Evidence',props.item.URL,PhLink],['GitHub branch',props.item['GitHub branch'],PhGitBranch],
+  ['ClickUp task',props.item['ClickUp Pipeline URL'],PhListChecks],['Pipeline row',props.item.sheetUrl,PhTable]].filter(([,url])=>safeLink(url)))
+const linkHost = url => { try { return new URL(url).hostname.replace(/^www\./,'') } catch (_) { return url } }
 const updated = computed(()=>request.value?.updated ? new Date(request.value.updated).toLocaleString() : '')
+// A long brief folds so the next step and steps stay in view.
+const BRIEF_FOLD = 480
+const briefOpen = ref(false)
+const brief = computed(()=>props.item['Summary / Why'] || '')
+const briefLong = computed(()=>brief.value.length > BRIEF_FOLD)
+const stepDone = step => /^(done|complete|completed)$/i.test(String(step.status || '').trim())
+const nextStep = computed(()=>(props.item.steps || []).find(step => !stepDone(step)))
+const awaiting = computed(()=>props.item.Status === 'Awaiting decision')
+const workerLabel = computed(()=>!props.worker ? 'Run status unavailable' : !props.worker.enabled ? 'Local runs are off' : props.worker.online ? 'Runner connected' : request.value && ['claimed','reserved'].includes(request.value.state) ? 'No recent runner check-in' : 'Runner not connected')
 </script>
 <template>
-  <div class="detail-grid"><div>
-    <SurfaceCard><span class="eyebrow">The brief</span><h2>Purpose & scope</h2><p class="sheet-text">{{item['Summary / Why'] || 'No summary has been added yet.'}}</p></SurfaceCard>
-    <SurfaceCard><span class="eyebrow">Pipeline status</span><h2>Work progress</h2>
-      <dl class="detail-facts"><dt>Status</dt><dd><StatusBadge :value="item.Status || 'Not set'"/></dd><dt>Domain</dt><dd>{{item.Domain || 'Not set'}}</dd><dt>Stage</dt><dd>{{item.Stage || 'Not set'}}</dd></dl>
-    </SurfaceCard>
-    <SurfaceCard><span class="eyebrow">What happens next</span><h2>Next step</h2><p class="sheet-text">{{item['Next step / Research question'] || 'Define the next step in the Pipeline sheet before running work.'}}</p>
-      <ol v-if="item.steps?.length" class="steps"><li v-for="s in item.steps" :key="s.number"><span class="sheet-text">{{s.task}}</span><small>{{s.status}}</small></li></ol>
-    </SurfaceCard>
-    <SurfaceCard class="decision-callout"><span class="eyebrow">Your input</span><h2>Decision needed</h2><template v-if="item['Current decision ID']"><p>Review the proposal and evidence before choosing the next direction.</p><BaseButton @click="$emit('decision',item['Current decision ID'])">Open decision review <PhArrowRight :size="16" aria-hidden="true"/></BaseButton></template><p v-else>No decision is linked to this item.</p></SurfaceCard>
-    <SurfaceCard v-if="links.length"><h2>Documents & links</h2><div class="links"><a v-for="[label,url] in links" :key="label" :href="url" target="_blank" rel="noopener">{{label}} <PhArrowUpRight :size="15" aria-hidden="true"/></a></div></SurfaceCard>
-  </div><div>
-    <SurfaceCard class="runner"><span class="eyebrow">Agent execution</span><h2>Agent run</h2><p class="key-value">{{item['Agent type'] || 'No agent assigned'}}</p>
-      <p class="muted">{{item['Run location'] || 'Local'}} · {{item['Agent status'] || 'Not ready'}}</p>
-      <div class="connection"><span class="dot" :class="{online:worker?.enabled && worker?.online}"></span>
-        <span>{{!worker ? 'Run status unavailable' : !worker.enabled ? 'Local worker disabled' : worker.online ? 'Worker checked in recently' : request && ['claimed','reserved'].includes(request.state) ? 'No recent worker check-in' : 'Worker offline'}}</span></div>
-      <p class="hint">Check-in shows connectivity, not whether both agent CLIs are installed. A running session may temporarily stop check-ins.</p>
-      <div v-if="request" class="run-status" role="status"><span class="eyebrow">Latest request</span><h3>{{runLabels[request.state] || request.state}}</h3><p v-if="request.message">{{request.message}}</p>
-        <p v-if="request.state==='queued'">Waiting for the local runner to pick up this item. Keep its computer awake and connected.</p>
-        <p v-if="request.state==='claimed'">The worker obtained a run claim. Completion is confirmed from the run record.</p>
-        <p v-if="request.state==='review'">Inspect the outcome and deliverables before requesting more work.</p>
-        <small v-if="request.runId">Run {{request.runId}}</small><small v-if="updated">Updated {{updated}}</small>
-        <a v-if="safeLink(request.sessionLink)" :href="request.sessionLink" target="_blank" rel="noopener">Open run session <PhArrowUpRight :size="15" aria-hidden="true"/></a><p v-else-if="request.sessionLink">Session · {{request.sessionLink}}</p>
+  <div class="detail-split">
+    <div class="detail-split-main">
+      <div class="detail-chips"><StatusBadge :value="item.Status || 'Not set'"/><MetaChip v-if="item.Domain" :value="item.Domain" tone="domain"/><MetaChip :value="'#'+item.ID" tone="id"/><MetaChip v-if="item.Type" :value="item.Type"/><MetaChip v-if="item['Agent type'] && item['Agent type']!=='Unassigned'" :value="item['Agent type']"/></div>
+      <ol v-if="stageIndex>=0" class="stage-track" aria-label="Workflow stage" :style="{'--progress':stageIndex/(stages.length-1)}">
+        <li v-for="([name,label],index) in stages" :key="name" :style="{'--at':index/(stages.length-1)}" :class="{'is-done':index<stageIndex,'is-current':index===stageIndex}" :aria-current="index===stageIndex ? 'step' : undefined"><b>{{name}}</b><span>{{label}}</span></li>
+      </ol>
+      <p v-else-if="item.Stage" class="decision-for">{{item.Stage}}</p>
+
+      <section class="light-list item-sections" aria-labelledby="brief-heading">
+        <div class="light-section"><span class="eyebrow">THE BRIEF</span><h3 id="brief-heading">Purpose and scope</h3>
+          <div class="brief-text" :class="{'is-folded':briefLong && !briefOpen}"><SheetText :text="brief" empty="No summary has been added yet."/></div>
+          <button v-if="briefLong" class="text-toggle" type="button" :aria-expanded="briefOpen" @click="briefOpen=!briefOpen">{{briefOpen ? 'Show less' : 'Show full brief'}}</button></div>
+      </section>
+
+      <section class="light-list item-sections" aria-labelledby="next-heading">
+        <div class="light-section"><span class="eyebrow">WHAT HAPPENS NEXT</span><h3 id="next-heading">Next step</h3>
+          <SheetText :text="item['Next step / Research question']" empty="Define the next step in the Pipeline sheet before running work."/>
+          <p v-if="item['Revisit trigger']" class="next-revisit"><b>Revisit when</b> <span class="sheet-text">{{item['Revisit trigger']}}</span></p></div>
+        <div v-if="item.steps?.length" class="light-subhead"><span class="eyebrow">PLANNED STEPS</span><span class="step-count">{{item.steps.filter(stepDone).length}} of {{item.steps.length}} done</span></div>
+        <ol v-if="item.steps?.length" class="step-rows" aria-label="Planned steps">
+          <li v-for="step in item.steps" :key="step.number" :class="{'is-done':stepDone(step),'is-next':step===nextStep}">
+            <span class="step-number" aria-hidden="true"><PhCheck v-if="stepDone(step)" :size="13"/><template v-else>{{step.number}}</template></span>
+            <span class="step-body"><span class="sheet-text">{{step.task}}</span><small>{{[step.status || 'Planned', step.specialist].filter(Boolean).join(' · ')}}</small></span>
+            <span v-if="stepDone(step)" class="option-tag option-tag--recommended">Done</span><span v-else-if="step===nextStep" class="option-tag option-tag--selected">Up next</span>
+          </li>
+        </ol>
+        <div class="decision-banner" :class="{'is-waiting':awaiting,'is-empty':!item['Current decision ID']}">
+          <span class="decision-banner-icon" aria-hidden="true"><PhWarning v-if="awaiting" :size="17"/><PhCheck v-else-if="item['Current decision ID']" :size="17"/><PhScales v-else :size="17"/></span>
+          <span v-if="item['Current decision ID']"><b>{{awaiting ? 'Decision '+item['Current decision ID']+' needs your review' : 'Decision '+item['Current decision ID']}}</b>{{awaiting ? 'Review the options and evidence before choosing the next direction.' : 'The current decision for this item.'}}</span>
+          <span v-else><b>No decision needed yet</b>No decision is linked to this item.</span>
+          <BaseButton v-if="item['Current decision ID']" @click="$emit('decision',item['Current decision ID'])">Open decision <PhArrowRight :size="15" aria-hidden="true"/></BaseButton>
+        </div>
+      </section>
+
+      <section v-if="links.length" class="light-list item-links" aria-labelledby="item-links-heading">
+        <h3 id="item-links-heading" class="light-list-title"><span class="eyebrow">DOCUMENTS AND LINKS</span></h3>
+        <a v-for="[label,url,icon] in links" :key="label" :href="url" target="_blank" rel="noopener"><span class="link-icon" aria-hidden="true"><component :is="icon" :size="15"/></span>{{label}}<span class="link-host">{{label==='Pipeline row' ? 'Open in Sheets' : linkHost(url)}} <PhArrowUpRight :size="13" aria-hidden="true"/></span></a>
+      </section>
+    </div>
+
+    <aside class="detail-panel" aria-label="Agent run">
+      <div class="detail-panel-inner">
+        <header class="detail-panel-head"><span class="eyebrow">AGENT EXECUTION</span><h2>Agent run</h2></header>
+        <div class="detail-panel-body">
+          <section class="panel-section">
+            <dl class="panel-facts"><dt>Agent</dt><dd>{{item['Agent type'] || 'Unassigned'}}</dd><dt>Runs on</dt><dd>{{item['Run location'] || 'Local'}}</dd><dt>Agent status</dt><dd>{{item['Agent status'] || 'Not ready'}}</dd></dl>
+            <div class="worker-row"><span class="dot" :class="{online:worker?.enabled && worker?.online}"></span>{{workerLabel}}
+              <span class="worker-help" tabindex="0" role="note" aria-label="Check-in shows connectivity, not whether the agent CLIs are installed. A running session may stop check-ins for a while." data-tooltip="Shows connectivity, not whether the agent CLIs are installed."><PhQuestion :size="14" aria-hidden="true"/></span></div>
+            <p v-if="statusError" class="panel-hint panel-hint--attention" role="alert">{{statusError}}</p>
+            <p v-if="blocked" id="run-reason" class="panel-hint">{{blocked}}</p>
+            <p v-else-if="!worker?.online" class="panel-hint">You can queue a request now; it waits until the runner connects.</p>
+          </section>
+          <section class="panel-section"><span class="eyebrow">LATEST RUN</span>
+            <div v-if="request" class="latest-run" :class="{'latest-run--stuck':stuck}" role="status"><b>{{stuck ? 'Stuck · ' : ''}}{{runLabels[request.state] || request.state}}</b>
+              <p v-if="request.message">{{request.message}}</p>
+              <p v-if="request.state==='queued'">Waiting for the local runner. Keep its computer awake and connected.</p>
+              <p v-if="request.state==='claimed' && !stuck">The worker has a run claim. Completion is confirmed from the run record.</p>
+              <p v-if="stuck">{{worker?.online ? 'The runner picked this up but never claimed a run.' : 'The runner stopped checking in during this run.'}}</p>
+              <p v-if="request.state==='review'">Inspect the outcome and deliverables before requesting more work.</p>
+              <small v-if="request.runId">Run {{request.runId}}</small><small v-if="updated">Updated {{updated}}</small>
+              <a v-if="safeLink(request.sessionLink)" :href="request.sessionLink" target="_blank" rel="noopener">Open run session <PhArrowUpRight :size="13" aria-hidden="true"/></a><small v-else-if="request.sessionLink">Session · {{request.sessionLink}}</small>
+              <template v-if="['reserved','claimed'].includes(request.state)">
+                <p class="panel-hint">{{stuck ? 'Release it, then request the run again. If this computer kept the run claim, the runner continues that run.' : 'If the runner stopped during this run, release the request to request it again.'}}</p>
+                <BaseButton :variant="stuck ? 'primary' : undefined" :disabled="busy" @click="$emit('release',item.ID)">Release request</BaseButton>
+              </template>
+            </div>
+            <p v-else class="panel-hint">No run has been requested from the workspace yet.</p>
+          </section>
+          <section class="panel-section"><span class="eyebrow">DETAILS</span>
+            <dl class="panel-facts"><dt>Status</dt><dd>{{item.Status || 'Not set'}}</dd><dt>Stage</dt><dd>{{item.Stage || 'Not set'}}</dd><dt>Domain</dt><dd>{{item.Domain || 'Not set'}}</dd><template v-if="item.Entity"><dt>Entity</dt><dd>{{item.Entity}}</dd></template><template v-if="item['Review stage']"><dt>Review stage</dt><dd>{{item['Review stage']}}</dd></template><template v-if="item['Link type']"><dt>Link type</dt><dd>{{item['Link type']}}</dd></template><template v-if="item.Created"><dt>Created</dt><dd>{{item.Created}}</dd></template><template v-if="item.Updated"><dt>Updated</dt><dd>{{item.Updated}}</dd></template></dl>
+          </section>
+          <p class="panel-hint">Requests use the agent assigned in your Pipeline sheet. Requesting a run does not approve a decision. Status refreshes automatically while this item is open.</p>
+        </div>
+        <footer class="detail-panel-foot"><BaseButton variant="primary" :disabled="busy || !!blocked" :aria-describedby="blocked ? 'run-reason' : undefined" @click="$emit('run',item.ID)">{{busy ? 'Submitting…' : 'Request run'}}</BaseButton><button class="panel-icon-button" type="button" aria-label="Refresh status" data-tooltip="Refresh status" :disabled="busy" @click="$emit('refresh')"><PhArrowClockwise :size="17" aria-hidden="true"/></button></footer>
       </div>
-      <p v-if="statusError" role="alert">{{statusError}}</p><p v-if="blocked" id="run-reason" class="hint">{{blocked}}</p>
-      <p v-else-if="!worker?.online" class="hint">You can queue a request now; it will wait until the runner connects.</p>
-      <div class="actions"><BaseButton variant="primary" :disabled="busy || !!blocked" :aria-describedby="blocked ? 'run-reason' : undefined" @click="$emit('run',item.ID)">{{busy ? 'Submitting…' : 'Request run'}}</BaseButton><BaseButton :disabled="busy" @click="$emit('refresh')"><PhArrowClockwise :size="16" aria-hidden="true"/> Refresh status</BaseButton></div>
-      <p class="hint">Requests use the agent assigned in your Pipeline sheet. Requesting a run does not approve a decision. Status checks refresh automatically while this item is open.</p>
-    </SurfaceCard>
-  </div></div>
+    </aside>
+  </div>
 </template>

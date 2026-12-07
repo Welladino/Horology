@@ -272,7 +272,7 @@ function webWorkbooks(tabs = {}) {
   if (tabs.options) books.D.Options = sheet(tabs.options);
   if (tabs.steps) books.P.Steps = sheet(tabs.steps);
   const book = id => {
-    const key = id === '1aL678ACs97YpLIGrGU5LbpXHc7jQBxl64ED-sLyehvI' ? 'P' : id;
+    const key = id;
     return {getId:()=>key,getSheetByName:n=>books[key][n]||null};
   };
   const lock = {tryLock:()=>true,releaseLock:()=>{}};
@@ -280,6 +280,7 @@ function webWorkbooks(tabs = {}) {
   const ctx = load({SpreadsheetApp:{openById:id => { opened.push(id); return book(id); },getActiveSpreadsheet:()=>null,
     DataValidationCriteria:{VALUE_IN_LIST:'list'}},
     LockService:{getScriptLock:()=>lock}, CacheService:{getUserCache:()=>cache}});
+  vm.runInContext("DECISIONS_CONFIG.WEB_PIPELINE_SHEET_ID = 'P';", ctx);
   return {ctx,pipeline,register,cache,opened};
 }
 
@@ -289,7 +290,7 @@ test('web review lists current proposals and recent decisions without adding tab
   assert.equal(dashboard.recent.map(r=>r.id).join(','), '4,3');
   // The list carries summaries only; the full record comes when a decision is opened.
   assert.deepEqual(Object.keys(dashboard.pending[0]).sort(),
-    ['date','domain','editable','id','pipelineId','question','stage','status','title']);
+    ['date','domain','editable','entity','id','pipelineId','question','stage','status','title']);
   // Age in the inbox: the Decision Date once decided, else the item's Updated date.
   assert.equal(dashboard.recent[0].date, '2026-10-20');
   w.pipeline.rows[1][8] = '28/10/2026';

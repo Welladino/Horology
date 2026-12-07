@@ -1,0 +1,104 @@
+# Local runner: connect a computer from the Computers page
+
+## Purpose
+
+Lets **Request run** on a Pipeline item start Claude Code or Codex on your own computer. The workspace page cannot start programs on a computer itself, so a small runner on that computer checks the workspace for queued work. All connections go out from the computer, and it opens no port.
+
+The **Computers** page in the workspace (menu → Computers, or `#computers`) has four parts:
+- turn local runs on or off;
+- create a one-time connection command;
+- see each connected computer;
+- set where Claude Code and Codex are installed on each computer.
+
+## Prerequisites
+
+On the computer that will run agents:
+- A Horology checkout with its `.venv` set up (`python -m venv .venv && .venv/bin/pip install -r requirements.txt`, or as in [setup](../setup/)).
+- clasp signed in to the Google account that owns the workspace (`npx @google/clasp login`). The runner uses `~/.clasprc.json` to call the owner-only web app.
+- Claude Code or Codex installed and signed in.
+- Access to the document graph; the first run prints a sign-in link.
+
+## Connect a computer
+
+1. Open the workspace, go to **Computers**, and enter a **Computer name** and the **Horology folder** on that computer (for example `~/Horology`).
+2. Select **Create connection command**, then **Copy command**. The code in it works once and expires after 10 minutes.
+3. Paste it into Terminal on that computer and press Return. It has this shape:
+
+   ```bash
+   cd ~/'Horology' && HOROLOGY_WORKER_ENABLE=1 .venv/bin/python scripts/ops/local_worker/poll.py --google-clasp-auth ~/.clasprc.json --pair ABCD-1234 --url '<workspace web app URL>'
+   ```
+
+4. It connects to the document graph, which can take up to a minute while the service starts. If the graph sign-in is missing or has lapsed, it prints a sign-in link; open it in a browser. Until the graph is connected, the computer still checks in and reports its agents, but any run it is given is released with a message.
+5. Leave the window open.
+
+**Expected result:**
+- Terminal prints `Connected this computer as "<name>"` and then `Runner connected. Waiting for runs…`.
+- Within a minute the computer appears on the Computers page as **Connected**, with a status for each agent (**Ready**, **Not signed in** or **Not found**) and for the document graph (**signed in** or **sign-in needed**).
+
+The connection is saved in `.auth/local-worker.json` (user-only permissions, ignored by git). The workspace keeps only a hash of the computer's token.
+
+## Set where each agent is installed
+
+The runner looks in `PATH` and the usual install folders, and lists what it finds on the Computers page:
+- `~/.local/bin`
+- `~/.claude/local`
+- `/opt/homebrew/bin`
+- `/usr/local/bin`
+- npm, bun, volta and nvm folders
+
+To use a found location, select **Use …**. To find one yourself, select **Copy a prompt to find it**, paste the prompt into Claude Code or Codex, and paste the path it gives back. Then select **Save**.
+
+The runner rechecks within about a minute of a change, and every 10 minutes otherwise.
+
+The runner only starts a file that meets all of these:
+- the path is absolute, or starts with `~/`;
+- the file exists and is executable;
+- the file is named `claude` (for Claude Code) or `codex` (for Codex).
+
+If a saved path stops working, runs for that agent fail with a message pointing to the Computers page, and the runner does not fall back to another copy.
+
+## Start it again later
+
+After a restart or after closing the window, copy **Command to restart the runner** from the computer's card. It is the same command without `--pair`:
+
+```bash
+cd ~/'Horology' && HOROLOGY_WORKER_ENABLE=1 .venv/bin/python scripts/ops/local_worker/poll.py --google-clasp-auth ~/.clasprc.json
+```
+
+## Turn local runs on
+
+Select **Turn on** on the Computers page. While local runs are off, connected computers still check in and report their agents but take no work.
+
+## Stop, disconnect, recover
+
+- **Stop taking work:**
+  - **Turn off** on the Computers page stops new work for every computer.
+  - Ctrl+C in the runner's window stops that computer.
+  - Neither one cancels a run that has already started. Review that session separately.
+- **Disconnect** removes the computer. Its next check-in is refused and the runner exits with an error. Connect it again with a new code.
+- **Code expired or wrong:** after five wrong tries the code stops working. Create a new command.
+- **"Not connected" during a long run:** the runner checks in every 60 seconds while an agent runs. If the computer sleeps, check-ins pause.
+- **"Document graph not connected":** stop the runner and run `.venv/bin/python scripts/ops/local_worker/poll.py --graph-login`, open the printed link, then start the runner again.
+- **A run fails or the connection drops:** the runner marks that request *Failed*, prints the reason, and keeps waiting for work. You can request the item again.
+- **The runner stopped during a run:** it keeps the run in progress in `.auth/local-worker-run.json`. At its next start:
+  - if the run claim is still valid, it keeps it and says so;
+  - if the claim has expired, it closes the request and prints `Closed the unfinished run…`;
+  - if the graph cannot be reached, it tries again at the following start.
+- **Continue a stopped run:** the item page shows the request as **Stuck**. Select **Release request**, then **Request run**. If this computer still holds a valid claim for the item that no agent started, the runner prints `Continuing run R-…` and starts the agent on that run instead of claiming a new one. A claim lasts two hours.
+- **A request stays at *Picked up* or *Run claimed*:** select **Release request** on the item page. This closes only the workspace request. A claim held elsewhere, or one an agent already started, still blocks the item until it finishes or expires; a new request in that time is released with "Another run holds this item".
+
+## Check without starting
+
+```bash
+.venv/bin/python scripts/ops/local_worker/poll.py --google-clasp-auth ~/.clasprc.json --check
+.venv/bin/python scripts/ops/local_worker/poll.py --google-clasp-auth ~/.clasprc.json --probe
+```
+
+`--check` inspects local prerequisites only. `--probe` connects to the graph and reads the queue's health without taking work.
+
+## Tests
+
+```bash
+cd scripts/ops/local_worker && ../../../.venv/bin/python -m unittest discover -s tests
+cd google_appscript/pipeline-decisions && npm test
+```

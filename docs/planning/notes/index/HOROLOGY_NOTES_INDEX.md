@@ -70,3 +70,6 @@ Implementation notes under `docs/planning/notes/`, grouped by area. Add a row wh
 | 2026-10-12 | [Release pipeline and access](../2026-10-12_release-pipeline-and-access_note.md) | Cloud Build gates, image retention, deployer impersonation, free-tier builds |
 | 2026-10-12 | [Local Compose projects](../2026-10-12_local-compose-projects_note.md) | Three independent Docker projects, localhost ports |
 | 2026-10-13 | [Psycopg 3 and round trips](../2026-10-13_psycopg3-and-database-round-trips_note.md) | One driver, token cache, login defaults, single-trip queries |
+| 2026-12-07 | [Agents page and local runner pairing](../2026-12-07_agents-page-and-local-runner-pairing_note.md) | One-time connection codes, per-computer tokens, saved agent paths, run check-ins |
+| 2026-12-08 | [Computers and MCP pages](../2026-12-08_computers-and-mcp-pages_note.md) | Agents page renamed, MCP service checks, emailed access requests, runner graph sign-in |
+| 2026-12-08 | [Starter pack](../2026-12-08_starter-pack_note.md) | Clean starter registers and templates, Start here doc, Set up page that copies them and sets dropdowns |

@@ -5,12 +5,12 @@ How to give a new person or business their own Horology workspace: their own reg
 ```mermaid
 flowchart TB
   subgraph g1["In Google Drive and Sheets"]
-    s1["<b>1. Copy the starter registers</b><br/>Pipeline, Decision Register, Document Index,<br/>Agent Register and the five templates"]
-    s2["<b>2. Link them together</b><br/>Registers and Templates tabs<br/>point at your copies"]
+    s1["<b>1. Copy the Pipeline</b><br/>and deploy its workspace"]
+    s2["<b>2. Copy the rest</b><br/>The Set up page copies the other registers<br/>and templates and links them"]
     s3["<b>3. Describe your folders</b><br/>Create Drive folders, one Locations row each,<br/>mark Agent reference and Agent output"]
   end
   subgraph g2["In the Pipeline workbook"]
-    s4["<b>4. Turn on the scripts</b><br/>Open Horology workspace,<br/>authorise and install triggers"]
+    s4["<b>4. Turn on the triggers</b><br/>Run installTriggers once"]
   end
   subgraph g3["With the Horology operator and your AI tools"]
     s5["<b>5. Get access</b><br/>Operator adds you, your workspace<br/>and your register IDs"]
@@ -32,9 +32,9 @@ flowchart TB
 - To change scripts or skills: Node.js 22 and clasp 3.4.1 ([Apps Script runbook](../subscription-agents/clasp.md)), and this repository.
 - Optional: a ClickUp workspace and API token, to update linked planning tasks.
 
-## 1. Copy the starter registers
+## 1. Copy the Pipeline and open your workspace
 
-No public starter-pack link is published yet. Until clean shareable copies are available, ask the operator for them. The pack contains the four registers and the document templates. Do not copy another person's live workspace: its rows, links, scripts and sharing settings are private configuration.
+The operator shares a **Starter Pack** folder with you (ask for its link). It has a **Start here** document, `01_Registers` with the four registers and `02_Templates` with the document templates. You copy only the Pipeline yourself. The workspace copies the rest in step 2. Do not copy another person's live workspace: its rows, links, scripts and sharing settings are private configuration.
 
 | File | What it is |
 |---|---|
@@ -42,13 +42,25 @@ No public starter-pack link is published yet. Until clean shareable copies are a
 | Horology — Decision Register (starter) | Founder decisions, one row per review round |
 | Horology — Document Index (starter) | Every document, by Pipeline ID, with entity types for the document graph |
 | Horology — Agent Register (starter) | Watchers (scheduled agents and their prompts) and MCP access |
-| Research, Direction, Plan, Decision fields, Technical Assessment — Template | The document templates agents copy |
+| Research, Direction, Plan, Decision fields, Technical Assessment, Implementation report — Template | The document templates agents copy |
 
-In your Drive, make a workspace folder with a registers folder and a templates folder inside it, for example `01_Horology/01_Registers` and `01_Horology/02_Templates`. Then for each file: open it, **File → Make a copy**, put it in the right folder and drop "(starter)" and "Copy of" from the name.
+The registers start empty. Decision and Document IDs start at 1, and the Pipeline's first item is ID 1. The Pipeline's Locations tab holds three example domains so you can see how rows fit together: `Software (Example)` with the product `My app (Example)`, `E-commerce (Example)` with the shop `My shop (Example)`, and `Newsletter (Example)` with no businesses, its folders straight under the root. The dropdowns offer only these until step 3.
 
-Copy the Pipeline with **File → Make a copy** in the browser, not through another tool: that preserves its bound Apps Script project.
+1. Open the Pipeline from the pack and choose **File → Make a copy**, in the browser. Copying through another tool can leave the script behind. Keep the name for now: the workspace drops "(starter)" in step 2.
+2. In your copy, choose **Extensions → Apps Script**, then **Deploy → New deployment**. Pick **Web app**, set *Execute as* to **Me** and *Who has access* to **Only myself**, and select **Deploy**. Allow the access Google asks for.
+3. Reload the Pipeline and choose **Extensions →** the Horology menu **→ Open Horology workspace**. This also records which workbook the script belongs to.
 
-## 2. Link the registers together
+**Expected result:** the workspace opens on the Pipeline page. **Set up**, at the top right of every page, lists the remaining steps with a tick for each one done.
+
+If the Horology menu is missing after a reload, the copy did not bring its script. Create it from this repository with your Pipeline ID, then deploy as above:
+
+```sh
+cd google_appscript/pipeline-decisions
+clasp create --title "Horology — Pipeline decisions" --parentId YOUR_PIPELINE_ID --rootDir src
+clasp push
+```
+
+## 2. Copy the other registers and templates
 
 ```mermaid
 flowchart LR
@@ -76,13 +88,16 @@ flowchart LR
   agents --> templates
 ```
 
-In your Pipeline copy:
+Your Pipeline's **Registers** and **Templates** tabs still point at the starter files. On the **Set up** page, step 1 lists each file as *Your copy* or *Starter file*. Enter a folder name and select **Copy to my Drive**. It:
+- creates that folder in My Drive, with `01_Registers` and `02_Templates` inside;
+- copies each starter file into it without "(starter)" in the name, and points its row at the copy;
+- points the Pipeline row at your own Pipeline and drops "(starter)" from its name.
 
-1. **Registers tab:** replace each Location with the link to your own copy (open the copy, copy its address). Keep one row per register; the scripts find them by name.
-2. **Templates tab:** replace each Location with the link to your own template copy. Later, the `horology-template` skill writes new templates and offers to add their rows here.
-3. **Read Me tab:** the rules for every column. Nothing to change.
+Files you already own are left alone, so running it again only copies what is left. A row with no link, or a file you can't open, is reported and skipped. Move your Pipeline into the new folder yourself if you like: the script can only create and copy files, not move ones it didn't make.
 
-## 3. Describe your folders in Locations
+To do it by hand instead, copy each file with **File → Make a copy** and paste its link into the matching Location cell. Keep one row per register; the scripts find them by name. The **Read Me** tab has the rules for every column. Later, the `horology-template` skill writes new templates and offers to add their rows to Templates.
+
+## 3. Add your domains and folders
 
 ```mermaid
 flowchart TB
@@ -109,53 +124,63 @@ flowchart TB
 
 Each domain (a business, product or area of work) gets a root folder; agents save into its Agent output folders and read its Agent reference folders. A domain that holds several businesses gets an entity folder per business, with the subfolders inside each.
 
-1. Create the folders in Drive. Name them how you like; numbering keeps them in order.
-2. In **Locations**, one row per folder:
+The starter Pipeline comes with three example domains in **Locations**: Software (Example), E-commerce (Example) and Newsletter (Example). They show the shape and have no folder links.
 
-   | Column | What to put |
-   |---|---|
-   | Domain | The domain's name, the same on every row of that domain |
-   | Entity | The business's name, only on rows inside an entity folder |
-   | Kind | Root folder, Entity folder or Subfolder |
-   | Parent | The Name of the folder it's in; blank for a Root folder |
-   | Name | The folder's name in Drive |
-   | Type | **Hub** for a domain's root folder; **Node** for a folder that only holds other folders (including an entity folder); **Agent reference** for your material agents should read; **Agent output** for where agents save; **Others** for anything agents should leave alone (registers, archives) |
-   | Location | The folder's Drive link |
-   | Purpose | Optional: what goes there, when the name doesn't say |
+1. Open the **Set up** page, step **Domains and folders**. It shows Locations as a folder tree with a link for each folder.
+2. Select **+ Add domain** and give it a name. The page creates the folder inside the Horology folder that **Copy to my Drive** made (step 2), adds its Locations row and updates the Domain and Entity dropdowns of the Pipeline, Decision Register and Document Index tables.
+3. On a folder made here, use **+ Business** to add a business (an entity folder) or **+ Folder** to add a subfolder, and choose what the folder is for: Agents save here (Agent output), Agents read this (Agent reference), Holds other folders (Node) or Agents leave alone (Others). Names get a number prefix such as `01_Research`. **Copy link** copies a folder's Drive link.
+4. Select **Remove example rows** once your own domains are in. It deletes only example rows that have no folder link.
+5. In the Document Index, set the **Workspace** dropdown to the workspace name the admin gives you (step 5) by hand.
 
-3. Replace or delete the example rows. The **Domains** tab fills itself from your Root and Entity folder rows; agents treat it as the list of valid domains.
+The page can only create folders inside folders it made itself, because the script's Drive access (`drive.file`) is limited to its own files. It never deletes or moves a folder. To use a folder you made in Drive yourself, add its row to **Locations** by hand and paste its link with **Paste link** on the Set up page, or type it into the Location column:
+
+| Column | What to put |
+|---|---|
+| Domain | The domain's name, the same on every row of that domain |
+| Entity | The business's name, only on rows inside an entity folder |
+| Kind | Root folder, Entity folder or Subfolder |
+| Parent | The Name of the folder it's in. Blank for a Root folder |
+| Name | The folder's name in Drive |
+| Type | **Hub** for a domain's root folder, **Node** for a folder that only holds other folders (including an entity folder), **Agent reference** for your material agents should read, **Agent output** for where agents save, **Others** for anything agents should leave alone (registers, archives) |
+| Location | The folder's Drive link |
+| Purpose | Optional: what goes there, when the name doesn't say |
+
+After editing Locations by hand, the Set up page shows when the dropdowns no longer match. Select **Update them now** there. The **Domains** tab fills itself from your Root and Entity folder rows, and agents treat it as the list of valid domains.
 
 Once the skills are installed (step 6), you can do this by asking instead: "add a domain for our new product" runs `horology-workspace-setup`, which shows the folder tree, creates the folders after your yes and adds their rows.
 
 Red rows are duplicates, orange rows break the folder structure (a missing parent, or a subfolder sitting directly under a root that has entities), and yellow cells are missing a link.
 
-## 4. Turn on the scripts
+## 4. Turn on the triggers
 
-Reload your Pipeline copy. **Extensions → Horology — Pipeline decisions → Open Horology workspace** is the everyday entry point. Configure `WEB_PIPELINE_SHEET_ID` and deploy the copied project’s private web app before using it.
-
-1. In the copied project’s Apps Script editor, run `installTriggers` once and approve access. Decisions entered directly in the register then move their Pipeline items within 10 minutes or after an edit.
-2. Open **Folders** in the web workspace to browse Locations. Press **Check Drive & update Locations** when you want to reconcile Name and Parent cells with Drive; authorize read-only Drive access if asked.
-3. Use **Add Pipeline item** in the web workspace to capture new work.
-
-If the workspace menu is missing after a reload, the copy did not bring the decisions script. Create it from this repository with your Pipeline ID:
-
-```sh
-cd google_appscript/pipeline-decisions
-clasp create --title "Horology — Pipeline decisions" --parentId YOUR_PIPELINE_ID --rootDir src
-clasp push
-```
-
-Then reload the Pipeline, configure the private web app and run the steps above.
+1. In your Pipeline's Apps Script editor (**Extensions → Apps Script**), run `installTriggers` once and approve access. Decisions entered directly in the register then move their Pipeline items within 10 minutes or after an edit.
+2. Open **Folders** in the workspace to browse Locations. Press **Check Drive & update Locations** when you want to reconcile Name and Parent cells with Drive.
+3. Use **New item** on the Pipeline page to capture new work.
 
 ## 5. Get access to the MCP services
 
-Agents reach the document graph (what's been researched and decided) and the gateway (capped web and data tools) through two MCP services. Send the operator:
+Agents reach the document graph (what's been researched and decided) and the gateway (capped web and data tools) through two MCP services. Agents can't run Pipeline items without the document graph.
 
-- the Google account you'll sign in with;
-- a short workspace name, e.g. `acme`;
-- your Pipeline, Decision Register and Document Index IDs (the long part of each link, between `/d/` and `/edit`).
+Your sheets stay in your own Google account. The document graph reads them as Horology's sync account, so share them with it first. Step 4 of the **Set up** page shows the account's address with a copy button and this table. Untick *Notify people* when you share, then tick **I've shared my sheets** on that page.
 
-The operator adds you as a test user, creates the workspace with those IDs and grants you both services ([access runbook](../mcp/access.md)). In your Document Index, the **Workspace** column takes that workspace name. For documents to reach the document graph, share their folders with the sync's service account as Viewer (the operator gives you the address).
+| What | Access | Why |
+| --- | --- | --- |
+| Document Index | Editor | The sync writes each document's sync status back |
+| Pipeline | Viewer | Links documents and decisions to items |
+| Decision Register | Viewer | Links decisions to items and documents |
+| Folders holding your documents | Viewer | Lets documents be searched; share folders, not files |
+
+If your Google account belongs to a company, its admin may block sharing outside the company and must allow the address.
+
+Then open the workspace's **MCP** page (menu → MCP). The request button stays off until the sharing step on the Set up page is ticked.
+1. Enter your Google account and a short workspace name (for example `acme`).
+2. Check the sheet IDs. They are filled in from your Pipeline's Registers tab: Pipeline, Decision Register and Document Index are required, Agent Register is optional. Paste a sheet's link or ID to change one.
+3. Select **Email the request**. It opens an email to the Horology admin in your own mail app, with these details and a line confirming the sharing. Send it.
+4. When the admin confirms, select **I've been given access**.
+
+Without the page, send the operator the same things yourself: your Google account, a workspace name, the sheet IDs (the long part of each link, between `/d/` and `/edit`), and confirmation that you've shared them.
+
+The operator adds you as a test user, creates the workspace with those IDs and grants you both services ([access runbook](../mcp/access.md)). The MCP page also shows whether each service is online, with the connector URLs and the steps for Claude and Codex. The Computers page shows whether each connected computer is signed in to the document graph. In your Document Index, the **Workspace** column takes that workspace name.
 
 ## 6. Install the skills and connectors
 
@@ -185,9 +210,10 @@ To send status and milestone comments to existing ClickUp planning tasks, link e
 
 ## Checklist
 
-- [ ] Registers and templates copied into your folders, names tidied
-- [ ] Registers and Templates tabs link your copies
-- [ ] Locations lists your folders with a Type on each; no red or orange rows
+- [ ] Pipeline copied, web app deployed, workspace opens
+- [ ] Set up page: registers and templates copied and linked (the top-bar button shows how many of the five steps are done)
+- [ ] Set up page: your domains and folders added, example rows removed, every folder linked
+- [ ] Locations has no red or orange rows
 - [ ] Decision triggers installed; folder check runs clean
 - [ ] Operator has added you, your workspace and your register IDs
 - [ ] Skills and connectors installed; Drive and Sheets connected
