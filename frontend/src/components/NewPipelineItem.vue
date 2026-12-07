@@ -17,8 +17,6 @@ onMounted(load)
 <template>
   <div class="capture-page">
     <button class="back-link" type="button" @click="emit('cancel')">← Back to Pipeline</button>
-    <div class="page-kicker">PIPELINE / CAPTURE</div><h1>New Pipeline item</h1>
-    <p class="page-description">Capture the work now. You can plan and assign an agent later.</p>
     <p v-if="error" role="alert" class="alert">{{error}}</p>
     <p v-if="loading" role="status">Loading Pipeline choices…</p>
     <form v-else class="surface-card capture-form" @submit.prevent="save"><div class="capture-grid">

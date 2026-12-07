@@ -5,6 +5,7 @@ import BaseButton from '../components/BaseButton.vue'
 import TextInput from '../components/TextInput.vue'
 import EmptyState from '../components/EmptyState.vue'
 import LoadingState from '../components/LoadingState.vue'
+import SecondaryBar from '../components/SecondaryBar.vue'
 import {getCachedView,setCachedView} from '../features/viewCache'
 const emit=defineEmits(['open-item','open-decision'])
 const initialKnowledge=getCachedView('knowledge')
@@ -49,8 +50,7 @@ function curve(e){const a=positions.value[e.source],b=positions.value[e.target];
 onMounted(()=>load(false))
 </script>
 <template>
-<section class="knowledge page-content">
-  <div class="knowledge-heading"><div><span class="eyebrow">Connected context</span><h1>Knowledge</h1><p class="muted">Trace the work, the decisions behind it, and the documents that support them.</p></div><BaseButton :disabled="loading || refreshing" @click="load(true)">Refresh knowledge</BaseButton></div>
+<div><SecondaryBar title="Knowledge" subtitle="Trace the work, the decisions behind it, and the documents that support them."><BaseButton :disabled="loading || refreshing" @click="load(true)">Refresh knowledge</BaseButton></SecondaryBar><section class="knowledge page-content">
   <div class="knowledge-view-tabs" role="group" aria-label="Knowledge view"><BaseButton v-for="name in ['Work','Documents']" :key="name" :aria-pressed="view===name" @click="setView(name)">{{name}}</BaseButton></div>
   <div v-if="error" class="alert" role="alert">{{error}} <BaseButton @click="load(true)">Try again</BaseButton></div>
   <p v-if="refreshing" class="hint" role="status">Updating relationships…</p>
@@ -80,7 +80,7 @@ onMounted(()=>load(false))
     </section>
   </div>
   </template>
-</section>
+</section></div>
 </template>
 <style scoped>
 .knowledge-heading{display:flex;justify-content:space-between;align-items:center;gap:20px;margin-bottom:24px}.knowledge-heading h1{margin:8px 0}.knowledge-grid{display:grid;grid-template-columns:250px minmax(0,1fr);border:1px solid #e0e3e7;border-radius:10px;background:#fff;overflow:hidden}.knowledge-browser{padding:18px;border-right:1px solid #e0e3e7}.knowledge-browser label{display:block;font-size:12px;font-weight:600;margin:0 0 10px}.knowledge-browser>small{display:block;margin:12px 0;color:#7b8089}.knowledge-results{max-height:670px;overflow:auto}.knowledge-results button{display:block;text-align:left;width:100%;padding:12px 10px;margin:3px 0;border:1px solid transparent;background:transparent;border-radius:6px}.knowledge-results button[aria-pressed=true]{background:#f1f2f7;border-color:#d6d8e5}.knowledge-results strong{display:block;font-size:12px;line-height:1.5;font-weight:500;margin-top:5px}.knowledge-kind{font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:#687287}.knowledge-kind.decision{color:#856333}.knowledge-kind.document{color:#47796a}.knowledge-main{min-width:0}.knowledge-toolbar{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #e0e3e7;font-size:12px;color:#687287}.knowledge-toolbar button{font-size:12px;padding:5px 12px;border-radius:5px}.knowledge-toolbar button[aria-pressed=true]{background:#eeeff5;color:#343f61}.knowledge-canvas{overflow:auto;max-height:580px;background:#fafbfc;background-image:radial-gradient(#dde1e8 .8px,transparent .8px);background-size:18px 18px;padding:12px 0}.map-edge{fill:none;stroke:#bbc3d3;stroke-width:1.5}.map-heading{font-size:11px;fill:#7a8496;font-family:inherit}.map-node{cursor:pointer;outline:none}.map-node rect{fill:white;stroke:#dce1e8;stroke-width:1}.map-node.selected rect,.map-node:focus rect{stroke:#616d94;stroke-width:2;fill:#f5f6fc}.map-node text{font-size:12px;fill:#303747;font-family:inherit}.map-node .map-id{font-size:10px;fill:#7a8496}.knowledge-inspector{padding:22px;border-top:1px solid #e0e3e7}.knowledge-inspector h2{font-size:18px;margin:10px 0}.knowledge-inspector p{font-size:12px;color:#737b88}.knowledge-inspector a{font-size:12px}.knowledge-inspector button{font-size:12px}.knowledge-relationship-list{padding:18px}.knowledge-relationship-list button{display:block;text-align:left;width:100%;margin:8px 0}.knowledge-relationship-list span,.knowledge-relationship-list small{display:block;font-size:11px;color:#747c89}.knowledge-relationship-list strong{display:block;margin:5px 0;font-size:13px}.knowledge-warning{padding:12px;background:#fbf5e6;color:#7e693d;font-size:12px;border-radius:6px}.knowledge-empty{padding:50px 20px;text-align:center;background:white;border:1px solid #e0e3e7;border-radius:10px}@media(max-width:900px){.knowledge-grid{grid-template-columns:minmax(0,1fr)}.knowledge-browser{border-right:0;border-bottom:1px solid #e0e3e7}.knowledge-results{max-height:200px}.knowledge-heading{align-items:flex-start}.knowledge-heading>button{font-size:12px}.knowledge-toolbar{padding:12px}.knowledge-canvas{max-height:400px}}
