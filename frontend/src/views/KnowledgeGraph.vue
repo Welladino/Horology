@@ -32,7 +32,7 @@ onUnmounted(()=>document.removeEventListener('keydown',onKeydown))
 </script>
 
 <template>
-<div><SecondaryBar title="Knowledge" subtitle="Trace work, decisions, and the documents that support them."><BaseButton :disabled="loading || refreshing" @click="load(true)"><PhArrowClockwise :size="16" aria-hidden="true"/> Refresh</BaseButton></SecondaryBar>
+<div><SecondaryBar title="Knowledge" subtitle="Trace work, decisions, and the documents that support them."><span v-if="!loading" class="secondary-section-label">{{matches.length}} {{matches.length===1?'record':'records'}}</span><BaseButton :disabled="loading || refreshing" @click="load(true)"><PhArrowClockwise :size="16" aria-hidden="true"/> Refresh</BaseButton></SecondaryBar>
   <section class="knowledge-page page-content">
     <div v-if="error" class="alert" role="alert">{{error}} <BaseButton @click="load(true)">Try again</BaseButton></div>
     <p v-if="refreshing" class="hint" role="status">Updating relationships…</p>
@@ -40,7 +40,7 @@ onUnmounted(()=>document.removeEventListener('keydown',onKeydown))
     <template v-else>
       <p v-for="warning in data.warnings" :key="warning" class="knowledge-warning" role="status">{{warning}}</p>
       <EmptyState v-if="!data.nodes.length && !error" title="No linked records yet" description="Pipeline, Decision Register, and Document Index records will appear here as they become available." />
-      <template v-else><p class="knowledge-count">{{matches.length}} {{matches.length===1?'record':'records'}}</p>
+      <template v-else>
         <section v-for="[group,nodes] in groups" :key="group" class="knowledge-group"><button class="knowledge-group-heading" type="button" :aria-expanded="!collapsed[group]" @click="collapsed[group]=!collapsed[group]"><span><PhCaretRight v-if="collapsed[group]" :size="17" aria-hidden="true"/><PhCaretDown v-else :size="17" aria-hidden="true"/>{{group}}</span><span class="secondary-count">{{nodes.length}}</span></button><template v-if="!collapsed[group]"><button v-for="node in nodes.slice(0,groupLimits[group]||8)" :key="node.id" type="button" class="knowledge-record" @click="open(node.id)"><span class="knowledge-record-icon" aria-hidden="true"><PhDiamondsFour v-if="node.type==='decision'" :size="19"/><PhFileText v-else :size="19"/></span><span class="knowledge-record-main"><strong>{{node.label}}</strong><span class="knowledge-record-chips"><MetaChip :value="node.type==='document'?(node.documentType||'Document'):titles[node.type]" tone="domain"/><MetaChip :value="node.id.replace(/^[^:]+:/,'#')" tone="id"/><MetaChip v-if="node.status" :value="node.status" tone="status"/></span></span><PhArrowUpRight :size="18" class="knowledge-record-arrow" aria-hidden="true"/></button><div v-if="nodes.length>(groupLimits[group]||8)" class="show-more"><BaseButton @click="groupLimits[group]=(groupLimits[group]||8)+12">Show more · {{nodes.length-(groupLimits[group]||8)}} remaining</BaseButton></div></template></section>
         <EmptyState v-if="!matches.length" title="No matching records" description="Try another search term." />
       </template>
