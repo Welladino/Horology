@@ -4,6 +4,7 @@ import {call} from '../features/api'
 import NativeSelect from './NativeSelect.vue'
 import BaseButton from './BaseButton.vue'
 import LoadingState from './LoadingState.vue'
+import {PhArrowLeft} from '@phosphor-icons/vue'
 const emit=defineEmits(['created','cancel'])
 const data=ref(null), loading=ref(true), saving=ref(false), error=ref('')
 const form=ref({Title:'',Domain:'',Entity:'',Type:'','Summary / Why':'','Next step / Research question':'','Revisit trigger':'','Link type':'',URL:'','GitHub branch':''})
@@ -17,7 +18,7 @@ onMounted(load)
 </script>
 <template>
   <div class="capture-page">
-    <button class="back-link" type="button" @click="emit('cancel')">← Back to Pipeline</button>
+    <button class="back-link" type="button" @click="emit('cancel')"><PhArrowLeft :size="16" aria-hidden="true"/> Back to Pipeline</button>
     <p v-if="error" role="alert" class="alert">{{error}}</p>
     <LoadingState v-if="loading" label="Loading Pipeline choices…" />
     <form v-else class="surface-card capture-form" @submit.prevent="save"><div class="capture-grid">

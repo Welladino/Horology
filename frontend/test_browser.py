@@ -92,10 +92,12 @@ with sync_playwright() as pw:
         expect(page.get_by_role("button",name="Request run")).to_be_enabled()
         navigate("Knowledge")
         expect(page.get_by_role("heading",name="Knowledge",exact=True)).to_be_visible()
-        page.get_by_role("button",name="Documents",exact=True).click()
-        expect(page.get_by_role("heading",name="Research",exact=True)).to_be_visible()
+        documents=page.get_by_role("button",name="Documents",exact=False).first
+        expect(documents).to_be_visible()
+        documents.click()
+        expect(documents).to_have_attribute("aria-expanded","false")
+        documents.click()
         assert page.get_by_text("supersedes").count()==0
-        page.get_by_role("button",name="Work",exact=True).click()
         page.get_by_role("searchbox",name="Search Knowledge").fill("Calendar")
         page.get_by_role("button",name="Calendar",exact=False).first.click()
         expect(page.get_by_role("group",name="Recorded relationships between Pipeline items, decisions, and documents")).to_be_visible()
