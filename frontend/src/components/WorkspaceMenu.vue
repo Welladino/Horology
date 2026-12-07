@@ -1,0 +1,68 @@
+<script setup>
+import {nextTick,onUnmounted,ref,watch} from 'vue'
+import {PhArrowUpRight,PhList,PhX} from '@phosphor-icons/vue'
+
+const props=defineProps({activeSection:{type:String,required:true},disabled:{type:Boolean,default:false}})
+const emit=defineEmits(['navigate'])
+const sections=['Pipeline','Decisions','Knowledge','Folders']
+const open=ref(false),trigger=ref(null),panel=ref(null)
+let previousOverflow=''
+
+function close(restoreFocus=true){
+  open.value=false
+  if(restoreFocus)nextTick(()=>trigger.value?.focus())
+}
+function choose(section){emit('navigate',section);close()}
+function onKeydown(event){
+  if(!open.value)return
+  if(event.key==='Escape'){event.preventDefault();close();return}
+  if(event.key!=='Tab')return
+  const controls=[...panel.value.querySelectorAll('button:not(:disabled)')]
+  const first=controls[0],last=controls.at(-1)
+  if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
+  else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
+}
+watch(open,async value=>{
+  if(value){
+    previousOverflow=document.body.style.overflow
+    document.body.style.overflow='hidden'
+    document.addEventListener('keydown',onKeydown)
+    await nextTick()
+    panel.value?.querySelector('[aria-current="page"]')?.focus()
+  }else{
+    document.body.style.overflow=previousOverflow
+    document.removeEventListener('keydown',onKeydown)
+  }
+})
+watch(()=>props.disabled,value=>{if(value&&open.value)close(false)})
+onUnmounted(()=>{document.body.style.overflow=previousOverflow;document.removeEventListener('keydown',onKeydown)})
+</script>
+<template>
+  <button ref="trigger" class="workspace-menu-trigger" type="button" :disabled="disabled" :aria-expanded="open" aria-controls="workspace-navigation" :aria-label="open?'Close workspace menu':'Open workspace menu'" @click="open?close(false):open=true"><PhList :size="20" aria-hidden="true" /></button>
+  <div v-if="open" class="workspace-menu-overlay">
+    <button type="button" class="workspace-menu-backdrop" aria-label="Close workspace menu" @click="close()"></button>
+    <div id="workspace-navigation" ref="panel" class="workspace-menu-panel" role="dialog" aria-modal="true" aria-label="Workspace menu">
+      <div class="workspace-menu-head"><span>WORKSPACE</span><button type="button" class="workspace-menu-close" aria-label="Close workspace menu" @click="close()"><PhX :size="20" aria-hidden="true" /></button></div>
+      <nav class="workspace-menu-links" aria-label="Workspace navigation"><button v-for="section in sections" :key="section" type="button" :disabled="disabled" :aria-current="activeSection===section?'page':undefined" @click="choose(section)"><span>{{section}}</span><PhArrowUpRight :size="19" aria-hidden="true" /></button></nav>
+      <div class="workspace-menu-foot">Personal workspace</div>
+    </div>
+  </div>
+</template>
+<style scoped>
+.workspace-menu-trigger{width:38px;height:38px;display:grid;place-items:center;flex:none;border:1px solid #514a5a;border-radius:9px;background:#292631;color:#e4d9ff}
+.workspace-menu-trigger:hover:not(:disabled),.workspace-menu-trigger[aria-expanded=true]{background:#c9bfff;color:#241c35}
+.workspace-menu-overlay{position:fixed;inset:59px 0 0;z-index:29}
+.workspace-menu-backdrop{position:absolute;inset:0;width:100%;border:0;border-radius:0;background:rgba(8,8,13,.38);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+.workspace-menu-panel{position:absolute;inset:0 auto 0 0;width:min(440px,100%);display:flex;flex-direction:column;padding:28px 33px 24px;background:linear-gradient(90deg,rgba(38,35,47,.74),rgba(38,35,47,.56) 68%,rgba(38,35,47,.14));backdrop-filter:blur(30px) saturate(125%);-webkit-backdrop-filter:blur(30px) saturate(125%)}
+.workspace-menu-head{display:flex;justify-content:space-between;align-items:center;color:#c3bacb;font-size:11px;letter-spacing:.14em;font-weight:700;margin-bottom:55px}
+.workspace-menu-close{display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:8px;background:transparent;color:#ded8e5}
+.workspace-menu-close:hover{background:#d2c2ff18}
+.workspace-menu-links{display:grid;gap:6px}
+.workspace-menu-links button{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:59px;padding:8px;border:0;border-radius:9px;background:transparent;color:#e4dfe9;text-align:left;font-size:31px;line-height:1.3;letter-spacing:-.05em;font-weight:500}
+.workspace-menu-links button svg{opacity:0}
+.workspace-menu-links button:hover,.workspace-menu-links button:focus-visible,.workspace-menu-links button[aria-current=page]{background:#d2c2ff18;color:#fff}
+.workspace-menu-links button:hover svg,.workspace-menu-links button:focus-visible svg{opacity:1}
+.workspace-menu-foot{margin-top:auto;padding-top:15px;border-top:1px solid #e7ddff3b;color:#b9b0c5;font-size:12px}
+@media(max-width:520px){.workspace-menu-overlay{inset:54px 0 0}.workspace-menu-panel{padding:24px 23px}.workspace-menu-links button{font-size:26px}}
+@media(prefers-reduced-transparency:reduce){.workspace-menu-panel{background:#26232f}.workspace-menu-backdrop{backdrop-filter:none;-webkit-backdrop-filter:none}}
+</style>

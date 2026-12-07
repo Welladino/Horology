@@ -36,7 +36,7 @@ export function useWorkspace() {
         const list = await call(pipeline ? 'getPipelineOverview' : 'getReviewDashboard', {fresh:true})
         if (seq === generation) rows.value = pipeline ? list.rows : [...list.pending, ...list.recent]
       }
-    } catch (e) { if (seq === generation) error.value = e.message }
+    } catch (e) { if (seq === generation) error.value = e?.message || String(e) }
     finally { if (seq === generation) busy.value = false }
   }
   async function mutate(method, input) {
@@ -55,7 +55,7 @@ export function useWorkspace() {
         detail.value = {...detail.value, editable:false}
         notice.value = result.warning || (result.applied ? 'Decision saved and applied.' : 'Decision saved. Pipeline update pending.')
       }
-    } catch (e) { error.value = e.message }
+    } catch (e) { error.value = e?.message || String(e) }
     finally { mutating.value = false }
   }
   return {area,rows,detail,worker,busy,mutating,error,notice,statusError,load,mutate,refreshStatus}

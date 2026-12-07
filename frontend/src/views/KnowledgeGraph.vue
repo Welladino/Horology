@@ -4,6 +4,7 @@ import {call,safeLink} from '../features/api'
 import BaseButton from '../components/BaseButton.vue'
 import TextInput from '../components/TextInput.vue'
 import EmptyState from '../components/EmptyState.vue'
+import LoadingState from '../components/LoadingState.vue'
 const emit=defineEmits(['open-item','open-decision'])
 const data=ref({nodes:[],edges:[],warnings:[]}),loading=ref(false),error=ref(''),query=ref(''),selectedId=ref(''),mode=ref('Map'),view=ref('Work')
 const kinds=['item','decision','document']
@@ -38,7 +39,7 @@ const relationships=computed(()=>activeEdges.value.filter(e=>e.source===selected
 })).filter(e=>e.node))
 async function load(){loading.value=true;error.value='';try{const result=await call('getWorkspaceKnowledge');data.value=result
  if(!result.nodes.some(n=>n.id===selectedId.value && (view.value==='Work'||n.type==='document')))selectedId.value=result.nodes.find(n=>view.value==='Documents'?n.type==='document':n.type==='item')?.id||result.nodes[0]?.id||''
-}catch(e){error.value=e.message||'Could not load workspace relationships.'}finally{loading.value=false}}
+}catch(e){error.value=e?.message||String(e)||'Could not load workspace relationships.'}finally{loading.value=false}}
 function setView(next){view.value=next;query.value='';selectedId.value=data.value.nodes.find(n=>next==='Documents'?n.type==='document':n.type==='item')?.id||''}
 function curve(e){const a=positions.value[e.source],b=positions.value[e.target]; const right=a.x<=b.x;const x1=a.x+(right?244:0),x2=b.x+(right?0:244);return `M ${x1} ${a.y+30} C ${(x1+x2)/2} ${a.y+30}, ${(x1+x2)/2} ${b.y+30}, ${x2} ${b.y+30}`}
 onMounted(load)
@@ -48,7 +49,7 @@ onMounted(load)
   <div class="knowledge-heading"><div><span class="eyebrow">Connected context</span><h1>Knowledge</h1><p class="muted">Trace the work, the decisions behind it, and the documents that support them.</p></div><BaseButton :disabled="loading" @click="load">Refresh knowledge</BaseButton></div>
   <div class="knowledge-view-tabs" role="group" aria-label="Knowledge view"><BaseButton v-for="name in ['Work','Documents']" :key="name" :aria-pressed="view===name" @click="setView(name)">{{name}}</BaseButton></div>
   <div v-if="error" class="alert" role="alert">{{error}} <BaseButton @click="load">Try again</BaseButton></div>
-  <p v-if="loading" role="status">Loading workspace relationships…</p>
+  <LoadingState v-if="loading" label="Loading workspace relationships…" />
   <template v-else>
   <p v-for="warning in data.warnings" :key="warning" class="knowledge-warning" role="status">{{warning}}</p>
   <EmptyState v-if="!data.nodes.length && !error" title="No linked records yet" description="Pipeline, Decision Register, and Document Index records will appear here as they become available." />

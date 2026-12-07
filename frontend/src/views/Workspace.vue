@@ -14,8 +14,10 @@ import ItemEditor from '../components/ItemEditor.vue'
 import Folders from './Folders.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import EmptyState from '../components/EmptyState.vue'
+import LoadingState from '../components/LoadingState.vue'
+import WorkspaceMenu from '../components/WorkspaceMenu.vue'
 const {area,rows,detail,worker,busy,mutating,error,notice,statusError,load,mutate,refreshStatus} = useWorkspace()
-const search = ref(''), filter = ref('All items'), activeSection = ref('Pipeline'), creating = ref(false), editing = ref(false), navExpanded = ref(true)
+const search = ref(''), filter = ref('All items'), activeSection = ref('Pipeline'), creating = ref(false), editing = ref(false)
 const filters=ref({Domain:'',Type:'',Status:'',Entity:'','Agent status':'','Agent type':'','Run location':'',Stage:''}),sort=ref('sheet'),display=ref('list'),fullTextIds=ref([])
 let searchTimer=0,searchVersion=0
 watch([search,activeSection],()=>{clearTimeout(searchTimer);const version=++searchVersion;fullTextIds.value=[];if(activeSection.value!=='Pipeline'||!search.value.trim())return;searchTimer=setTimeout(async()=>{try{const ids=await call('searchPipelineItems',search.value);if(version===searchVersion)fullTextIds.value=ids}catch(_){}},250)})
@@ -40,19 +42,8 @@ onMounted(()=>{if(globalThis.google?.script?.url){google.script.url.getLocation(
 </script>
 <template>
 <div class="app-shell">
-  <aside class="sidebar" :class="{'sidebar--expanded':navExpanded}">
-    <div class="brand"><span class="brand-mark" aria-hidden="true">◷</span><span>Horology<small>WORKSPACE</small></span></div>
-    <div class="nav-label">WORKSPACE</div>
-    <nav aria-label="Workspace navigation" class="nav-list">
-      <button v-for="section in ['Pipeline','Decisions','Knowledge','Folders']" :key="section" :aria-label="section" :title="section" :aria-current="activeSection===section?'page':undefined" :disabled="mutating" @click="navigate(section)">
-        <span class="nav-icon" aria-hidden="true">{{section==='Pipeline' ? '▤' : section==='Decisions' ? '◇' : section==='Knowledge' ? '✳' : '▣'}}</span><span>{{section}}</span><span v-if="activeSection===section" class="nav-active" aria-hidden="true"></span>
-      </button>
-    </nav>
-    <button class="nav-toggle" type="button" :aria-label="navExpanded ? 'Collapse navigation' : 'Expand navigation'" :aria-expanded="navExpanded" @click="navExpanded=!navExpanded">{{navExpanded ? '‹ Collapse' : '☰'}}</button>
-    <div class="sidebar-bottom"><div class="sidebar-divider"></div><div class="workspace-identity"><span class="workspace-avatar">H</span><span><b>Horology</b><small>{{preview ? 'Fixture preview' : 'Workspace'}}</small></span></div></div>
-  </aside>
   <main class="main-area">
-    <header class="topbar"><div class="breadcrumbs"><span>Workspace</span><span class="crumb-separator">/</span><span class="crumb-current">{{activeSection}}</span><template v-if="activeSection!=='Knowledge' && detail"><span class="crumb-separator">/</span><span>{{detail.ID || detail.id}}</span></template></div><span v-if="preview" class="preview-badge"><span></span> Preview mode</span></header>
+    <header class="topbar"><WorkspaceMenu :active-section="activeSection" :disabled="mutating" @navigate="navigate($event)"/><span class="topbar-brand">HOROLOGY</span><div class="breadcrumbs"><span>Workspace</span><span class="crumb-separator">/</span><span class="crumb-current">{{activeSection}}</span><template v-if="activeSection!=='Knowledge' && detail"><span class="crumb-separator">/</span><span>{{detail.ID || detail.id}}</span></template></div><span v-if="preview" class="preview-badge"><span></span> Preview mode</span></header>
     <KnowledgeGraph v-if="activeSection==='Knowledge'" @open-item="navigate('Pipeline',$event)" @open-decision="navigate('Decisions',$event)" />
     <Folders v-else-if="activeSection==='Folders'" />
     <div v-else class="page-content">
@@ -61,8 +52,8 @@ onMounted(()=>{if(globalThis.google?.script?.url){google.script.url.getLocation(
       <template v-else>
       <button v-if="detail" class="back-link" :disabled="mutating" @click="navigate(area)">← <span>Back to {{area}}</span></button>
       <div class="page-heading"><div><div class="page-kicker">{{detail ? 'WORKSPACE / ' + area.toUpperCase() : 'YOUR WORKSPACE'}}</div><h1>{{detail ? (detail.Title || detail.title) : area}}</h1><p v-if="!detail" class="page-description">{{area==='Pipeline' ? 'A clear view of the work moving forward.' : 'Review proposals and decide what happens next.'}}</p></div><div class="actions"><BaseButton v-if="detail && area==='Pipeline'" :disabled="mutating" @click="editing=true">Edit item</BaseButton><template v-else-if="!detail"><BaseButton v-if="area==='Pipeline'" variant="primary" @click="creating=true">New item</BaseButton><BaseButton :disabled="busy || mutating" @click="load(area)"><span aria-hidden="true">↻</span> Refresh</BaseButton></template></div></div>
-      <p v-if="error" class="alert" role="alert">{{error}}</p><p v-if="notice" class="notice" role="status">{{notice}}</p>
-      <div v-if="busy" class="loading surface-card" role="status">Loading your workspace…</div>
+      <div v-if="error" class="alert" role="alert">{{error}} <BaseButton @click="load(area)">Try again</BaseButton></div><p v-if="notice" class="notice" role="status">{{notice}}</p>
+      <LoadingState v-if="busy" :label="area==='Decisions' ? 'Loading decisions…' : 'Loading Pipeline…'" />
       <template v-else-if="detail"><ItemDetail v-if="area==='Pipeline'" :item="detail" :worker="worker" :busy="mutating" :status-error="statusError" @run="mutate('requestLocalRun',$event)" @decision="navigate('Decisions',$event)" @refresh="refreshStatus"/><DecisionReview v-else :key="detail.id" :record="detail" :busy="mutating" @save="mutate('submitDecisionReview',$event)" @revise="mutate('reviseDecisionReview',$event)"/></template>
       <template v-else>
         <div v-if="area==='Pipeline'" class="metrics"><div><span class="metric-label">Total items</span><strong>{{rows.length}}</strong><small>In your pipeline</small></div><div><span class="metric-label">Ready to run</span><strong>{{ready}}</strong><small>Waiting for an agent</small></div><div><span class="metric-label">Awaiting decision</span><strong>{{waiting}}</strong><small>Need your review</small></div></div>
