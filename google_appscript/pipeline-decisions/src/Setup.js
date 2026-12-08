@@ -2,7 +2,9 @@
  * - copies the starter registers and templates the Pipeline still points at into the owner's Drive,
  *   and relinks the Registers and Templates tabs to the copies;
  * - sets the Domain and Entity dropdowns of the three register tables from Locations;
- * - records that the sheets are shared with the document graph's sync account.
+ * - checks that the registers and domain folders are shared with the document graph's sync account,
+ *   and shares the ones it can (files this script made) on request;
+ * - records that the Horology skills are installed, the one step it cannot see for itself.
  * A file needs copying when its name says "(starter)" or someone else owns it outside a shared drive.
  */
 const SETUP_REGISTERS = [
@@ -132,8 +134,55 @@ function setupIds_(registers, ownId) {
   return ids;
 }
 
+/* The last sharing check, kept for the MCP access request. */
 function setupShared_(props) {
   return JSON.parse(props.getProperty('setup.shared') || 'null') || {done: false};
+}
+
+/* What the sync account needs: the three registers it reads or writes, and each domain's own folder,
+ * which shares everything inside it. The Agent Register is not needed. */
+const SETUP_SHARE = [
+  {key: 'documents', role: 'writer', why: 'The sync writes each document\'s sync status back to it.'},
+  {key: 'pipeline', role: 'reader', why: 'Read to link documents and decisions to items.'},
+  {key: 'decisions', role: 'reader', why: 'Read to link decisions to items and documents.'}
+];
+const SETUP_RANK = {reader: 1, commenter: 1, writer: 2, fileOrganizer: 2, organizer: 2, owner: 3};
+/* Where people download the Claude skill zips once they are published. Empty: the page says the admin sends it. */
+const SETUP_SKILLS_URL = '';
+
+function setupShareTargets_(registers, ownId, locations) {
+  const targets = SETUP_SHARE.map(t => {
+    const row = registers.find(r => r.key === t.key);
+    const label = SETUP_REGISTERS.find(r => r.key === t.key).label;
+    const id = t.key === 'pipeline' ? ownId : row && row.state === 'yours' ? setupFileId_(row.url) : '';
+    return {key: t.key, name: label, id: id, url: id ? setupFileUrl_(id, 'application/vnd.google-apps.spreadsheet') : '', role: t.role, why: t.why};
+  });
+  (locations.folders || []).filter(f => f.kind === 'Root folder' && !f.example && f.url).forEach(f => targets.push({
+    key: 'folder:' + f.row, name: f.name + ' (' + f.domain + ')', id: folderId(f.url), url: f.url, role: 'reader',
+    why: 'Read so its documents can be searched. Everything inside it is shared too.'}));
+  return targets;
+}
+
+/* The sync account's permission on a file, or null when the list can't be read. */
+function setupGrant_(id, api) {
+  let list;
+  try { list = (api || Drive).Permissions.list(id, {fields: 'permissions(id,emailAddress,role,type)', supportsAllDrives: true}).permissions || []; }
+  catch (err) { return null; }
+  return list.find(p => p.type === 'user' && String(p.emailAddress || '').toLowerCase() === MCP_SYNC_ACCOUNT.toLowerCase()) || {};
+}
+
+/* shared: true, false, or null when it couldn't be checked; a register that isn't copied yet has no id. */
+function setupShareCheck_(targets, api) {
+  return targets.map(t => {
+    if (!t.id) return Object.assign({}, t, {shared: false, grant: null, waiting: true});
+    const grant = setupGrant_(t.id, api);
+    const shared = grant === null ? null : (SETUP_RANK[grant.role] || 0) >= SETUP_RANK[t.role];
+    return Object.assign({}, t, {shared: shared, grant: grant});
+  });
+}
+
+function setupShareView_(checked) {
+  return checked.map(t => ({key: t.key, name: t.name, url: t.url, role: t.role, why: t.why, shared: t.shared, waiting: !!t.waiting}));
 }
 
 function getSetupStatus() {
@@ -150,13 +199,18 @@ function getSetupStatus() {
   const locations = setupLocations_(setupMade_(props));
   const request = JSON.parse(props.getProperty('mcp.request') || 'null');
   const devices = localDevices_(props);
+  const shareTargets = setupShareView_(setupShareCheck_(setupShareTargets_(registers, ownId, locations)));
+  if (setupShared_(props).done !== shareTargets.every(t => t.shared === true)) {
+    props.setProperty('setup.shared', JSON.stringify({done: shareTargets.every(t => t.shared === true), at: Date.now()}));
+  }
   const status = {
     pipeline: {name: book.getName(), url: book.getUrl(), starter: setupCleanName_(book.getName()) !== book.getName()},
     registers: registers,
     templates: templates,
     locations: locations,
     dropdowns: locations.domains.length ? setupDropdowns_(setupIds_(registers, ownId), locations) : [],
-    shared: Object.assign({account: MCP_SYNC_ACCOUNT}, setupShared_(props)),
+    shared: {account: MCP_SYNC_ACCOUNT, targets: shareTargets, done: shareTargets.length > 0 && shareTargets.every(t => t.shared === true)},
+    skills: Object.assign({url: SETUP_SKILLS_URL}, JSON.parse(props.getProperty('setup.skills') || 'null') || {done: false}),
     mcp: {status: request ? request.status : ''},
     computers: {connected: devices.length, online: devices.filter(d => Date.now() - Number(d.seen || 0) < LOCAL_ONLINE_MS).length},
     folder: JSON.parse(props.getProperty('setup.folders') || 'null')
@@ -166,18 +220,22 @@ function getSetupStatus() {
   return status;
 }
 
-/* Whether each of the five steps is done: true, false, or 'partly' for access that was requested. */
+/* Whether each step is done: true, false, or 'partly' for access that was requested.
+ * Connecting a computer is optional, so the count covers the other five. */
+const SETUP_OPTIONAL = ['computer'];
+
 function setupProgress_(status) {
   const open = list => list.some(f => f.state !== 'yours');
   const loc = status.locations;
   const steps = {
     files: !status.pipeline.starter && !open(status.registers) && !open(status.templates),
     folders: loc.domains.length > 0 && !loc.examples && !loc.missingLinks && !status.dropdowns.some(d => !d.matches),
+    skills: status.skills.done === true,
     share: status.shared.done === true,
     mcp: status.mcp.status === 'granted' ? true : status.mcp.status === 'requested' ? 'partly' : false,
     computer: status.computers.connected > 0
   };
-  const keys = Object.keys(steps);
+  const keys = Object.keys(steps).filter(k => !SETUP_OPTIONAL.includes(k));
   return {steps: steps, done: keys.filter(k => steps[k] === true).length, total: keys.length};
 }
 
@@ -291,13 +349,39 @@ function setupDropdownColumns_(columns, locations) {
   });
 }
 
-function setSetupShared(done) {
-  const props = PropertiesService.getScriptProperties();
-  props.setProperty('setup.shared', JSON.stringify(done ? {done: true, at: Date.now()} : {done: false}));
+/* Shares each file the sync account still needs, with the access it needs and no email.
+ * The script can only share files it made (drive.file); the rest are reported to share by hand. */
+function shareSetupFiles(driveApi) {
+  const api = driveApi || Drive, props = PropertiesService.getScriptProperties();
+  const book = openBook(DECISIONS_CONFIG.WEB_PIPELINE_SHEET_ID), ownId = book.getId();
+  const registers = setupLinkRows_(book, 'Registers', 'Register').rows.map(r => {
+    const key = setupRegisterKey_(r.name);
+    return {key: key, url: r.url, state: key === 'pipeline' ? '' : setupLinkState_(r, setupDriveInfo_(setupFileId_(r.url), api), '')};
+  });
+  const checked = setupShareCheck_(setupShareTargets_(registers, ownId, setupLocations_(setupMade_(props))), api);
+  const shared = [], failed = [];
+  checked.forEach(t => {
+    if (t.shared === true) return;
+    if (!t.id) return failed.push(t.name + ': copy it to your Drive first.');
+    try {
+      if (t.grant && t.grant.id) api.Permissions.update({role: t.role}, t.id, t.grant.id, {supportsAllDrives: true});
+      else api.Permissions.create({type: 'user', role: t.role, emailAddress: MCP_SYNC_ACCOUNT}, t.id, {sendNotificationEmail: false, supportsAllDrives: true});
+      shared.push(t.name);
+    } catch (err) {
+      failed.push(t.name + ': ' + (/insufficient|not found|permission/i.test(err.message)
+        ? 'Horology can only share files it made. Share this one from Drive.' : err.message));
+    }
+  });
+  return {shared: shared, failed: failed, status: getSetupStatus()};
+}
+
+/* The skills live in Claude or Codex, out of the script's sight, so the owner marks this step. */
+function setSetupSkills(done) {
+  PropertiesService.getScriptProperties().setProperty('setup.skills', JSON.stringify(done ? {done: true, at: Date.now()} : {done: false}));
   return getSetupStatus();
 }
 
-/* Folder builder. The script may only create folders inside folders it made itself, because its Drive
+/* Folder builder, used by the Folders page. The script may only create folders inside folders it made, because its Drive
  * access is limited to files it creates (drive.file). New domains go in the folder Copy to my Drive made.
  * Each new folder is created in Drive, added to Locations, and the dropdowns are updated to match. */
 const SETUP_FOLDER_TYPES = ['Agent output', 'Agent reference', 'Node', 'Others'];
@@ -333,6 +417,43 @@ function setupChildren_(api, parentId) {
   return (result.files || []).map(f => f.name);
 }
 
+/* For the Folders page: every Locations row with whether folders can be made inside it, and whether
+ * the workspace folder exists yet (new domains are made in it). */
+function getFolderBuilder() {
+  const props = PropertiesService.getScriptProperties();
+  return {ready: !!JSON.parse(props.getProperty('setup.folders') || 'null'), folders: setupLocations_(setupMade_(props)).folders};
+}
+
+/* The Locations values for a new row, from what it is and where it goes. Shared by creating a folder
+ * and by adding one that already exists in Drive. label names a domain or business; a folder's Name
+ * is set by the caller. */
+function setupPlanRow_(rows, request, label) {
+  const kind = request.kind;
+  if (kind === 'domain') {
+    if (rows.some(r => r.Kind === 'Root folder' && clean(r.Domain).toLowerCase() === label.toLowerCase())) throw Error('There is already a domain called ' + label + '.');
+    return {parent: null, values: {Domain: label, Entity: '', Kind: 'Root folder', Parent: '', Type: 'Hub'}};
+  }
+  const parent = rows.find(r => r.row === Number(request.parentRow));
+  if (!parent) throw Error('That folder is no longer in Locations. Refresh and try again.');
+  if (kind === 'business') {
+    // The entity name can differ from the folder's name; without one, the folder's name is used.
+    const entity = setupLabel_(request.entity || label, 'entity');
+    if (parent.Kind !== 'Root folder') throw Error('Add an entity straight inside a domain.');
+    if (rows.some(r => r.Kind === 'Entity folder' && r.Domain === parent.Domain && clean(r.Entity).toLowerCase() === entity.toLowerCase())) throw Error(parent.Domain + ' already has an entity called ' + entity + '.');
+    return {parent: parent, values: {Domain: parent.Domain, Entity: entity, Kind: 'Entity folder', Parent: parent.Name, Type: 'Node'}};
+  }
+  if (!SETUP_FOLDER_TYPES.includes(request.type)) throw Error('Choose what the folder is for.');
+  if (parent.Kind === 'Root folder' && rows.some(r => r.Kind === 'Entity folder' && r.Domain === parent.Domain)) throw Error(parent.Domain + ' has entities, so add folders inside one of them.');
+  return {parent: parent, values: {Domain: parent.Domain, Entity: parent.Entity, Kind: 'Subfolder', Parent: parent.Name, Type: request.type}};
+}
+
+function setupAppendRow_(table, values) {
+  const at = Math.max(table.sheet.getLastRow(), 1) + 1;
+  table.sheet.getRange(at, 1, 1, table.headers.length).setValues([table.headers.map(h => values[h] == null ? '' : values[h])]);
+  SpreadsheetApp.flush();
+  return at;
+}
+
 function addSetupFolder(request, driveApi, sheetsApi) {
   request = request || {};
   const api = driveApi || Drive, props = PropertiesService.getScriptProperties();
@@ -342,26 +463,13 @@ function addSetupFolder(request, driveApi, sheetsApi) {
   if (!lock.tryLock(20000)) throw Error('Another folder is being added. Try again in a moment.');
   try {
     const table = readFolderLocations(), rows = table.rows.map(r => Object.assign({row: r.row}, r.data));
-    const label = setupLabel_(request.label, kind === 'folder' ? 'folder' : kind);
-    let parentId, values;
-    if (kind === 'domain') {
-      if (rows.some(r => r.Kind === 'Root folder' && clean(r.Domain).toLowerCase() === label.toLowerCase())) throw Error('There is already a domain called ' + label + '.');
-      parentId = setupFolders_(props, api, 'Horology').root;
-      values = {Domain: label, Entity: '', Kind: 'Root folder', Parent: '', Type: 'Hub'};
-    } else {
-      const parent = rows.find(r => r.row === Number(request.parentRow));
-      if (!parent) throw Error('That folder is no longer in Locations. Refresh and try again.');
-      parentId = folderId(parent.Location);
-      if (!parentId || !setupMade_(props).includes(parentId)) throw Error(clean(parent.Name) + ' was made outside the workspace, so folders can\'t be added inside it here. Create the folder in Drive and add its row to Locations.');
-      if (kind === 'business') {
-        if (parent.Kind !== 'Root folder') throw Error('Add a business straight inside a domain.');
-        if (rows.some(r => r.Kind === 'Entity folder' && r.Domain === parent.Domain && clean(r.Entity).toLowerCase() === label.toLowerCase())) throw Error(parent.Domain + ' already has a business called ' + label + '.');
-        values = {Domain: parent.Domain, Entity: label, Kind: 'Entity folder', Parent: parent.Name, Type: 'Node'};
-      } else {
-        if (!SETUP_FOLDER_TYPES.includes(request.type)) throw Error('Choose what the folder is for.');
-        if (parent.Kind === 'Root folder' && rows.some(r => r.Kind === 'Entity folder' && r.Domain === parent.Domain)) throw Error(parent.Domain + ' has businesses, so add folders inside one of them.');
-        values = {Domain: parent.Domain, Entity: parent.Entity, Kind: 'Subfolder', Parent: parent.Name, Type: request.type};
-      }
+    const label = setupLabel_(request.label || (kind === 'business' ? request.entity : ''), kind === 'domain' ? 'domain' : 'folder');
+    const plan = setupPlanRow_(rows, request, label), values = plan.values;
+    let parentId;
+    if (kind === 'domain') parentId = setupFolders_(props, api, 'Horology').root;
+    else {
+      parentId = folderId(plan.parent.Location);
+      if (!parentId || !setupMade_(props).includes(parentId)) throw Error(clean(plan.parent.Name) + ' was made outside the workspace, so folders can\'t be created inside it here. Create the folder in Drive, then add it with "Use a folder I already have".');
     }
     const siblings = setupChildren_(api, parentId);
     const name = setupFolderName_(label, siblings);
@@ -371,11 +479,36 @@ function addSetupFolder(request, driveApi, sheetsApi) {
     values.Name = name;
     values.Location = 'https://drive.google.com/drive/folders/' + id;
     values.Purpose = String(request.purpose || '').trim().slice(0, 200);
-    const at = Math.max(table.sheet.getLastRow(), 1) + 1;
-    table.sheet.getRange(at, 1, 1, table.headers.length).setValues([table.headers.map(h => values[h] == null ? '' : values[h])]);
-    SpreadsheetApp.flush();
+    const row = setupAppendRow_(table, values);
     const warnings = setupAfterLocations_(sheetsApi);
-    return {created: {name: name, url: values.Location}, warnings: warnings, status: getSetupStatus()};
+    return {created: {name: name, url: values.Location, row: row}, warnings: warnings, status: getFolderBuilder()};
+  } finally { lock.releaseLock(); }
+}
+
+/* For a folder that already exists in Drive: add its Locations row with its Drive name. Nothing is
+ * created in Drive. The parent can be any listed folder, because the script makes nothing inside it. */
+function addSetupFolderLink(request, driveApi, sheetsApi) {
+  request = request || {};
+  const kind = request.kind;
+  if (!['domain', 'business', 'folder'].includes(kind)) throw Error('Choose a domain, business or folder.');
+  const id = folderId(request.url);
+  if (!id) throw Error('Paste a Drive folder link. It contains /folders/.');
+  const info = setupDriveInfo_(id, driveApi);
+  if (!info || info.mimeType !== SETUP_FOLDER) throw Error('That link is not a Drive folder you can open.');
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) throw Error('Another folder is being added. Try again in a moment.');
+  try {
+    const table = readFolderLocations(), rows = table.rows.map(r => Object.assign({row: r.row}, r.data));
+    const listed = rows.find(r => folderId(r.Location) === id);
+    if (listed) throw Error('That folder is already in Locations as ' + clean(listed.Name) + '.');
+    const label = kind === 'folder' ? info.name : setupLabel_(request.label || info.name, kind);
+    const values = setupPlanRow_(rows, request, label).values;
+    values.Name = info.name;
+    values.Location = 'https://drive.google.com/drive/folders/' + id;
+    values.Purpose = String(request.purpose || '').trim().slice(0, 200);
+    const row = setupAppendRow_(table, values);
+    const warnings = setupAfterLocations_(sheetsApi);
+    return {created: {name: info.name, url: values.Location, row: row}, warnings: warnings, status: getFolderBuilder()};
   } finally { lock.releaseLock(); }
 }
 
@@ -400,7 +533,7 @@ function setSetupFolderLink(request) {
   table.sheet.getRange(record.row, table.headers.indexOf('Location') + 1).setValue('https://drive.google.com/drive/folders/' + id);
   SpreadsheetApp.flush();
   setupAfterLocations_();
-  return getSetupStatus();
+  return getFolderBuilder();
 }
 
 /* The starter's example rows have no folders behind them, so removing them only changes Locations. */

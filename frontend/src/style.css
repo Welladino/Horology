@@ -163,3 +163,30 @@ html,body{background:#111114;overscroll-behavior-y:none}.app-shell,.main-area{ba
 .topbar-count{color:#f0d27a;font-variant-numeric:tabular-nums}.topbar-setup[aria-current=page] .topbar-count{color:#7a5d00}
 .topbar-setup.done{color:#a6e3b4;border-color:#3b6547}.topbar-setup.done[aria-current=page]{color:#17171b}
 @media(max-width:520px){.topbar-setup{margin-left:auto}.topbar .preview-badge{margin-left:0}}
+.topbar-guide{margin-left:0}
+/* Side rail shared by Set up and Guide: fixed beside the page, grouped steps with an icon, title and line. */
+.rail-layout{display:grid;grid-template-columns:300px minmax(0,1fr);min-height:calc(100vh - 117px)}
+.rail{position:sticky;top:59px;align-self:start;max-height:calc(100vh - 59px);overflow:auto;border-right:1px solid #2c2c33;padding:16px 12px 24px;display:flex;flex-direction:column;gap:3px}
+.rail-group{margin:14px 10px 6px;color:#8e8e98;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}.rail-group:first-child{margin-top:4px}
+.rail-step{display:flex;gap:12px;align-items:center;width:100%;padding:9px 10px;border:1px solid transparent;border-radius:9px;background:none;color:#ededf1;text-align:left}
+.rail-step:hover{background:#1e1e22}.rail-step[aria-current]{background:#26252e;border-color:#4d4675}
+.rail-step b{display:flex;align-items:center;gap:6px;font-size:13px}.rail-step small{display:block;color:#8e8e98;font-size:12px;margin-top:2px;line-height:1.35}
+.rail-icon{width:30px;height:30px;flex:none;border-radius:8px;display:grid;place-items:center;background:#24232b;color:#c9bfff}
+.rail-step[aria-current] .rail-icon{background:#3a3456;color:#e4dcff}
+.rail-tag{border:1px solid #4a4a52;border-radius:999px;padding:0 6px;font-size:10px;font-weight:700;color:#aaaab4}
+.rail-main{padding:26px 34px 70px;min-width:0;color:#c7c7ce;font-size:13px}
+.rail-main h2{margin:0;font-size:19px;color:#f2f2f5}
+@media(max-width:860px){.rail-layout{grid-template-columns:1fr}.rail{position:static;max-height:none;border-right:0;border-bottom:1px solid #2c2c33}.rail-main{padding:20px 16px 60px}}
+/* Top-bar Set up and Guide: white buttons on the dark bar; the open page gets the brand lavender. */
+.topbar-setup{background:#fff;border-color:#fff;color:#17171b}
+.topbar-setup:hover:not(:disabled){background:#e9e9ee;border-color:#e9e9ee}
+.topbar-setup[aria-current=page],.topbar-setup[aria-current=page]:hover:not(:disabled){background:#d8d0f5;border-color:#d8d0f5;color:#17171b}
+.topbar-ring{background:conic-gradient(#b08a12 var(--p),#d4d4da 0)}
+.topbar-count,.topbar-setup[aria-current=page] .topbar-count{color:#7a5d00}
+.topbar-setup.done{color:#1d6b34;border-color:#fff}
+.topbar-setup.done[aria-current=page]{color:#17171b;border-color:#d8d0f5}
+/* New folder sits on the white secondary bar, so it is black there. */
+.secondary-bar .button--primary.button--ink{background:#202024;border-color:#202024;color:#fff}
+.secondary-bar .button--primary.button--ink:hover:not(:disabled){background:#38383e;border-color:#38383e}
+/* With the breadcrumbs gone, Set up starts the right-hand group (Set up, Guide, Preview). */
+.topbar .topbar-setup:not(.topbar-guide){margin-left:auto}

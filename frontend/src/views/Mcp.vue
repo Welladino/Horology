@@ -121,7 +121,7 @@ const codexLogin=key=>'codex mcp login '+(key==='gateway'?'horology':'horology-d
         <section class="mcp-card mcp-share-step" aria-label="Share your sheets with Horology">
           <header class="mcp-card-head">
             <span class="mcp-icon" aria-hidden="true"><PhShareNetwork :size="19"/></span>
-            <div><h2>Share your sheets with Horology <span class="mcp-tag">{{data.shared ? 'Done' : 'Before you request'}}</span></h2><p>{{data.shared ? 'You marked your sheets and document folders as shared with Horology\'s sync account.' : 'The document graph reads your sheets as Horology\'s sync account. The Set up page shows what to share and with which access.'}}</p></div>
+            <div><h2>Share your sheets with Horology <span class="mcp-tag">{{data.shared ? 'Done' : 'Before you request'}}</span></h2><p>{{data.shared ? 'Set up found Horology\'s sync account on your sheets and domain folders.' : 'The document graph reads your sheets as Horology\'s sync account. The Set up page shows what to share and with which access.'}}</p></div>
             <BaseButton @click="emit('navigate','Setup')">Open Set up</BaseButton>
           </header>
         </section>

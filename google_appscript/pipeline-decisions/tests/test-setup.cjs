@@ -38,7 +38,13 @@ const Drive = {Files:{
   get:fid=>{ if (!files[fid]) throw Error('not found'); return files[fid] },
   list:q=>({files:Object.values(files).filter(f=>f.parent && q.q.includes("'"+f.parent+"'")).map(f=>({name:f.name}))}),
   create:r=>{ const fid='folder'+(++made)+'-'.repeat(20); files[fid]={id:fid,name:r.name,mimeType:r.mimeType,ownedByMe:true,parent:(r.parents||[])[0]}; return {id:fid} },
-  copy:(r,src)=>{ const fid=id('c'+copies.length).slice(0,30); files[fid]={id:fid,name:r.name,mimeType:files[src].mimeType,ownedByMe:true}; copies.push({name:r.name,parent:r.parents[0]}); return {id:fid} }}}
+  copy:(r,src)=>{ const fid=id('c'+copies.length).slice(0,30); files[fid]={id:fid,name:r.name,mimeType:files[src].mimeType,ownedByMe:true}; copies.push({name:r.name,parent:r.parents[0]}); return {id:fid} }},
+  // Sharing: the script may share only files it made or copied (ownedByMe here); others refuse like drive.file does.
+  Permissions:{
+    list:fid=>({permissions:(perms[fid]||[]).slice()}),
+    create:(p,fid,opts)=>{ if (!files[fid]||!files[fid].ownedByMe||fid===id('P')) throw Error('Insufficient permissions for this file'); shareCalls.push({fid,role:p.role,notify:opts.sendNotificationEmail}); (perms[fid]||=[]).push({id:'p'+shareCalls.length,type:'user',emailAddress:p.emailAddress,role:p.role}) },
+    update:(p,fid,pid)=>{ shareCalls.push({fid,role:p.role,update:true}); perms[fid].find(x=>x.id===pid).role=p.role }}}
+const perms = {}, shareCalls = []
 const tables = {}
 const tableFor = () => ({sheets:[{properties:{title:'Master'},tables:[{tableId:'t1',name:'Master',columnProperties:[
   {columnName:'ID',columnType:'TEXT'},
@@ -100,16 +106,45 @@ assert.deepEqual(columns[3].dataValidationRule.condition.values,[{userEnteredVal
 assert.equal(columns[2].columnIndex,2)
 assert.ok(dropped.status.dropdowns.every(d=>d.matches))
 
-// The sharing step is remembered for the MCP request.
-assert.equal(ctx.setSetupShared(true).shared.done,true)
-assert.equal(ctx.setSetupShared(false).shared.done,false)
 assert.throws(()=>ctx.copySetupFiles({folderName:'a/b'}),/without slashes/)
 
-// Progress: five steps, saved for the top bar.
+// Sharing is checked, not ticked: the three registers and each linked domain folder.
+let shared = JSON.parse(JSON.stringify(ctx.getSetupStatus().shared))
+assert.deepEqual(shared.targets.map(t=>t.key+':'+t.role+':'+t.shared),['documents:writer:false','pipeline:reader:false','decisions:reader:false','folder:2:reader:false'])
+assert.equal(shared.done,false)
+// The Decision Register already has view access, but the Document Index needs edit access.
+const docId = Object.keys(files).find(k=>files[k].name==='Horology — Document Index')
+const decId = Object.keys(files).find(k=>files[k].name==='Horology — Decision Register')
+perms[decId] = [{id:'x1',type:'user',emailAddress:'Sync@example.iam.gserviceaccount.com',role:'reader'}]
+perms[docId] = [{id:'x2',type:'user',emailAddress:'sync@example.iam.gserviceaccount.com',role:'reader'}]
+assert.deepEqual(JSON.parse(JSON.stringify(ctx.getSetupStatus().shared.targets.map(t=>t.shared))),[false,false,true,false])
+// Share for me: upgrades the Document Index, and reports what it can't share (files it didn't make).
+const shareResult = JSON.parse(JSON.stringify(ctx.shareSetupFiles()))
+assert.deepEqual(shareResult.shared,['Document Index'])
+assert.deepEqual(shareCalls,[{fid:docId,role:'writer',update:true}])
+assert.equal(shareResult.failed.length,2)
+assert.match(shareResult.failed[0],/^Pipeline: Horology can only share files it made/)
+assert.equal(shareResult.status.shared.targets[0].shared,true)
+assert.equal(ctx.setupShared_(props).done,false)
+// Shared by hand: the check sees it and remembers it for the MCP request.
+perms[id('P')] = [{id:'x3',type:'user',emailAddress:'sync@example.iam.gserviceaccount.com',role:'reader'}]
+perms.x = [{id:'x4',type:'user',emailAddress:'sync@example.iam.gserviceaccount.com',role:'reader'}]
+assert.equal(ctx.getSetupStatus().shared.done,true)
+assert.equal(JSON.parse(data['setup.shared']).done,true)
+
+// The skills step is the one the owner marks.
+assert.equal(ctx.setSetupSkills(true).skills.done,true)
+assert.equal(ctx.setSetupSkills(false).skills.done,false)
+
+// Progress: five steps, saved for the top bar; connecting a computer is optional and not counted.
 let progress = JSON.parse(JSON.stringify(ctx.getSetupStatus().progress))
 assert.equal(progress.total,5)
 assert.equal(progress.steps.files,false) // the Broken template still has no link
 assert.equal(progress.steps.folders,false)
+assert.equal(progress.steps.share,true)
+assert.equal(progress.steps.skills,false)
+assert.equal(progress.done,1)
+assert.equal('computer' in progress.steps,true)
 assert.deepEqual(JSON.parse(data['setup.progress']),{done:progress.done,total:5})
 
 // Folder builder: a domain goes into the workspace folder, numbered after what's already there.
@@ -118,6 +153,8 @@ assert.equal(added.created.name,'03_Software')
 let row = locations.values[locations.values.length-1]
 assert.deepEqual(row.slice(0,6),['Software','','Root folder','','03_Software','Hub'])
 const softwareRow = locations.values.length
+// The new row number comes back, so a batch can add a child to a folder it just made.
+assert.equal(added.created.row,softwareRow)
 // Inside a folder the workspace made: a business, then a folder in it.
 added = JSON.parse(JSON.stringify(ctx.addSetupFolder({kind:'business',label:'My app',parentRow:softwareRow})))
 assert.equal(added.created.name,'01_My_app')
@@ -128,12 +165,38 @@ assert.deepEqual(row.slice(0,6),['Software','My app','Subfolder','01_My_app','01
 assert.deepEqual(JSON.parse(JSON.stringify(tables[id('P')].sheets[0].tables[0].columnProperties[1].dataValidationRule.condition.values)).map(v=>v.userEnteredValue),['Shop','Software'])
 // Not inside a folder made in Drive by hand, not a loose folder in a domain with businesses, no duplicates.
 assert.throws(()=>ctx.addSetupFolder({kind:'business',label:'X',parentRow:2}),/made outside the workspace/)
-assert.throws(()=>ctx.addSetupFolder({kind:'folder',label:'Loose',type:'Agent output',parentRow:softwareRow}),/has businesses/)
+assert.throws(()=>ctx.addSetupFolder({kind:'folder',label:'Loose',type:'Agent output',parentRow:softwareRow}),/has entities/)
 assert.throws(()=>ctx.addSetupFolder({kind:'domain',label:'software'}),/already a domain/)
 assert.throws(()=>ctx.addSetupFolder({kind:'domain',label:'Shop (Example)'}),/Example/)
+// An entity can have its own name, apart from its folder's name; duplicates are refused by entity name.
+added = JSON.parse(JSON.stringify(ctx.addSetupFolder({kind:'business',label:'Client work',entity:'Acme Co',parentRow:softwareRow})))
+row = locations.values[locations.values.length-1]
+assert.deepEqual(row.slice(0,6),['Software','Acme Co','Entity folder','03_Software','02_Client_work','Node'])
+assert.throws(()=>ctx.addSetupFolder({kind:'business',label:'Other',entity:'acme co',parentRow:softwareRow}),/already has an entity called acme co/)
 const tree = JSON.parse(JSON.stringify(ctx.getSetupStatus().locations.folders))
 assert.equal(tree.find(f=>f.name==='03_Software').canAdd,true)
 assert.equal(tree.find(f=>f.name==='02_Shop').canAdd,false)
+// The Folders page gets the same rows, and a purpose is saved with a new folder.
+let builder = JSON.parse(JSON.stringify(ctx.getFolderBuilder()))
+assert.equal(builder.ready,true)
+assert.equal(builder.folders.find(f=>f.name==='03_Software').canAdd,true)
+added = JSON.parse(JSON.stringify(ctx.addSetupFolder({kind:'folder',label:'Notes',type:'Agent reference',purpose:'Plans for context',parentRow:softwareRow+1})))
+assert.equal(added.status.folders.find(f=>f.name==='02_Notes').purpose,'Plans for context')
+
+// A folder that already exists in Drive is added with its Drive name; nothing is created.
+const madeBefore = made
+files['own'+'-'.repeat(20)] = {id:'own'+'-'.repeat(20),name:'Pricing work',mimeType:'application/vnd.google-apps.folder',ownedByMe:true}
+const ownLink = 'https://drive.google.com/drive/folders/own'+'-'.repeat(20)
+added = JSON.parse(JSON.stringify(ctx.addSetupFolderLink({kind:'folder',type:'Agent output',parentRow:3,url:ownLink,purpose:'Pricing research'})))
+assert.equal(made,madeBefore)
+row = locations.values[locations.values.length-1]
+assert.deepEqual(row,['Shop','Acme','Subfolder','01_Acme','Pricing work','Agent output',ownLink,'Pricing research'])
+// It can be a new domain, named by the person rather than by the folder.
+files['dom'+'-'.repeat(20)] = {id:'dom'+'-'.repeat(20),name:'Old newsletter folder',mimeType:'application/vnd.google-apps.folder',ownedByMe:true}
+ctx.addSetupFolderLink({kind:'domain',label:'Newsletter',url:'https://drive.google.com/drive/folders/dom'+'-'.repeat(20)})
+assert.deepEqual(locations.values[locations.values.length-1].slice(0,6),['Newsletter','','Root folder','','Old newsletter folder','Hub'])
+assert.throws(()=>ctx.addSetupFolderLink({kind:'folder',type:'Agent output',parentRow:3,url:ownLink}),/already in Locations/)
+assert.throws(()=>ctx.addSetupFolderLink({kind:'folder',type:'Agent output',parentRow:2,url:'https://example.com'}),/folder link/)
 
 // Paste a link for a row without one, and remove example rows (rows only, never folders).
 files['linked'+'-'.repeat(20)] = {id:'linked'+'-'.repeat(20),name:'01_Acme',mimeType:'application/vnd.google-apps.folder',ownedByMe:true}
@@ -144,4 +207,4 @@ locations.values.splice(1,0,['Retail (Example)','','Root folder','','02_Retail_E
 const removed = ctx.removeSetupExamples()
 assert.equal(removed.removed,1)
 assert.ok(!locations.values.some(r=>/Example/.test(r[0])))
-console.log('Setup status, starter copy, dropdowns, folder builder and sharing passed')
+console.log('Setup status, starter copy, dropdowns, sharing check, skills, folder builder and folder links passed')

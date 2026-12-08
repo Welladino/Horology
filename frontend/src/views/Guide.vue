@@ -1,32 +1,49 @@
 <script setup>
-import {onMounted,onUnmounted,ref} from 'vue'
+import {computed,nextTick,ref} from 'vue'
 import SecondaryBar from '../components/SecondaryBar.vue'
 import BaseButton from '../components/BaseButton.vue'
+import GuideSheet from '../components/GuideSheet.vue'
+import {PhArrowRight,PhArrowUpRight,PhBrowser,PhCompass,PhDesktop,PhEye,PhFolders,PhGraph,PhListChecks,PhPlugs,PhRobot,PhScales,PhSun} from '@phosphor-icons/vue'
 
-// How Horology works, for people new to it. The pictures are drawn from example data, not real sheets.
+// How Horology works, for people new to it: a fixed panel of topics on the left, one page each on the right.
+// The sheet pictures are drawn from example data, not real sheets.
 const emit=defineEmits(['navigate'])
-const SECTIONS=[['pieces','The pieces'],['flow','How work moves'],['decide','Reviewing a decision'],['agents','What the agents do'],['watchers','Watchers'],['daily','Your part day to day']]
-const current=ref('pieces'),body=ref(null)
-function jump(id){current.value=id;body.value?.querySelector('#guide-'+id)?.scrollIntoView({behavior:'smooth',block:'start'})}
-let observer=null
-onMounted(()=>{
-  if(!globalThis.IntersectionObserver)return
-  observer=new IntersectionObserver(entries=>{const seen=entries.filter(e=>e.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top)[0];if(seen)current.value=seen.target.id.replace('guide-','')},{rootMargin:'-80px 0px -60% 0px'})
-  body.value?.querySelectorAll('section[id]').forEach(s=>observer.observe(s))
-})
-onUnmounted(()=>observer?.disconnect())
+const TOPICS=[
+  {group:'Start here',key:'overview',title:'How Horology works',line:'The loop and the pieces',icon:PhCompass},
+  {group:'Start here',key:'daily',title:'Your day to day',line:'What you do, and when',icon:PhSun},
+  {group:'Pages',key:'pipeline',title:'Pipeline',line:'Add work and choose what runs',icon:PhListChecks,page:'Pipeline'},
+  {group:'Pages',key:'decisions',title:'Decisions',line:'Review what agents propose',icon:PhScales,page:'Decisions'},
+  {group:'Pages',key:'knowledge',title:'Knowledge',line:"What's been researched and decided",icon:PhGraph,page:'Knowledge'},
+  {group:'Pages',key:'pages',title:'Pages',line:'Visual summaries, published',icon:PhBrowser,page:'Pages'},
+  {group:'Pages',key:'folders',title:'Folders',line:'Where agents read and save',icon:PhFolders,page:'Folders'},
+  {group:'Pages',key:'computers',title:'Computers',line:'Start runs from the workspace',icon:PhDesktop,page:'Computers'},
+  {group:'Pages',key:'mcp',title:'MCP',line:'Access to the shared services',icon:PhPlugs,page:'MCP'},
+  {group:'Agents',key:'agents',title:'What the agents do',line:'Who does what',icon:PhRobot},
+  {group:'Agents',key:'watchers',title:'Watchers',line:'Questions answered on a schedule',icon:PhEye}
+]
+const GROUPS=[...new Set(TOPICS.map(t=>t.group))]
+const current=ref('overview'),main=ref(null)
+const topic=computed(()=>TOPICS.find(t=>t.key===current.value))
+const next=computed(()=>TOPICS[TOPICS.findIndex(t=>t.key===current.value)+1]||null)
+async function open(key){current.value=key;await nextTick();main.value?.scrollIntoView({block:'start'});globalThis.scrollTo?.({top:0})}
 
-const COLS='ABCDEFGHIJ'
+const LOOP=[
+  {name:'Capture',you:'Add an idea or a question to the Pipeline.',agents:'Can add it for you, without duplicates.'},
+  {name:'Plan',you:'Set Agent status to Plan if the item is still vague.',agents:'The planner turns it into one sharp question, or numbered steps.'},
+  {name:'Run',you:'Set Agent status to Ready, then start a run.',agents:'Research the question, save documents to Drive and propose a decision.'},
+  {name:'Decide',you:'Accept, rework, park or reject the proposal.',agents:'Wait for you. They never decide for you.'},
+  {name:'Deliver',you:'Read the result and the short summary.',agents:'Make the detailed piece, like a plan or drafts, and a visual summary.'}
+]
 const PIPELINE={tabs:['Master','Steps','Locations','Templates','Registers'],head:['ID','Title','Domain','Type','Status','Stage','Agent status','Agent type'],rows:[
   ['41','Which payment provider for the shop?','E-commerce','Research','Awaiting decision','2',['No action','n'],'Claude Code'],
   ['42','Pricing page for the app','Software','Research','In progress','1',['Ready','g'],'Codex'],
   ['43','Weekly issue format','Newsletter','Idea','Inbox','0',['Plan','y'],'Unassigned'],
   ['44','Fix the signup email link','Software','Fix','Completed','4',['No action','n'],'Claude Code']]}
-const LOCATIONS={tabs:['Master','Steps','Locations','Templates','Registers'],active:2,head:['Domain','Entity','Kind','Folder','Type','Location'],rows:[
-  ['Software','','Root folder','03_Software','Hub','drive link'],
-  ['Software','My app','Entity folder','My app','Node','drive link'],
-  ['Software','My app','Subfolder','01_Research',['Agent output','g'],'drive link'],
-  ['Software','My app','Subfolder','02_Notes',['Agent reference','v'],'drive link']]}
+const LOCATIONS={tabs:['Master','Steps','Locations','Templates','Registers'],active:2,head:['Domain','Entity','Kind','Name','Type','Location','Purpose'],rows:[
+  ['Software','','Root folder','03_Software','Hub','drive link','Everything for the app'],
+  ['Software','My app','Entity folder','01_My_app','Node','drive link',''],
+  ['Software','My app','Subfolder','01_Research',['Agent output','g'],'drive link','Research the agents write'],
+  ['Software','My app','Subfolder','02_Notes',['Agent reference','v'],'drive link','Plans and notes for context']]}
 const DECISIONS={tabs:['Decisions'],head:['Decision ID','Pipeline ID','Proposal','Status','Founder feedback'],rows:[
   ['D-0112','41','Use the provider with the lowest fees for small orders',['Proposed','y'],''],
   ['D-0108','38','Start with one landing page, then test two headlines',['Accepted','g'],''],
@@ -35,168 +52,179 @@ const INDEX={tabs:['Documents'],head:['Document ID','Title','Pipeline ID','Type'
   ['DOC-0230','Payment providers compared','41','Research','Synced'],
   ['DOC-0231','Payment provider recommendation','41','Direction','Synced'],
   ['DOC-0224','Pricing page plan','42','Plan','Waiting']]}
-const cell=v=>Array.isArray(v)?v:[v,'']
+const FOLDER_TYPES=[['Hub',"A domain's own folder. Everything for that area of work goes inside it."],['Node',"Holds other folders. Agents don't read or save here."],['Agent output','Agents save their documents here.','g'],['Agent reference','Your own material. Agents read it for context and never change it.','v'],['Others','Agents leave it alone.']]
+const AGENTS=[
+  {group:'Running the work',list:[['Supervisor','Runs Ready items, one session each, picks the specialists, checks their work and reports back.'],['Planner','Turns a vague item set to Plan into a sharp question or numbered steps.'],['Capture and triage','Records ideas and requests as Pipeline rows, without duplicates.'],['Digest','A daily Google Doc of what finished and what is waiting on you.'],['Workspace setup','Adds domains and folders after showing you the tree.'],['Template','Writes or revises a document template.'],['Watcher setup','Sets up a scheduled agent that checks something regularly.']]},
+  {group:'Doing the work',list:[['Research','Answers a bounded question with sources, options and a recommendation.'],['Technical assessment','Whether and how to build a software change, with cost and effort.'],['Security review','A read-only review of a repository or system, with prioritised findings.'],['Go-to-market','Who the customer is, positioning and the first channels.'],['Marketing strategy','A marketing plan once the go-to-market direction is agreed.'],['Content planner','A content calendar, briefs and draft copy.'],['Synthesis','The short visual summary at the end of a run.']]}
+]
 </script>
 
 <template>
-  <SecondaryBar title="Guide" subtitle="How the sheets, agents and decisions fit together."><BaseButton @click="emit('navigate','Setup')">Back to Set up</BaseButton></SecondaryBar>
-  <div class="guide">
-    <nav class="guide-nav" aria-label="Guide sections">
-      <button v-for="s in SECTIONS" :key="s[0]" type="button" :aria-current="current===s[0] ? 'location' : undefined" @click="jump(s[0])">{{s[1]}}</button>
+  <SecondaryBar title="Guide" subtitle="How the sheets, agents and decisions fit together." />
+  <div class="rail-layout">
+    <nav class="rail" aria-label="Guide topics">
+      <template v-for="g in GROUPS" :key="g">
+        <p class="rail-group">{{g}}</p>
+        <button v-for="t in TOPICS.filter(t=>t.group===g)" :key="t.key" type="button" class="rail-step" :aria-current="current===t.key ? 'page' : undefined" @click="open(t.key)">
+          <span class="rail-icon" aria-hidden="true"><component :is="t.icon" :size="17"/></span>
+          <span><b>{{t.title}}</b><small>{{t.line}}</small></span>
+        </button>
+      </template>
     </nav>
-    <div ref="body" class="guide-body">
-      <p class="guide-lead">Horology is a small team of AI agents that research, assess and plan work for you, while you keep the decisions. You keep a list of work in a Google Sheet. The agents do the work in Claude Code or Codex sessions, their results land as Google Docs in your Drive, and you accept, rework, park or reject each one.</p>
 
-      <section id="guide-pieces">
-        <h2>The pieces</h2>
-        <div class="guide-cards">
-          <div class="guide-card"><b>Pipeline</b><span>Google Sheet. One row per piece of work, with its question, domain, status and which agent takes it. Its other tabs describe your workspace: Locations, Templates and Registers.</span></div>
-          <div class="guide-card"><b>Decision Register</b><span>Google Sheet. One row per decision, with your feedback when you ask for rework.</span></div>
-          <div class="guide-card"><b>Document Index</b><span>Google Sheet. One row for each document the work produced, linked to its Pipeline item.</span></div>
-          <div class="guide-card"><b>Drive folders</b><span>Grouped by domain. Agents read your Agent reference folders and save only into Agent output folders.</span></div>
-          <div class="guide-card v"><b>Agents</b><span>Skills installed in Claude and Codex. The supervisor picks the specialists for an item and checks their work.</span></div>
-          <div class="guide-card v"><b>Document graph</b><span>Searchable memory of what has been researched and decided, so agents build on it instead of starting over.</span></div>
-        </div>
-        <p>This is the Pipeline's Master tab. Each row is a piece of work. You add rows and choose what runs next. Agents update the status as they go.</p>
-        <figure class="sheet">
-          <div class="sheet-grid" :style="{gridTemplateColumns:'34px repeat('+PIPELINE.head.length+',minmax(80px,auto))'}">
-            <span class="sh-corner"></span><span v-for="(h,i) in PIPELINE.head" :key="'c'+i" class="sh-col">{{COLS[i]}}</span>
-            <span class="sh-row">1</span><span v-for="h in PIPELINE.head" :key="h" class="sh-head">{{h}}</span>
-            <template v-for="(r,ri) in PIPELINE.rows" :key="ri"><span class="sh-row">{{ri+2}}</span><span v-for="(v,ci) in r" :key="ci" class="sh-cell"><i v-if="cell(v)[1]" class="sh-pill" :class="cell(v)[1]">{{cell(v)[0]}}</i><template v-else>{{v}}</template></span></template>
-          </div>
-          <div class="sheet-tabs"><span v-for="(t,i) in PIPELINE.tabs" :key="t" :class="{on:i===0}">{{t}}</span></div>
-          <figcaption>Pipeline, Master tab. Example rows.</figcaption>
-        </figure>
-        <p>The Locations tab lists your folders. A <b>domain</b> is an area of work, like a product, a shop or a newsletter. Each folder has a type that tells agents what to do with it. You add domains and folders on the Set up page.</p>
-        <figure class="sheet">
-          <div class="sheet-grid" :style="{gridTemplateColumns:'34px repeat('+LOCATIONS.head.length+',minmax(80px,auto))'}">
-            <span class="sh-corner"></span><span v-for="(h,i) in LOCATIONS.head" :key="'c'+i" class="sh-col">{{COLS[i]}}</span>
-            <span class="sh-row">1</span><span v-for="h in LOCATIONS.head" :key="h" class="sh-head">{{h}}</span>
-            <template v-for="(r,ri) in LOCATIONS.rows" :key="ri"><span class="sh-row">{{ri+2}}</span><span v-for="(v,ci) in r" :key="ci" class="sh-cell" :class="{link:ci===5}"><i v-if="cell(v)[1]" class="sh-pill" :class="cell(v)[1]">{{cell(v)[0]}}</i><template v-else>{{v}}</template></span></template>
-          </div>
-          <div class="sheet-tabs"><span v-for="(t,i) in LOCATIONS.tabs" :key="t" :class="{on:i===LOCATIONS.active}">{{t}}</span></div>
-          <figcaption>Pipeline, Locations tab. Hub is a domain's own folder, Node holds other folders, and Others is left alone by agents.</figcaption>
-        </figure>
-      </section>
+    <main ref="main" class="rail-main guide">
+      <span class="guide-kicker">{{topic.group}}</span>
+      <h2>{{topic.title}}</h2>
 
-      <section id="guide-flow">
-        <h2>How work moves</h2>
-        <ol class="guide-stages">
-          <li><b>0</b><span><strong>Capture</strong>An idea or question is added. Nothing runs yet.</span></li>
-          <li><b>1</b><span><strong>Investigate</strong>You set Agent status to Ready. A run researches the question and proposes what to do.</span></li>
-          <li><b>2</b><span><strong>Your decision</strong>You read the documents and accept, rework, park or reject.</span></li>
-          <li><b>3</b><span><strong>Deliverable</strong>An accepted proposal becomes the detailed piece, like a plan or drafts.</span></li>
-          <li><b>4</b><span><strong>Synthesis</strong>The same run makes a short visual summary. The item is Completed.</span></li>
+      <template v-if="current==='overview'">
+        <p class="guide-lead">Horology is a small team of AI agents that research, assess and plan work for you, while you keep the decisions. You keep a list of work in a Google Sheet. The agents work in Claude or Codex, their results land as Google Docs in your Drive, and you decide what happens next.</p>
+        <h3>The loop</h3>
+        <ol class="guide-loop">
+          <li v-for="(s,i) in LOOP" :key="s.name"><span class="guide-loop-n">{{i+1}}</span><strong>{{s.name}}</strong><span class="guide-who">You</span><p>{{s.you}}</p><span class="guide-who v">Agents</span><p>{{s.agents}}</p></li>
         </ol>
-        <p>That is the <b>investigation route</b>, for Idea, Research, Direction and Plan items. <b>Feature, Enhancement, Refactor and Fix</b> items take the shorter <b>implementation route</b>. One run writes the plan, makes the change and writes an Implementation report. If it needs your choice it stops with a question for you, and carries on once you answer.</p>
-        <p class="guide-callout"><b>Nothing runs by itself.</b> Ready only says what should happen next. A run starts when you ask for it: from an item's page here if a computer is connected, or by asking Claude Code or Codex to "run the Ready items". Agents never accept their own proposals, and accepting research doesn't approve building anything.</p>
-      </section>
+        <p class="guide-callout"><b>Nothing runs by itself.</b> Ready only says what should happen next. A run starts when you ask for it: from an item's page if a computer is connected, or by asking Claude Code or Codex to "run the Ready items". Agents never accept their own proposals, and accepting research doesn't approve building anything.</p>
+        <h3>Two routes</h3>
+        <p><b>Idea, Research, Direction and Plan</b> items take the <b>investigation route</b>: a run investigates and proposes, you decide, then the same agents make the detailed piece and a short visual summary.</p>
+        <p><b>Feature, Enhancement, Refactor and Fix</b> items take the shorter <b>implementation route</b>: one run writes the plan, makes the change and writes an Implementation report. If it needs your choice it stops with a question, and carries on once you answer.</p>
+        <h3>The pieces</h3>
+        <div class="guide-cards">
+          <div class="guide-card"><b>Pipeline</b><span>Google Sheet. One row per piece of work. Its other tabs describe your workspace.</span></div>
+          <div class="guide-card"><b>Decision Register</b><span>Google Sheet. One row per decision, with your feedback when you ask for rework.</span></div>
+          <div class="guide-card"><b>Document Index</b><span>Google Sheet. One row for each document the work produced.</span></div>
+          <div class="guide-card"><b>Drive folders</b><span>Grouped by domain. Agents read your reference folders and save only into output folders.</span></div>
+          <div class="guide-card v"><b>Agents</b><span>Skills in Claude and Codex. The supervisor picks the specialists for an item and checks their work.</span></div>
+          <div class="guide-card v"><b>Document graph</b><span>Searchable memory of what has been researched and decided, and the record of every run.</span></div>
+        </div>
+      </template>
 
-      <section id="guide-decide">
-        <h2>Reviewing a decision</h2>
-        <p>When a run finishes Stage 1 the item moves to <b>Awaiting decision</b> and a proposed decision appears in the Decision Register. Open it from the Decisions page here. You'll see the proposal, the documents behind it and four choices.</p>
+      <template v-else-if="current==='daily'">
+        <p class="guide-lead">Most days take a few minutes: add what came up, choose what runs, and decide on what came back.</p>
+        <ol class="guide-steps">
+          <li><b>Add work</b> with <b>New item</b> on the Pipeline page, or ask an agent to capture it.</li>
+          <li><b>Mark what's next.</b> Plan for items that need scoping, Ready for items to run.</li>
+          <li><b>Start a run</b> from the item's page, or ask Claude Code or Codex to "run the Ready items".</li>
+          <li><b>Read the results</b> in your Agent output folders, or ask the supervisor "what did item 42 find?".</li>
+          <li><b>Decide</b> on the Decisions page. Rework needs a note saying what to change.</li>
+          <li><b>Keep your material current.</b> Put documents you want agents to use in Agent reference folders, and add new folders on the Folders page.</li>
+        </ol>
+        <p class="guide-callout">The daily digest tells you what finished and what is waiting on you, so you don't need to check the sheets for that. Ask an agent to "run the digest every weekday at 8" to schedule it.</p>
+      </template>
+
+      <template v-else-if="current==='pipeline'">
+        <p class="guide-lead">The Pipeline is your list of work. Each row is one piece of work, with its question, domain, status and which agent takes it.</p>
+        <GuideSheet :sheet="PIPELINE" caption="Pipeline, Master tab. Example rows." />
+        <h3>The columns that matter most</h3>
+        <dl class="guide-defs">
+          <div><dt>Status</dt><dd>Where the work is: Inbox, In progress, Awaiting decision, Completed, Parked or Rejected. Agents update it as they go.</dd></div>
+          <div><dt>Stage</dt><dd>Which step of the route it has reached, from 0 (captured) to 4 (summary made).</dd></div>
+          <div><dt>Agent status</dt><dd>What you want next. <b>Plan</b> sends it to the planner, <b>Ready</b> marks it to run, <b>No action</b> leaves it alone.</dd></div>
+          <div><dt>Agent type</dt><dd>Which tool runs it: Claude Code, Codex, ChatGPT Work, Hermes or Manual.</dd></div>
+          <div><dt>Next step</dt><dd>The question the next run answers. The sharper it is, the better the result.</dd></div>
+        </dl>
+        <h3>On the Pipeline page</h3>
+        <p>Search and filter the list, add an item with <b>New item</b>, and open an item to edit it, see its decision and documents, and start or release a run.</p>
+      </template>
+
+      <template v-else-if="current==='decisions'">
+        <p class="guide-lead">When a run finishes investigating, the item moves to <b>Awaiting decision</b> and a proposed decision appears here. You read the documents behind it and choose what happens next.</p>
         <div class="guide-choices">
-          <span><i class="sh-pill g">Accept</i>Agents go on to the Stage 3 deliverable.</span>
+          <span><i class="sh-pill g">Accept</i>Agents go on to the detailed deliverable.</span>
           <span><i class="sh-pill r">Rework</i>Write what to change. The item goes back to Ready with your notes.</span>
           <span><i class="sh-pill n">Park</i>Keep it for later. No agent works on it.</span>
           <span><i class="sh-pill n">Reject</i>Close it. The history stays.</span>
         </div>
-        <figure class="sheet">
-          <div class="sheet-grid" :style="{gridTemplateColumns:'34px repeat('+DECISIONS.head.length+',minmax(80px,auto))'}">
-            <span class="sh-corner"></span><span v-for="(h,i) in DECISIONS.head" :key="'c'+i" class="sh-col">{{COLS[i]}}</span>
-            <span class="sh-row">1</span><span v-for="h in DECISIONS.head" :key="h" class="sh-head">{{h}}</span>
-            <template v-for="(r,ri) in DECISIONS.rows" :key="ri"><span class="sh-row">{{ri+2}}</span><span v-for="(v,ci) in r" :key="ci" class="sh-cell"><i v-if="cell(v)[1]" class="sh-pill" :class="cell(v)[1]">{{cell(v)[0]}}</i><template v-else>{{v}}</template></span></template>
-          </div>
-          <div class="sheet-tabs"><span class="on">Decisions</span></div>
-          <figcaption>Decision Register. Example rows.</figcaption>
-        </figure>
-        <p>Every document a run makes is listed in the Document Index, with the item it belongs to. The sync copies the ones you include into the document graph, so later runs can find them.</p>
-        <figure class="sheet">
-          <div class="sheet-grid" :style="{gridTemplateColumns:'34px repeat('+INDEX.head.length+',minmax(80px,auto))'}">
-            <span class="sh-corner"></span><span v-for="(h,i) in INDEX.head" :key="'c'+i" class="sh-col">{{COLS[i]}}</span>
-            <span class="sh-row">1</span><span v-for="h in INDEX.head" :key="h" class="sh-head">{{h}}</span>
-            <template v-for="(r,ri) in INDEX.rows" :key="ri"><span class="sh-row">{{ri+2}}</span><span v-for="(v,ci) in r" :key="ci" class="sh-cell">{{v}}</span></template>
-          </div>
-          <div class="sheet-tabs"><span class="on">Documents</span></div>
-          <figcaption>Document Index. Example rows.</figcaption>
-        </figure>
-      </section>
+        <GuideSheet :sheet="DECISIONS" caption="Decision Register. Example rows." />
+        <p>You can reword a proposal before accepting it, and revise a decision later if things change. Agents never accept their own proposals.</p>
+      </template>
 
-      <section id="guide-agents">
-        <h2>What the agents do</h2>
-        <p>You talk to one agent, the <b>supervisor</b>, unless you name another. It reads the item, chooses the specialists, runs them, checks their work and reports back. Ask it "what's happening?" at any time.</p>
-        <dl class="guide-agents">
-          <div><dt>Supervisor</dt><dd>Runs Ready items, one session each, and reports what it found.</dd></div>
-          <div><dt>Planner</dt><dd>Turns a vague item set to Plan into a sharp question or numbered steps.</dd></div>
-          <div><dt>Capture and triage</dt><dd>Records ideas and requests as Pipeline rows, without duplicates.</dd></div>
-          <div><dt>Research</dt><dd>Answers a bounded question with sources, options and a recommendation.</dd></div>
-          <div><dt>Technical assessment</dt><dd>Whether and how to build a software change, with cost and effort.</dd></div>
-          <div><dt>Security review</dt><dd>A read-only review of a repository or system, with prioritised findings.</dd></div>
-          <div><dt>Go-to-market</dt><dd>Who the customer is, positioning and the first channels.</dd></div>
-          <div><dt>Marketing strategy</dt><dd>A marketing plan once the go-to-market direction is agreed.</dd></div>
-          <div><dt>Content planner</dt><dd>A content calendar, briefs and draft copy.</dd></div>
-          <div><dt>Digest</dt><dd>A daily Google Doc of what finished and what's waiting on you.</dd></div>
-          <div><dt>Workspace setup</dt><dd>Adds domains and folders after showing you the tree.</dd></div>
-          <div><dt>Template</dt><dd>Writes or revises a document template.</dd></div>
+      <template v-else-if="current==='knowledge'">
+        <p class="guide-lead">Knowledge shows how your items, decisions and documents connect, so you can see what is already known before starting something new.</p>
+        <p>Every document a run makes is listed in the Document Index, with the item it belongs to. The sync copies the documents you include into the document graph, so later runs can find them and build on them instead of starting over.</p>
+        <GuideSheet :sheet="INDEX" caption="Document Index. Example rows." />
+        <p>Agents search the graph at the start of their work. You can too: ask an agent "what do we already know about pricing?"</p>
+      </template>
+
+      <template v-else-if="current==='pages'">
+        <p class="guide-lead">Pages lists the short visual summaries agents published at the end of their work, so you can read a result without opening every document.</p>
+        <p>Each page is linked to its Pipeline item, the document it summarises and the run that made it. Agents publish them privately through Horology's gateway, not to the open web.</p>
+      </template>
+
+      <template v-else-if="current==='folders'">
+        <p class="guide-lead">Folders shows the Drive folders listed on the Pipeline's Locations tab. Agents only read and save in folders listed there.</p>
+        <p>A <b>domain</b> is an area of work, like a product, a shop or a newsletter. Inside it you can add businesses and folders. Each folder has a type that tells agents what to do with it.</p>
+        <dl class="guide-defs">
+          <div v-for="[t,line,tone] in FOLDER_TYPES" :key="t"><dt><i class="sh-pill" :class="tone">{{t}}</i></dt><dd>{{line}}</dd></div>
         </dl>
-        <p>Before starting, agents search the document graph for what is already known, read your Agent reference folders for the item's domain, and copy the right template. They save only into Agent output folders and ask you when no folder fits.</p>
-      </section>
+        <GuideSheet :sheet="LOCATIONS" :link-column="5" caption="Pipeline, Locations tab. Example rows." />
+        <p>Choose <b>New folder</b> to create a folder in Drive or add one you already have. <b>Check Drive</b> updates names and parents when you've moved or renamed folders in Drive.</p>
+      </template>
 
-      <section id="guide-watchers">
-        <h2>Watchers</h2>
-        <p>Some work is a standing question rather than a one-off item. What did competitors launch this week? Did prices change? A <b>watcher</b> answers it on a schedule.</p>
-        <p>Each watcher is a row on the Watchers tab of the Agent Register, plus a scheduled task in Claude or Codex that runs it. Each run reads its last report so it reports only what is new, writes a dated report in an Agent output folder and adds it to the Document Index. It never acts on what it finds. Set one up by asking, for example "watch what our competitors launch every week".</p>
-      </section>
+      <template v-else-if="current==='computers'">
+        <p class="guide-lead">Connecting a computer lets you press <b>Run</b> on a Pipeline item and have it start on your Mac. It's optional.</p>
+        <p>A small runner on your Mac checks for runs you requested and starts Claude Code or Codex for each one. You connect it once by pasting a command from the Computers page into Terminal. The page shows whether each computer is online and which agents it found.</p>
+        <p>Without a connected computer, start runs yourself: open Claude Code or Codex and ask it to "run the Ready items" or "run item 42".</p>
+      </template>
 
-      <section id="guide-daily">
-        <h2>Your part day to day</h2>
-        <ol class="guide-steps">
-          <li><b>Add work</b> with the + button on the Pipeline page, or ask an agent to capture it.</li>
-          <li><b>Mark what's next.</b> Plan for items that need scoping, Ready for items to run.</li>
-          <li><b>Start a run</b> from the item's page, or ask Claude Code or Codex to "run the Ready items".</li>
-          <li><b>Read the results</b> in your Agent output folders, or ask the supervisor for a summary.</li>
-          <li><b>Decide</b> on the Decisions page. Rework needs a note saying what to change.</li>
-          <li><b>Keep your material current.</b> Put the documents you want agents to use in Agent reference folders, and add new folders on the Set up page.</li>
-        </ol>
-        <p>The daily digest tells you what finished and what is waiting on you, so you don't need to check the sheets for that.</p>
-      </section>
-    </div>
+      <template v-else-if="current==='mcp'">
+        <p class="guide-lead">MCP is how agents reach Horology's shared services. The admin approves each person.</p>
+        <dl class="guide-defs">
+          <div><dt>Document graph</dt><dd>Required. Claims and records each run, and finds what has already been researched and decided.</dd></div>
+          <div><dt>Gateway</dt><dd>Optional. Capped web search and page reading, and publishing private pages.</dd></div>
+        </dl>
+        <p>Send your access request from the MCP page and mark it granted when the admin replies. The page also lists the connector addresses to add to Claude or Codex, and checks that both services are online.</p>
+      </template>
+
+      <template v-else-if="current==='agents'">
+        <p class="guide-lead">You talk to one agent, the <b>supervisor</b>, unless you name another. It reads the item, chooses the specialists, runs them, checks their work and reports back. Ask it "what's happening?" at any time.</p>
+        <section v-for="g in AGENTS" :key="g.group">
+          <h3>{{g.group}}</h3>
+          <dl class="guide-defs">
+            <div v-for="[name,line] in g.list" :key="name"><dt>{{name}}</dt><dd>{{line}}</dd></div>
+          </dl>
+        </section>
+        <p class="guide-callout">Before starting, agents search the document graph for what is already known, read your Agent reference folders for the item's domain, and copy the right template. They save only into Agent output folders, and ask you when no folder fits.</p>
+      </template>
+
+      <template v-else-if="current==='watchers'">
+        <p class="guide-lead">Some work is a standing question rather than a one-off item. What did competitors launch this week? Did prices change? A <b>watcher</b> answers it on a schedule.</p>
+        <p>Each watcher is a row on the Watchers tab of the Agent Register, plus a scheduled task in Claude or Codex that runs it. Each run reads its last report so it reports only what is new, writes a dated report in an Agent output folder and adds it to the Document Index. It never acts on what it finds.</p>
+        <p>Set one up by asking an agent, for example "watch what our competitors launch every week".</p>
+      </template>
+
+      <footer class="guide-foot">
+        <BaseButton v-if="topic.page" variant="primary" @click="emit('navigate',topic.page)">Open {{topic.page}} <PhArrowUpRight :size="15" aria-hidden="true"/></BaseButton>
+        <BaseButton v-if="next" @click="open(next.key)">Next: {{next.title}} <PhArrowRight :size="15" aria-hidden="true"/></BaseButton>
+      </footer>
+    </main>
   </div>
 </template>
 
 <style scoped>
-.guide{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100vh - 116px)}
-.guide-nav{position:sticky;top:116px;align-self:start;display:flex;flex-direction:column;gap:2px;padding:20px 12px;border-right:1px solid #2c2c33;min-height:calc(100vh - 116px)}
-.guide-nav button{border:0;background:none;color:#aaaab4;text-align:left;padding:8px 10px;border-radius:7px;font-size:13px}
-.guide-nav button:hover{background:#1e1e22;color:#ededf1}.guide-nav button[aria-current]{background:#26252e;color:#ededf1;font-weight:700}
-.guide-body{padding:22px 32px 80px;max-width:1000px;color:#c7c7ce;font-size:13.5px;line-height:1.65}
-.guide-body section{scroll-margin-top:130px;padding-top:6px;margin-bottom:26px}
-.guide-body h2{font-size:17px;color:#ededf1;margin:8px 0 10px}
-.guide-body p{margin:0 0 12px;max-width:780px}
+.guide{max-width:1000px;font-size:13.5px;line-height:1.65;scroll-margin-top:70px}
+.guide-kicker{display:block;margin-bottom:4px;color:#8e8e98;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+.guide h2{margin-bottom:10px}
+.guide h3{font-size:14px;color:#ededf1;margin:24px 0 10px}
+.guide p{margin:0 0 12px;max-width:780px}
 .guide-lead{font-size:14.5px;color:#e4e4e7}
+.guide-loop{list-style:none;padding:0;margin:4px 0 16px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.guide-loop li{position:relative;display:flex;flex-direction:column;padding:12px;border:1px solid #34343c;border-radius:10px;background:#1a1a1e;font-size:12px;line-height:1.45}
+.guide-loop li p{margin:2px 0 8px;color:#c7c7ce}
+.guide-loop strong{color:#ededf1;font-size:13.5px;margin:6px 0 8px}
+.guide-loop-n{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#3a3456;color:#e4dcff;font-size:11px;font-weight:700}
+.guide-who{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#7fb3ff}.guide-who.v{color:#c9bfff}
 .guide-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:4px 0 16px}
 .guide-card{display:grid;align-content:start;gap:3px;padding:11px 13px;border:1px solid #34343c;border-left:3px solid #5b8def;border-radius:9px;background:#1a1a1e;font-size:12.5px;line-height:1.5}.guide-card.v{border-left-color:#a78bfa}
 .guide-card b{color:#ededf1;font-size:13px}
-.sheet{margin:6px 0 18px;border:1px solid #d6d6db;border-radius:8px;overflow:hidden;background:#fff;color:#202124;font-family:Arial,Helvetica,sans-serif;max-width:100%}
-.sheet-grid{display:grid;overflow-x:auto;font-size:11.5px}
-.sheet-grid>span{padding:4px 7px;border-right:1px solid #e2e2e2;border-bottom:1px solid #e2e2e2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.sh-corner,.sh-col,.sh-row{background:#f8f9fa;color:#5f6368;text-align:center;font-size:10.5px}
-.sh-head{font-weight:700;background:#e8f0fe;color:#174ea6}
-.sh-cell.link{color:#1a73e8;text-decoration:underline}
-.sh-pill{display:inline-block;font-style:normal;border-radius:999px;padding:0 8px;font-size:11px;font-weight:600;background:#f1f3f4;color:#3c4043}
-.sh-pill.g{background:#e6f4ea;color:#137333}.sh-pill.y{background:#fef7e0;color:#7a4f01}.sh-pill.r{background:#fce8e6;color:#a50e0e}.sh-pill.v{background:#f3e8fd;color:#681da8}
-.sheet-tabs{display:flex;gap:2px;padding:0 8px;background:#f1f3f4;border-top:1px solid #dadce0;font-size:11px}
-.sheet-tabs span{padding:5px 12px;color:#5f6368}.sheet-tabs span.on{background:#fff;color:#1a73e8;font-weight:700;border-bottom:2px solid #1a73e8}
-.sheet figcaption{padding:6px 10px;background:#fafafa;color:#5f6368;font-size:11px;border-top:1px solid #eee}
-.guide-stages{list-style:none;padding:0;margin:4px 0 14px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
-.guide-stages li{display:flex;gap:9px;padding:10px;border:1px solid #34343c;border-radius:9px;background:#1a1a1e;font-size:12px;line-height:1.45}
-.guide-stages b{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#26252e;color:#c9bfff;font-size:11px}
-.guide-stages strong{display:block;color:#ededf1;font-size:12.5px}
 .guide-callout{padding:11px 14px;border:1px solid #6b5a2a;border-radius:9px;background:#221f16;color:#e6dcc0}
 .guide-choices{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px;margin:4px 0 14px;font-size:12.5px}
 .guide-choices>span{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:10px 12px;border:1px solid #34343c;border-radius:9px;background:#1a1a1e}
-.guide-agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:6px 18px;margin:4px 0 14px}
-.guide-agents div{padding:6px 0;border-bottom:1px solid #26262b}.guide-agents dt{color:#ededf1;font-weight:700;font-size:12.5px}.guide-agents dd{margin:0;font-size:12.5px;color:#aaaab4}
-.guide-steps{margin:4px 0 12px;padding-left:20px;max-width:780px}.guide-steps li{margin-bottom:6px}.guide-steps b{color:#ededf1}
-@media(max-width:860px){.guide{grid-template-columns:1fr}.guide-nav{position:static;flex-direction:row;flex-wrap:wrap;min-height:0;border-right:0;border-bottom:1px solid #2c2c33}.guide-body{padding:18px 16px 60px}.guide-stages{grid-template-columns:1fr}}
+.guide-defs{display:grid;gap:0;margin:4px 0 14px;max-width:820px;border:1px solid #2c2c33;border-radius:10px;background:#1a1a1e;overflow:hidden}
+.guide-defs div{display:grid;grid-template-columns:170px minmax(0,1fr);gap:14px;padding:9px 14px;border-bottom:1px solid #26262b}.guide-defs div:last-child{border-bottom:0}
+.guide-defs dt{color:#ededf1;font-weight:700;font-size:12.5px}.guide-defs dd{margin:0;font-size:12.5px;color:#aaaab4}
+.guide-steps{margin:4px 0 14px;padding-left:20px;max-width:780px}.guide-steps li{margin-bottom:8px}.guide-steps b{color:#ededf1}
+.sh-pill{display:inline-block;font-style:normal;border-radius:999px;padding:0 8px;font-size:11px;font-weight:600;background:#f1f3f4;color:#3c4043}
+.sh-pill.g{background:#e6f4ea;color:#137333}.sh-pill.r{background:#fce8e6;color:#a50e0e}.sh-pill.v{background:#f3e8fd;color:#681da8}
+.guide-foot{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px;padding-top:16px;border-top:1px solid #2c2c33}
+@media(max-width:1100px){.guide-loop{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.guide-loop{grid-template-columns:1fr}.guide-defs div{grid-template-columns:1fr;gap:2px}}
 </style>

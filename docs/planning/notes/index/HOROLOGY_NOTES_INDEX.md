@@ -73,3 +73,4 @@ Implementation notes under `docs/planning/notes/`, grouped by area. Add a row wh
 | 2026-12-07 | [Agents page and local runner pairing](../2026-12-07_agents-page-and-local-runner-pairing_note.md) | One-time connection codes, per-computer tokens, saved agent paths, run check-ins |
 | 2026-12-08 | [Computers and MCP pages](../2026-12-08_computers-and-mcp-pages_note.md) | Agents page renamed, MCP service checks, emailed access requests, runner graph sign-in |
 | 2026-12-08 | [Starter pack](../2026-12-08_starter-pack_note.md) | Clean starter registers and templates, Start here doc, Set up page that copies them and sets dropdowns |
+| 2026-12-08 | [Guide, Set up and folder panel](../2026-12-08_guide-setup-and-folder-panel_note.md) | Two-phase Set up with sharing check and skills step, folders created from the Folders page, Guide with a topic panel |

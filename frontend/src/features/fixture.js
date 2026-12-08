@@ -46,7 +46,7 @@ const setup = {
   dropdowns:[{key:'pipeline',label:'Pipeline',domain:{current:['Software (Example)','E-commerce (Example)','Newsletter (Example)'],missing:[],extra:[]},entity:{current:['My app (Example)','My shop (Example)'],missing:[],extra:[]},matches:true},
     {key:'decisions',label:'Decision Register',error:'Copy the Decision Register to your Drive first.'},
     {key:'documents',label:'Document Index',error:'Copy the Document Index to your Drive first.'}],
-  shared:{account:'document-graph-sync@example.iam.gserviceaccount.com',done:false},
+  account:'document-graph-sync@example.iam.gserviceaccount.com', sharedWith:[], skills:{done:false},
   mcp:{status:''},computers:{connected:1,online:1},folder:null}
 // Locations rows: the starter's three example domains, which have no folder links.
 const example = (row,domain,entity,kind,parent,name,type,purpose) => ({row,domain,entity,kind,parent,name,type,url:'',purpose,example:true,canAdd:false})
@@ -71,36 +71,92 @@ function setupProgress(status){
   const open = list => list.some(f => f.state !== 'yours'), loc = status.locations
   const steps = {files:!status.pipeline.starter && !open(status.registers) && !open(status.templates),
     folders:loc.domains.length > 0 && !loc.examples && !loc.missingLinks && !status.dropdowns.some(d => !d.matches),
+    skills:status.skills.done === true,
     share:status.shared.done === true,
     mcp:status.mcp.status==='granted' ? true : status.mcp.status==='requested' ? 'partly' : false,
     computer:status.computers.connected > 0}
-  return {steps, done:Object.values(steps).filter(v => v===true).length, total:5}
+  const required = Object.keys(steps).filter(k => k !== 'computer')
+  return {steps, done:required.filter(k => steps[k]===true).length, total:required.length}
+}
+// What the sync account needs, as the script checks it: three registers and each linked domain folder.
+const SHARE = [['documents','Document Index','writer',"The sync writes each document's sync status back to it."],
+  ['pipeline','Pipeline','reader','Read to link documents and decisions to items.'],
+  ['decisions','Decision Register','reader','Read to link decisions to items and documents.']]
+function shareTargets(){
+  const copied = key => key==='pipeline' || setup.registers.find(r => r.key===key)?.state==='yours'
+  const list = SHARE.map(([key,name,role,why]) => ({key,name,role,why,url:copied(key) ? sheetLink('1Preview'+key) : '',waiting:!copied(key),shared:copied(key) && setup.sharedWith.includes(key)}))
+  locations.filter(f => f.kind==='Root folder' && !f.example && f.url).forEach(f => list.push({key:'folder:'+f.row,name:f.name+' ('+f.domain+')',url:f.url,role:'reader',why:'Read so its documents can be searched. Everything inside it is shared too.',waiting:false,shared:setup.sharedWith.includes('folder:'+f.row)}))
+  return list
 }
 function syncDropdowns(){
   const loc = locationSummary()
   setup.dropdowns.forEach(d => { if (!d.error) { d.domain = {current:loc.domains,missing:[],extra:[]}; d.entity = {current:loc.entities,missing:[],extra:[]}; d.matches = true } })
 }
-const setupView = () => { const status = {...JSON.parse(JSON.stringify(setup)), locations:JSON.parse(JSON.stringify(locationSummary())), mcp:{status:mcp.request?.status||''}}; status.progress = setupProgress(status); return status }
+const setupView = () => {
+  const {account,sharedWith,...rest} = JSON.parse(JSON.stringify(setup)), targets = shareTargets()
+  const status = {...rest, shared:{account,targets,done:targets.every(t => t.shared===true)}, locations:JSON.parse(JSON.stringify(locationSummary())), mcp:{status:mcp.request?.status||''}}
+  status.progress = setupProgress(status); return status }
+const builderView = () => ({ready:!!setup.folder, folders:JSON.parse(JSON.stringify(locations))})
+// The folder tree the Folders page shows, built from the same rows as the script's buildTree.
+function folderTree(){
+  const nodes = locations.map(f => ({domain:f.domain,entity:f.entity,kind:f.kind,name:f.name,type:f.type,purpose:f.purpose,url:f.url,children:[]}))
+  const key = (f,entity) => [f.domain,entity,f.name].join('|'), byKey = {}
+  locations.forEach((f,i) => { byKey[key(f,f.entity)] = nodes[i] })
+  const roots = [], unplaced = []
+  locations.forEach((f,i) => {
+    if (f.kind==='Root folder') return roots.push(nodes[i])
+    const parent = byKey[[f.domain,f.kind==='Entity folder' ? '' : f.entity,f.parent].join('|')]
+    if (parent && parent!==nodes[i]) parent.children.push(nodes[i]); else unplaced.push(nodes[i])
+  })
+  return {roots,unplaced}
+}
+const TYPES = ['Agent output','Agent reference','Node','Others']
+function planRow(request,label){
+  const parent = locations.find(f => f.row === request.parentRow)
+  if (request.kind==='domain') {
+    if (locations.some(f => f.kind==='Root folder' && f.domain.toLowerCase()===label.toLowerCase())) throw new Error('There is already a domain called '+label+'.')
+    return {parent:null, folder:{domain:label,entity:'',kind:'Root folder',parent:'',type:'Hub'}}
+  }
+  if (!parent) throw new Error('That folder is no longer in Locations. Refresh and try again.')
+  if (request.kind==='business') {
+    if (parent.kind!=='Root folder') throw new Error('Add an entity straight inside a domain.')
+    const entity = String(request.entity||label).trim()
+    if (locations.some(f => f.kind==='Entity folder' && f.domain===parent.domain && f.entity.toLowerCase()===entity.toLowerCase())) throw new Error(parent.domain+' already has an entity called '+entity+'.')
+    return {parent, folder:{domain:parent.domain,entity,kind:'Entity folder',parent:parent.name,type:'Node'}}
+  }
+  if (!TYPES.includes(request.type)) throw new Error('Choose what the folder is for.')
+  if (parent.kind==='Root folder' && locations.some(f => f.kind==='Entity folder' && f.domain===parent.domain)) throw new Error(parent.domain+' has entities, so add folders inside one of them.')
+  return {parent, folder:{domain:parent.domain,entity:parent.entity,kind:'Subfolder',parent:parent.name,type:request.type}}
+}
+function addPreviewLink(request){
+  const match = String(request.url||'').match(/\/folders\/([\w-]+)/)
+  if (!match) throw new Error('Paste a Drive folder link. It contains /folders/.')
+  if (locations.some(f => f.url.endsWith('/'+match[1]))) throw new Error('That folder is already in Locations.')
+  const name = 'My '+(request.kind==='folder' ? 'folder' : request.kind)+' '+match[1].slice(0,4)
+  const label = request.kind==='folder' ? name : String(request.label||name).trim()
+  const {folder} = planRow(request,label)
+  const created = {...folder,row:Math.max(1,...locations.map(f => f.row))+1,name,url:'https://drive.google.com/drive/folders/'+match[1],purpose:String(request.purpose||'').trim(),example:false,canAdd:false}
+  locations.push(created); syncDropdowns()
+  return {created:{name,url:created.url,row:created.row},warnings:[],status:builderView()}
+}
 function addPreviewFolder(request){
-  const label = String(request.label||'').trim()
+  const label = String(request.label||(request.kind==='business' ? request.entity : '')||'').trim()
   if (!label || /\(example\)|[\/\\]/i.test(label)) throw new Error('Use a name without slashes or "(Example)".')
   if (!setup.folder) throw new Error('Copy your registers first. New domains go in that folder.')
-  const parent = locations.find(f => f.row === request.parentRow)
+  const {parent,folder} = planRow(request,label)
+  if (parent && !parent.canAdd) throw new Error(parent.name+' was made outside the workspace, so folders can\'t be created inside it here. Create the folder in Drive, then add it with "Use a folder I already have".')
   const siblings = locations.filter(f => request.kind==='domain' ? f.kind==='Root folder' && !f.example : f.parent===parent?.name && f.domain===parent?.domain)
-  const name = request.kind==='business' ? label : String(siblings.length+1).padStart(2,'0')+'_'+label.replace(/\s+/g,'_')
+  const name = String(siblings.length+1).padStart(2,'0')+'_'+label.replace(/\s+/g,'_')
   const row = Math.max(1,...locations.map(f => f.row))+1
-  const folder = request.kind==='domain' ? {domain:label,entity:'',kind:'Root folder',parent:'',type:'Hub',purpose:''}
-    : request.kind==='business' ? {domain:parent.domain,entity:label,kind:'Entity folder',parent:parent.name,type:'Node',purpose:''}
-    : {domain:parent.domain,entity:parent.entity,kind:'Subfolder',parent:parent.name,type:request.type||'Agent output',purpose:''}
-  const created = {...folder,row,name,url:folderLink(name),example:false}
+  const created = {...folder,row,name,url:folderLink(name),purpose:String(request.purpose||'').trim(),example:false}
   created.canAdd = created.kind!=='Subfolder' || created.type==='Node'
   locations.push(created); syncDropdowns()
-  return {created:{name,url:created.url},warnings:[],status:setupView()}
+  return {created:{name,url:created.url,row:created.row},warnings:[],status:builderView()}
 }
-const mcpView = () => ({...mcp, shared:setup.shared.done,
+const mcpView = () => ({...mcp, shared:setupView().shared.done,
   services:[{key:'document-graph',name:'Document graph',required:true,url:'https://document-graph.example.com/mcp',purpose:'Claims and records runs, and finds what has already been researched and decided.'},
     {key:'gateway',name:'Gateway',required:false,url:'https://gateway.example.com/mcp',purpose:'Capped web search and extraction, page scraping and private page publishing.'}],
-  syncAccount:'document-graph-sync@example.iam.gserviceaccount.com',
+  syncAccount:setup.account,
   registers:{pipeline:'1PreviewPipelineSheetId0000000000',decisions:'1PreviewDecisionSheetId0000000000',documents:'1PreviewDocumentSheetId0000000000',agents:''},
   computers:[{name:'My Mac',online:true,graph:{connected:false,message:'Sign-in needed: restart the runner in Terminal and open the sign-in link it prints.',checkedAt:Date.now()-120000}}]})
 
@@ -128,10 +184,21 @@ export const fixture = {
     setup.dropdowns.forEach(d => { if (d.error) delete d.error }); syncDropdowns()
     return {copied,failed:[],folder:setup.folder,status:setupView()}},
   updateSetupDropdowns:() => ({updated:['Pipeline','Decision Register','Document Index'],skipped:[],status:setupView()}),
-  setSetupShared:done => {setup.shared.done = done === true; return setupView()},
+  // Share for me: the preview shares what Set up made (copied registers) and refuses the rest, like drive.file.
+  shareSetupFiles:() => {
+    const shared = [], failed = []
+    shareTargets().filter(t => !t.shared).forEach(t => {
+      if (t.waiting) failed.push(t.name+': copy it to your Drive first.')
+      else if (t.key==='pipeline' || t.key.startsWith('folder:') && !locations.find(f => 'folder:'+f.row===t.key)?.canAdd) failed.push(t.name+': Horology can only share files it made. Share this one from Drive.')
+      else { setup.sharedWith.push(t.key); shared.push(t.name) }
+    })
+    return {shared,failed,status:setupView()}},
+  setSetupSkills:done => {setup.skills = {done:done === true}; return setupView()},
   getSetupProgress:() => setupView().progress,
+  getFolderBuilder:() => builderView(),
   addSetupFolder:request => addPreviewFolder(request),
-  setSetupFolderLink:request => { const f = locations.find(x => x.row===request.row); if (!/^https:\/\/drive\.google\.com\//.test(request.url||'')) throw new Error('Paste a Google Drive folder link.'); f.url = request.url; return setupView() },
+  addSetupFolderLink:request => addPreviewLink(request),
+  setSetupFolderLink:request => { const f = locations.find(x => x.row===request.row); if (!/^https:\/\/drive\.google\.com\/drive\/folders\//.test(request.url||'')) throw new Error('Paste a Drive folder link. It contains /folders/.'); f.url = request.url; syncDropdowns(); return builderView() },
   removeSetupExamples:() => { const before = locations.length; for (let i = locations.length-1; i >= 0; i--) if (locations[i].example && !locations[i].url) locations.splice(i,1); syncDropdowns(); return {removed:before-locations.length,warnings:[],status:setupView()} },
   getMcpSetup:() => mcpView(),
   checkMcpServices:() => ({services:{'document-graph':{online:true,code:200},gateway:{online:true,code:200}},checkedAt:Date.now(),seconds:1}),
@@ -160,8 +227,8 @@ export const fixture = {
   getPipelineItem:id => items.find(x => x.ID === id),
   searchPipelineItems:query=>items.filter(x=>Object.values(x).join(' ').toLowerCase().includes(query.toLowerCase())).map(x=>x.ID),
   updatePipelineItemFromWeb:({pipelineId,fields})=>{Object.assign(items.find(x=>x.ID===pipelineId),fields);return {saved:true,changed:true,id:pipelineId}},
-  getFolderOverview:()=>({count:2,tree:{roots:[{name:'Product',domain:'Product',kind:'Root folder',type:'Workspace',purpose:'Product work',url:'https://drive.google.com/drive/folders/example',children:[{name:'Research',domain:'Product',kind:'Subfolder',type:'Research',purpose:'Research documents',url:'https://drive.google.com/drive/folders/example2',children:[]}]}],unplaced:[]}}),
-  checkFoldersAgainstDrive:()=>({count:2,updates:[],problems:[],suggestions:[],tree:fixture.getFolderOverview().tree}),
+  getFolderOverview:()=>({count:locations.length,tree:folderTree()}),
+  checkFoldersAgainstDrive:()=>({count:locations.length,updates:[],problems:[],suggestions:[],tree:folderTree()}),
   getReviewDashboard:() => ({pending:decision.editable ? [decision] : [],recent:(decision.editable ? [] : [decision]).concat(pastDecisions)}),
   getDecisionReview:() => ({...decision}),
   getLocalRunStatus:id => ({enabled:true,online:false,request:requests[id] || null}),

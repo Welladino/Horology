@@ -4,7 +4,7 @@ import {PhArrowUpRight,PhList,PhX} from '@phosphor-icons/vue'
 
 const props=defineProps({activeSection:{type:String,required:true},disabled:{type:Boolean,default:false}})
 const emit=defineEmits(['navigate'])
-const sections=['Pipeline','Decisions','Knowledge','Pages','Folders','Computers','MCP','Guide']
+const sections=['Pipeline','Decisions','Knowledge','Pages','Folders','Computers','MCP']
 const open=ref(false),trigger=ref(null),panel=ref(null)
 let previousOverflow='',hoverOpened=false,hoverTimer=0
 
