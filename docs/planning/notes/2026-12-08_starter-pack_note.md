@@ -38,3 +38,12 @@
 - A separate **Guide** page, in the menu and linked from Set up. Its sheet pictures are built from example data instead of screenshots, so they hold no private data and stay current.
 - Still unchecked in a live project: creating folders and listing children with `drive.file`, and appending Locations rows into the Sheets table.
 
+
+## Sheet styling and Read Me (09/12/2026)
+- Every tab in the four registers, live and starter, now uses the Read Me header style: a dark slate header row (RGB 37, 50, 55) with bold white text, a frozen first row, and white and pale-grey alternating rows. This covers Steps, Locations, Domains, Templates, Registers, Options, Pages, Entity types, Entities and MCP. The rows are styled with banding and cell formats, not converted to tables, so formulas such as the Domains tab's keep working. The sync job clears and rewrites only the values on Entity types and Entities, so their formatting stays.
+- Read Me tabs updated:
+  - Pipeline: Depends on and Locations rows added; Status gains In progress; Agent type gains ChatGPT Work and Hermes; the Steps row now describes the Steps tab.
+  - Document Index: Change note and Based on rows added; Supersedes document ID now mentions Change note.
+  - Decision Register: ten empty rows removed.
+- The starter Pipeline gained the Depends on column, and the starter Document Index gained Change note and Based on, all inside their tables.
+- The live Pipeline's old `_ClickUp Sync` tab was left unstyled.
