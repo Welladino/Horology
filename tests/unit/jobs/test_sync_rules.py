@@ -112,6 +112,43 @@ class TestFollowUps:
         finish.assert_awaited_once_with("test-ws", "sync", "sync", 2)
         assert result["follow_up"] == "started sync run 3"
 
+    def _run(self, chain, mode="sync", sync_result=None, extraction=0, finish=None):
+        from graph_sync import __main__ as job
+        tabs = AsyncMock(return_value=12)
+        entities = AsyncMock(return_value={"extraction": {"remaining": extraction}})
+        with patch.object(job.runs, "claim", AsyncMock(return_value=None)), \
+                patch.object(job.runs, "release", AsyncMock()), \
+                patch.object(job.runs, "finish", finish or AsyncMock(return_value="op")), \
+                patch.object(job, "sync_workspace", AsyncMock(return_value=dict(sync_result or {"deferred": 0}))), \
+                patch.object(job.review_tab, "run", entities), \
+                patch.object(job.review_tab, "write_tabs_step", tabs):
+            result = asyncio.run(job.run_workspace(None, "test-ws", "sheet", mode, chain))
+        assert entities.await_args.kwargs == {"tabs": False}
+        return result, tabs
+
+    def test_entity_tabs_wait_for_the_last_run_of_a_chain(self):
+        result, tabs = self._run(1, sync_result={"deferred": 5})
+        tabs.assert_not_awaited()
+        assert "tab_rows" not in result["entities"]
+        result, tabs = self._run(3, mode="entities", extraction=4)
+        tabs.assert_not_awaited()
+
+    def test_the_last_run_writes_the_entity_tabs_once(self):
+        result, tabs = self._run(4)
+        tabs.assert_awaited_once()
+        assert result["entities"]["tab_rows"] == 12 and "follow_up" not in result
+        result, tabs = self._run(2, mode="entities")
+        assert result["tab_rows"] == 12
+
+    def test_a_run_that_cannot_hand_on_writes_them(self):
+        from graph_sync import __main__ as job
+        result, tabs = self._run(job.runs.MAX_CHAIN, sync_result={"deferred": 5}, finish=AsyncMock(return_value=None))
+        tabs.assert_awaited_once()
+        assert result["follow_up"].startswith("not started")
+        result, tabs = self._run(1, sync_result={"deferred": 5}, finish=AsyncMock(side_effect=RuntimeError("down")))
+        tabs.assert_awaited_once()
+        assert result["follow_up"].startswith("failed to start") and result["entities"]["tab_rows"] == 12
+
     def test_a_workspace_already_running_is_skipped(self):
         from graph_sync import __main__ as job
         with patch.object(job.runs, "claim", AsyncMock(return_value="entities")), \

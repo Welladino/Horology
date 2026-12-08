@@ -2,7 +2,8 @@
 
 GRAPH_SYNC_MODE:
 - "sync" (default): import the Document Index, then entities (tab edits,
-  extraction for new or changed documents, fresh Entities tabs);
+  extraction for new or changed documents, fresh Entities tabs, written
+  only by the last run of a chain);
 - "entities": the entity step only (also picks up agent documents);
 - "topics": re-cluster topics without reading the sheet;
 - "records": copy Pipeline Master, the Decision Register and the Document
@@ -94,6 +95,11 @@ async def _records_first(google, workspace, books):
         return {"failed": category(error)}
 
 
+async def _write_entity_tabs(google, spreadsheet_id, workspace, mode, result):
+    rows = await review_tab.write_tabs_step(google, spreadsheet_id, workspace)
+    (result["entities"] if mode == "sync" else result)["tab_rows"] = rows
+
+
 async def run_workspace(google, workspace, workbook, mode, chain, token=None):
     """workbook: the workspace's spreadsheets (a Document Index id, or the three ids)."""
     books = records.books_for(workbook)
@@ -108,16 +114,19 @@ async def run_workspace(google, workspace, workbook, mode, chain, token=None):
         elif mode == "topics":
             result = await topics.rebuild(workspace)
         elif mode == "entities":
-            result = await review_tab.run(google, spreadsheet_id, workspace)
+            result = await review_tab.run(google, spreadsheet_id, workspace, tabs=False)
         else:
             history = await _records_first(google, workspace, books)
             result = await sync_workspace(google, workspace, spreadsheet_id)
             result["records"] = history
-            result["entities"] = await review_tab.run(google, spreadsheet_id, workspace)
+            result["entities"] = await review_tab.run(google, spreadsheet_id, workspace, tabs=False)
+        next_mode = follow_up_mode(mode, result)
+        # The Entities tabs are written once, by the last run of a chain, not by every run.
+        if mode in ("sync", "entities") and not (next_mode and chain < runs.MAX_CHAIN):
+            await _write_entity_tabs(google, spreadsheet_id, workspace, mode, result)
     except BaseException:
         await runs.release(workspace, mode)
         raise
-    next_mode = follow_up_mode(mode, result)
     try:
         operation = await runs.finish(workspace, mode, next_mode, chain)  # hands the claim on, or releases it
         if next_mode:
@@ -126,6 +135,8 @@ async def run_workspace(google, workspace, workbook, mode, chain, token=None):
     except Exception as error:
         log.warning("workspace %s: follow-up run not started: %s", workspace, category(error))
         result["follow_up"] = "failed to start; the rest wait for the next sync"
+        if mode in ("sync", "entities") and next_mode and chain < runs.MAX_CHAIN:
+            await _write_entity_tabs(google, spreadsheet_id, workspace, mode, result)  # this run is the last after all
         try:
             await runs.release(workspace, mode)  # in case the hand-over itself failed
         except Exception:  # nosec B110: best effort; the claim expires on its own

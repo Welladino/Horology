@@ -89,15 +89,29 @@ async def write_tabs(google, spreadsheet_id, workspace):
     return len(rows)
 
 
-async def run(google, spreadsheet_id, workspace):
-    """Edits first (so new buckets apply), then extraction, then fresh tabs. Each step's failure is contained."""
+async def run(google, spreadsheet_id, workspace, tabs=True):
+    """Edits first (so new buckets apply), then extraction, then fresh tabs. Each step's failure is contained.
+
+    tabs=False leaves the tabs for later (write_tabs_step): a run that hands on to another writes
+    them only once, at the end of the chain."""
     summary = {}
-    for name, step in (("edits", lambda: apply_edits(google, spreadsheet_id, workspace)),
-                       ("extraction", lambda: entities.process_pending(workspace)),
-                       ("tab_rows", lambda: write_tabs(google, spreadsheet_id, workspace))):
+    steps = [("edits", lambda: apply_edits(google, spreadsheet_id, workspace)),
+             ("extraction", lambda: entities.process_pending(workspace))]
+    for name, step in steps:
         try:
             summary[name] = await step()
         except Exception as error:
             log.warning("entities %s failed for %s: %s", name, workspace, category(error))
             summary[name] = "failed"
+    if tabs:
+        summary["tab_rows"] = await write_tabs_step(google, spreadsheet_id, workspace)
     return summary
+
+
+async def write_tabs_step(google, spreadsheet_id, workspace):
+    """write_tabs with its failure contained: the entity row count, or "failed"."""
+    try:
+        return await write_tabs(google, spreadsheet_id, workspace)
+    except Exception as error:
+        log.warning("entities tab_rows failed for %s: %s", workspace, category(error))
+        return "failed"

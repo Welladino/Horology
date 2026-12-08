@@ -70,7 +70,7 @@ The job in `jobs/document-graph-sync/` ships in the same image and runs as the C
 1. reads Document Index rows and imports or refreshes those with Graph Inclusion TRUE whose Drive revision changed (Markdown or plain text up to 2 MB, and Google Docs);
 2. splits, embeds and links only the changed documents, follows `Supersedes document ID` (a `supersedes` link) and the optional **Based on** column (an `informed_by` link to each listed document in the graph; removing an ID leaves its earlier link, since agents add `informed_by` links too), and extracts entities;
 3. removes sheet documents that are now FALSE or gone from the sheet;
-4. writes Graph Sync Status (`synced`, `not_shared`, `too_long`, `error`, `not_applicable`), Graph Document ID and Last Synced Revision back to the sheet, plus the entity review tabs.
+4. writes Graph Sync Status (`synced`, `not_shared`, `too_long`, `error`, `not_applicable`), Graph Document ID and Last Synced Revision back to the sheet, plus the entity review tabs (Entities and Entity types). When a sync hands on to follow-up runs, only the last run of the chain writes those two tabs.
 
 A row that fails keeps its previous graph copy. A file whose folder isn't shared with the job's service account gets `not_shared`.
 

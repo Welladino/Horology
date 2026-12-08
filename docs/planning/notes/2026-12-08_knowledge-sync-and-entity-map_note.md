@@ -20,4 +20,4 @@ Show the document graph in the app without deployment work: no new service route
 
 ## Later
 
-Deferred backend work from the research brief: let the sync chain run until a large backlog clears, write the Entities tab once per chain, have the sync job write Entity links and Entity sources itself, and optionally a scheduled sync.
+Deferred backend work from the research brief: let the sync chain run until a large backlog clears, have the sync job write Entity links and Entity sources itself, and optionally a scheduled sync. On 09/12/2026 the founder kept the chain at 10 runs (about 300 documents a sync; another sync carries on from where it stopped) and dropped the sync writing Entity links and sources (Load relationships already does it). Writing the Entities tab once per chain was built then.

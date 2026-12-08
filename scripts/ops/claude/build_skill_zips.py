@@ -44,6 +44,8 @@ def build(name, src, skills):
                     if target.exists():
                         continue
                     origin = skills[other] / 'references' / f
+                    if other == 'horology-supervisor' and f == 'dispatch.md':
+                        origin = SUPERVISOR_DISPATCH  # added at build time, not kept in the skill's source
                     target.parent.mkdir(exist_ok=True)
                     shutil.copy2(origin, target)
                     pulled.append(f'{other}/{f}')
