@@ -8,7 +8,7 @@ const ctx = vm.createContext({ PropertiesService:{getScriptProperties:()=>props}
   LockService:{getScriptLock:()=>({waitLock(){assert(!locked);locked=true},releaseLock(){locked=false}})},
   Utilities:{getUuid:()=>String(++number)},getPipelineItem:()=>item,
   ContentService:{MimeType:{JSON:'json'},createTextOutput:s=>({setMimeType:()=>JSON.parse(s)})}})
-vm.runInContext(fs.readFileSync(__dirname+'/../src/LocalRuns.js','utf8'),ctx)
+vm.runInContext(fs.readFileSync(__dirname+'/../src/LocalRuns.js','utf8')+fs.readFileSync(__dirname+'/../src/Graph.js','utf8'),ctx)
 const post = body => ctx.doPost({postData:{contents:JSON.stringify(body)}})
 assert.throws(()=>ctx.requestLocalRun('1'),/runs are off/)
 Object.assign(data,{LOCAL_RUN_ENABLED:'true',LOCAL_WORKER_TOKEN:'fixture'})

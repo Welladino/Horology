@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Knowledge: cell panel layouts and page navigation</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#111114;color:#e4e4e7;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:32px 28px 80px}
+h1{font-size:22px;margin:0 0 6px}h2{font-size:18px;margin:44px 0 6px}h3{font-size:14px;margin:0}
+.lead{color:#a4a4af;margin:0 0 18px;max-width:820px}
+.opt{margin:22px 0 0;padding:18px;border:1px solid #2e2e35;border-radius:14px;background:#16161a}
+.opt-head{display:flex;align-items:baseline;gap:12px;margin-bottom:12px}
+.opt-head .tag{padding:2px 9px;border-radius:999px;background:#2d2c36;color:#c9bfff;font-size:11px;font-weight:700}
+.opt-head .rec{background:#1b3426;color:#b9f2ce}
+.opt-head p{margin:0;color:#a4a4af;font-size:12.5px}
+.pros{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;font-size:12px;color:#bbbcc5}
+.pros div{padding:10px 12px;border-radius:9px;background:#1c1c21}.pros b{display:block;color:#f0f0f3;margin-bottom:3px}
+.switch{display:flex;gap:6px;margin:0 0 14px}
+.switch button{padding:6px 12px;border:1px solid #3b3b43;border-radius:999px;background:#1a1a1e;color:#d4d4d8;font:inherit;font-size:12px;cursor:pointer}
+.switch button.on{background:#f5f5f5;color:#17171b;border-color:#fff}
+
+/* drawer frame */
+.drawer{width:760px;max-width:100%;border:1px solid #34343c;border-radius:12px;background:#1d1d21;overflow:hidden}
+.d-head{padding:18px 22px;border-bottom:1px solid #34343c}
+.eyebrow{font-size:11px;letter-spacing:.12em;color:#a4a4af;font-weight:700}
+.d-head h4{margin:6px 0 0;font-size:18px}
+.d-body{padding:18px 22px 22px;display:flex;flex-direction:column;gap:12px}
+.chips{display:flex;align-items:center;gap:6px;color:#8e8e98}
+.type{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid #3b3b43;border-radius:999px;background:#202025;font-size:12px;color:#e4e4e7}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
+.sub{margin:0;color:#a4a4af;font-size:12.5px}
+.pair{display:flex;flex-direction:column;gap:3px;padding:8px 10px;border:1.2px solid #89939c;border-radius:7px;background:#25282d;font-size:12px}
+.pair .n{display:flex;align-items:center;gap:6px;font-weight:600}
+.pair .r{color:#b8c6d0;font-size:10px}
+.bar{height:3px;border-radius:2px;background:#ffffff14;overflow:hidden}.bar i{display:block;height:100%}
+
+/* A: four quadrants */
+.quad{display:grid;grid-template-columns:1fr 1fr;border:1px solid #41464b;border-radius:10px;overflow:hidden}
+.q{padding:12px;min-height:120px;display:flex;flex-direction:column;gap:8px;border:0 solid #41464b}
+.q:nth-child(1){border-right-width:1px;border-bottom-width:1px}.q:nth-child(2){border-bottom-width:1px}.q:nth-child(3){border-right-width:1px}
+.q-0{background:#3a2326}.q-1{background:#193039}.q-2{background:#2b2540}.q-3{background:#20352c}
+.q.empty{background:#18181c}
+.q-title{display:flex;justify-content:space-between;align-items:baseline;font-size:12px;font-weight:700;color:#f2f2f2}
+.q-title small{color:#b8c6d0;font-weight:600}
+.q-axis{font-size:10.5px;color:#9aa3ad;margin-top:-6px}
+.rel{display:flex;flex-direction:column;gap:6px}
+.rel-h{display:flex;align-items:center;gap:6px;font-size:11px;color:#d8dee3;font-weight:600}
+.rel-h small{margin-left:auto;color:#9aa3ad}
+.rel.none .rel-h{color:#7d7d86;font-weight:500}
+.q.empty .q-title{color:#8e8e98}
+
+/* B: tiles, empties folded */
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.tile{padding:12px;border-radius:10px;display:flex;flex-direction:column;gap:8px}
+.tile h5{margin:0;display:flex;align-items:center;gap:6px;font-size:12px}.tile h5 small{margin-left:auto;color:#b8c6d0}
+.tile.wide{grid-column:span 2}
+.folded{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 12px;border:1px dashed #3b3b43;border-radius:10px;color:#8e8e98;font-size:11.5px}
+.folded span.c{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:999px;background:#202025;color:#9a9aa3}
+
+/* C: compass */
+.compass{display:grid;grid-template-columns:340px 1fr;gap:16px;align-items:start}
+.compass svg{width:340px;height:265px}
+.compass text{font:600 10.5px sans-serif;fill:#d4d4d8}
+.c-list{display:flex;flex-direction:column;gap:8px}
+.c-list h5{margin:0;display:flex;align-items:center;gap:6px;font-size:12px}
+
+/* navigation mocks */
+.frame{border:1px solid #34343c;border-radius:12px;overflow:hidden;background:#111114}
+.top{height:46px;display:flex;align-items:center;gap:12px;padding:0 16px;background:#1a1a1e;border-bottom:1px solid #2e2e35;font-size:12px}
+.burger{width:30px;height:30px;border:1px solid #626269;border-radius:7px;display:grid;place-items:center;color:#f5f5f5}
+.brand{font-weight:800;letter-spacing:.14em;font-size:11px}
+.search{margin:0 auto;width:260px;height:28px;border:1px solid #41414a;border-radius:8px;background:#242428;color:#77777f;display:flex;align-items:center;padding:0 10px}
+.sec{min-height:54px;display:flex;align-items:center;gap:16px;padding:8px 20px;background:#f5f5f5;color:#202024;border-bottom:1px solid #d8d8d8}
+.sec h5{margin:0;font-size:16px;white-space:nowrap}.sec p{margin:0;font-size:11.5px;color:#5b5b61}
+.sec .acts{margin-left:auto;display:flex;gap:8px;align-items:center}
+.ink{padding:7px 12px;border-radius:8px;background:#17171b;color:#fff;font-size:12px;font-weight:600}
+.ghost{width:30px;height:30px;border:1px solid #d7d7dc;border-radius:8px;background:#fff}
+.page{padding:18px 20px;color:#6f6f78;font-size:12px;min-height:70px}
+.crumb{display:flex;align-items:center;gap:6px}
+.crumb .home{color:#5b5b61;font-size:16px;font-weight:700}
+.crumb .slash{color:#b0b0b6;font-size:16px}
+.picker{position:relative;display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 12px;border:1px solid #cfcfd5;border-radius:8px;background:#fff;font-size:15px;font-weight:700;color:#17171b;box-shadow:0 1px 2px #0001}
+.picker .chev{font-size:11px;color:#55555e}
+.menu{position:absolute;top:calc(100% + 6px);left:0;z-index:3;width:300px;padding:6px;border:1px solid #d8d8d8;border-radius:10px;background:#fff;box-shadow:0 10px 28px #0003;font-weight:400}
+.menu div{display:grid;grid-template-columns:22px 1fr;gap:2px 8px;padding:8px 10px;border-radius:7px}
+.menu div.cur{background:#f0eef9}
+.menu b{font-size:13px;color:#17171b}.menu span{grid-column:2;font-size:11.5px;color:#66666e}
+.menu i{font-style:normal;grid-row:span 2;color:#6d63b5}
+.siblings{display:flex;gap:14px;font-size:13px}
+.siblings a{color:#55555e;text-decoration:none;padding:15px 0 13px;border-bottom:2px solid transparent}
+.siblings a.on{color:#17171b;font-weight:700;border-color:#17171b}
+.wsmenu{display:grid;grid-template-columns:240px 1fr;min-height:250px}
+.wsmenu nav{background:#1a1a1e;border-right:1px solid #2e2e35;padding:12px}
+.wsmenu nav div{padding:7px 10px;border-radius:7px;color:#d4d4d8;font-size:13px}
+.wsmenu nav div.on{background:#2d2c36;color:#fff;font-weight:600}
+.wsmenu nav .child{padding-left:28px;font-size:12.5px;color:#a4a4af;position:relative}
+.wsmenu nav .child::before{content:'';position:absolute;left:15px;top:0;bottom:0;border-left:1px solid #3b3b43}
+.wsmenu nav .child.on{background:#26252e;color:#fff}
+.home-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:18px 20px}
+.hc{padding:14px;border:1px solid #34343c;border-radius:12px;background:#1a1a1e}
+.hc b{display:block;color:#f0f0f3;margin-bottom:4px}.hc span{font-size:12px;color:#a4a4af}
+.hc .stat{display:block;margin-top:10px;font-size:20px;font-weight:700;color:#fff}
+</style>
+</head>
+<body>
+<main>
+<h1>Knowledge: cell panel layouts and page navigation</h1>
+<p class="lead">Two questions from review on 8 December 2026. First, how the matrix-cell drawer can show all eight relations without a tall stack of mostly empty swim lanes. Second, how to move between Records, Entities and Sync without tabs in the bar.</p>
+
+<h2>1 · The matrix-cell drawer</h2>
+<p class="lead">Eight relations pair up neatly into four families of two. Each option below keeps every relation in a fixed place. Use the buttons to switch between a mostly empty cell (like your screenshot) and a busy one.</p>
+<div class="switch" id="cellSwitch"><button class="on" data-k="sparse">product → market or country (2)</button><button data-k="busy">product → platform or tool (11)</button></div>
+
+<section class="opt"><div class="opt-head"><span class="tag rec">A · recommended</span><h3>Four quadrants, two relations each</h3><p>The quadrants are Up against, Works with, Built from and Reaches. Each quadrant lists its two relations. A relation with nothing found shrinks to one line, and an empty quadrant goes grey but keeps its place.</p></div>
+<div class="drawer"><div class="d-head"><div class="eyebrow">RELATIONSHIPS</div><h4 class="cellTitle"></h4></div><div class="d-body"><div class="chips cellChips"></div><p class="sub cellSub"></p><div id="optA"></div></div></div>
+<div class="pros"><div><b>Why it works</b>8 = 4 × 2, so the grid is always 2 × 2 and never ragged like a 3-column grid with 8 lanes. Empty relations cost one line, not a whole lane.</div><div><b>Trade-off</b>It adds a fourth family, "Built from" (part of, supplies). The entity drawer's lanes should switch to the same four families so both drawers match.</div></div>
+</section>
+
+<section class="opt"><div class="opt-head"><span class="tag">B</span><h3>Tiles for what exists, a folded strip for what doesn't</h3><p>Only relations that have pairs get a tile, two to a row. The empty ones are listed as small grey chips in one strip, so you can still see they were checked.</p></div>
+<div class="drawer"><div class="d-head"><div class="eyebrow">RELATIONSHIPS</div><h4 class="cellTitle"></h4></div><div class="d-body"><div class="chips cellChips"></div><p class="sub cellSub"></p><div id="optB"></div></div></div>
+<div class="pros"><div><b>Why it works</b>It is the most compact; a sparse cell is a single tile.</div><div><b>Trade-off</b>Relations move around between cells, so you can't find "uses" in the same spot every time.</div></div>
+</section>
+
+<section class="opt"><div class="opt-head"><span class="tag">C</span><h3>Relation compass</h3><p>Eight spokes, one per relation, each as long as the number of pairs. The pairs are listed beside it, grouped by relation.</p></div>
+<div class="drawer"><div class="d-head"><div class="eyebrow">RELATIONSHIPS</div><h4 class="cellTitle"></h4></div><div class="d-body"><div class="chips cellChips"></div><p class="sub cellSub"></p><div id="optC"></div></div></div>
+<div class="pros"><div><b>Why it works</b>The shape of the cell is clear at a glance, and the fixed spoke positions make cells easy to compare.</div><div><b>Trade-off</b>It's another chart to learn, and it takes space that the pairs could use.</div></div>
+</section>
+
+<h2>2 · Moving between Records, Entities and Sync</h2>
+<p class="lead">The goal is a control that a newcomer notices, that doesn't look like a filter, and that fits in the bar.</p>
+
+<section class="opt"><div class="opt-head"><span class="tag rec">1 · recommended</span><h3>Breadcrumb title with a page picker</h3><p>The bar reads "Knowledge / Entities ⌄". The page name sits in a white bordered button, so it looks clickable. The menu describes each page.</p></div>
+<div class="frame"><div class="top"><span class="burger">≡</span><span class="brand">HOROLOGY</span><span class="search">Search knowledge</span></div>
+<div class="sec"><div class="crumb"><span class="home">Knowledge</span><span class="slash">/</span><span class="picker">Entities <span class="chev">▾</span>
+<div class="menu"><div><i>◇</i><b>Records</b><span>Pipeline items, decisions and documents, and how they link</span></div><div class="cur"><i>◉</i><b>Entities</b><span>The things your documents name, and how they relate</span></div><div><i>↻</i><b>Sync</b><span>Choose which documents go into the graph</span></div></div></span></div>
+<p>The companies, products, tools and audiences your documents mention.</p><div class="acts"><span class="ink">Load relationships</span><span class="ghost"></span></div></div>
+<div class="page" style="min-height:170px"></div></div>
+<div class="pros"><div><b>Why it works</b>It uses the bar's title space rather than the actions area. The bordered button and the slash say "you are in a part of Knowledge, and you can change it". The descriptions help a newcomer.</div><div><b>Trade-off</b>The other pages are one click away instead of always on show. Pair it with option 3 so the menu teaches them too.</div></div>
+</section>
+
+<section class="opt"><div class="opt-head"><span class="tag">2</span><h3>Underlined page links beside the title</h3><p>The links are plain text with an underline on the open page, as on GitHub's repository pages. They look like navigation, not a segmented filter.</p></div>
+<div class="frame"><div class="top"><span class="burger">≡</span><span class="brand">HOROLOGY</span><span class="search">Search knowledge</span></div>
+<div class="sec" style="padding-top:0;padding-bottom:0"><h5>Knowledge</h5><nav class="siblings"><a>Records</a><a class="on">Entities</a><a>Sync</a></nav><div class="acts"><span class="ink">Load relationships</span><span class="ghost"></span></div></div>
+<div class="page"></div></div>
+<div class="pros"><div><b>Why it works</b>All three pages are always visible, and there's nothing to discover.</div><div><b>Trade-off</b>The subtitle has to go, and it still reads as tabs, which you didn't like.</div></div>
+</section>
+
+<section class="opt"><div class="opt-head"><span class="tag">3 · with 1</span><h3>Sub-pages in the workspace menu</h3><p>The ≡ menu lists Records, Entities and Sync indented under Knowledge, so the place people already go to move around shows them.</p></div>
+<div class="frame wsmenu"><nav><div>Pipeline</div><div>Decisions</div><div class="on">Knowledge</div><div class="child">Records</div><div class="child on">Entities</div><div class="child">Sync</div><div>Pages</div><div>Folders</div><div>Computers</div><div>MCP</div></nav><div class="page">The menu opens over the page, as it does today.</div></div>
+<div class="pros"><div><b>Why it works</b>Newcomers learn the sub-pages where they learn every other page. Each page can then be linked directly.</div><div><b>Trade-off</b>On its own it hides the switch behind the menu while you work, so use it with option 1.</div></div>
+</section>
+
+<section class="opt"><div class="opt-head"><span class="tag">4</span><h3>A Knowledge home page</h3><p>Knowledge opens on three cards with live counts. Each sub-page then has the bar's back arrow, as Pipeline items do.</p></div>
+<div class="frame"><div class="sec"><h5>Knowledge</h5><p>What your workspace knows, and where it came from.</p></div>
+<div class="home-cards"><div class="hc"><b>Records</b><span>Work, decisions and documents and how they link</span><span class="stat">214</span></div><div class="hc"><b>Entities</b><span>Things your documents name</span><span class="stat">39 · 61 links</span></div><div class="hc"><b>Sync</b><span>Documents in the graph</span><span class="stat">48 / 52</span></div></div></div>
+<div class="pros"><div><b>Why it works</b>It's the clearest for someone new, and the counts are useful at a glance.</div><div><b>Trade-off</b>It adds a click every time, and getting from Entities to Sync means going back home first.</div></div>
+</section>
+</main>
+
+<script>
+const REL={'competes with':'#f07f7f',replaces:'#f08fd0',uses:'#6fb8f0','integrates with':'#5fd6d0','part of':'#a99cf0',supplies:'#f0b46f',targets:'#6fcf8a',owns:'#e8d36f'}
+const FAM=[['Up against','rivals and substitutes',['competes with','replaces']],['Works with','tools and connections',['uses','integrates with']],['Built from','parts and suppliers',['part of','supplies']],['Reaches','audiences, markets, ownership',['targets','owns']]]
+const T={product:'#a99cf0','market or country':'#f08fb8','platform or tool':'#6fb8f0'}
+const CELLS={
+ sparse:{from:'product',to:'market or country',pairs:[['Template packs','targets','United Kingdom',2],['My app','targets','European Union',1]]},
+ busy:{from:'product',to:'platform or tool',pairs:[['My app','uses','Shopify',5],['My app','uses','Stripe',4],['Newsletter','uses','Beehiiv',3],['Template packs','uses','Gumroad',2],['My app','integrates with','Slack',2],['My app','integrates with','Google Sheets',1],['Payment webhooks','part of','Stripe',1],['Newsletter','competes with','Substack',2],['Template packs','competes with','Notion templates',1],['Print partner','supplies','Shopify',1],['My app','replaces','Zapier',1]]}}
+const tint=(h,a)=>{const n=parseInt(h.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
+const dot=c=>`<span class="dot" style="background:${c}"></span>`
+function pair(p,c,max,cell){return `<div class="pair"><span class="n">${dot(T[cell.from])}${p[0]}</span><span class="r">${p[1]}</span><span class="n">${dot(T[cell.to])}${p[2]}</span><span class="bar"><i style="width:${p[3]/max*100}%;background:${REL[p[1]]}"></i></span></div>`}
+function render(k){
+ const c=CELLS[k],max=Math.max(...c.pairs.map(p=>p[3])),by=r=>c.pairs.filter(p=>p[1]===r)
+ document.querySelectorAll('.cellTitle').forEach(e=>e.textContent=c.from+' → '+c.to)
+ document.querySelectorAll('.cellChips').forEach(e=>e.innerHTML=`<span class="type">${dot(T[c.from])}${c.from}</span>→<span class="type">${dot(T[c.to])}${c.to}</span>`)
+ document.querySelectorAll('.cellSub').forEach(e=>e.textContent=`${c.pairs.length} relationships · ${c.pairs.reduce((s,p)=>s+p[3],0)} passages behind them`)
+ // A
+ document.getElementById('optA').innerHTML='<div class="quad">'+FAM.map(([t,axis,rs],i)=>{const n=rs.reduce((s,r)=>s+by(r).length,0)
+  return `<section class="q q-${i} ${n?'':'empty'}"><div class="q-title">${t}<small>${n}</small></div><div class="q-axis">${axis}</div>`+rs.map(r=>{const l=by(r)
+   return `<div class="rel ${l.length?'':'none'}"><div class="rel-h">${dot(REL[r])}${r}<small>${l.length||'none'}</small></div>${l.map(p=>pair(p,REL[r],max,c)).join('')}</div>`}).join('')+'</section>'}).join('')+'</div>'
+ // B
+ const has=Object.keys(REL).filter(r=>by(r).length),none=Object.keys(REL).filter(r=>!by(r).length)
+ document.getElementById('optB').innerHTML='<div class="tiles">'+has.map(r=>`<section class="tile ${has.length===1?'wide':''}" style="background:${tint(REL[r],.16)}"><h5>${dot(REL[r])}${r}<small>${by(r).length}</small></h5>${by(r).map(p=>pair(p,REL[r],max,c)).join('')}</section>`).join('')+'</div>'+
+  (none.length?`<div class="folded" style="margin-top:10px">Nothing found for ${none.map(r=>`<span class="c">${dot(REL[r])}${r}</span>`).join('')}</div>`:'')
+ // C
+ const rs=FAM.flatMap(f=>f[2]),top=Math.max(...rs.map(r=>by(r).length),1)
+ let svg='<svg viewBox="-205 -160 410 320">'
+ ;[40,80,120].forEach(r=>svg+=`<circle r="${r}" fill="none" stroke="#2e2e35"/>`)
+ rs.forEach((r,i)=>{const a=i/8*Math.PI*2-Math.PI/2,n=by(r).length,len=18+102*n/top,x=Math.cos(a),y=Math.sin(a)
+  svg+=`<line x1="0" y1="0" x2="${x*120}" y2="${y*120}" stroke="#2a2a30"/>`
+  if(n)svg+=`<line x1="0" y1="0" x2="${x*len}" y2="${y*len}" stroke="${REL[r]}" stroke-width="7" stroke-linecap="round"/>`
+  svg+=`<text x="${x*136}" y="${y*136+4}" text-anchor="${Math.abs(x)<.3?'middle':x>0?'start':'end'}" style="fill:${n?'#e4e4e7':'#5b5b63'}">${r}${n?' '+n:''}</text>`})
+ svg+='<circle r="14" fill="#1d1d21" stroke="#41464b"/></svg>'
+ document.getElementById('optC').innerHTML=`<div class="compass">${svg}<div class="c-list">`+has.map(r=>`<h5>${dot(REL[r])}${r} · ${by(r).length}</h5>${by(r).map(p=>pair(p,REL[r],max,c)).join('')}`).join('')+'</div></div>'
+}
+document.querySelectorAll('#cellSwitch button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#cellSwitch button').forEach(x=>x.classList.toggle('on',x===b));render(b.dataset.k)})
+render('sparse')
+</script>
+</body>
+</html>

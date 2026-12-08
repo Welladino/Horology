@@ -169,8 +169,102 @@ const local = {enabled:false, legacyRunner:false, pairingExpires:0, webUrl:'http
       Codex:{path:'',found:false,signedIn:false,version:'',message:'Not installed or not found.'}},
     detected:{'Claude Code':['/opt/homebrew/bin/claude'],Codex:[]}}]}
 const localView = () => JSON.parse(JSON.stringify(local))
+
+// Preview data for the Knowledge page's Sync and Entities views: Document Index rows, a graph task the
+// connected Mac "runs" after a few seconds, and an entity map of a newsletter and software workspace.
+const DOC = id => 'https://docs.google.com/document/d/1PreviewDoc'+id+'0000000000/edit'
+const graphDocs = [
+  ['D-21','Newsletter platform comparison','Research','Newsletter','',true,'synced','41'],
+  ['D-22','Sponsorship pricing benchmarks','Research','Newsletter','',true,'synced','18'],
+  ['D-23','Editorial calendar: fortnightly or weekly?','Plan','Newsletter','',true,'synced','7'],
+  ['D-24','Welcome sequence draft','Content','Newsletter','',false,'not_applicable',''],
+  ['D-31','My app: onboarding funnel audit','Research','Software','My app',true,'synced','25'],
+  ['D-32','My app: payments provider assessment','Assessment','Software','My app',true,'synced','12'],
+  ['D-33','My app: pricing page plan','Plan','Software','My app',true,'error',''],
+  ['D-34','Competitor teardown: Notion templates','Research','Software','',true,'not_shared',''],
+  ['D-35','Quarterly review notes','Others','Software','',false,'',''],
+  ['D-41','Shop: supplier shortlist','Research','E-commerce','',true,'too_long',''],
+  ['D-42','Shop: returns policy','Plan','E-commerce','',false,'',''],
+  ['D-43','Shop: holiday campaign brief','Content','E-commerce','',true,'','']
+].map(([id,title,type,domain,entity,included,status,revision]) => ({id,title,url:DOC(id.slice(2)),type,domain,entity,included,status,revision,graphId:status==='synced'?String(100+Number(id.slice(2))):''}))
+const graphTask = {current:null, map:{links:0,sources:0,updated:Date.now()-3*86400000}}
+const graphTaskView = () => {
+  const device = local.devices.find(d => d.online)
+  return JSON.parse(JSON.stringify({computer:device ? {name:device.name, graph:true} : null, current:graphTask.current, map:graphTask.map}))
+}
+// The Entity types tab: the default entity and relation types a workspace starts with.
+const ENTITY_TYPES = {entity:['company','product','platform or tool','service or component','market or country','audience segment','channel','person','feature','metric','other'],
+  relation:['competes with','uses','targets','supplies','part of','replaces','integrates with','owns']}
+// Entities found in the preview documents: [id, name, bucket, documents, aliases]
+const ENTITIES = [
+  [1,'ConvertKit','company',6,'Kit'],[2,'Beehiiv','company',5,''],[3,'Substack','company',5,''],[4,'Ghost','company',3,''],
+  [5,'Mailchimp','company',2,''],[6,'Stripe','platform or tool',5,''],[7,'Paddle','platform or tool',3,''],[8,'Lemon Squeezy','platform or tool',2,''],
+  [9,'Notion','platform or tool',4,''],[10,'Figma','platform or tool',2,''],[11,'Google Analytics','platform or tool',3,'GA4'],
+  [12,'My app','product',7,''],[13,'Weekly digest','product',4,'the digest'],[14,'Template packs','product',3,''],
+  [15,'Indie founders','audience segment',5,''],[16,'Small agencies','audience segment',3,''],[17,'Students','audience segment',2,''],
+  [18,'Twitter / X','channel',4,'X'],[19,'LinkedIn','channel',3,''],[20,'SEO','channel',3,'search'],[21,'Product Hunt','channel',2,''],
+  [22,'Open rate','metric',4,''],[23,'Activation rate','metric',3,''],[24,'Churn','metric',3,''],[25,'MRR','metric',2,''],
+  [26,'Onboarding checklist','feature',3,''],[27,'Usage-based pricing','feature',2,''],[28,'Referral programme','feature',2,''],
+  [29,'Document graph','service or component',3,''],[30,'Supervisor','service or component',2,''],[39,'Payment webhooks','service or component',2,''],
+  [31,'European Union','market or country',2,'EU'],[32,'United Kingdom','market or country',3,'UK'],[33,'Shopify','platform or tool',3,''],
+  [34,'Etsy','company',2,''],[38,'Print partner','company',2,''],[35,'Holiday season','other',2,'Q4'],
+  [36,'Priya (editor)','person',2,''],[37,'Tom (designer)','person',2,'']]
+const RELATIONS = [
+  [1,'competes with',2,4],[1,'competes with',3,3],[2,'competes with',3,4],[4,'competes with',3,2],[5,'competes with',1,1],[6,'competes with',7,2],[7,'competes with',8,1],[33,'competes with',34,1],[13,'competes with',3,2],
+  [13,'uses',2,3],[12,'uses',6,3],[12,'uses',11,2],[14,'uses',9,3],[14,'uses',10,2],[12,'uses',29,2],[30,'uses',29,3],[16,'uses',9,2],[13,'uses',18,2],[13,'uses',19,2],[14,'uses',20,2],[12,'uses',21,2],[12,'uses',8,1],
+  [13,'targets',15,4],[12,'targets',15,3],[12,'targets',16,2],[14,'targets',17,2],[12,'targets',23,3],[12,'targets',24,2],[12,'targets',25,2],[13,'targets',22,4],[14,'targets',32,1],[12,'targets',31,1],
+  [7,'targets',31,2],[8,'targets',31,1],[6,'targets',32,1],[14,'targets',35,2],[26,'targets',23,2],[28,'targets',24,1],[20,'targets',15,1],
+  [6,'supplies',12,2],[38,'supplies',14,2],[38,'supplies',34,1],[37,'supplies',14,2],[7,'supplies',12,1],
+  [26,'part of',12,3],[27,'part of',12,2],[28,'part of',12,1],[39,'part of',12,2],[29,'part of',30,1],
+  [13,'replaces',5,2],[2,'replaces',5,1],[7,'replaces',6,1],
+  [13,'integrates with',9,1],[6,'integrates with',33,2],[11,'integrates with',33,1],[12,'integrates with',9,1],[29,'integrates with',9,1],[39,'integrates with',6,2],
+  [36,'owns',13,2],[37,'owns',14,1],[1,'owns',22,1]]
+// Documents naming each entity; the entity's domains come from these documents' Document Index rows.
+const NEWS = ['D-21','D-22','D-23'], SOFT = ['D-31','D-32','D-33','D-34'], SHOP = ['D-41','D-43']
+const SOURCES = {}
+;[[NEWS,[1,2,3,4,5,13,15,18,19,22,36]],[SOFT,[6,7,8,9,10,11,12,16,20,21,23,24,25,26,27,28,29,30,31,32,39]],[SHOP,[14,17,33,34,35,37,38]]]
+  .forEach(([docs,ids]) => ids.forEach((id,i) => { SOURCES[id] = [docs[i%docs.length], docs[(i+1)%docs.length]].filter((d,j,all) => all.indexOf(d)===j) }))
+;[6,9,15].forEach(id => SOURCES[id].push('D-43'))
+// Preview starts with relationships already loaded, so the matrix has something to show.
+Object.assign(graphTask.map, {links:RELATIONS.length, sources:Object.values(SOURCES).flat().length})
+function entityMapView(){
+  const mapped = graphTask.map.links > 0
+  const nodes = ENTITIES.map(([id,name,bucket,documents,aliases]) => {
+    const docs = (SOURCES[id]||[]).map(d => graphDocs.find(x => x.id===d))
+    return {id,name,bucket,documents,aliases, domains:mapped ? [...new Set(docs.map(d => d.domain))] : [],
+      sources:mapped ? docs.map(d => ({title:d.title,type:d.type,url:d.url})) : []}
+  })
+  const links = mapped ? RELATIONS.map(([source,relation,target,passages]) => ({source,relation,target,passages})) : []
+  return {nodes, links, total:ENTITIES.length, hasLinks:mapped, types:ENTITY_TYPES, task:graphTaskView()}
+}
+function startPreviewTask(kind){
+  if (graphTask.current && ['queued','running'].includes(graphTask.current.state)) return graphTaskView()
+  graphTask.current = {kind, ticket:'preview', state:'queued', requested:Date.now(), updated:Date.now(), message:''}
+  setTimeout(() => { graphTask.current.state = 'running'; graphTask.current.updated = Date.now() }, 1500)
+  setTimeout(() => {
+    if (kind==='map') graphTask.map = {links:RELATIONS.length, sources:Object.values(SOURCES).flat().length, updated:Date.now()}
+    else graphDocs.forEach(d => { if (d.included && !d.status) d.status = 'synced'; if (!d.included && d.status==='synced') d.status = 'not_applicable' })
+    Object.assign(graphTask.current, {state:'done', updated:Date.now(),
+      message:kind==='map' ? 'Map refreshed: '+ENTITIES.length+' entities, '+RELATIONS.length+' links.' : 'Sync started. Graph Sync Status fills in as documents finish.'})
+  }, 5000)
+  return graphTaskView()
+}
+const graphSyncView = () => ({rows:JSON.parse(JSON.stringify(graphDocs)), sheetUrl:sheetLink('1PreviewDocumentSheetId0000000000'), task:graphTaskView()})
 export const fixture = {
   getLocalAgents:() => localView(),
+  getGraphSync:() => graphSyncView(),
+  setGraphInclusion:({ids,include}) => {
+    if (!ids?.length) throw new Error('Choose at least one document.')
+    let changed = 0
+    ids.forEach(id => { const d = graphDocs.find(x => x.id===id); if (d && d.included !== (include===true)) { d.included = include===true; changed++ } })
+    return {...graphSyncView(), changed, problems:[]}
+  },
+  getGraphTask:() => graphTaskView(),
+  requestGraphTask:kind => {
+    if (!local.devices.some(d => d.online)) throw new Error('No computer is connected. Open the runner on your computer, or copy the prompt instead.')
+    return startPreviewTask(kind)
+  },
+  getEntityMap:() => entityMapView(),
   getPublishedPages:() => ({warnings:[],pages:[
     {row:2,pipelineId:'42',documentId:'D-31',title:'Editorial calendar: fortnightly or weekly?',description:'Compares three publishing cadences against writer capacity and editing time.',url:'https://example.com/pages/editorial-calendar/',published:'05/12/2026',runId:'R-101'},
     {row:3,pipelineId:'40',documentId:'D-28',title:'Org-level cloud setup',description:'A light cloud foundation every project can start from, with costs.',url:'https://example.com/pages/cloud-setup/',published:'04/12/2026',runId:'R-97'},
@@ -217,8 +311,12 @@ export const fixture = {
     {id:'item:42',type:'item',pipelineId:'42',label:'Review the editorial calendar',status:'Awaiting decision',workType:'Plan'},
     {id:'decision:7',type:'decision',recordId:'7',pipelineId:'42',label:'Choose the editorial cadence',status:'Proposed'},
     {id:'document:12',type:'document',documentType:'Research',recordId:'12',pipelineId:'42',label:'Editorial research and evidence',url:'https://example.org/editorial'},
-    {id:'item:43',type:'item',pipelineId:'43',label:'Improve the workspace onboarding',status:'Researching',workType:'Feature'}
+    {id:'item:43',type:'item',pipelineId:'43',label:'Improve the workspace onboarding',status:'Researching',workType:'Feature'},
+    // Every Document Index row is a record, as in the real workspace.
+    ...graphDocs.map(d=>({id:'document:'+d.id,type:'document',documentType:d.type,recordId:d.id,label:d.title,url:d.url}))
   ],edges:[{source:'decision:7',target:'item:42',label:'Decision for'},
+    {source:'document:D-23',target:'item:42',label:'document for'},{source:'decision:7',target:'document:D-23',label:'evidence'},
+    {source:'document:D-31',target:'item:43',label:'document for'},{source:'document:D-33',target:'item:43',label:'document for'},
     {source:'document:12',target:'item:42',label:'Document for'},
     {source:'decision:7',target:'document:12',label:'Supported by'}],warnings:[]}),
   getPipelineOverview:() => ({rows:items}),
@@ -230,7 +328,9 @@ export const fixture = {
   getFolderOverview:()=>({count:locations.length,tree:folderTree()}),
   checkFoldersAgainstDrive:()=>({count:locations.length,updates:[],problems:[],suggestions:[],tree:folderTree()}),
   getReviewDashboard:() => ({pending:decision.editable ? [decision] : [],recent:(decision.editable ? [] : [decision]).concat(pastDecisions)}),
-  getDecisionReview:() => ({...decision}),
+  // One evidence link is a Document Index document (named from it), the other a web page.
+  getDecisionReview:() => {const doc=graphDocs.find(d=>d.id==='D-23');const links=[doc.url,...decision.links]
+    return {...decision,links,evidence:[{url:doc.url,title:doc.title,type:doc.type,recordId:'document:'+doc.id},...decision.links.map(url=>({url}))]}},
   getLocalRunStatus:id => ({enabled:true,online:false,request:requests[id] || null}),
   releaseLocalRun:id => ({enabled:true,online:false,request:Object.assign(requests[id] || {id},{state:'released',message:'Released from the workspace.',updated:Date.now()})}),
   requestLocalRun:id => ({enabled:true,online:false,request:requests[id] ||= {id,state:'queued',updated:Date.now()}}),

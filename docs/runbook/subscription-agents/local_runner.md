@@ -69,6 +69,15 @@ cd ~/'Horology' && HOROLOGY_WORKER_ENABLE=1 .venv/bin/python scripts/ops/local_w
 
 Select **Turn on** on the Computers page. While local runs are off, connected computers still check in and report their agents but take no work.
 
+## Graph tasks from the Knowledge page
+
+The runner also takes two tasks from the Knowledge page. It runs them with its own document-graph sign-in, so they use no agent and no model tokens, and they run even while local runs are off.
+
+- **Sync now** (Knowledge → Documents): starts the Document Index sync. The Graph Sync Status column fills in as documents finish; refresh the Documents page after a few minutes.
+- **Load relationships** (Entities view): reads the most-mentioned entities and how they relate, and rewrites the Document Index's **Entity links** and **Entity sources** tabs. Don't edit those two tabs by hand; the next load replaces them.
+
+Expected result: the runner window prints `Running graph task: sync…` then `Graph task sync finished.`, and the Knowledge page shows the result. If the computer isn't signed in to the graph, the buttons stay off and the page says so; sign in as described in [Connect a computer](#connect-a-computer). A task that no computer finishes within 15 minutes shows as failed and can be requested again.
+
 ## Stop, disconnect, recover
 
 - **Stop taking work:**

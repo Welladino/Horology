@@ -5,7 +5,8 @@ import BaseButton from './BaseButton.vue'
 import StatusBadge from './StatusBadge.vue'
 import MetaChip from './MetaChip.vue'
 import SheetText from './SheetText.vue'
-import {PhArrowCounterClockwise,PhArrowUpRight,PhCheck,PhPause,PhPencilSimple,PhStar,PhX} from '@phosphor-icons/vue'
+import DocCard from './DocCard.vue'
+import {PhArrowCounterClockwise,PhCheck,PhPause,PhPencilSimple,PhStar,PhX} from '@phosphor-icons/vue'
 const hostname = url => new URL(url).hostname
 const props = defineProps({record:Object, busy:Boolean})
 const emit = defineEmits(['save','revise','item'])
@@ -32,6 +33,12 @@ const recordedTitle = computed(() => {
 })
 const selectedOption = computed(() => options.value.find(o => o.code === option.value))
 const links = computed(() => (props.record.links || []).filter(safeLink))
+// Evidence as document cards: the title and type come from the Document Index when the link is one of
+// its documents; any other link shows its site name.
+const evidence = computed(() => {
+  const known = Object.fromEntries((props.record.evidence || []).map(e => [e.url, e]))
+  return links.value.map(url => known[url]?.title ? known[url] : (/^https:\/\/(docs|drive)\.google\.com\//.test(url) ? {url, title:'Drive document', type:'Not in the Document Index'} : {url, title:hostname(url), type:'Web page'}))
+})
 const reasonPoints = computed(() => (props.record.reasonPoints || []).length > 1 ? props.record.reasonPoints : [])
 const noteLabel = computed(() => action.value === 'rework' ? 'Rework instructions' : revising.value ? 'Why are you revising it?' : 'Reason or note')
 const noteRequired = computed(() => revising.value || action.value !== 'accepted' || option.value === 'OTHER' || !!(selectedOption.value && !selectedOption.value.recommended))
@@ -45,7 +52,7 @@ function cancelRevision() { revising.value = false; action.value = ''; option.va
   <div class="detail-split">
     <div class="detail-split-main">
       <section class="detail-hero">
-        <div class="detail-chips-row"><div class="detail-chips"><StatusBadge :value="record.status || 'Proposed'"/><MetaChip v-if="record.domain" :value="record.domain" tone="domain"/><MetaChip :value="'Decision #'+record.id" tone="id"/><MetaChip v-if="record.pipelineId" :value="'Item #'+record.pipelineId" tone="id"/><MetaChip v-if="record.stage" :value="record.stage"/></div><BaseButton v-if="record.pipelineId" class="decision-item-button" @click="emit('item',String(record.pipelineId))">Open Pipeline item {{record.pipelineId}} <PhArrowUpRight :size="15" aria-hidden="true"/></BaseButton></div>
+        <div class="detail-chips-row"><div class="detail-chips"><StatusBadge :value="record.status || 'Proposed'"/><MetaChip v-if="record.domain" :value="record.domain" tone="domain"/><MetaChip :value="'Decision #'+record.id" tone="id"/><MetaChip v-if="record.pipelineId" :value="'Item #'+record.pipelineId" tone="id"/><MetaChip v-if="record.stage" :value="record.stage"/></div></div>
         <h2 v-if="!options.length && record.question" class="decision-question sheet-text">{{record.question}}</h2>
       </section>
 
@@ -72,13 +79,13 @@ function cancelRevision() { revising.value = false; action.value = ''; option.va
         </div>
       </section>
 
-      <div v-if="record.reason || links.length || record.reworkInstructions" class="detail-context">
+      <div v-if="record.reason || record.reworkInstructions" class="detail-context">
         <section v-if="record.reason" class="light-card"><h3 class="light-card-title">Why this was proposed</h3>
           <ul v-if="reasonPoints.length"><li v-for="point in reasonPoints" :key="point" class="sheet-text">{{point}}</li></ul><SheetText v-else :text="record.reason"/></section>
         <section v-if="record.reworkInstructions" class="light-card light-card--attention"><h3 class="light-card-title">Rework instructions</h3><SheetText :text="record.reworkInstructions"/></section>
-        <section v-if="links.length" class="light-card"><h3 class="light-card-title">Evidence</h3>
-          <div class="light-links"><a v-for="url in links" :key="url" :href="url" target="_blank" rel="noopener">{{hostname(url)}} <PhArrowUpRight :size="14" aria-hidden="true"/></a></div></section>
       </div>
+      <section v-if="evidence.length" class="decision-evidence" aria-label="Evidence"><h3>Evidence <small>{{evidence.length}}</small></h3>
+        <div class="decision-evidence-cards"><DocCard v-for="e in evidence" :key="e.url" :title="e.title" :type="e.type" :url="e.url"/></div></section>
     </div>
 
     <aside class="detail-panel" aria-label="Your review">

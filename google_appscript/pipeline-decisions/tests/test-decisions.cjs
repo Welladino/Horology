@@ -259,7 +259,7 @@ function webWorkbooks(tabs = {}) {
       'Status','Decision Date','Research Links','Rework instructions','Review source'],
     ['1','14','TF-IDF and SERP-grounded drafting','Article Aggregator','Investigation proposal',
       'Which content feature?','Proposed: run a measurement spike (Option B). Build TF-IDF term gap (Option C).',
-      'The pilot has not shown a gap.','proposed','','https://docs.google.com/document/d/evidence/edit','',''],
+      'The pilot has not shown a gap.','proposed','','https://docs.google.com/document/d/evidence-memo-1/edit','',''],
     ['3','22','Audience lists','Article Aggregator','Investigation proposal',
       'Should we own sending?','Accepted: delegate sending.','Keep scope narrow.',
       'accepted','2026-10-19','','',''],
@@ -300,6 +300,12 @@ test('web review lists current proposals and recent decisions without adding tab
   assert.equal(record.links.length, 1);
   assert.equal(record.editable, true);
   assert.equal(w.ctx.getDecisionReview('3').editable, false);
+  // Evidence links that are Document Index documents are named from the Knowledge records.
+  assert.deepEqual(JSON.parse(JSON.stringify(record.evidence)), [{url:'https://docs.google.com/document/d/evidence-memo-1/edit'}]);
+  w.ctx.getWorkspaceKnowledge = () => ({nodes:[{type:'document',id:'document:D-1',label:'Evidence memo',documentType:'Research',
+    url:'https://docs.google.com/document/d/evidence-memo-1/edit'}]});
+  assert.deepEqual(JSON.parse(JSON.stringify(w.ctx.getDecisionReview('1').evidence)),
+    [{url:'https://docs.google.com/document/d/evidence-memo-1/edit',title:'Evidence memo',type:'Research',recordId:'document:D-1'}]);
   assert.throws(() => w.ctx.getDecisionReview('99'), /Expected one Decision ID 99; found 0/);
 });
 test('lists are cached briefly, in chunks under 100 KB, and Refresh reads the sheets again', () => {

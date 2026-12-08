@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Knowledge: entity map and sync mockups</title>
+<style>
+:root{--bg:#111114;--panel:#1a1a1e;--line:#34343c;--soft:#2a2a30;--ink:#f0f0f3;--mute:#8e8e98;--sub:#b7b7bf;--accent:#c0b8ff}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
+header.top{display:flex;align-items:center;gap:14px;padding:14px 24px;border-bottom:1px solid var(--line);background:#171719;position:sticky;top:0;z-index:5}
+header.top b{letter-spacing:.17em;font-size:11px;color:#fff}
+header.top nav{display:flex;gap:6px;flex-wrap:wrap}
+header.top button{padding:7px 13px;border:1px solid #41414a;border-radius:999px;background:transparent;color:#d4d4da;font-size:12.5px;font-weight:600;cursor:pointer}
+header.top button[aria-pressed=true]{background:#fff;color:#17171b;border-color:#fff}
+.bar{display:flex;align-items:center;gap:16px;padding:14px 24px;background:#f4f4f6;color:#18181b}
+.bar h1{margin:0;font-size:20px}.bar p{margin:0;color:#5a5a64;font-size:13px}
+.bar .sel{margin-left:auto;display:flex;align-items:center;gap:8px;padding:7px 12px;border:1px solid #d4d4d9;border-radius:8px;background:#fff;font-size:13px;font-weight:600}
+main{padding:22px 24px 60px}
+.concept{display:none}.concept.on{display:block}
+.why{max-width:980px;margin:0 0 16px;padding:12px 14px;border-left:3px solid var(--accent);background:#1d1c24;color:var(--sub);font-size:13px}
+.why b{color:var(--ink)}
+.stage{position:relative;border:1px solid var(--line);border-radius:14px;background:radial-gradient(circle at 50% 45%,#1e1d26,#121215);overflow:hidden}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--panel);font-size:12px;color:#e4e4e7}
+.chip i{width:9px;height:9px;border-radius:50%}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;align-items:start}
+.side{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:14px 16px;min-height:200px}
+.side h3{margin:2px 0 4px;font-size:17px}.side .eyebrow{color:var(--mute);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.side h4{margin:14px 0 6px;color:var(--mute);font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+.side ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px;font-size:12.5px}
+.side li span{color:var(--sub)}.side li b{color:var(--accent);font-weight:600}
+.controls{position:absolute;top:10px;right:10px;display:flex;gap:6px}
+.controls button{padding:5px 10px;border:1px solid var(--line);border-radius:8px;background:#1a1a1ecc;color:#d4d4da;font-size:12px;cursor:pointer}
+.note{position:absolute;left:12px;bottom:10px;color:var(--mute);font-size:11px}
+canvas{display:block;width:100%;height:auto}
+/* matrix */
+.matrix{display:grid;gap:3px;font-size:11.5px}
+.matrix .h{color:var(--sub);font-weight:600;display:flex;align-items:flex-end;justify-content:center;text-align:center;padding:4px;min-height:58px}
+.matrix .r{color:var(--sub);font-weight:600;display:flex;align-items:center;gap:6px;padding-right:6px}
+.matrix .c{border-radius:6px;display:flex;align-items:center;justify-content:center;min-height:40px;cursor:pointer;color:#fff;font-weight:700;border:1px solid transparent}
+.matrix .c:hover,.matrix .c.on{border-color:#fff}
+.matrix .c.z{background:#1a1a1e;color:#3a3a42;cursor:default}
+/* lens */
+.lens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.lens .col{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:12px}
+.lens .col h4{margin:0 0 8px;font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
+.ent{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:8px;background:#202024;margin-bottom:6px;font-size:13px}
+.ent i{width:8px;height:8px;border-radius:50%;flex:none}.ent small{margin-left:auto;color:var(--mute)}
+.ent .bar2{height:4px;border-radius:2px;background:var(--accent);opacity:.7}
+.center{border:1px solid #6d64a8;background:#22212b;border-radius:14px;padding:16px;text-align:center}
+.center h2{margin:4px 0;font-size:22px}
+/* sync */
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-bottom:16px}
+.step{position:relative;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);cursor:pointer}
+.step b{display:block;font-size:26px}.step span{color:var(--sub);font-size:12px}
+.step.on{border-color:#fff}.step.warn b{color:#f0d27a}.step.bad b{color:#f0a0a0}.step.ok b{color:#8fd6a2}
+.step:not(:last-child)::after{content:'→';position:absolute;right:-10px;top:50%;transform:translateY(-50%);color:#55555e}
+.cover{display:grid;gap:10px;margin-bottom:16px}
+.cov{display:grid;grid-template-columns:120px minmax(0,1fr) 90px;gap:12px;align-items:center;font-size:12.5px}
+.cov .track{display:flex;height:12px;border-radius:6px;overflow:hidden;background:#24242a}
+.cov .track i{display:block;height:100%}
+.fix{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:18px}
+.fix div{padding:12px 14px;border:1px solid #6b5a2a;border-radius:12px;background:#221f15}
+.fix b{color:#f0d27a;font-size:13px}.fix p{margin:4px 0 10px;color:var(--sub);font-size:12px}
+.fix button,.btn{padding:6px 11px;border:1px solid #d4d4d9;border-radius:8px;background:#fff;color:#18181b;font-size:12px;font-weight:600;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#191527}
+.group{border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-bottom:12px}
+.group>header{display:flex;align-items:center;gap:10px;padding:10px 14px;background:#1d1d21;font-weight:700}
+.group>header small{color:var(--mute);font-weight:500}
+.group>header .mini{margin-left:auto;display:flex;gap:6px}
+.doc{display:grid;grid-template-columns:28px minmax(0,1fr) 110px 200px;gap:10px;align-items:center;padding:9px 14px;border-top:1px solid var(--soft);font-size:13px}
+.doc small{display:block;color:var(--mute);font-size:11px}
+.sw{width:34px;height:19px;border-radius:999px;background:#3a3a42;position:relative;border:0;cursor:pointer}
+.sw::after{content:'';position:absolute;top:2px;left:2px;width:15px;height:15px;border-radius:50%;background:#fff;transition:left .2s}
+.sw.on{background:#4c9a63}.sw.on::after{left:17px}
+.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:6px}
+.runbox{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 16px;margin-bottom:16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.runbox p{margin:0;color:var(--sub);font-size:12.5px}.runbox .grow{flex:1}
+.pill{padding:3px 9px;border-radius:999px;background:#1f3326;color:#8fd6a2;font-size:11px;font-weight:700}
+@media(max-width:900px){.row{grid-template-columns:1fr}.lens{grid-template-columns:1fr}.flow{grid-template-columns:repeat(2,1fr)}.fix{grid-template-columns:1fr}}
+.trail{display:flex;align-items:center;gap:6px;margin:0 0 12px;font-size:12.5px;color:#8e8e98;min-height:26px}
+.trail button{border:1px solid var(--line);background:var(--panel);color:#e4e4e7;border-radius:999px;padding:4px 10px;font-size:12px;cursor:pointer}
+.trail button:last-child{background:#fff;color:#17171b;border-color:#fff}
+.combo{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:14px;align-items:start;transition:grid-template-columns .45s ease}
+.combo.lensed{grid-template-columns:minmax(0,.9fr) minmax(0,1.6fr)}
+.combo.lensed .matrix .h{min-height:20px;font-size:0}.combo.lensed .matrix .h .dot{width:9px;height:9px}
+.combo.lensed .matrix{font-size:10.5px}.combo.lensed .matrix .c{min-height:26px;font-size:10px}
+.matrix .c.lit{outline:2px solid #fff;outline-offset:-2px}
+.matrix .r.lit,.matrix .h.lit{color:#fff}
+.cpanel{border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:14px 16px;min-height:300px;animation:fade .35s ease}
+@keyframes fade{from{opacity:0;transform:translateX(10px)}to{opacity:1;transform:none}}
+.cpanel .eyebrow{color:var(--mute);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+.cpanel h3{margin:2px 0 6px;font-size:17px}
+.pair{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 0;border-top:1px solid var(--soft);font-size:12.5px}
+.pair button{border:0;background:none;color:var(--accent);font-weight:600;padding:0;cursor:pointer;font-size:12.5px}
+.pair span{color:var(--sub)}.pair small{margin-left:auto;color:#6f6f78}
+.cpanel .lens{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cpanel .lens .col{padding:10px}
+.kbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px}
+.kbar .lbl{color:var(--mute);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;margin-right:4px;min-width:64px}
+.kbar input{padding:7px 11px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font-size:12.5px;width:240px}
+.kbar .chip{cursor:pointer}.kbar .chip small{color:var(--mute);font-weight:600}
+.kbar .chip[aria-pressed=true]{background:#fff;color:#17171b;border-color:#fff}.kbar .chip[aria-pressed=true] small{color:#55555e}
+.kbar .spacer{flex:1}.kbar .typesrc{color:var(--mute);font-size:11.5px}
+#cgrid .c{flex-direction:column;gap:5px;padding:5px 4px}
+#cgrid .c .seg{display:flex;width:82%;height:5px;border-radius:3px;overflow:hidden;background:#0004}
+#cgrid .c .seg i{display:block;height:100%}
+.combo.lensed #cgrid .c .seg{height:3px;width:90%}
+.mkey{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;color:var(--mute);font-size:11.5px}
+.mkey b{color:var(--sub);font-weight:600}
+.rgroup h5{display:flex;align-items:center;gap:4px;margin:14px 0 2px;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--sub)}
+.rgroup h5 small{margin-left:auto;color:#6f6f78}
+.more{display:block;margin-top:6px;border:1px dashed var(--line);background:none;color:var(--sub);border-radius:8px;padding:5px 10px;font-size:12px;cursor:pointer}
+.count{color:#6f6f78;font-size:11.5px;margin:10px 0 0}
+.stackwrap{display:flex;flex-direction:column;gap:14px}
+.axisgrid{display:grid;grid-template-columns:26px minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:6px}
+.axis{color:var(--accent);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;display:flex;align-items:center;gap:8px}
+.axis.top{grid-column:2;justify-content:center}
+.axis.top::before,.axis.top::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,transparent,#4a4660)}
+.axis.top::after{background:linear-gradient(90deg,#4a4660,transparent)}
+.axis.left{grid-row:2;writing-mode:vertical-rl;transform:rotate(180deg);justify-content:center}
+.axis.left::before,.axis.left::after{content:'';flex:1;width:1px;background:#4a4660}
+.corner{display:flex;flex-direction:column;justify-content:flex-end;gap:3px;padding:4px 6px 6px 0;font-size:10.5px;color:var(--mute);line-height:1.25}
+.corner b{color:var(--sub);font-weight:700}
+.corner .rel{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:#e4e4e7;font-weight:600;width:max-content}
+.stackwrap.lensed #ggrid .c{min-height:30px}
+.stackwrap .cpanel{min-height:0}
+.stackwrap .cpanel .lens{grid-template-columns:repeat(3,minmax(0,1fr))}
+.pairs2{columns:2;column-gap:24px}.pairs2 .rgroup{break-inside:avoid}
+#ggrid .c{flex-direction:column;gap:5px;padding:5px 4px}
+#ggrid .c .seg{display:flex;width:82%;height:5px;border-radius:3px;overflow:hidden;background:#0004}
+#ggrid .c .seg i{display:block;height:100%}
+@media(max-width:900px){.stackwrap .cpanel .lens{grid-template-columns:1fr}.pairs2{columns:1}}
+.tip{position:absolute;pointer-events:none;padding:7px 10px;border:1px solid #55515f;border-radius:8px;background:#2b2932;color:#f1eef8;font-size:12px;display:none;max-width:260px}
+</style>
+
+</head>
+<body>
+<header class="top"><b>HOROLOGY</b><span style="color:#8e8e98;font-size:12px">Knowledge mockups · preview data</span>
+  <nav id="nav">
+    <button data-c="stack" aria-pressed="true">G · Matrix over lens</button>
+    <button data-c="combo">E · Matrix + lens</button>
+    <button data-c="cube">F · 3D matrix</button>
+    <button data-c="tesseract">A · Tesseract</button>
+    <button data-c="orbit">B · Orbits</button>
+    <button data-c="matrix">C · Type matrix</button>
+    <button data-c="lens">D · Entity lens</button>
+    <button data-c="sync">Sync view</button>
+  </nav>
+</header>
+<div class="bar"><h1>Knowledge</h1><p id="sub">The companies, products, tools and audiences your documents mention, and how they relate.</p><span class="sel" id="selname">Entities ▾</span></div>
+<main>
+
+<!-- A: tesseract -->
+<section class="concept on" id="stack">
+  <p class="why"><b>G · Matrix over lens.</b> The same matrix as E, full width on top, with what you pick opening <b>underneath</b> instead of beside it, so the grid never shrinks. The axes are named: down the side is the entity type a relationship comes <b>from</b>, across the top the type it goes <b>to</b>, and the corner shows which <b>relation</b> you're looking at. Click a cell: its pairs open below, grouped by relation. Click an entity: its lens opens below in three columns, and its row and column light up in the matrix above.</p>
+  <div class="kbar"><span class="lbl">Relation</span><span id="grels" style="display:contents"></span></div>
+  <div class="kbar"><span class="lbl">Domain</span><span id="gdoms" style="display:contents"></span><span class="spacer"></span><input id="gfind" list="gnames" placeholder="Find an entity…" aria-label="Find an entity"><datalist id="gnames"></datalist></div>
+  <div class="trail" id="gtrail"></div>
+  <div class="stackwrap" id="gwrap">
+    <div class="stage" style="padding:14px 16px">
+      <div class="axisgrid"><span class="axis top" id="gaxtop">To · entity type</span><span class="axis left">From · entity type</span><div class="matrix" id="ggrid"></div></div>
+      <div class="mkey"><span><b>Brighter</b> = more passages behind it</span><span><b>Bar</b> = mix of relations</span><span class="typesrc">Types come from the Entity types tab · new or renamed types apply on the next sync</span></div></div>
+    <div class="cpanel" id="gpanel"></div>
+  </div>
+</section>
+
+<section class="concept" id="combo">
+  <p class="why"><b>E · Matrix + lens, with your real types.</b> Rows and columns are the <b>11 entity types from your Entity types tab</b>, rows the "from" side and columns the "to" side. Each cell shows how many relationships run between the two types, and its bar is split by the <b>8 relation types</b>, one colour each. Pick a relation to see only that one (who <i>competes with</i> whom, what <i>supplies</i> what). Click a cell for the pairs, grouped by relation; click an entity for its lens. With thousands of entities the grid stays 11 × 11: only the lists grow, and they show the strongest first with <b>Show more</b>.</p>
+  <div class="kbar"><span class="lbl">Relation</span><span id="crels" style="display:contents"></span></div>
+  <div class="kbar"><span class="lbl">Domain</span><span id="cdoms" style="display:contents"></span><span class="spacer"></span><input id="cfind" list="cnames" placeholder="Find an entity…" aria-label="Find an entity"><datalist id="cnames"></datalist></div>
+  <div class="trail" id="ctrail"></div>
+  <div class="combo" id="cwrap">
+    <div class="stage cmat" style="padding:16px"><div class="matrix" id="cgrid"></div>
+      <div class="mkey"><span><b>Rows</b> from · <b>columns</b> to</span><span><b>Brighter</b> = more passages behind it</span><span><b>Bar</b> = mix of relations</span><span class="typesrc">Types come from the Entity types tab · new or renamed types apply on the next sync</span></div></div>
+    <div class="cpanel" id="cpanel"></div>
+  </div>
+</section>
+
+<section class="concept" id="cube">
+  <p class="why"><b>F · 3D matrix.</b> The same type-by-type grid, standing up. Each cell becomes a column whose <b>height is how many passages back the relationships</b>, so the strongest connections in your research rise out of the floor. The third axis splits it into layers: by <b>domain</b> (what each area of your work connects) or by <b>relation group</b> (up against, works with, reaches and owns). Drag to turn it, hover for numbers, click a column to open its pairs and the lens.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">
+    <span style="color:#8e8e98;font-size:12px">Layers:</span>
+    <button class="chip lay" data-l="none" aria-pressed="true" style="cursor:pointer">None (one floor)</button>
+    <button class="chip lay" data-l="domain" style="cursor:pointer">By domain</button>
+    <button class="chip lay" data-l="relation" style="cursor:pointer">By relation</button>
+  </div>
+  <div class="row">
+    <div class="stage"><canvas id="kcanvas" width="1100" height="720"></canvas>
+      <div class="controls"><button id="kspin">Turn</button><button id="kreset">Reset</button></div>
+      <p class="note" id="knote">Drag to turn · column height = passages</p>
+      <div id="ktip" class="tip"></div></div>
+    <aside class="side" id="kside"><span class="eyebrow">Pick a column</span><h3>The tallest are your strongest links</h3><p style="color:#8e8e98;font-size:12.5px">Click one to see the pairs. Click a pair's entity to open its lens.</p></aside>
+  </div>
+</section>
+
+<section class="concept" id="tesseract">
+  <p class="why"><b>A · Tesseract.</b> Two cubes, one inside the other, joined at every corner: a four-dimensional cube seen in 3D. The <b>inner cube is yours</b> (products, features, metrics, services or components). The <b>outer cube is the world</b> (companies, tools, audiences, channels, markets). It turns slowly through the fourth dimension, so the inside and outside swap places. Lines crossing between the cubes are the relationships that matter most: what your work uses, targets and competes with. Hover to name things; click to pin one.</p>
+  <div class="legend" id="tlegend"></div>
+  <div class="row">
+    <div class="stage"><canvas id="tcanvas" width="1100" height="700"></canvas>
+      <div class="controls"><button id="tpause">Pause</button><button id="tframe">Hide cube</button></div>
+      <p class="note">Inner cube: yours · outer cube: the world · line brightness = passages supporting it</p></div>
+    <aside class="side" id="tside"><span class="eyebrow">Select an entity</span><h3>Nothing pinned</h3><p style="color:#8e8e98;font-size:12.5px">Click a point in the tesseract. Its relationships light up and stay lit while it turns.</p></aside>
+  </div>
+</section>
+
+<!-- B: orbits -->
+<section class="concept" id="orbit">
+  <p class="why"><b>B · Orbits.</b> Rings by how close something is to your own work. At the centre is the product you choose. Then its features and metrics, then audiences and channels, then the outside world. Distance means "how many steps from what you make", so you see at a glance what touches your product directly and what is two steps out. Choose another product in the centre to re-centre.</p>
+  <div class="legend" id="olegend"></div>
+  <div class="row"><div class="stage"><svg id="osvg" viewBox="0 0 1000 680" style="display:block;width:100%"></svg></div><aside class="side" id="oside"></aside></div>
+</section>
+
+<!-- C: matrix -->
+<section class="concept" id="matrix">
+  <p class="why"><b>C · Type matrix.</b> No points or lines at all: a grid of entity type against entity type. Each cell shows how many relationships run between the two types, and its colour shows how strong the evidence is. It answers "what kinds of things does our research connect?", such as products to audiences, or tools to markets. Click a cell to list the actual pairs and the documents behind them. It stays readable at 10,000 entities.</p>
+  <div class="row"><div class="stage" style="padding:16px"><div class="matrix" id="mgrid"></div></div><aside class="side" id="mside"><span class="eyebrow">Pick a cell</span><h3>Relationships by type</h3><p style="color:#8e8e98;font-size:12.5px">Brighter cells have more passages behind them.</p></aside></div>
+</section>
+
+<!-- D: lens -->
+<section class="concept" id="lens">
+  <p class="why"><b>D · Entity lens.</b> One entity at a time, as a briefing rather than a picture. Its relationships are sorted into three columns: what it <b>is up against</b>, what it <b>uses or depends on</b>, and <b>who and what it reaches</b>. Each row shows how many passages back it up. This is the most useful view for an agent or person about to work on something. Pair it with A or C as the overview.</p>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px" id="lpick"></div>
+  <div id="lbody"></div>
+</section>
+
+<!-- Sync -->
+<section class="concept" id="sync">
+  <p class="why"><b>Sync view.</b> Instead of one long table: a pipeline of where documents stand (left to right), coverage per domain, the problems as cards that say how to fix them, then documents grouped by domain with a switch for each. The sync button lives with its status so you always know what the computer is doing.</p>
+  <div class="runbox"><span class="pill">Studio Mac · connected</span><p class="grow">Last sync started 12 min ago · 9 documents in the graph · next sync picks up 3 changes</p><button class="btn">Copy prompt</button><button class="btn primary">Sync now</button></div>
+  <div class="flow" id="sflow"></div>
+  <div class="cover" id="scover"></div>
+  <div class="fix" id="sfix"></div>
+  <div id="sgroups"></div>
+</section>
+</main>
+
+<script>
+const BUCKETS={company:'#f0b46f',product:'#a99cf0','platform or tool':'#6fb8f0','service or component':'#9aa3b5',
+  'market or country':'#f08fb8','audience segment':'#6fcf8a',channel:'#6fd6d0',person:'#f0e08f',feature:'#c98ff0',metric:'#e0c3ff',other:'#8e8e98'}
+// The 8 relation types from the Entity types tab, each with its own colour
+const REL={'competes with':'#f07f7f',uses:'#6fb8f0',targets:'#6fcf8a',supplies:'#f0b46f','part of':'#a99cf0',replaces:'#f08fd0','integrates with':'#5fd6d0',owns:'#e8d36f'}
+const PASSIVE={'competes with':'competes with',uses:'used by',targets:'targeted by',supplies:'supplied by','part of':'has part',replaces:'replaced by','integrates with':'integrates with',owns:'owned by'}
+const relText=(rel,out)=>out?rel:PASSIVE[rel]
+const YOURS=['product','feature','metric','service or component']
+const E=[[1,'ConvertKit','company',6],[2,'Beehiiv','company',5],[3,'Substack','company',5],[4,'Ghost','company',3],[5,'Mailchimp','company',2],
+[6,'Stripe','platform or tool',5],[7,'Paddle','platform or tool',3],[8,'Lemon Squeezy','platform or tool',2],[9,'Notion','platform or tool',4],[10,'Figma','platform or tool',2],[11,'Google Analytics','platform or tool',3],
+[12,'My app','product',7],[13,'Weekly digest','product',4],[14,'Template packs','product',3],
+[15,'Indie founders','audience segment',5],[16,'Small agencies','audience segment',3],[17,'Students','audience segment',2],
+[18,'Twitter / X','channel',4],[19,'LinkedIn','channel',3],[20,'SEO','channel',3],[21,'Product Hunt','channel',2],
+[22,'Open rate','metric',4],[23,'Activation rate','metric',3],[24,'Churn','metric',3],[25,'MRR','metric',2],
+[26,'Onboarding checklist','feature',3],[27,'Usage-based pricing','feature',2],[28,'Referral programme','feature',2],
+[29,'Document graph','service or component',3],[30,'Supervisor','service or component',2],[39,'Payment webhooks','service or component',2],
+[31,'European Union','market or country',2],[32,'United Kingdom','market or country',3],[33,'Shopify','platform or tool',3],[34,'Etsy','company',2],[38,'Print partner','company',2],
+[35,'Holiday season','other',2],[36,'Priya (editor)','person',2],[37,'Tom (designer)','person',2]]
+const R=[
+[1,'competes with',2,4],[1,'competes with',3,3],[2,'competes with',3,4],[4,'competes with',3,2],[5,'competes with',1,1],[6,'competes with',7,2],[7,'competes with',8,1],[33,'competes with',34,1],[13,'competes with',3,2],
+[13,'uses',2,3],[12,'uses',6,3],[12,'uses',11,2],[14,'uses',9,3],[14,'uses',10,2],[12,'uses',29,2],[30,'uses',29,3],[16,'uses',9,2],[13,'uses',18,2],[13,'uses',19,2],[14,'uses',20,2],[12,'uses',21,2],[12,'uses',8,1],
+[13,'targets',15,4],[12,'targets',15,3],[12,'targets',16,2],[14,'targets',17,2],[12,'targets',23,3],[12,'targets',24,2],[12,'targets',25,2],[13,'targets',22,4],[14,'targets',32,1],[12,'targets',31,1],
+[7,'targets',31,2],[8,'targets',31,1],[6,'targets',32,1],[14,'targets',35,2],[26,'targets',23,2],[28,'targets',24,1],[20,'targets',15,1],
+[6,'supplies',12,2],[38,'supplies',14,2],[38,'supplies',34,1],[37,'supplies',14,2],[7,'supplies',12,1],
+[26,'part of',12,3],[27,'part of',12,2],[28,'part of',12,1],[39,'part of',12,2],[29,'part of',30,1],
+[13,'replaces',5,2],[2,'replaces',5,1],[7,'replaces',6,1],
+[13,'integrates with',9,1],[6,'integrates with',33,2],[11,'integrates with',33,1],[12,'integrates with',9,1],[29,'integrates with',9,1],[39,'integrates with',6,2],
+[36,'owns',13,2],[37,'owns',14,1],[1,'owns',22,1]]
+const byId=Object.fromEntries(E.map(e=>[e[0],{id:e[0],name:e[1],bucket:e[2],docs:e[3]}]))
+const relsOf=id=>R.filter(r=>r[0]===id||r[2]===id).map(r=>({out:r[0]===id,rel:r[1],other:byId[r[0]===id?r[2]:r[0]],p:r[3]}))
+const rgba=(hex,a)=>{const n=parseInt(hex.slice(1),16);return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`}
+
+/* ---------- shared: domains, relation groups, lens ---------- */
+const DOMAINS=['Newsletter','Software','E-commerce'],DOMAIN={}
+;[[1,2,3,4,5,13,15,18,19,22,36],[6,7,8,9,10,11,12,16,20,21,23,24,25,26,27,28,29,30,31,32,39],[14,17,33,34,35,37,38]].forEach((ids,i)=>ids.forEach(id=>DOMAIN[id]=DOMAINS[i]))
+const GROUP={against:['competes with','replaces'],uses:['uses','integrates with','part of','supplies'],reaches:['targets','owns']}
+const groupOf=rel=>Object.keys(GROUP).find(k=>GROUP[k].includes(rel))
+const GROUP_NAME={against:'Up against',uses:'Works with',reaches:'Reaches and owns'}
+const LENS_TOP=8
+function lensHTML(id,compact){
+  const e=byId[id],rels=relsOf(id),max=Math.max(1,...rels.map(r=>r.p))
+  const col=key=>{const list=rels.filter(r=>groupOf(r.rel)===key).sort((a,b)=>b.p-a.p),shown=list.slice(0,LENS_TOP)
+    return `<div class="col"><h4>${GROUP_NAME[key]} <span style="color:#6f6f78">${list.length||''}</span></h4>${shown.map(r=>`<div class="ent" data-go="${r.other.id}" style="cursor:pointer"><i style="background:${BUCKETS[r.other.bucket]}"></i><div style="flex:1;min-width:0"><div>${r.other.name}</div><div style="color:#8e8e98;font-size:11px"><i class="dot" style="background:${REL[r.rel]};width:6px;height:6px"></i>${relText(r.rel,r.out)}</div><div class="bar2" style="width:${r.p/max*100}%;background:${REL[r.rel]}"></div></div><small>${r.p}</small></div>`).join('')||'<p style="color:#6f6f78;font-size:12px;margin:0">Nothing found yet.</p>'}${list.length>LENS_TOP?`<button class="more">${list.length-LENS_TOP} more, weaker evidence</button>`:''}</div>`}
+  return `<div class="center" style="margin-bottom:12px;${compact?'padding:12px':''}"><span class="chip"><i style="background:${BUCKETS[e.bucket]}"></i>${e.bucket}</span><h2 style="${compact?'font-size:19px':''}">${e.name}</h2><p style="color:#a4a4af;font-size:12.5px;margin:0">Mentioned in ${e.docs} documents · ${rels.length} relationships · ${DOMAIN[id]||''}</p></div>
+  <div class="lens" style="${compact?'grid-template-columns:1fr':''}">${col('against')}${col('uses')}${col('reaches')}</div>
+  <h4 style="margin:14px 0 6px;color:#8e8e98;font-size:11px;text-transform:uppercase;letter-spacing:.06em">Found in</h4>
+  <ul style="list-style:none;margin:0;padding:0;font-size:12.5px;display:flex;flex-direction:column;gap:4px"><li>Newsletter platform comparison <span style="color:#6f6f78">· Research</span></li><li>Sponsorship pricing benchmarks <span style="color:#6f6f78">· Research</span></li></ul>`
+}
+const pairRow=([f,rel,t,p])=>`<div class="pair"><button data-go="${f}">${byId[f].name}</button><span><i class="dot" style="background:${REL[rel]}"></i>${rel}</span><button data-go="${t}">${byId[t].name}</button><small>${p} passages</small></div>`
+function pairsHTML(rows,title,sub){
+  return `<span class="eyebrow">${sub}</span><h3>${title}</h3>${rows.sort((x,y)=>y[3]-x[3]).map(pairRow).join('')}`
+}
+function legend(el,only){el.innerHTML=Object.entries(BUCKETS).filter(([b])=>!only||only.includes(b)).map(([b,c])=>`<span class="chip"><i style="background:${c}"></i>${b}</span>`).join('')}
+function sideFor(el,e){
+  const rels=relsOf(e.id)
+  el.innerHTML=`<span class="eyebrow">${e.bucket}</span><h3>${e.name}</h3><p style="color:#8e8e98;font-size:12.5px;margin:4px 0 0">Mentioned in ${e.docs} documents</p>
+  <h4>Relationships</h4><ul>${rels.map(r=>`<li><span>${relText(r.rel,r.out)}</span> <b>${r.other.name}</b> <small style="color:#6f6f78">${r.p} passages</small></li>`).join('')||'<li><span>None loaded</span></li>'}</ul>
+  <h4>Found in</h4><ul><li>Newsletter platform comparison</li><li>Sponsorship pricing benchmarks</li></ul>`
+}
+
+/* ---------- A: tesseract ---------- */
+;(()=>{
+  legend(document.getElementById('tlegend'))
+  const cv=document.getElementById('tcanvas'),ctx=cv.getContext('2d'),side=document.getElementById('tside')
+  const W=cv.width,H=cv.height
+  // Slots on a cube: 8 corners, 12 edge midpoints, 6 face centres. w = -1 inner (yours), +1 outer (world).
+  const corners=[],edges=[],faces=[]
+  for(let i=0;i<8;i++)corners.push([(i&1)?1:-1,(i&2)?1:-1,(i&4)?1:-1])
+  for(let i=0;i<8;i++)for(let j=i+1;j<8;j++){const d=corners[i].reduce((s,v,k)=>s+(v!==corners[j][k]),0);if(d===1)edges.push([i,j])}
+
+  const mids=edges.map(([i,j])=>corners[i].map((v,k)=>(v+corners[j][k])/2))
+  for(let k=0;k<3;k++)for(const s of[-1,1]){const f=[0,0,0];f[k]=s;faces.push(f)}
+  const slots=[...corners,...mids,...faces]
+  const yours=E.filter(e=>YOURS.includes(e[2])).sort((a,b)=>b[3]-a[3]),world=E.filter(e=>!YOURS.includes(e[2])).sort((a,b)=>b[3]-a[3])
+  const pts={}
+  yours.forEach((e,i)=>{pts[e[0]]=[...slots[i%slots.length],-1]})
+  world.forEach((e,i)=>{pts[e[0]]=[...slots[i%slots.length],1]})
+  const cube4=[];for(let i=0;i<16;i++)cube4.push([(i&1)?1:-1,(i&2)?1:-1,(i&4)?1:-1,(i&8)?1:-1])
+  const cubeEdges=[];for(let i=0;i<16;i++)for(let j=i+1;j<16;j++){let d=0;for(let k=0;k<4;k++)if(cube4[i][k]!==cube4[j][k])d++;if(d===1)cubeEdges.push([i,j])}
+  let a=0.6,b=0.4,paused=false,frame=true,hover=null,pin=null,proj={}
+  function rot(p){let [x,y,z,w]=p
+    // rotate in x-w (the fourth-dimension turn) and y-z / x-z (the 3D tumble)
+    let c=Math.cos(a),s=Math.sin(a);[x,w]=[x*c-w*s,x*s+w*c]
+    c=Math.cos(b);s=Math.sin(b);[y,z]=[y*c-z*s,y*s+z*c]
+    c=Math.cos(b*0.7);s=Math.sin(b*0.7);[x,z]=[x*c-z*s,x*s+z*c]
+    const k4=2.6/(2.6-w*0.9),X=x*k4,Y=y*k4,Z=z*k4,k3=4.2/(4.2-Z)
+    return {x:W/2+X*k3*150,y:H/2+Y*k3*150,z:Z,w,depth:k3}}
+  function draw(){
+    ctx.clearRect(0,0,W,H)
+    if(frame){ctx.lineWidth=1;cubeEdges.forEach(([i,j])=>{const p=rot(cube4[i]),q=rot(cube4[j]);const inner=cube4[i][3]<0&&cube4[j][3]<0,outer=cube4[i][3]>0&&cube4[j][3]>0
+      ctx.strokeStyle=inner?'rgba(169,156,240,.22)':outer?'rgba(240,180,111,.16)':'rgba(200,200,220,.08)';ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()})}
+    proj={};E.forEach(e=>{proj[e[0]]=rot(pts[e[0]])})
+    const focus=hover??pin
+    R.forEach(([f,rel,t,p])=>{const A=proj[f],B=proj[t];const on=focus&&(f===focus||t===focus);const cross=YOURS.includes(byId[f].bucket)!==YOURS.includes(byId[t].bucket)
+      ctx.strokeStyle=on?'rgba(255,255,255,.85)':cross?`rgba(192,184,255,${0.12+p*0.07})`:`rgba(150,150,170,${0.06+p*0.04})`
+      ctx.lineWidth=on?2:1+p*0.25;ctx.beginPath();ctx.moveTo(A.x,A.y);ctx.lineTo(B.x,B.y);ctx.stroke()})
+    const order=E.slice().sort((x,y)=>proj[x[0]].z-proj[y[0]].z)
+    order.forEach(e=>{const P=proj[e[0]],r=(3+Math.sqrt(e[3])*2.2)*P.depth;const dim=focus&&focus!==e[0]&&!R.some(x=>(x[0]===focus&&x[2]===e[0])||(x[2]===focus&&x[0]===e[0]))
+      ctx.globalAlpha=dim?.25:Math.min(1,.45+P.depth*.4);ctx.fillStyle=BUCKETS[e[2]];ctx.beginPath();ctx.arc(P.x,P.y,r,0,7);ctx.fill()
+      if(e[0]===focus){ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.stroke()}
+      if(!dim&&(e[3]>=4||focus===e[0]||(focus&&!dim))){ctx.globalAlpha=dim?.3:1;ctx.fillStyle='#e8e8ee';ctx.font='600 12px -apple-system,sans-serif';ctx.textAlign='center';ctx.fillText(e[1],P.x,P.y-r-6)}
+      ctx.globalAlpha=1})
+  }
+  function tick(){if(!paused){a+=0.0045;b+=0.0016}draw();requestAnimationFrame(tick)}
+  function at(ev){const box=cv.getBoundingClientRect(),x=(ev.clientX-box.left)/box.width*W,y=(ev.clientY-box.top)/box.height*H
+    let best=null,bd=18*18;E.forEach(e=>{const P=proj[e[0]];if(!P)return;const d=(P.x-x)**2+(P.y-y)**2;if(d<bd){bd=d;best=e[0]}});return best}
+  cv.addEventListener('mousemove',ev=>{hover=at(ev);cv.style.cursor=hover?'pointer':'default'})
+  cv.addEventListener('mouseleave',()=>hover=null)
+  cv.addEventListener('click',ev=>{const id=at(ev);pin=id;if(id)sideFor(side,byId[id])})
+  document.getElementById('tpause').onclick=e=>{paused=!paused;e.target.textContent=paused?'Turn':'Pause'}
+  document.getElementById('tframe').onclick=e=>{frame=!frame;e.target.textContent=frame?'Hide cube':'Show cube'}
+  tick()
+})()
+
+/* ---------- B: orbits ---------- */
+;(()=>{
+  const svg=document.getElementById('osvg'),side=document.getElementById('oside')
+  legend(document.getElementById('olegend'))
+  const RINGS=[['feature','metric'],['audience segment','channel','person'],['company','platform or tool','market or country','service or component','other','product']]
+  function render(centerId){
+    const C=byId[centerId],cx=500,cy=340
+    // distance in steps from the centre, capped at 3; unreached things sit on the outer ring
+    const dist={[centerId]:0};let frontier=[centerId]
+    for(let d=1;d<=3;d++){const next=[];frontier.forEach(id=>R.forEach(r=>{const o=r[0]===id?r[2]:r[2]===id?r[0]:null;if(o&&dist[o]==null){dist[o]=d;next.push(o)}}));frontier=next}
+    const rings={1:[],2:[],3:[]};E.forEach(e=>{if(e[0]===centerId)return;const d=dist[e[0]]??3;rings[Math.min(3,d)].push(e)})
+    const radius={1:120,2:215,3:300},pos={[centerId]:{x:cx,y:cy}}
+    Object.entries(rings).forEach(([d,list])=>{list.sort((a,b)=>a[2].localeCompare(b[2])||b[3]-a[3]);list.forEach((e,i)=>{const t=i/list.length*Math.PI*2-Math.PI/2+(+d)*0.3;pos[e[0]]={x:cx+Math.cos(t)*radius[d],y:cy+Math.sin(t)*radius[d]*0.92}})})
+    let h=''
+    ;[1,2,3].forEach(d=>h+=`<ellipse cx="${cx}" cy="${cy}" rx="${radius[d]}" ry="${radius[d]*0.92}" fill="none" stroke="#2c2c35" stroke-dasharray="3 5"/><text x="${cx+radius[d]+6}" y="${cy-4}" fill="#55555e" font-size="11">${d===1?'1 step':d+' steps'}</text>`)
+    R.forEach(([f,rel,t,p])=>{const A=pos[f],B=pos[t];if(!A||!B)return;const near=dist[f]!=null&&dist[t]!=null&&Math.abs(dist[f]-dist[t])===1
+      const mx=(A.x+B.x)/2,my=(A.y+B.y)/2,qx=mx+(cx-mx)*0.25,qy=my+(cy-my)*0.25
+      h+=`<path d="M${A.x},${A.y} Q${qx},${qy} ${B.x},${B.y}" fill="none" stroke="${near?'#8f86c9':'#3a3a46'}" stroke-opacity="${near?0.55:0.35}" stroke-width="${1+p*0.4}"/>`})
+    E.forEach(e=>{const P=pos[e[0]];const r=e[0]===centerId?22:5+Math.sqrt(e[3])*2.6
+      h+=`<g style="cursor:pointer" data-id="${e[0]}"><circle cx="${P.x}" cy="${P.y}" r="${r}" fill="${BUCKETS[e[2]]}" stroke="#121215" stroke-width="2"/><text x="${P.x}" y="${P.y+r+13}" text-anchor="middle" fill="${e[0]===centerId?'#fff':'#c9c9d0'}" font-size="${e[0]===centerId?14:11}" font-weight="600">${e[1]}</text></g>`})
+    svg.innerHTML=h
+    svg.querySelectorAll('g[data-id]').forEach(g=>g.onclick=()=>{const id=+g.dataset.id;if(YOURS.includes(byId[id].bucket)||byId[id].bucket==='product')render(id);sideFor(side,byId[id])})
+    sideFor(side,C)
+  }
+  render(12)
+})()
+
+/* ---------- C: matrix ---------- */
+;(()=>{
+  const grid=document.getElementById('mgrid'),side=document.getElementById('mside')
+  const types=Object.keys(BUCKETS).filter(b=>E.some(e=>e[2]===b))
+  const cell={};R.forEach(([f,rel,t,p])=>{const a=byId[f].bucket,b=byId[t].bucket;const k=a+'|'+b;(cell[k]=cell[k]||{n:0,p:0,rows:[]});cell[k].n++;cell[k].p+=p;cell[k].rows.push([f,rel,t,p])})
+  const max=Math.max(...Object.values(cell).map(c=>c.p))
+  grid.style.gridTemplateColumns=`150px repeat(${types.length},minmax(44px,1fr))`
+  let h='<span></span>'+types.map(t=>`<span class="h"><i class="dot" style="background:${BUCKETS[t]}"></i>${t}</span>`).join('')
+  types.forEach(a=>{h+=`<span class="r"><i class="dot" style="background:${BUCKETS[a]}"></i>${a}</span>`
+    types.forEach(b=>{const c=cell[a+'|'+b];h+=c?`<span class="c" data-k="${a}|${b}" style="background:rgba(169,156,240,${0.18+0.82*c.p/max})">${c.n}</span>`:'<span class="c z">·</span>'})})
+  grid.innerHTML=h
+  grid.querySelectorAll('.c[data-k]').forEach(el=>el.onclick=()=>{grid.querySelectorAll('.c.on').forEach(x=>x.classList.remove('on'));el.classList.add('on')
+    const [a,b]=el.dataset.k.split('|'),c=cell[el.dataset.k]
+    side.innerHTML=`<span class="eyebrow">${a} → ${b}</span><h3>${c.n} relationships</h3><p style="color:#8e8e98;font-size:12.5px;margin:4px 0 0">${c.p} passages behind them</p><h4>Pairs</h4><ul>${c.rows.sort((x,y)=>y[3]-x[3]).map(([f,rel,t,p])=>`<li><b>${byId[f].name}</b> <span>${rel}</span> <b>${byId[t].name}</b> <small style="color:#6f6f78">${p}</small></li>`).join('')}</ul>`})
+})()
+
+/* ---------- D: lens ---------- */
+;(()=>{
+  const pick=document.getElementById('lpick'),body=document.getElementById('lbody')
+  function show(id){
+    const e=byId[id],rels=relsOf(id),max=Math.max(1,...rels.map(r=>r.p))
+    const col=(title,key)=>{const list=rels.filter(r=>groupOf(r.rel)===key).sort((a,b)=>b.p-a.p)
+      return `<div class="col"><h4>${title}</h4>${list.map(r=>`<div class="ent"><i style="background:${BUCKETS[r.other.bucket]}"></i><div style="flex:1;min-width:0"><div>${r.other.name}</div><div style="color:#8e8e98;font-size:11px">${relText(r.rel,r.out)}</div><div class="bar2" style="width:${r.p/max*100}%"></div></div><small>${r.p}</small></div>`).join('')||'<p style="color:#6f6f78;font-size:12px;margin:0">Nothing found yet.</p>'}</div>`}
+    body.innerHTML=`<div class="center" style="margin-bottom:12px"><span class="chip"><i style="background:${BUCKETS[e.bucket]}"></i>${e.bucket}</span><h2>${e.name}</h2><p style="color:#a4a4af;font-size:12.5px;margin:0">Mentioned in ${e.docs} documents · ${rels.length} relationships · newest: Newsletter platform comparison</p></div>
+    <div class="lens">${col('Up against','against')}${col('Works with','uses')}${col('Reaches and owns','reaches')}</div>`
+    pick.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.id===id))
+  }
+  pick.innerHTML=[12,13,1,6,15].map(id=>`<button class="chip" data-id="${id}" style="cursor:pointer"><i style="background:${BUCKETS[byId[id].bucket]}"></i>${byId[id].name}</button>`).join('')
+  pick.querySelectorAll('button').forEach(b=>b.onclick=()=>show(+b.dataset.id))
+  show(12)
+})()
+
+/* ---------- Sync ---------- */
+;(()=>{
+  const docs=[['D-21','Newsletter platform comparison','Research','Newsletter',1,'synced'],['D-22','Sponsorship pricing benchmarks','Research','Newsletter',1,'synced'],
+    ['D-23','Editorial calendar: fortnightly or weekly?','Plan','Newsletter',1,'synced'],['D-24','Welcome sequence draft','Content','Newsletter',0,''],
+    ['D-31','Onboarding funnel audit','Research','Software',1,'synced'],['D-32','Payments provider assessment','Assessment','Software',1,'synced'],
+    ['D-33','Pricing page plan','Plan','Software',1,'error'],['D-34','Competitor teardown: Notion templates','Research','Software',1,'not_shared'],
+    ['D-35','Quarterly review notes','Others','Software',0,''],['D-41','Supplier shortlist','Research','E-commerce',1,'too_long'],
+    ['D-42','Returns policy','Plan','E-commerce',0,''],['D-43','Holiday campaign brief','Content','E-commerce',1,'']]
+  const st=d=>!d[4]?'skipped':d[5]==='synced'?'graph':['error','not_shared','too_long'].includes(d[5])?'problem':'waiting'
+  const n=k=>docs.filter(d=>st(d)===k).length
+  document.getElementById('sflow').innerHTML=[['skipped','Skipped','Not sent to the graph',''],['waiting','Waiting','Included, not synced yet',''],['graph','In the graph','Searchable by agents','ok'],['problem','Need a fix','See the cards below','bad'],['all','All documents','In the Document Index','']]
+    .map(([k,l,s,c])=>`<div class="step ${c}"><b>${k==='all'?docs.length:n(k)}</b><strong style="font-size:13px">${l}</strong><br><span>${s}</span></div>`).join('')
+  const doms=[...new Set(docs.map(d=>d[3]))]
+  document.getElementById('scover').innerHTML='<strong style="font-size:13px">Coverage by domain</strong>'+doms.map(dm=>{const ds=docs.filter(d=>d[3]===dm),t=ds.length,seg=k=>ds.filter(d=>st(d)===k).length/t*100
+    return `<div class="cov"><span>${dm}</span><span class="track"><i style="width:${seg('graph')}%;background:#4c9a63"></i><i style="width:${seg('waiting')}%;background:#a99cf0"></i><i style="width:${seg('problem')}%;background:#c0646a"></i><i style="width:${seg('skipped')}%;background:#3a3a42"></i></span><span style="color:#8e8e98">${ds.filter(d=>st(d)==='graph').length} of ${t} in graph</span></div>`}).join('')
+  document.getElementById('sfix').innerHTML=[
+    ['Not shared','Competitor teardown: Notion templates',"Its folder isn't shared with Horology's sync account.",'Open sharing'],
+    ['Too long','Supplier shortlist','Over about 20 pages. Split it into parts, or skip it.','Skip it'],
+    ['Failed','Pricing page plan','The last sync could not read it. It usually works on the next try.','Sync again']]
+    .map(([t,d,p,b])=>`<div><b>${t}</b> · <span style="font-size:13px">${d}</span><p>${p}</p><button>${b}</button></div>`).join('')
+  const dot={graph:'#6fcf8a',waiting:'#a99cf0',problem:'#f08080',skipped:'#55555e'},label={graph:'In the graph',waiting:'Waiting for the next sync',problem:'Needs a fix',skipped:'Skipped'}
+  document.getElementById('sgroups').innerHTML=doms.map(dm=>{const ds=docs.filter(d=>d[3]===dm)
+    return `<section class="group"><header>${dm} <small>${ds.length} documents</small><span class="mini"><button class="btn">Include all</button><button class="btn">Skip all</button></span></header>${ds.map(d=>`<div class="doc"><input type="checkbox" aria-label="Select"><span>${d[1]}<small>${d[0]} · ${d[2]}</small></span><span><button class="sw ${d[4]?'on':''}" aria-label="Include"></button></span><span><i class="dot" style="background:${dot[st(d)]}"></i>${label[st(d)]}</span></div>`).join('')}</section>`}).join('')
+  document.querySelectorAll('.sw').forEach(b=>b.onclick=()=>b.classList.toggle('on'))
+})()
+
+
+/* ---------- E and G: matrix + lens (E side by side, G stacked) ---------- */
+function mountMatrix(x,stacked){
+  const grid=document.getElementById(x+'grid'),panel=document.getElementById(x+'panel'),wrap=document.getElementById(x+'wrap'),trail=document.getElementById(x+'trail')
+  const rbar=document.getElementById(x+'rels'),dbar=document.getElementById(x+'doms'),find=document.getElementById(x+'find')
+  const types=Object.keys(BUCKETS),PAGE=20,PER_GROUP=5
+  const state={cell:null,entity:null,rel:null,domain:null,open:{},limit:PAGE}
+  document.getElementById(x+'names').innerHTML=E.map(e=>`<option value="${e[1]}">${e[2]}</option>`).join('')
+  find.onchange=()=>{const e=E.find(x=>x[1].toLowerCase()===find.value.trim().toLowerCase());if(e){state.entity=e[0];find.value='';render()}}
+  const rows=()=>R.filter(r=>(!state.rel||r[1]===state.rel)&&(!state.domain||DOMAIN[r[0]]===state.domain||DOMAIN[r[2]]===state.domain))
+  function cells(){const c={};rows().forEach(r=>{const k=byId[r[0]].bucket+'|'+byId[r[2]].bucket,x=c[k]=c[k]||{n:0,p:0,rows:[],by:{}};x.n++;x.p+=r[3];x.rows.push(r);x.by[r[1]]=(x.by[r[1]]||0)+1});return c}
+  function chips(){
+    const inDom=r=>!state.domain||DOMAIN[r[0]]===state.domain||DOMAIN[r[2]]===state.domain
+    rbar.innerHTML=`<button class="chip" data-r="" aria-pressed="${!state.rel}">All relations</button>`+Object.entries(REL).map(([r,c])=>`<button class="chip" data-r="${r}" aria-pressed="${state.rel===r}"><i style="background:${c}"></i>${r} <small>${R.filter(x=>x[1]===r&&inDom(x)).length}</small></button>`).join('')
+    dbar.innerHTML=[['','All domains'],...DOMAINS.map(d=>[d,d])].map(([d,l])=>`<button class="chip" data-d="${d}" aria-pressed="${(state.domain||'')===d}">${l}</button>`).join('')
+    rbar.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{state.rel=b.dataset.r||null;state.cell=null;state.open={};state.limit=PAGE;render()})
+    dbar.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{state.domain=b.dataset.d||null;state.cell=null;state.open={};state.limit=PAGE;render()})
+  }
+  // A cell's pairs, grouped by relation; each group shows its strongest few first
+  function grouped(list,key){
+    const g={};list.forEach(r=>(g[r[1]]=g[r[1]]||[]).push(r))
+    return Object.entries(g).map(([rel,l])=>({rel,l:l.sort((x,y)=>y[3]-x[3]),p:l.reduce((s,r)=>s+r[3],0)})).sort((x,y)=>y.p-x.p).map(({rel,l})=>{
+      const id=key+'|'+rel,shown=state.open[id]?l:l.slice(0,PER_GROUP)
+      return `<div class="rgroup"><h5><i class="dot" style="background:${REL[rel]}"></i>${rel}<small>${l.length} · ${l.reduce((s,r)=>s+r[3],0)} passages</small></h5>${shown.map(pairRow).join('')}${l.length>shown.length?`<button class="more" data-open="${id}">Show ${l.length-shown.length} more</button>`:''}</div>`}).join('')
+  }
+  function render(){
+    chips()
+    const e=state.entity&&byId[state.entity],cell=cells(),max=Math.max(1,...Object.values(cell).map(c=>c.p))
+    const tint=state.rel?REL[state.rel]:'#a99cf0'
+    const touched=new Set(e?relsOf(e.id).filter(r=>!state.rel||r.rel===state.rel).map(r=>r.out?e.bucket+'|'+r.other.bucket:r.other.bucket+'|'+e.bucket):[])
+    const narrow=e&&!stacked
+    grid.style.gridTemplateColumns=`${narrow?'112px':'160px'} repeat(${types.length},minmax(${narrow?24:46}px,1fr))`
+    const relName=state.rel?`<span class="rel"><i class="dot" style="background:${REL[state.rel]};margin:0"></i>${state.rel}</span>`:'<span class="rel">all relations</span>'
+    if(stacked)document.getElementById(x+'axtop').innerHTML=`To · entity type`
+    let h=(stacked?`<span class="corner"><b>From</b>${relName}<b>→ To</b></span>`:'<span></span>')+types.map(t=>`<span class="h ${e&&e.bucket===t?'lit':''}" title="${t}"><i class="dot" style="background:${BUCKETS[t]}"></i>${t}</span>`).join('')
+    types.forEach(a=>{h+=`<span class="r ${e&&e.bucket===a?'lit':''}"><i class="dot" style="background:${BUCKETS[a]}"></i>${a}</span>`
+      types.forEach(b=>{const k=a+'|'+b,c=cell[k],dim=e&&!touched.has(k)
+        if(!c){h+='<span class="c z">·</span>';return}
+        // square-root scale, so a cell with one weak link is still visible next to the strongest
+        const alpha=dim?0.07:0.16+0.84*Math.sqrt(c.p/max)
+        const seg=Object.keys(REL).filter(r=>c.by[r]).map(r=>`<i style="flex:${c.by[r]};background:${REL[r]}"></i>`).join('')
+        const tip=`${a} → ${b}: ${c.n} relationships, ${c.p} passages\n`+Object.keys(REL).filter(r=>c.by[r]).map(r=>`${r}: ${c.by[r]}`).join('\n')
+        h+=`<span class="c ${state.cell===k?'on':''} ${e&&touched.has(k)?'lit':''}" data-k="${k}" title="${tip}" style="background:${rgba(tint,alpha)}"><span>${c.n}</span>${state.rel?'':`<span class="seg">${seg}</span>`}</span>`})})
+    grid.innerHTML=h
+    wrap.classList.toggle('lensed',!!e)
+    const pairsCls=stacked?'pairs2':''
+    const scope=[state.rel,state.domain].filter(Boolean).join(' · ')||'All relations'
+    if(e)panel.innerHTML=lensHTML(e.id)
+    else if(state.cell&&cell[state.cell]){const [a,b]=state.cell.split('|'),c=cell[state.cell]
+      panel.innerHTML=`<span class="eyebrow">${a} → ${b} · ${scope}</span><h3>${c.n} relationships</h3><p style="color:#8e8e98;font-size:12.5px;margin:0">${c.p} passages behind them, grouped by relation</p><div class="${pairsCls}">${grouped(c.rows.slice(),state.cell)}</div>`}
+    else{const all=rows().sort((x,y)=>y[3]-x[3]),shown=all.slice(0,state.limit)
+      panel.innerHTML=`<span class="eyebrow">${scope}</span><h3>Strongest links</h3><div class="${pairsCls}">${shown.map(pairRow).join('')||'<p style="color:#6f6f78;font-size:12.5px">No relationships match.</p>'}</div><p class="count">Showing ${shown.length} of ${all.length}, ranked by passages</p>${all.length>shown.length?`<button class="more" data-limit>Show ${Math.min(PAGE,all.length-shown.length)} more</button>`:''}`}
+    panel.style.animation='none';panel.offsetHeight;panel.style.animation=''
+    const crumbs=[['Entities',()=>{state.cell=null;state.entity=null}]]
+    if(state.cell)crumbs.push([state.cell.replace('|',' → '),()=>{state.entity=null}])
+    if(e)crumbs.push([e.name,()=>{}])
+    trail.innerHTML=crumbs.map((c,i)=>`<button data-i="${i}">${c[0]}</button>`).join('<span>›</span>')
+    trail.querySelectorAll('button').forEach(b=>b.onclick=()=>{crumbs[+b.dataset.i][1]();render()})
+    grid.querySelectorAll('.c[data-k]').forEach(el=>el.onclick=()=>{state.cell=el.dataset.k;state.entity=null;render()})
+    panel.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>{state.entity=+el.dataset.go;render()})
+    panel.querySelectorAll('[data-open]').forEach(el=>el.onclick=()=>{state.open[el.dataset.open]=true;render()})
+    panel.querySelectorAll('[data-limit]').forEach(el=>el.onclick=()=>{state.limit+=PAGE;render()})
+  }
+  render()
+}
+mountMatrix('g',true)
+mountMatrix('c',false)
+
+/* ---------- F: 3D matrix ---------- */
+;(()=>{
+  const cv=document.getElementById('kcanvas'),ctx=cv.getContext('2d'),side=document.getElementById('kside'),tip=document.getElementById('ktip')
+  const W=cv.width,H=cv.height,types=Object.keys(BUCKETS).filter(b=>E.some(e=>e[2]===b)),N=types.length
+  let mode='none',az=-0.75,spin=false,drag=null,hover=null,pinned=null,bars=[]
+  const layersFor=()=>mode==='domain'?DOMAINS:mode==='relation'?['against','uses','reaches']:['All']
+  const layerOf=r=>mode==='domain'?DOMAIN[r[0]]:mode==='relation'?groupOf(r[1]):'All'
+  function build(){
+    const L=layersFor(),cells={}
+    R.forEach(r=>{const k=[layerOf(r),byId[r[0]].bucket,byId[r[2]].bucket].join('|');(cells[k]=cells[k]||{p:0,n:0,rows:[]});cells[k].p+=r[3];cells[k].n++;cells[k].rows.push(r)})
+    const max=Math.max(...Object.values(cells).map(c=>c.p))
+    bars=Object.entries(cells).map(([k,c])=>{const [l,a,b]=k.split('|');return {l,li:L.indexOf(l),a,b,i:types.indexOf(a),j:types.indexOf(b),...c,h:c.p/max}})
+  }
+  function project(x,y,z){ // x,z on the floor (cells), y up
+    const L=layersFor().length,s=L>1?30:40,cx=N/2,cz=N/2
+    const dx=x-cx,dz=z-cz,rx=dx*Math.cos(az)-dz*Math.sin(az),rz=dx*Math.sin(az)+dz*Math.cos(az)
+    const top=L>1?H*0.78:H*0.6
+    return {x:W/2+rx*s,y:top+rz*s*0.5-y*s,d:rz}
+  }
+  const layerY=li=>{const L=layersFor().length;return L>1?(L-1-li)*5.2:0}
+  const shade=(hex,k)=>{const n=parseInt(hex.slice(1),16),r=n>>16&255,g=n>>8&255,b=n&255;return `rgb(${r*k|0},${g*k|0},${b*k|0})`}
+  function poly(pts,fill,stroke){ctx.beginPath();pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill()}if(stroke){ctx.strokeStyle=stroke;ctx.stroke()}}
+  function draw(){
+    ctx.clearRect(0,0,W,H);const L=layersFor()
+    L.forEach((l,li)=>{const y=layerY(li)
+      poly([project(0,y,0),project(N,y,0),project(N,y,N),project(0,y,N)],'rgba(40,38,52,.55)','rgba(120,115,150,.35)')
+      ctx.strokeStyle='rgba(120,115,150,.12)';for(let k=1;k<N;k++){[[project(k,y,0),project(k,y,N)],[project(0,y,k),project(N,y,k)]].forEach(([p,q])=>{ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()})}
+      if(L.length>1){const p=project(N+0.6,y,0);ctx.fillStyle='#d8d0f5';ctx.font='700 13px -apple-system,sans-serif';ctx.textAlign='left';ctx.fillText(GROUP_NAME[l]||l,p.x+6,p.y)}
+      if(li===L.length-1)types.forEach((t,i)=>{const a=project(i+0.5,y,N+0.5),b=project(N+0.5,y,i+0.5);ctx.font='600 11px -apple-system,sans-serif';ctx.fillStyle=BUCKETS[t]
+        ctx.textAlign='center';ctx.fillText(t,a.x,a.y+12);ctx.textAlign='left';ctx.fillText(t,b.x+4,b.y+4)})
+    })
+    const list=bars.map(b=>{const y0=layerY(b.li),hh=0.15+b.h*(L.length>1?4.4:7);return {...b,y0,hh,c:project(b.i+0.5,y0,b.j+0.5)}}).sort((p,q)=>p.c.d-q.c.d||p.y0-q.y0)
+    list.forEach(b=>{const g=0.14,x0=b.i+g,x1=b.i+1-g,z0=b.j+g,z1=b.j+1-g,y0=b.y0,y1=b.y0+b.hh
+      const col=BUCKETS[b.a],on=hover&&hover.k===b.l+b.a+b.b||pinned&&pinned===b.l+'|'+b.a+'|'+b.b
+      const faces=[[[x0,z0],[x1,z0]],[[x1,z0],[x1,z1]],[[x1,z1],[x0,z1]],[[x0,z1],[x0,z0]]].map(([p,q],fi)=>{const pts=[project(p[0],y0,p[1]),project(q[0],y0,q[1]),project(q[0],y1,q[1]),project(p[0],y1,p[1])];return {pts,d:(pts[0].d+pts[1].d)/2,k:0.45+0.12*fi}}).sort((a,c)=>a.d-c.d)
+      faces.forEach(f=>poly(f.pts,shade(col,on?f.k+0.3:f.k)))
+      const topPts=[project(x0,y1,z0),project(x1,y1,z0),project(x1,y1,z1),project(x0,y1,z1)]
+      poly(topPts,on?'#ffffff':col,on?'#fff':null);b.top=topPts})
+    bars=list
+  }
+  function inside(pt,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a.y>pt.y)!==(b.y>pt.y)&&pt.x<(b.x-a.x)*(pt.y-a.y)/(b.y-a.y)+a.x)c=!c}return c}
+  function hit(ev){const box=cv.getBoundingClientRect(),pt={x:(ev.clientX-box.left)/box.width*W,y:(ev.clientY-box.top)/box.height*H};for(let i=bars.length-1;i>=0;i--)if(bars[i].top&&inside(pt,bars[i].top))return {b:bars[i],ev,box};return null}
+  function loop(){if(spin&&!drag)az+=0.004;draw();requestAnimationFrame(loop)}
+  cv.addEventListener('pointerdown',ev=>{drag={x:ev.clientX,az,moved:false}})
+  window.addEventListener('pointerup',ev=>{if(drag&&!drag.moved&&ev.target===cv){const h=hit(ev);if(h){pinned=h.b.l+'|'+h.b.a+'|'+h.b.b;openBar(h.b)}}drag=null})
+  cv.addEventListener('pointermove',ev=>{if(drag){const dx=ev.clientX-drag.x;if(Math.abs(dx)>3)drag.moved=true;az=drag.az+dx*0.008;return}
+    const h=hit(ev);hover=h?{k:h.b.l+h.b.a+h.b.b}:null;cv.style.cursor=h?'pointer':'grab'
+    if(h){tip.style.display='block';tip.style.left=(ev.clientX-h.box.left+14)+'px';tip.style.top=(ev.clientY-h.box.top+10)+'px'
+      tip.innerHTML=`<b>${h.b.a} → ${h.b.b}</b>${mode!=='none'?' · '+(GROUP_NAME[h.b.l]||h.b.l):''}<br>${h.b.n} relationships · ${h.b.p} passages`}else tip.style.display='none'})
+  cv.addEventListener('pointerleave',()=>{hover=null;tip.style.display='none'})
+  function openBar(b){side.innerHTML=pairsHTML(b.rows.slice(),b.n+' relationships',b.a+' → '+b.b+(mode!=='none'?' · '+(GROUP_NAME[b.l]||b.l):''));wire()}
+  function wire(){side.querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>{side.innerHTML=lensHTML(+el.dataset.go,true);wire()})}
+  document.querySelectorAll('.lay').forEach(b=>b.onclick=()=>{mode=b.dataset.l;document.querySelectorAll('.lay').forEach(x=>x.setAttribute('aria-pressed',x===b));pinned=null;build()})
+  document.getElementById('kspin').onclick=e=>{spin=!spin;e.target.textContent=spin?'Stop':'Turn'}
+  document.getElementById('kreset').onclick=()=>{az=-0.75}
+  build();loop()
+})()
+
+/* nav */
+const SUB={stack:'Which kinds of things your research connects, and each one up close.',combo:'Which kinds of things your research connects, and each one up close.',cube:'Which kinds of things your research connects, and how strongly.',tesseract:'The companies, products, tools and audiences your documents mention, and how they relate.',orbit:'How close each thing is to the product you work on.',matrix:'Which kinds of things your research connects.',lens:'One entity at a time, as a briefing.',sync:'Choose which documents go into the document graph, and sync them.'}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('#nav button').forEach(x=>x.setAttribute('aria-pressed',x===b))
+  document.querySelectorAll('.concept').forEach(c=>c.classList.toggle('on',c.id===b.dataset.c))
+  document.getElementById('sub').textContent=SUB[b.dataset.c]
+  document.getElementById('selname').textContent=(b.dataset.c==='sync'?'Sync':'Entities')+' ▾'
+})
+</script>
+</body>
+</html>

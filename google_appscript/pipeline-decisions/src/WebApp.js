@@ -271,7 +271,27 @@ function getDecisionReview(decisionId) {
   if (!id) throw Error('Choose a decision.');
   const tables = reviewTables();
   const decision = uniqueRow(tables.register, 'Decision ID', id);
-  return reviewRecord(decision, itemFor(decision, currentItems(tables.pipeline)), tables);
+  const record = reviewRecord(decision, itemFor(decision, currentItems(tables.pipeline)), tables);
+  record.evidence = decisionEvidence(record.links);
+  return record;
+}
+
+// Names the evidence links that are Document Index documents, from the cached Knowledge records,
+// so the page can show them as document cards. A link it can't match keeps just its URL.
+function decisionEvidence(links) {
+  try {
+    const byDrive = {};
+    (getWorkspaceKnowledge({fresh:false}).nodes || []).forEach(node => {
+      const driveId = node.type === 'document' && knowledgeDriveId(node.url);
+      if (driveId) byDrive[driveId] = node;
+    });
+    return (links || []).map(url => {
+      const node = byDrive[knowledgeDriveId(url)];
+      return node ? {url, title:node.label, type:node.documentType || '', recordId:node.id} : {url};
+    });
+  } catch (error) {
+    return (links || []).map(url => ({url}));
+  }
 }
 
 function cleanReviewText(value, max, label) {

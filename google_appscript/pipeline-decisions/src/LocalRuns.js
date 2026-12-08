@@ -251,7 +251,13 @@ function doPost(e) {
       if (body.action === 'next') {
         localStoreChecks_(device, body);
         localTouch_(props, device);
-        return Object.assign(localRunnerView_(device), {enabled, request: enabled ? localQueuedRequest_(props) : null});
+        // Graph tasks (sync, entity map) run no agent, so they don't wait for local runs to be on.
+        return Object.assign(localRunnerView_(device), {enabled, request: enabled ? localQueuedRequest_(props) : null,
+          graphTask: graphTakeTask_(props)});
+      }
+      if (body.action === 'graph-report' || body.action === 'graph-map') {
+        localTouch_(props, device);
+        return graphReport_(props, body);
       }
       if (!enabled) throw Error('Worker unavailable.');
       localTouch_(props, device);

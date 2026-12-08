@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Knowledge: getting from Records to Entities and Documents</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0d0d10;color:#e4e4e7;font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+main{max-width:1180px;margin:0 auto;padding:32px 28px 80px}
+h1{font-size:22px;margin:0 0 6px}h2{font-size:18px;margin:44px 0 6px}h3{margin:0;font-size:14px}
+.lead{color:#a4a4af;margin:0 0 18px;max-width:840px}
+.opt{margin:24px 0 0}
+.opt-head{display:flex;align-items:baseline;gap:12px;margin-bottom:10px}
+.tag{padding:2px 9px;border-radius:999px;background:#2d2c36;color:#c9bfff;font-size:11px;font-weight:700}.tag.rec{background:#1b3426;color:#b9f2ce}
+.opt-head p{margin:0;color:#a4a4af;font-size:12.5px}
+.pros{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px;font-size:12px;color:#bbbcc5}
+.pros div{padding:10px 12px;border-radius:9px;background:#1c1c21}.pros b{display:block;color:#f0f0f3;margin-bottom:3px}
+
+/* app frame */
+.frame{border:1px solid #2e2e35;border-radius:12px;overflow:hidden;background:#111114}
+.top{height:44px;display:flex;align-items:center;gap:12px;padding:0 16px;background:#171719;border-bottom:1px solid #2e2e35;font-size:12px}
+.burger{width:28px;height:28px;border:1px solid #626269;border-radius:7px;display:grid;place-items:center;color:#f5f5f5}
+.brand{font-weight:800;letter-spacing:.14em;font-size:11px}
+.search{margin:0 auto;width:250px;height:26px;border-radius:7px;background:#fff;color:#77777f;display:flex;align-items:center;padding:0 10px;font-size:11.5px}
+.sec{min-height:54px;display:flex;align-items:center;gap:14px;padding:8px 20px;background:#f5f5f5;color:#202024;border-bottom:1px solid #d8d8d8}
+.sec h4{margin:0;font-size:16px;white-space:nowrap}.sec p{margin:0;font-size:11.5px;color:#5b5b61}
+.sec .acts{margin-left:auto;display:flex;gap:8px;align-items:center}
+.count{padding:3px 8px;border-radius:12px;background:#e3e3e6;font-size:11px;font-weight:700}
+.ghost{width:30px;height:30px;border:1px solid #d7d7dc;border-radius:8px;background:#fff;display:grid;place-items:center;color:#202024;font-size:14px}
+.ink{padding:7px 12px;border-radius:8px;background:#17171b;color:#fff;font-size:12px;font-weight:600}
+.back{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:#202024;color:#fff;font-size:16px;flex:none}
+.page{padding:18px 20px 22px}
+
+/* records list stub */
+.group{border-bottom:1px solid #3a3a42}
+.group-h{display:flex;justify-content:space-between;padding:11px 8px;font-weight:700;font-size:13px}
+.group-h span:last-child{padding:2px 8px;border-radius:12px;background:#e3e3e6;color:#33343b;font-size:11px}
+.rec-row{display:flex;gap:10px;align-items:center;padding:11px 10px;border-top:1px solid #303037;font-size:12.5px;color:#d4d4d8}
+.rec-row i{width:16px;height:16px;border:1.5px solid #8e8e98;border-radius:4px}
+
+/* A: two cards with a preview */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.tile{display:grid;grid-template-columns:1fr auto;gap:4px 14px;padding:14px 16px;border:1px solid #34343c;border-radius:12px;background:#1a1a1e;cursor:pointer}
+.tile:hover{border-color:#8f86c9;background:#202027}
+.tile b{font-size:14px;color:#f0f0f3}.tile .go{grid-row:span 3;align-self:center;font-size:18px;color:#a4a4af}
+.tile .why{font-size:12px;color:#a4a4af}
+.tile .viz{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:11.5px;color:#bbbcc5}
+.dots{display:flex;gap:3px}.dots i{width:9px;height:9px;border-radius:50%}
+.prog{display:flex;flex:1;height:6px;border-radius:3px;overflow:hidden;background:#2a2a30;max-width:220px}.prog i{display:block;height:100%}
+.alert{color:#f0a0a0;font-weight:600}
+
+/* B: metric strip */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:18px}
+.metrics>div{padding:12px 12px;border:1px solid #2e2e35;border-radius:10px;background:#1a1a1e;min-height:92px}
+.metrics .lab{display:flex;justify-content:space-between;color:#a4a4af;font-size:11px;font-weight:600}
+.metrics strong{display:block;font-size:21px;margin:8px 0 3px;color:#fff}
+.metrics small{color:#8e8e98;font-size:11px}
+.metrics .link{cursor:pointer;border-color:#4a4660}.metrics .link:hover{border-color:#8f86c9;background:#202027}
+.metrics .link .lab span:last-child{color:#c9bfff}
+
+/* C: inline link strip */
+.strip{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px 14px;margin-bottom:18px;border:1px solid #2e2e35;border-radius:10px;background:#17171b;font-size:12.5px;color:#a4a4af}
+.strip a{color:#f0f0f3;font-weight:600;text-decoration:none;display:inline-flex;gap:6px;align-items:center}
+.strip a span{color:#c9bfff}
+.strip .sep{width:1px;height:16px;background:#34343c}
+
+/* D: big white feature cards */
+.feat{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:18px}
+.f{display:flex;gap:14px;align-items:center;padding:16px;border-radius:12px;background:#fff;color:#1d1d22;cursor:pointer;border:1px solid #e2e2e6}
+.f:hover{border-color:#8f86c9;background:#f6f5fb}
+.f .ic{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;background:#efedf8;color:#5b4fb0;font-size:18px;flex:none}
+.f b{display:block;font-size:14px}.f span{font-size:12px;color:#5b5b63}
+.f .go{margin-left:auto;color:#77777f;font-size:18px}
+</style>
+</head>
+<body>
+<main>
+<h1>Knowledge: getting from Records to Entities and Documents</h1>
+<p class="lead">Knowledge in the ≡ menu always opens Records. Entities and Documents are reached from the top of Records and have a back button to return, like opening a row on the Pipeline or Decisions page. Below are four ways to show the two entry points, then the sub-page bar with its back button.</p>
+
+<h2>1 · Entry points above the Records list</h2>
+
+<section class="opt"><div class="opt-head"><span class="tag rec">A · recommended</span><h3>Two cards with a live preview</h3><p>Each card says what's inside and shows its state: the mix of entity types, or how many documents are in the graph. The Documents card turns red when documents have problems.</p></div>
+<div class="frame"><div class="top"><span class="burger">≡</span><span class="brand">HOROLOGY</span><span class="search">Search knowledge</span></div>
+<div class="sec"><h4>Knowledge</h4><p>Trace work, decisions, and the documents that support them.</p><div class="acts"><span class="count">16 records</span><span class="ghost">↻</span></div></div>
+<div class="page">
+  <div class="tiles">
+    <div class="tile"><b>Entities</b><span class="go">→</span><span class="why">The companies, tools, markets and audiences your documents mention, and how they relate.</span>
+      <span class="viz"><span class="dots"><i style="background:#f0b46f"></i><i style="background:#a99cf0"></i><i style="background:#6fb8f0"></i><i style="background:#9aa3b5"></i><i style="background:#f08fb8"></i><i style="background:#6fcf8a"></i><i style="background:#6fd6d0"></i></span>39 entities · 61 relationships</span></div>
+    <div class="tile"><b>Documents</b><span class="go">→</span><span class="why">Every document in the Document Index: choose which go into the graph, and sync them.</span>
+      <span class="viz"><span class="prog"><i style="width:42%;background:#6fcf8a"></i><i style="width:8%;background:#a99cf0"></i><i style="width:25%;background:#f08080"></i></span>5 of 12 in the graph · <span class="alert">3 problems</span></span></div>
+  </div>
+  <div class="group"><div class="group-h"><span>Plan</span><span>1</span></div><div class="rec-row"><i></i>Review the editorial calendar</div></div>
+  <div class="group"><div class="group-h"><span>Decisions</span><span>1</span></div><div class="rec-row"><i></i>Choose the editorial cadence</div></div>
+</div></div>
+<div class="pros"><div><b>Why it works</b>Each card is clear about where it goes and gives a reason to click: a newcomer sees what Entities is, and you see sync problems without opening the page.</div><div><b>Trade-off</b>It's the tallest option, about 100px above the list. The counts need the entity map and the sync status to load with Records; both are already cached.</div></div>
+</section>
+
+<section class="opt"><div class="opt-head"><span class="tag">B</span><h3>A metric strip, two of the cards clickable</h3><p>Four metric cards like the Computers page. Records and Links summarise this page; Entities and Documents are links.</p></div>
+<div class="frame"><div class="sec"><h4>Knowledge</h4><p>Trace work, decisions, and the documents that support them.</p><div class="acts"><span class="ghost">↻</span></div></div>
+<div class="page">
+  <div class="metrics">
+    <div><span class="lab"><span>Records</span></span><strong>16</strong><small>items, decisions and documents</small></div>
+    <div><span class="lab"><span>Links</span></span><strong>7</strong><small>3 records not linked yet</small></div>
+    <div class="link"><span class="lab"><span>Entities</span><span>Open →</span></span><strong>39</strong><small>61 relationships</small></div>
+    <div class="link"><span class="lab"><span>Documents</span><span>Open →</span></span><strong>5 / 12</strong><small class="alert">3 problems to fix</small></div>
+  </div>
+  <div class="group"><div class="group-h"><span>Plan</span><span>1</span></div><div class="rec-row"><i></i>Review the editorial calendar</div></div>
+</div></div>
+<div class="pros"><div><b>Why it works</b>It matches the Computers and Pipeline pages and gives Records its own summary.</div><div><b>Trade-off</b>Clickable metric cards look the same as plain ones, so "Open →" is the only clue. They're easy to miss.</div></div>
+</section>
+
+<section class="opt"><div class="opt-head"><span class="tag">C</span><h3>One slim link strip</h3><p>A single line above the list that takes the least space.</p></div>
+<div class="frame"><div class="sec"><h4>Knowledge</h4><p>Trace work, decisions, and the documents that support them.</p><div class="acts"><span class="ghost">↻</span></div></div>
+<div class="page">
+  <div class="strip">Also in Knowledge <span class="sep"></span><a>Entities <span>39 · 61 relationships →</span></a><span class="sep"></span><a>Documents <span>5 of 12 in the graph →</span></a><span class="alert">3 problems</span></div>
+  <div class="group"><div class="group-h"><span>Plan</span><span>1</span></div><div class="rec-row"><i></i>Review the editorial calendar</div></div>
+</div></div>
+<div class="pros"><div><b>Why it works</b>It keeps the list near the top, which suits people who come here mostly for Records.</div><div><b>Trade-off</b>A newcomer gets no explanation of what Entities or Documents are.</div></div>
+</section>
+
+<section class="opt"><div class="opt-head"><span class="tag">D</span><h3>White feature cards</h3><p>The same idea as A, styled like the white document cards: icon, name, one line and an arrow, with no live numbers.</p></div>
+<div class="frame"><div class="sec"><h4>Knowledge</h4><p>Trace work, decisions, and the documents that support them.</p><div class="acts"><span class="ghost">↻</span></div></div>
+<div class="page">
+  <div class="feat">
+    <div class="f"><span class="ic">◎</span><span><b>Entities</b><span>What your documents mention, and how it relates</span></span><span class="go">→</span></div>
+    <div class="f"><span class="ic">▤</span><span><b>Documents</b><span>Choose what goes into the document graph, and sync it</span></span><span class="go">→</span></div>
+  </div>
+  <div class="group"><div class="group-h"><span>Plan</span><span>1</span></div><div class="rec-row"><i></i>Review the editorial calendar</div></div>
+</div></div>
+<div class="pros"><div><b>Why it works</b>They stand out on the dark page and are obviously clickable.</div><div><b>Trade-off</b>They shout louder than the Records list, which is the main content, and give no status.</div></div>
+</section>
+
+<h2>2 · On Entities or Documents: the bar with a back button</h2>
+<p class="lead">This uses the same black back button as an opened Pipeline item or decision. It returns to Records, and the browser's Back button does the same.</p>
+<section class="opt">
+<div class="frame"><div class="top"><span class="burger">≡</span><span class="brand">HOROLOGY</span><span class="search">Search entities</span></div>
+<div class="sec"><span class="back" title="Back to Records">←</span><h4>Entities</h4><p>The companies, products, tools and audiences your documents mention, and how they relate.</p><div class="acts"><span class="ink">⟳ Load relationships</span><span class="ghost">↻</span></div></div>
+<div class="page" style="color:#6f6f78;font-size:12px">Filters on the left, matrix and graph as now.</div></div>
+<div class="frame" style="margin-top:12px"><div class="top"><span class="burger">≡</span><span class="brand">HOROLOGY</span><span class="search">Search documents</span></div>
+<div class="sec"><span class="back" title="Back to Records">←</span><h4>Documents</h4><p>Choose which documents go into the document graph, and sync them.</p><div class="acts"><span class="ink">⟳ Sync now</span><span class="ghost">↻</span></div></div>
+<div class="page" style="color:#6f6f78;font-size:12px">Filters, metric cards and table as now.</div></div>
+<div class="pros"><div><b>Detail</b>The title is just the page name; the back button already says where you came from. Each page gets its own address (<code>#knowledge/entities</code>, <code>#knowledge/documents</code>), so Back and bookmarks work.</div><div><b>Detail</b>Trace in Knowledge and a document opened from the Documents table still open the Records drawer. From Documents, that drawer opens on top of the table, as it does now.</div></div>
+</section>
+</main>
+</body>
+</html>

@@ -74,3 +74,4 @@ Implementation notes under `docs/planning/notes/`, grouped by area. Add a row wh
 | 2026-12-08 | [Computers and MCP pages](../2026-12-08_computers-and-mcp-pages_note.md) | Agents page renamed, MCP service checks, emailed access requests, runner graph sign-in |
 | 2026-12-08 | [Starter pack](../2026-12-08_starter-pack_note.md) | Clean starter registers and templates, Start here doc, Set up page that copies them and sets dropdowns |
 | 2026-12-08 | [Guide, Set up and folder panel](../2026-12-08_guide-setup-and-folder-panel_note.md) | Two-phase Set up with sharing check and skills step, folders created from the Folders page, Guide with a topic panel |
+| 2026-12-08 | [Knowledge sync and entity map](../2026-12-08_knowledge-sync-and-entity-map_note.md) | Sync view with include/skip, Sync now and Load relationships through the paired computer, entity map |

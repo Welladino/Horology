@@ -190,3 +190,23 @@ html,body{background:#111114;overscroll-behavior-y:none}.app-shell,.main-area{ba
 .secondary-bar .button--primary.button--ink:hover:not(:disabled){background:#38383e;border-color:#38383e}
 /* With the breadcrumbs gone, Set up starts the right-hand group (Set up, Guide, Preview). */
 .topbar .topbar-setup:not(.topbar-guide){margin-left:auto}
+
+.kn-bar-slot{display:contents}
+
+/* The right-hand drawer, shared by Knowledge Records and Entities */
+.knowledge-drawer-layer{position:fixed;inset:59px 0 0;z-index:28}
+.knowledge-drawer-backdrop{position:absolute;inset:0;border:0;background:#0009;width:100%}
+.knowledge-drawer{position:absolute;right:0;top:0;bottom:0;width:min(760px,90vw);overflow:auto;background:#1a1a1e;border-left:1px solid #43434b;box-shadow:-18px 0 45px #0008}
+.knowledge-drawer-head{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;gap:16px;padding:22px 25px;border-bottom:1px solid #3b3b43;background:#202025}
+.knowledge-drawer-head h2{font-size:18px;margin:8px 0 0}
+.knowledge-drawer-close{width:34px;height:34px;flex:none;border:1px solid #55555d;border-radius:7px;background:#2d2d33;color:#fff;font-size:23px}
+.knowledge-drawer-body{padding:23px 25px 40px}
+
+.knowledge-drawer-close{display:grid;place-items:center}
+@media(max-width:600px){.knowledge-drawer-layer{inset:54px 0 0}.knowledge-drawer{width:100%}.knowledge-drawer-head,.knowledge-drawer-body{padding-left:17px;padding-right:17px}}
+
+/* A decision's evidence: white document cards, the same as an entity's documents in Knowledge */
+.decision-evidence{margin-top:22px}
+.decision-evidence h3{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font-size:14px;color:#f0f0f3}
+.decision-evidence h3 small{color:#8e8e98;font-size:12px;font-weight:600}
+.decision-evidence-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}

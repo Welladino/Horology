@@ -234,6 +234,13 @@ async def check_in(queue, graph_session, paths, checked_at, enabled_shown):
         GRAPH_STATE["sent"] = graph["connected"]
         checked_at = time.monotonic()
         say("Agents checked: " + "; ".join(agent + " " + describe(check) for agent, check in checks.items()))
+    task = reply.get("graphTask")
+    if task:
+        # Sync and entity-map tasks run no agent, so they are taken even while local runs are off.
+        from graph_tasks import run_graph_task
+        say("Running graph task: " + str(task.get("kind")) + "…")
+        outcome = await run_graph_task(queue, graph_session, task)
+        say("Graph task " + str(task.get("kind")) + (" failed. The Knowledge page shows why." if outcome == "failed" else " finished."))
     request = reply.get("request")
     if not reply.get("enabled"):
         if enabled_shown is not False:
