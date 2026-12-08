@@ -210,3 +210,7 @@ html,body{background:#111114;overscroll-behavior-y:none}.app-shell,.main-area{ba
 .decision-evidence h3{display:flex;align-items:baseline;gap:8px;margin:0 0 10px;font-size:14px;color:#f0f0f3}
 .decision-evidence h3 small{color:#8e8e98;font-size:12px;font-weight:600}
 .decision-evidence-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+
+.item-links .dep-link{width:100%;display:flex;align-items:center;gap:12px;padding:12px 20px;border:0;border-top:1px solid #ececef;background:transparent;color:#202024;font-size:13px;font-weight:600;text-align:left}
+.item-links .dep-link:hover:not(:disabled){background:#f7f7f9}.item-links .dep-link:disabled{opacity:1;color:#7a7a84}
+.item-links .dep-title{min-width:0;overflow-wrap:anywhere}.dep-note{margin:0;padding:12px 20px 16px;border-top:1px solid #ececef;color:#5b5b63;font-size:12px;line-height:1.55}

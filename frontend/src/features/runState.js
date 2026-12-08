@@ -6,6 +6,7 @@ export function runBlockReason(item, worker) {
   if (!['', 'Local'].includes(item['Run location'] || '')) return 'This item is assigned to a remote runtime. Choose Local in the Pipeline sheet.'
   if (item.Status === 'Awaiting decision') return 'Review the pending decision before starting more work.'
   if (item['Agent status'] !== 'Ready') return 'Set the agent status to Ready in the Pipeline sheet when the scope is established.'
+  if (item.waitingOn?.length) return `Waiting on #${item.waitingOn.join(', #')}. It can run once ${item.waitingOn.length===1?'that item is':'those items are'} Completed, or clear Depends on in the Pipeline sheet to run it now.`
   const request = worker.request
   if (request && !request.closed && !['failed', 'released'].includes(request.state)) return 'This request must finish or be reconciled before another run can start.'
   return ''

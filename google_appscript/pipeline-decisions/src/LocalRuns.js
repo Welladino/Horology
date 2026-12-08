@@ -65,6 +65,8 @@ function requestLocalRun(id, previousTicket) {
         !['failed', 'released'].includes(status.request.state) && !status.request.closed)) return status;
     const item = getPipelineItem(id);
     if (!localReady_(item)) throw Error('Item must be Ready for a local Claude Code or Codex run.');
+    if ((item.waitingOn || []).length) throw Error('This item is waiting on #' + item.waitingOn.join(', #') +
+      '. It can run once that is Completed, or clear Depends on in the Pipeline sheet.');
     const request = {id, agentType: item['Agent type'], ticket: Utilities.getUuid(), state: 'queued', updated: Date.now()};
     props.setProperty('local.request.' + id, JSON.stringify(request));
     return localStatus_(props, id);

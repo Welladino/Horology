@@ -303,6 +303,22 @@ tabs:
     Recommended: ["Yes", ""]
     written_by: [supervisor]
 
+# Order between items. Depends on is a Pipeline Master column of Pipeline IDs, comma-separated (blank: none).
+# A Ready item runs only when every item it lists is Completed (founder, 08/12/2026). Clearing the cell
+# runs it now. The founder, the planner when it splits work, and capture when it records follow-on work fill it.
+dependencies:
+  column: Depends on
+  format: Pipeline IDs, comma-separated
+  done_when: {Status: Completed}
+  set_by: [founder, planner, capture]
+  dispatch: Ready rows whose Depends on lists an item that is not Completed are skipped and reported as waiting on it.
+
+# Document Index columns that record how documents connect (optional; a sheet without them still syncs).
+document_links:
+  Supersedes document ID: The Document ID this document replaces. The sync sets supersedes in the graph.
+  Change note: One to three lines on what changed from the document it supersedes, written by whoever supersedes it.
+  Based on: Document IDs, comma-separated, of the documents this one was built from. The sync adds informed_by links.
+
 # Founder-only rules every actor follows.
 rules:
   - Only the founder makes an item Ready, directly or through a decision (accept or rework), and only the founder chooses Agent type and Run location and decides.

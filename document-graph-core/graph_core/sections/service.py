@@ -67,7 +67,8 @@ async def similar_documents(workspace, document_id):
 
 
 async def search_passages(workspace, query, limit, passages, domain=None):
-    """Closest documents to the query, best section first, each with its top passages."""
+    """Closest documents to the query, best section first, each with its top passages.
+    Documents replaced by a newer version (superseded_by set) come after the current ones."""
     vector = await embeddings.embed(query)
     # Sections are ranked across documents; fetch enough to fill `limit` documents.
     sections = await _repository().nearest_sections(workspace, vector, min(limit * 8, 200), fields.domain(domain))
@@ -78,10 +79,12 @@ async def search_passages(workspace, query, limit, passages, domain=None):
         if row["id"] not in results:
             if len(results) == limit:
                 continue
-            results[row["id"]] = {**row, "created_at": row["created_at"].isoformat(), "similarity": similarity, "passages": []}
+            results[row["id"]] = {"superseded_by": None, **row, "created_at": row["created_at"].isoformat(),
+                                  "similarity": similarity, "passages": []}
         if len(results[row["id"]]["passages"]) < passages:
             results[row["id"]]["passages"].append(passage)
-    return list(results.values())
+    # Replaced versions follow current documents, each group still best first.
+    return sorted(results.values(), key=lambda result: result["superseded_by"] is not None)
 
 
 LINK_BATCH_DOCUMENTS = 15  # up to 450 sections per neighbour query, well inside the 10-second statement limit

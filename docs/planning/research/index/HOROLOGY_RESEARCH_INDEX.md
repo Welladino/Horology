@@ -21,3 +21,4 @@ Running list of research briefs under `docs/planning/research/`. Add a row when 
 | 2026-10-16 | Users, workspaces and MCP access in Neon, cached; workspace chosen at sign-in | `2026-10-16_users-workspaces-and-mcp-access_research.md` |
 | 2026-12-07 | Local runner without the terminal: pairing, login item, heartbeat and cancel | `2026-12-07_local-runner-without-terminal_research.md` |
 | 2026-12-08 | Knowledge graph in the app: sync table, Sync now through the local worker, entity map, scale at 1,000 documents | `2026-12-08_knowledge-graph-in-the-app_research.md` |
+| 2026-12-08 | Superseding and dependencies: change notes, Based on and Depends on columns, staleness flags | `2026-12-08_superseding-and-dependencies_research.md` |

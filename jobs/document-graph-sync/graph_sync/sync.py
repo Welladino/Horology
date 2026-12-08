@@ -83,6 +83,7 @@ async def sync_workspace(google, workspace, spreadsheet_id, limit=RUN_LIMIT):
         graph_ids.pop(key, None)
 
     await _link_supersedes(workspace, rows, results, graph_ids)
+    based_on = await _link_based_on(workspace, rows, results, graph_ids)
     await statuses.finish([row for row in rows if not row.included])
     summary = {"workspace": workspace,
                "synced": sum(1 for r in results.values() if r[0] == "synced"),
@@ -92,6 +93,7 @@ async def sync_workspace(google, workspace, spreadsheet_id, limit=RUN_LIMIT):
                "too_long": sum(1 for r in results.values() if r[0] == "too_long"),
                "removed": len(removed),
                "fields_updated": len(refreshed),
+               "based_on_links": based_on,
                "deferred": len(deferred)}
     log.info("sync finished %s", summary)
     return summary
@@ -157,6 +159,21 @@ async def _link_supersedes(workspace, rows, results, graph_ids):
             continue  # the superseded document isn't in the graph
         newer = graph_ids[row.index_id]
         await documents.set_supersedes(workspace, newer, older)
+
+
+async def _link_based_on(workspace, rows, results, graph_ids):
+    """informed_by links from each imported row to the documents in its Based on column.
+
+    Links are only added: removing an ID from the cell leaves its earlier link, because agents
+    also write informed_by links through link_documents and the job can't tell them apart.
+    IDs that aren't in the graph are skipped. Returns the number of new links."""
+    added = 0
+    for row in rows:
+        if not row.based_on or row.index_id not in results or results[row.index_id][0] in NOT_IMPORTED:
+            continue
+        sources = [graph_ids[key] for key in row.based_on if key in graph_ids and key != row.index_id]
+        added += len(await documents.link_based_on(graph_ids[row.index_id], sources))
+    return added
 
 
 class _StatusWriter:

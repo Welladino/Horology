@@ -28,7 +28,8 @@ For each Pipeline row with Agent status Plan (or the one item you were given, if
    - **A split:** it needs several distinct pieces of work, often for different specialists or in an order.
    - **Nothing more:** it's already well scoped, or the graph already answers it. Say so in the `finish_run` notes.
 5. For a sharper question, rewrite Next step / Research question as one bounded question with what "answered" looks like. Keep the old wording for the `finish_run` notes.
-6. For a split, write one row per step on the Pipeline's **Steps** tab: Pipeline ID, Step (1, 2, 3 …), Task (one bounded question or task with what "answered" looks like), Specialist (the suggested `horology-*` skill where one clearly fits, else blank) and Status `Planned`. Then set Next step / Research question to one line: the item's overall question, followed by "Steps 1–N on the Steps tab". Usually 2–5 steps; if it needs more, it should probably be separate Pipeline items, so say that instead. Keep the old wording for the notes.
+6. For a split, write one row per step on the Pipeline's **Steps** tab: Pipeline ID, Step (1, 2, 3 …), Task (one bounded question or task with what "answered" looks like), Specialist (the suggested `horology-*` skill where one clearly fits, else blank) and Status `Planned`. Then set Next step / Research question to one line: the item's overall question, followed by "Steps 1–N on the Steps tab". Usually 2–5 steps; if it needs more, it should probably be separate Pipeline items, so say that instead, in the order they should run. Keep the old wording for the notes.
+   - **Depends on:** if this item can't usefully start until another Pipeline item is finished (it needs that item's answer, decision or build), put that item's Pipeline ID in the row's **Depends on** cell (comma-separated for several) and say why in the notes. The supervisor won't run the item until each one is Completed. Leave a value already there unless it names an item that no longer exists. If the column is missing, say so in the notes instead.
    - Find this item's rows by Pipeline ID and Step, never by position, and don't touch other items' rows. When re-planning, overwrite this item's rows in place and set Status `Skipped` on any old step you drop; never delete rows.
    - If an older item's Next step still holds a numbered list, move those steps to the Steps tab the same way.
    - For a Feature, Enhancement, Refactor or Fix item (implementation route), each step is an implementation task with what "done" looks like (for example a file or component changed and the tests that prove it), not an investigation question. The item's run implements them; it writes its own plan when none exists. Leave a last step for the Implementation report, which every implementation run ends with (a Stage 4 page is made only if the founder asks).
@@ -40,7 +41,7 @@ For each Pipeline row with Agent status Plan (or the one item you were given, if
 
 - Only Plan rows. Never touch other rows, and never set an item to Ready: the founder reviews the plan and marks it Ready.
 - Don't create new Pipeline Master rows. Splits go on the Steps tab.
-- Don't change Agent type, Run location, Status, Stage or decisions.
+- Don't change Agent type, Run location, Status, Stage or decisions. Depends on is the one other Master cell you may fill (step 6).
 - Don't start any specialist work.
 
 ## Output requirements

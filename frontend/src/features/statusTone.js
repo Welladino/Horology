@@ -3,7 +3,7 @@
 export function statusTone(value) {
   const text = String(value || '').toLowerCase()
   if (/reject|fail|error|blocked/.test(text)) return 'negative'
-  if (/await|propos|review|rework|draft|queued|needs/.test(text)) return 'attention'
+  if (/await|propos|review|rework|draft|queued|needs|waiting|older/.test(text)) return 'attention'
   if (/progress|research|running|claimed|reserved|ready|plan|investigat/.test(text)) return 'active'
   if (/accept|approv|complet|done|final|closed|applied|published/.test(text)) return 'positive'
   return 'muted'

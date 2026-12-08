@@ -47,6 +47,9 @@ item['Agent type']='Hermes'
 assert.throws(()=>ctx.requestLocalRun('3'),/Ready/)
 item['Agent type']='Claude Code'
 item['Agent status']='Ready'
+item.waitingOn=['42','99']
+assert.throws(()=>ctx.requestLocalRun('5'),/waiting on #42, #99/)
+item.waitingOn=[]
 const stuck = ctx.requestLocalRun('4','').request
 while (worker({action:'poll'}).result) {}
 assert.equal(ctx.getLocalRunStatus('4').request.state,'reserved')

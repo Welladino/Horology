@@ -240,3 +240,20 @@ def test_agent_types_match_the_pipeline_decisions_script(wf):
     assert set(re.findall(r"'([^']+)'", ready)) == {value.lower() for value in expected}
     assert "ChatGPT Work uses Run location Cloud only" in item_rules
     assert "Hermes uses Run location Local only" in item_rules
+
+
+def test_dependencies_wait_for_a_declared_status_and_actors(wf):
+    deps = wf["dependencies"]
+    assert deps["column"] == "Depends on"
+    assert deps["done_when"] == {"Status": "Completed"}
+    assert deps["done_when"]["Status"] in wf["fields"]["Status"]["values"]
+    assert set(deps["set_by"]) <= set(wf["actors"])
+
+
+def test_document_links_match_the_sync_job(wf):
+    import sys
+    from support.paths import SYNC_JOB
+    sys.path.append(str(SYNC_JOB))
+    from graph_sync import index
+    assert "Supersedes document ID" in index.REQUIRED and index.BASED_ON in wf["document_links"]
+    assert "Change note" in wf["document_links"]

@@ -7,6 +7,8 @@ REQUIRED = ("Document ID", "Title", "Drive URL", "Workspace", "Document Type", "
             "Graph Sync Status", "Graph Document ID", "Last Synced Revision", "Supersedes document ID")
 # Copied onto graph documents when present; a workbook without them still syncs.
 FIELD_COLUMNS = ("Domain", "Entity", "Pipeline ID")
+# Optional: Document IDs this document was built from, comma-separated. Each becomes an informed_by link.
+BASED_ON = "Based on"
 # Columns the job writes back, in the sheet's own order.
 STATUS_COLUMNS = ("Graph Sync Status", "Graph Document ID", "Last Synced Revision")
 DRIVE_ID = re.compile(r"/(?:file|document|spreadsheets|presentation)/d/([A-Za-z0-9_-]{10,})|[?&]id=([A-Za-z0-9_-]{10,})")
@@ -25,6 +27,7 @@ class IndexRow:
     domain: str = ""
     business_entity: str = ""  # the sheet's "Entity" column
     pipeline_id: str = ""
+    based_on: tuple = ()  # Document IDs from the Based on column
 
 
 def drive_file_id(url):
@@ -42,6 +45,15 @@ def text(value):
     if isinstance(value, float) and value.is_integer():
         value = int(value)
     return "" if value is None else str(value).strip()
+
+
+def id_list(value):
+    """Document IDs from a cell such as "D-12, D-29" or "12; 29"; blanks and repeats are dropped."""
+    seen = []
+    for part in re.split(r"[,;\s]+", text(value)):
+        if part and part not in seen:
+            seen.append(part)
+    return tuple(seen)
 
 
 def column_letter(index):
@@ -69,7 +81,8 @@ def parse(values):
             continue
         rows.append(IndexRow(offset, index_id, text(cell("Title")), text(cell("Drive URL")), text(cell("Workspace")),
                              text(cell("Document Type")), is_true(cell("Graph Inclusion")), text(cell("Supersedes document ID")),
-                             text(cell("Domain")), text(cell("Entity")), text(cell("Pipeline ID"))))
+                             text(cell("Domain")), text(cell("Entity")), text(cell("Pipeline ID")),
+                             id_list(cell(BASED_ON))))
     ids = [row.index_id for row in rows]
     if len(ids) != len(set(ids)):
         raise ValueError("Document Index has duplicate Document IDs")

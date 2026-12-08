@@ -93,6 +93,7 @@ Expected result: the runner window prints `Running graph task: sync…` then `Gr
   - if the run claim is still valid, it keeps it and says so;
   - if the claim has expired, it closes the request and prints `Closed the unfinished run…`;
   - if the graph cannot be reached, it tries again at the following start.
+- **Request run is off with "Waiting on #N":** the item's **Depends on** column lists an item that isn't Completed. Wait for it, or clear that cell in the Pipeline sheet to run the item now. The supervisor skips such items the same way.
 - **Continue a stopped run:** the item page shows the request as **Stuck**. Select **Release request**, then **Request run**. If this computer still holds a valid claim for the item that no agent started, the runner prints `Continuing run R-…` and starts the agent on that run instead of claiming a new one. A claim lasts two hours.
 - **A request stays at *Picked up* or *Run claimed*:** select **Release request** on the item page. This closes only the workspace request. A claim held elsewhere, or one an agent already started, still blocks the item until it finishes or expires; a new request in that time is released with "Another run holds this item".
 

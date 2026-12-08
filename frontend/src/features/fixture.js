@@ -4,7 +4,7 @@ const items = [
     'Summary / Why':'Make the first run easier to understand for new users. New users currently land on an empty Pipeline with no explanation of stages, agents or decisions, and most of them leave before adding a first item. The setup guide is long and assumes the reader already knows how the workbook, Drive folders and agents relate to each other. A simpler first run should explain the minimum needed to capture one item, show where agent work appears, and point to the decision queue. It should also check that the Locations tab is filled in before suggesting any agent run, because runs fail when an agent cannot find the Drive folder for a domain.',
     steps:[{number:'1',task:'Review the current setup guide and first-run screens',status:'Done',specialist:'Explorer'},{number:'2',task:'Propose a three-step first-run flow',status:'',specialist:'Operator'},{number:'3',task:'Draft the empty-state copy for Pipeline and Decisions',status:'',specialist:''}],
     'Next step / Research question':'Review the setup flow and propose a simpler first-run experience.',
-    'Agent type':'Codex', 'Agent status':'Ready', 'Run location':'Local'},
+    'Agent type':'Codex', 'Agent status':'Ready', 'Run location':'Local', 'Depends on':'42'},
   {ID:'41', Title:'Evaluate the autumn collection', Domain:'Product', Status:'Researching',
     'Summary / Why':'Compare the collection shortlist against the original buying brief.',
     'Next step / Research question':'Review the reference materials and record the strongest candidates.',
@@ -183,10 +183,23 @@ const graphDocs = [
   ['D-33','My app: pricing page plan','Plan','Software','My app',true,'error',''],
   ['D-34','Competitor teardown: Notion templates','Research','Software','',true,'not_shared',''],
   ['D-35','Quarterly review notes','Others','Software','',false,'',''],
+  ['D-36','My app: payments provider assessment v2','Assessment','Software','My app',true,'synced','3'],
   ['D-41','Shop: supplier shortlist','Research','E-commerce','',true,'too_long',''],
   ['D-42','Shop: returns policy','Plan','E-commerce','',false,'',''],
   ['D-43','Shop: holiday campaign brief','Content','E-commerce','',true,'','']
 ].map(([id,title,type,domain,entity,included,status,revision]) => ({id,title,url:DOC(id.slice(2)),type,domain,entity,included,status,revision,graphId:status==='synced'?String(100+Number(id.slice(2))):''}))
+// A replaced version and a plan built on it, so Records shows Versions and the Older source notice.
+const VERSIONS = {'D-32':{replacedBy:'document:D-36'},
+  'D-36':{supersedes:'document:D-32',changeNote:'Recommends Stripe instead of Paddle; fees updated to 2026 rates.'},
+  'D-33':{olderSources:[{source:'document:D-32',newer:'document:D-36'}]}}
+// Depends on, worked out as the Apps Script does: what an item waits on and what needs it.
+const dependencies = id => {
+  const ids = item => String(item['Depends on']||'').split(/[,;\s]+/).filter(Boolean)
+  const summary = other => {const o=items.find(x=>x.ID===other);return {id:other,title:o?o.Title:'Not in the Pipeline',status:o?o.Status||'':''}}
+  const item = items.find(x=>x.ID===id), dependsOn = item ? ids(item).map(summary) : []
+  return {dependsOn, waitingOn:dependsOn.filter(d=>d.status!=='Completed').map(d=>d.id),
+    neededBy:items.filter(x=>ids(x).includes(id)).map(x=>summary(x.ID))}
+}
 const graphTask = {current:null, map:{links:0,sources:0,updated:Date.now()-3*86400000}}
 const graphTaskView = () => {
   const device = local.devices.find(d => d.online)
@@ -313,16 +326,18 @@ export const fixture = {
     {id:'document:12',type:'document',documentType:'Research',recordId:'12',pipelineId:'42',label:'Editorial research and evidence',url:'https://example.org/editorial'},
     {id:'item:43',type:'item',pipelineId:'43',label:'Improve the workspace onboarding',status:'Researching',workType:'Feature'},
     // Every Document Index row is a record, as in the real workspace.
-    ...graphDocs.map(d=>({id:'document:'+d.id,type:'document',documentType:d.type,recordId:d.id,label:d.title,url:d.url}))
-  ],edges:[{source:'decision:7',target:'item:42',label:'Decision for'},
+    ...graphDocs.map(d=>({id:'document:'+d.id,type:'document',documentType:d.type,recordId:d.id,label:d.title,url:d.url,...VERSIONS[d.id]}))
+  ].map(n=>n.id==='item:43'?{...n,dependsOn:['42'],waitingOn:['42']}:n),edges:[
+    {source:'item:43',target:'item:42',label:'depends on'},{source:'document:D-36',target:'document:D-32',label:'supersedes'},
+    {source:'document:D-33',target:'document:D-32',label:'based on'},{source:'document:D-36',target:'document:D-31',label:'based on'},{source:'decision:7',target:'item:42',label:'Decision for'},
     {source:'document:D-23',target:'item:42',label:'document for'},{source:'decision:7',target:'document:D-23',label:'evidence'},
     {source:'document:D-31',target:'item:43',label:'document for'},{source:'document:D-33',target:'item:43',label:'document for'},
     {source:'document:12',target:'item:42',label:'Document for'},
     {source:'decision:7',target:'document:12',label:'Supported by'}],warnings:[]}),
-  getPipelineOverview:() => ({rows:items}),
+  getPipelineOverview:() => ({rows:items.map(item=>({...item,...dependencies(item.ID)}))}),
   getPipelineFormData:()=>({domains:{Product:[],Editorial:[]},options:{Type:['Idea','Research','Direction','Plan','Feature','Enhancement','Refactor','Fix'],'Agent type':['Unassigned','Claude Code','Codex','ChatGPT Work','Hermes','Manual'],'Run location':['Local','Cloud'],'Link type':['GitHub','Website','Service endpoint','Other']}}),
   addPipelineItemFromWeb:form=>{const id=String(Math.max(...items.map(item=>Number(item.ID)))+1);items.push({ID:id,...form,Status:'Inbox',Stage:'Stage 0'});return {id,title:form.Title,status:'Inbox',stage:'Stage 0'}},
-  getPipelineItem:id => items.find(x => x.ID === id),
+  getPipelineItem:id => {const item=items.find(x => x.ID === id);return item&&{...item,...dependencies(id)}},
   searchPipelineItems:query=>items.filter(x=>Object.values(x).join(' ').toLowerCase().includes(query.toLowerCase())).map(x=>x.ID),
   updatePipelineItemFromWeb:({pipelineId,fields})=>{Object.assign(items.find(x=>x.ID===pipelineId),fields);return {saved:true,changed:true,id:pipelineId}},
   getFolderOverview:()=>({count:locations.length,tree:folderTree()}),

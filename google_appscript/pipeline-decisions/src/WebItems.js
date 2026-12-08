@@ -24,13 +24,44 @@ function readPipelineMaster() {
     'Status', 'Stage', 'Agent status', 'Agent type', 'Run location', ...PIPELINE_TEXT_FIELDS]);
 }
 
+// Depends on: Pipeline IDs, comma-separated, that must be Completed before an item runs (workflow.yaml
+// dependencies). Optional column; a Pipeline without it has no dependencies.
+const DEPENDENCY_DONE = 'Completed';
+
+function dependencyIds(value) {
+  return String(value || '').split(/[,;\s]+/).map(part => part.replace(/^#/, '').trim())
+    .filter((part, i, all) => /^\d+$/.test(part) && all.indexOf(part) === i);
+}
+
+// {id: {dependsOn:[{id,title,status}], neededBy:[...], waitingOn:[ids not Completed]}} for every row.
+// A listed ID with no Master row counts as waiting: the supervisor can't confirm it is done.
+function pipelineDependencies(rows) {
+  const byId = Object.create(null), out = Object.create(null);
+  rows.forEach(row => { byId[String(row.data.ID).trim()] = row.data; });
+  const summary = id => byId[id] ? {id, title: String(byId[id].Title || ''), status: String(byId[id].Status || '')}
+    : {id, title: 'Not in the Pipeline', status: ''};
+  const entry = id => out[id] || (out[id] = {dependsOn: [], neededBy: [], waitingOn: []});
+  rows.forEach(row => {
+    const id = String(row.data.ID).trim();
+    dependencyIds(row.data['Depends on']).filter(other => other !== id).forEach(other => {
+      const dep = summary(other);
+      entry(id).dependsOn.push(dep);
+      if (dep.status !== DEPENDENCY_DONE) entry(id).waitingOn.push(other);
+      if (byId[other]) entry(other).neededBy.push(summary(id));
+    });
+  });
+  return out;
+}
+
 // Read-only overview for the workspace's Pipeline tab. Every non-empty Master ID is
 // included; browsing an item does not change its stage or agent status.
 function getPipelineOverview(request) {
   return cachedList('pipelineOverview', !!(request && request.fresh), () => {
-    const rows = readPipelineMaster().rows.map(row => {
+    const master = readPipelineMaster().rows, deps = pipelineDependencies(master);
+    const rows = master.map(row => {
       const item = {};
       PIPELINE_LIST_FIELDS.forEach(field => { item[field] = String(row.data[field] || ''); });
+      item.waitingOn = (deps[item.ID] || {}).waitingOn || [];
       item.summary = snippet(row.data['Summary / Why'] || row.data['Next step / Research question'], 180);
       return item;
     });
@@ -51,6 +82,8 @@ function getPipelineItem(pipelineId) {
       '/edit#gid=' + table.sheet.getSheetId() + '&range=A' + row.row};
   fields.forEach(field => { item[field] = String(row.data[field] || ''); });
   item.version = pipelineEditVersion(row.data);
+  const deps = pipelineDependencies(table.rows)[id] || {dependsOn: [], neededBy: [], waitingOn: []};
+  Object.assign(item, deps);
   // Steps-tab rows only: an older numbered Next step is already shown as the Next step text.
   item.steps = plannedSteps(id, readTab(sheetId, 'Steps', ['Pipeline ID', 'Step', 'Task']), '');
   return item;

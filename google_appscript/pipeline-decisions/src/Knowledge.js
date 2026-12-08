@@ -28,6 +28,7 @@ function buildWorkspaceKnowledge() {
     const node = {id:'item:' + id, type:'item', label:knowledgeText(row.data.Title, KNOWLEDGE_LIMITS.text) || 'Untitled item',
       status:knowledgeText(row.data.Status, 80), workType:knowledgeText(row.data.Type, 80) || 'Other', pipelineId:id, url:knowledgeUrl(row.data.URL)};
     nodes.push(node); itemById[id] = node;
+    node.dependsOn = dependencyIds(row.data['Depends on']).filter(other => other !== id);
     currentDecisionByItem[id] = knowledgeText(row.data['Current decision ID'], 80);
   });
 
@@ -46,6 +47,7 @@ function buildWorkspaceKnowledge() {
     if (documentById[doc.id]) return;
     const node = {id:'document:' + doc.id, type:'document', label:doc.title || 'Untitled document',
       status:doc.status, documentType:doc.type || 'Other', url:doc.url, pipelineId:doc.pipelineIds[0] || ''};
+    if (doc.changeNote) node.changeNote = doc.changeNote;
     nodes.push(node); documentById[doc.id] = doc;
     if (Object.prototype.hasOwnProperty.call(documentByDriveId, doc.driveId)) {
       documentByDriveId[doc.driveId] = null;
@@ -76,7 +78,21 @@ function buildWorkspaceKnowledge() {
     if (predecessor && documentById[predecessor])
       edges.push({source, target:'document:' + predecessor, label:'supersedes'});
     else if (predecessor) warnings.push('Document ' + doc.id + ' references a missing or unavailable superseded document.');
+    doc.basedOn.forEach(other => {
+      if (documentById[other] && other !== doc.id) edges.push({source, target:'document:' + other, label:'based on'});
+    });
   });
+
+  Object.keys(itemById).forEach(id => {
+    const item = itemById[id];
+    item.dependsOn.forEach(other => {
+      if (itemById[other]) edges.push({source:item.id, target:itemById[other].id, label:'depends on'});
+    });
+    const waiting = item.dependsOn.filter(other => !itemById[other] || itemById[other].status !== DEPENDENCY_DONE);
+    if (waiting.length) item.waitingOn = waiting;
+  });
+
+  knowledgeVersions(nodes, edges);
 
   const boundedNodes = nodes.slice(0, KNOWLEDGE_LIMITS.nodes);
   const nodeIds = new Set(boundedNodes.map(node => node.id));
@@ -128,9 +144,45 @@ function readKnowledgeDocuments(spreadsheetId, warnings) {
     const badIds = row['Pipeline ID'].split(',').map(value => knowledgeText(value, 80)).filter(value => value && !/^\d+$/.test(value));
     if (badIds.length) warnings.push('Document ' + id + ' has malformed Pipeline IDs; those links were skipped.');
     rows.push({id, title:knowledgeText(row.Title, KNOWLEDGE_LIMITS.text), type:knowledgeText(row['Document Type'] || row.Type, 80), status:knowledgeText(row['Document Status'] || row['Graph Sync Status'], 80),
-      url, driveId, pipelineIds, supersedesId:knowledgeText(row['Supersedes document ID'], 80)});
+      url, driveId, pipelineIds, supersedesId:knowledgeText(row['Supersedes document ID'], 80),
+      basedOn:knowledgeIdList(row['Based on']),
+      changeNote:knowledgeText(row['Change note'], 600)});
   });
   return {rows};
+}
+
+// Document IDs in a Based on cell ("12, 29" or "D-12; D-29"), each at most once.
+function knowledgeIdList(value) {
+  return knowledgeUnique(String(value || '').split(/[,;\s]+/).map(part => knowledgeText(part, 80))
+    .filter(part => /^[A-Za-z0-9._-]{1,80}$/.test(part)));
+}
+
+// Versions and what is built on an older one, from the supersedes, based on and evidence edges.
+// A document node gets replacedBy (the newest document that supersedes it, following chains) and
+// supersedes; a document or decision built on a replaced document gets olderSources:
+// [{source, newer}] node ids, unless it also lists the newest version, is itself replaced, or is a later
+// version of that source. Nothing is stored.
+function knowledgeVersions(nodes, edges) {
+  const byId = Object.create(null), newerOf = Object.create(null);
+  nodes.forEach(node => { byId[node.id] = node; });
+  edges.filter(edge => edge.label === 'supersedes').forEach(edge => {
+    newerOf[edge.target] = edge.source;
+    byId[edge.source].supersedes = edge.target;
+  });
+  const newest = id => { const seen = {}; while (newerOf[id] && !seen[id]) { seen[id] = true; id = newerOf[id]; } return id; };
+  Object.keys(newerOf).forEach(id => { byId[id].replacedBy = newest(id); });
+  const uses = Object.create(null);
+  edges.filter(edge => edge.label === 'based on' || edge.label === 'evidence').forEach(edge => {
+    (uses[edge.source] = uses[edge.source] || []).push(edge.target);
+  });
+  // Later versions of id (id itself included): a version built on an earlier one isn't flagged.
+  const inChain = (source, id) => { const seen = {}; while (source && !seen[source]) { if (source === id) return true; seen[source] = true; source = newerOf[source]; } return false; };
+  Object.keys(uses).forEach(id => {
+    if (byId[id].replacedBy) return;  // a replaced record is history; its newer version is what counts
+    const used = uses[id], older = used.filter(source => byId[source].replacedBy &&
+      !inChain(source, id) && !used.includes(byId[source].replacedBy));
+    if (older.length) byId[id].olderSources = older.map(source => ({source, newer:byId[source].replacedBy}));
+  });
 }
 
 function knowledgeUniqueRows(rows, field, warnings, label) {

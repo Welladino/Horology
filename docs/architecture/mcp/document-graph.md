@@ -49,7 +49,7 @@ A document has a `doc_type`, a `source` and optional `domain`, `business_entity`
 
 Each document is split into sections of up to 2,000 characters; a document with more than 30 sections (about 20 pages) is rejected whole, before anything is stored or sent (`write_document` replies `saved: false`, the sync marks the row `too_long`). Sections and documents are embedded as 768-dimension vectors with `google/gemini-embedding-001` through OpenRouter.
 
-`search_documents` searches section by section, so a detail deep in a long document is found, and returns each document's score with up to three matching passages. `auto_link_similar_documents` embeds a new document and adds `related_to` links to documents above 0.85 similarity; a score of 0.90 or more usually means a near-duplicate.
+`search_documents` searches section by section, so a detail deep in a long document is found, and returns each document's score with up to three matching passages. A document replaced by a newer version carries `superseded_by` (the id of the document that replaces it; follow it for later versions) and is listed after current documents, so agents cite the newer one. `auto_link_similar_documents` embeds a new document and adds `related_to` links to documents above 0.85 similarity; a score of 0.90 or more usually means a near-duplicate.
 
 ## Topics
 
@@ -68,7 +68,7 @@ All model calls go through `graph_core.ai`. The backend is a setting (`GRAPH_AI_
 The job in `jobs/document-graph-sync/` ships in the same image and runs as the Cloud Run job `document-graph-sync`. For one workspace, or every active workspace in the `workspaces` table that has a Document Index, it:
 
 1. reads Document Index rows and imports or refreshes those with Graph Inclusion TRUE whose Drive revision changed (Markdown or plain text up to 2 MB, and Google Docs);
-2. splits, embeds and links only the changed documents, follows `Supersedes document ID`, and extracts entities;
+2. splits, embeds and links only the changed documents, follows `Supersedes document ID` (a `supersedes` link) and the optional **Based on** column (an `informed_by` link to each listed document in the graph; removing an ID leaves its earlier link, since agents add `informed_by` links too), and extracts entities;
 3. removes sheet documents that are now FALSE or gone from the sheet;
 4. writes Graph Sync Status (`synced`, `not_shared`, `too_long`, `error`, `not_applicable`), Graph Document ID and Last Synced Revision back to the sheet, plus the entity review tabs.
 

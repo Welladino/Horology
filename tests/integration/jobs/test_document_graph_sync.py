@@ -65,7 +65,7 @@ def test_sync_imports_skips_unchanged_removes_and_writes_status(database):
                 with patch.object(embeddings, "embed_many", embed):
                     first = await sync.sync_workspace(google, "test-ws", "sheet")
                     assert first == {"workspace": "test-ws", "synced": 2, "unchanged": 0, "errors": 1, "not_shared": 1, "too_long": 1,
-                                     "removed": 0, "fields_updated": 0, "deferred": 0}
+                                     "removed": 0, "fields_updated": 0, "based_on_links": 0, "deferred": 0}
                     status = {r: v[0] for r, v in google.writes}
                     assert status["'Document Index'!M2:O2"][0] == "synced" and status["'Document Index'!M2:O2"][2] == "1"
                     assert status["'Document Index'!M4:O4"] == ["error", "", ""]  # spreadsheets aren't indexed
@@ -93,6 +93,43 @@ def test_sync_imports_skips_unchanged_removes_and_writes_status(database):
             finally:
                 async with db.transaction() as conn, conn.cursor() as cur:
                     await cur.execute("DELETE FROM documents WHERE workspace IN ('test-ws', 'other-ws')")
+                graph_core.configure(None)
+    asyncio.run(run())
+
+
+def test_based_on_links_and_search_marks_the_replaced_version(database):
+    from horology_runtime.database import Database
+    files = {"fileAAAAAAAAAA": ("text/markdown", "1", "# Pricing plan\nCharge per seat."),
+             "fileBBBBBBBBBB": ("text/markdown", "1", "# Pricing v2\nCharge per workspace."),
+             "fileCCCCCCCCCC": ("text/markdown", "1", "# Launch plan\nPricing goes live in March.")}
+    google = FakeGoogle([HEADER + ["Based on"],
+                         row("1", "Pricing plan", "fileAAAAAAAAAA", True) + [""],
+                         row("2", "Pricing v2", "fileBBBBBBBBBB", True, supersedes="1") + [""],
+                         row("3", "Launch plan", "fileCCCCCCCCCC", True) + ["1, 2, 9"]], files)
+    embed = AsyncMock(side_effect=lambda texts: [[0.1] * 768 for _ in texts])
+
+    async def run():
+        async with Database(database, 2) as db:
+            graph_core.configure(db)
+            try:
+                async with db.transaction() as conn, conn.cursor() as cur:
+                    await cur.execute("DELETE FROM documents WHERE workspace = 'test-ws'")
+                with patch.object(embeddings, "embed_many", embed), patch.object(embeddings, "embed", AsyncMock(return_value=[0.1] * 768)):
+                    first = await sync.sync_workspace(google, "test-ws", "sheet")
+                    assert first["synced"] == 3 and first["based_on_links"] == 2  # 9 isn't in the graph
+                    ids = {key: value[0] for key, value in (await documents.sheet_revisions("test-ws")).items()}
+                    related = await documents.related("test-ws", ids["3"])
+                    assert {(r["id"], r["relation"], r["direction"]) for r in related if r["relation"] == "informed_by"} == {
+                        (ids["1"], "informed_by", "outgoing"), (ids["2"], "informed_by", "outgoing")}
+                    assert (await sync.sync_workspace(google, "test-ws", "sheet"))["based_on_links"] == 0  # already linked
+
+                    found = await sections.search_passages("test-ws", "pricing", 5, 1)
+                    by_id = {r["id"]: r for r in found}
+                    assert by_id[ids["1"]]["superseded_by"] == ids["2"] and by_id[ids["2"]]["superseded_by"] is None
+                    assert found[-1]["id"] == ids["1"]  # the replaced version comes last
+            finally:
+                async with db.transaction() as conn, conn.cursor() as cur:
+                    await cur.execute("DELETE FROM documents WHERE workspace = 'test-ws'")
                 graph_core.configure(None)
     asyncio.run(run())
 

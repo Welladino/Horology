@@ -94,6 +94,9 @@ async def search_documents(query: str, limit: int = 5, passages: int = 2, domain
     section number. Read the passages first; use get_document only when you
     need the whole text. Pass domain (e.g. Newsletter) to search one domain;
     results include each document's domain, business_entity and pipeline_id.
+    A result whose superseded_by is set has been replaced by that newer
+    document (a graph id); such results come after current documents.
+    Prefer the newer version.
     """
     if not query.strip():
         raise ValueError("query must not be empty")

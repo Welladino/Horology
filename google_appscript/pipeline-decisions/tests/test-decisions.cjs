@@ -531,6 +531,19 @@ test('Pipeline overview includes every Master row as a light list row and makes 
   assert.throws(() => w.ctx.getPipelineItem('99'),/Expected one ID 99; found 0/);
   assert.equal(w.pipeline.writes.length,0);
 });
+test('Depends on gives each item what it waits on and what needs it; a Completed item is no longer waited on', () => {
+  const w = webWorkbooks();
+  w.pipeline.rows[0].push('Depends on'); w.pipeline.rows[1].push('#22, 99; 14'); w.pipeline.rows[2].push('');
+  const rows = w.ctx.getPipelineOverview().rows;
+  assert.deepEqual([...rows[0].waitingOn], ['99'], 'Completed 22 is done; 99 has no row; itself is ignored');
+  assert.deepEqual([...rows[1].waitingOn], []);
+  const item = JSON.parse(JSON.stringify(w.ctx.getPipelineItem('14')));
+  assert.deepEqual(item.dependsOn, [{id:'22', title:'Audience lists', status:'Completed'}, {id:'99', title:'Not in the Pipeline', status:''}]);
+  assert.deepEqual(JSON.parse(JSON.stringify(w.ctx.getPipelineItem('22'))).neededBy,
+    [{id:'14', title:'TF-IDF and SERP-grounded drafting', status:'Awaiting decision'}]);
+  assert.deepEqual([...webWorkbooks().ctx.getPipelineItem('14').waitingOn], [], 'a Pipeline without the column has no dependencies');
+  assert.equal(w.pipeline.writes.length, 0);
+});
 test('Pipeline search finds items by words in their long text, which the list does not carry', () => {
   const w = webWorkbooks();
   w.pipeline.rows[2][15] = 'Revisit when a pilot asks for Postmark sending.';

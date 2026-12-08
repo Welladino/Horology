@@ -6,9 +6,9 @@ import MetaChip from './MetaChip.vue'
 import SheetText from './SheetText.vue'
 import {safeLink} from '../features/api'
 import {runBlockReason,runLabels,runStuck} from '../features/runState'
-import {PhArrowClockwise,PhArrowRight,PhArrowUpRight,PhCheck,PhGitBranch,PhLink,PhListChecks,PhQuestion,PhScales,PhTable,PhWarning} from '@phosphor-icons/vue'
+import {PhArrowClockwise,PhArrowRight,PhArrowUpRight,PhCheck,PhGitBranch,PhHourglassMedium,PhLink,PhListChecks,PhQuestion,PhScales,PhTable,PhWarning} from '@phosphor-icons/vue'
 const props = defineProps({item:Object,worker:Object,busy:Boolean,statusError:String})
-defineEmits(['run','release','decision','refresh'])
+defineEmits(['run','release','decision','refresh','item'])
 // Stage names from workflow.yaml's stages, shortened for the tracker.
 const stages = [['Stage 0','Capture'],['Stage 1','Investigation'],['Stage 2','Decision'],['Stage 3','Deliverable'],['Stage 4','Synthesis']]
 const stageIndex = computed(() => stages.findIndex(([name]) => name === String(props.item.Stage || '').trim()))
@@ -62,6 +62,14 @@ const workerLabel = computed(()=>!props.worker ? 'Run status unavailable' : !pro
           <span v-else><b>No decision needed yet</b>No decision is linked to this item.</span>
           <BaseButton v-if="item['Current decision ID']" @click="$emit('decision',item['Current decision ID'])">Open decision <PhArrowRight :size="15" aria-hidden="true"/></BaseButton>
         </div>
+      </section>
+
+      <section v-if="item.dependsOn?.length || item.neededBy?.length" class="light-list item-links" aria-label="Order of work">
+        <template v-for="[label,list,icon] in [['DEPENDS ON',item.dependsOn,PhHourglassMedium],['NEEDED BY',item.neededBy,PhArrowRight]]" :key="label"><template v-if="list?.length">
+          <h3 class="light-list-title"><span class="eyebrow">{{label}}</span></h3>
+          <button v-for="dep in list" :key="dep.id" type="button" class="dep-link" :disabled="!dep.status" @click="$emit('item',dep.id)"><span class="link-icon" aria-hidden="true"><component :is="icon" :size="15"/></span><span class="dep-title">#{{dep.id}} {{dep.title}}</span><span class="link-host"><StatusBadge v-if="dep.status" :value="dep.status"/><PhArrowUpRight v-if="dep.status" :size="13" aria-hidden="true"/></span></button>
+        </template></template>
+        <p v-if="item.dependsOn?.length" class="dep-note">{{item.waitingOn?.length ? 'Agents won\'t run this item until each item it depends on is Completed.' : 'Everything this item depends on is Completed.'}} Change the list in the Pipeline sheet's Depends on column.</p>
       </section>
 
       <section v-if="links.length" class="light-list item-links" aria-labelledby="item-links-heading">

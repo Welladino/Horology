@@ -28,7 +28,7 @@ The founder starts investigation, implementation and Stage 3 runs. Within each i
 
 Read the packaged [dispatch adapter](references/dispatch.md) first. It names the Agent types this harness handles and gives the harness-specific session, monitoring and follow-up instructions. The Pipeline value is the dispatch choice; never infer or change it.
 
-1. Read Pipeline Master. Select rows with Agent status **Ready** whose Agent type is handled by this adapter. Skip Manual, Unassigned and every type the adapter does not handle.
+1. Read Pipeline Master. Select rows with Agent status **Ready** whose Agent type is handled by this adapter. Skip Manual, Unassigned and every type the adapter does not handle. Also skip a row whose **Depends on** lists a Pipeline ID whose Status isn't **Completed**, and report it as waiting on that item; never change its Agent status or Depends on.
 2. Resolve any project or environment the adapter requires without loading the target repository into this supervisor's context.
 3. Claim each selected item with `claim_item` (kind `run`, the adapter's claiming harness and its effective Run location) as described in [runs](references/runs.md). Skip items another run holds. Agent type still chooses the child target; the claim records the supervisor harness. Normally the effective location is the row value (blank means Local), but an adapter may define an Agent type as cloud-only.
 4. Start one session per item using the adapter. Pass the Pipeline ID and run ID; blank Run location means Local unless the adapter says that Agent type supports only one location.
@@ -39,10 +39,10 @@ Read the packaged [dispatch adapter](references/dispatch.md) first. It names the
 
 For exactly one Pipeline ID:
 
-1. If you were started without a run ID, claim the item first with `claim_item`. If another run holds it, stop and report it.
+1. If you were started without a run ID, claim the item first with `claim_item`. If another run holds it, stop and report it. If the item's **Depends on** lists a Pipeline ID whose Status isn't **Completed**, finish the run as released with the note "waiting on #N" and stop; the founder clears Depends on to run it anyway.
 2. Find the item's Pipeline row by its ID (never by row position; other runs write the same sheet). Read the row: Title, Domain, Type, Status, Stage, Next step / Research question, Current decision ID and the target (Link type, URL, GitHub branch). Choose the route from Type and set Status to **Researching** (investigation route) or **In progress** (implementation route; then follow [Implementation route](#implementation-route) instead of steps 5–9). If the live Status dropdown has no In progress yet, stop and report it.
 3. If Current decision ID is set, read that Decision Register row, including rework instructions, and its rows on the Decision Register's Options tab. Read the item's planned steps: its rows on the Pipeline's Steps tab (by Pipeline ID, in Step order, skipping Done and Skipped), or else a numbered list in Next step. Follow them in order. At Stage 1 with no open steps, write the steps this run will take as Steps rows first (see [runs](references/runs.md#steps)), on either route.
-4. Search the document graph for earlier research, decisions, topics and entities on the subject. Note what is already answered.
+4. Search the document graph for earlier research, decisions, topics and entities on the subject. Note what is already answered. Read the outputs of the items in Depends on first: this item builds on them.
 5. Choose the specialist skill(s) for the question, or for each step (see routing rules). If the question is too vague or broad for one run, finish the run as failed, say so, and recommend Plan. If nothing fits, finish the run as failed with the reason and report it.
 6. Run each specialist as a subagent with the Pipeline ID, the run ID (specialists pass it to `reserve_id` for new Decision and Document IDs), the bounded question and the instruction to follow its skill. Run independent ones side by side, dependent ones in order. Where subagents aren't available, follow the skills yourself one after another.
 7. Check each result (see routing rules). Send weak work back once with specific gaps, then report what remains.
@@ -73,7 +73,7 @@ The founder talks to you instead of each session. Answer from what the runs reco
    - **Running:** status claimed and not expired. Execution history can't see progress inside a running session; give its start time, location and session link, and use the packaged adapter when this dispatcher still holds a native child-thread ID.
    - **Finished:** status done. `list_runs` gives only an output count; get the outputs from `get_item_history` for that item, open them (Drive documents from their Document Index rows; agent documents with `get_document`) and give the key finding and recommendation in a sentence or two each.
    - **Failed or died:** status failed (give its notes), or a claim that expired without finishing (the session stopped; the item can be run again).
-3. Add what's waiting on the founder: Ready rows not yet claimed (grouped by Agent type and Run location), Plan rows, and items Awaiting decision. In a harness-specific supervisor, distinguish types this adapter can dispatch from types that need their own harness.
+3. Add what's waiting on the founder: Ready rows not yet claimed (grouped by Agent type and Run location; name any waiting on an item in Depends on), Plan rows, and items Awaiting decision. In a harness-specific supervisor, distinguish types this adapter can dispatch from types that need their own harness.
 4. For one item, use `get_item_history` for its full timeline. Flag changes marked `expected: false`.
 5. Answer follow-up questions from the saved outputs, and say when something isn't in them. A session's conversation isn't recorded; only what it saved, its `finish_run` notes and the status changes are. To see or steer a running session, give its session link.
 

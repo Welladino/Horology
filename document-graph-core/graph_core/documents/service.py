@@ -124,5 +124,11 @@ async def set_supersedes(workspace, newer_id, older_id):
     await _links().add(newer_id, older_id, "supersedes")
 
 
+async def link_based_on(document_id, source_ids):
+    """informed_by links from a sheet document to the documents it was built from; returns the ids newly linked.
+    The caller passes graph ids it read from the same workspace."""
+    return await _links().add_many(document_id, source_ids, "informed_by")
+
+
 async def delete_sheet_documents(workspace, index_document_ids):
     return await _documents().delete_sheet_documents(workspace, index_document_ids)

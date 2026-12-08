@@ -31,7 +31,7 @@ Topics are themes found automatically by grouping similar passages from differen
 - `get_topic` shows a topic's documents (with the share of each in the topic) and its strongest passages.
 - `rebuild_topics` re-groups everything in the background. New documents join existing topics automatically, so only run it when asked, or after many new documents. Topic names are generated; treat them as labels, not conclusions.
 
-Prefer the newest version: if a document is superseded, follow the link and use the newer one, noting the older only for history. A document's `doc_type` is one of: research, direction, plan, decision, report, brand_guide, guide, template, pipeline, content, analysis, recommendation.
+Prefer the newest version. A search result with `superseded_by` set has been replaced by that document (its graph id); results like that come after current documents. Use the newer one and cite the older only for history. A document's `doc_type` is one of: research, direction, plan, decision, report, brand_guide, guide, template, pipeline, content, analysis, recommendation.
 
 Search reaches only documents in the graph. A missing result does not prove nothing exists: the work may be in Drive with Graph Inclusion FALSE, or not indexed yet. Say what you searched and what remains unchecked.
 
@@ -51,12 +51,21 @@ Drive plus a Document Index row stays the main record for finished deliverables,
 
 - Write the full content so it reads standalone. Set `created_by_agent` to your agent or skill name, and choose the closest `doc_type`.
 - Pass `domain` and the permanent `pipeline_id` of the item you're working on, when there is one.
-- Set `supersedes_id` when it replaces an earlier document's conclusion.
+- Set `supersedes_id` when it replaces an earlier document's conclusion, and say what changed in the first lines.
+- Link what you built on: `link_documents(new_id, source_id, "informed_by")` for each document whose content you used.
 - Keep each document to about 20 pages (30 sections of up to 2,000 characters). A longer one isn't saved: `write_document` replies `saved: false` with `reason: too_long` and the section count. Split it into parts, write each, and link them with `link_documents`.
 - Then call `auto_link_similar_documents` with the new id. It splits the document into searchable sections, embeds them and links similar documents; until it runs, search can't find the document. Use `link_documents` for a specific known relationship.
 - In your summary, report the new document id and any links created. A similarity of 0.90 or more usually means a near-duplicate; say so instead of presenting it as new work.
 
 Agent documents are recorded with `source = agent`. The sync never edits or removes them.
+
+For a Drive document with a Document Index row, record the same things in the row instead, so people see them in the sheet and the app:
+
+- **Based on:** the Document IDs of the documents you built it from, comma-separated (the documents your search turned up and you actually used). The sync turns each into an `informed_by` link.
+- **Supersedes document ID:** the Document ID it replaces, when it is a new version of an earlier document.
+- **Change note:** with Supersedes document ID, one to three lines on what changed and why ("Recommends Stripe instead of Paddle; fees updated to 2026 rates").
+
+Leave a column alone if the sheet doesn't have it. The app flags documents, decisions and items built on a document that now has a newer version, so these columns decide what gets flagged.
 
 ## Document Index sync
 
@@ -64,6 +73,7 @@ Agent documents are recorded with `source = agent`. The sync never edits or remo
 
 - imports or refreshes Document Index rows with Graph Inclusion TRUE, embedding only files whose Drive revision changed;
 - removes previously imported rows that are now FALSE or gone from the sheet;
+- adds `supersedes` links from Supersedes document ID and `informed_by` links from Based on (a removed Based on ID keeps its earlier link);
 - writes Graph Sync Status, Graph Document ID and Last Synced Revision back to the sheet.
 
 Results appear in the sheet, not in the tool response. Graph Sync Status values:

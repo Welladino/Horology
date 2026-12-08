@@ -45,6 +45,26 @@ class TestFieldParsing:
     def test_a_workbook_without_them_still_parses(self):
         rows, _ = index.parse([HEADER, row("1", "A", "fileAAAAAAAAAA", True)])
         assert (rows[0].domain, rows[0].pipeline_id) == ("", "")
+        assert rows[0].based_on == ()
+
+    def test_based_on_lists_document_ids(self):
+        rows, _ = index.parse([HEADER + ["Based on"], row("1", "A", "fileAAAAAAAAAA", True) + ["12, 29;12  30"],
+                               row("2", "B", "fileBBBBBBBBBB", True) + [7.0]])
+        assert [r.based_on for r in rows] == [("12", "29", "30"), ("7",)]
+
+
+def test_based_on_links_only_imported_rows_to_documents_in_the_graph():
+    rows, _ = index.parse([HEADER + ["Based on"], row("1", "A", "fileAAAAAAAAAA", True) + ["2, 3, 1, 9"],
+                           row("2", "B", "fileBBBBBBBBBB", True) + [""], row("3", "C", "fileCCCCCCCCCC", True) + ["1"],
+                           row("4", "D", "fileDDDDDDDDDD", True) + ["1"]])
+    results = {"1": ("synced", 101, "1"), "2": ("unchanged", 102, "1"), "3": ("error", "", ""), "4": ("not_shared", "", "")}
+    graph_ids = {"1": 101, "2": 102, "3": 103}
+    link = AsyncMock(side_effect=lambda doc, sources: set(sources))
+    with patch.object(sync.documents, "link_based_on", link):
+        added = asyncio.run(sync._link_based_on("test-ws", rows, results, graph_ids))
+    # Row 1 links to 2 and 3 (3 keeps its earlier graph copy); itself and the unknown 9 are skipped.
+    link.assert_awaited_once_with(101, [102, 103])
+    assert added == 2
 
 
 def test_a_failed_mid_run_status_write_is_kept_for_the_next_one():
