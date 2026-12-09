@@ -49,6 +49,15 @@ class AgentPathTests(unittest.TestCase):
         run.assert_not_called()
         self.assertFalse(result["found"])
 
+    def test_a_link_and_its_target_are_listed_once(self):
+        target = self.program("docker")
+        links = self.root / "bin"
+        links.mkdir()
+        (links / "docker").symlink_to(target)
+        with patch.object(agents.shutil, "which", return_value=str(links / "docker")), \
+                patch.object(agents, "SEARCH", [str(self.root)]):
+            self.assertEqual(agents.detect("Hermes"), [str(links / "docker")])
+
     def test_detect_reads_usual_locations(self):
         codex = self.program("codex")
         with patch.object(agents, "SEARCH", [str(self.root)]), patch("agents.shutil.which", return_value=None):
@@ -83,6 +92,18 @@ class DeepCheckTests(unittest.TestCase):
                "claude.ai GitBook: https://mcp.gitbook.com/… - ! Needs authentication\n")
         lines = agents.mcp_lines(out, lambda n: n, "claude.mcp")
         self.assertEqual([l["level"] for l in lines], ["ok", "bad"])
+        out = ("claude.ai Horology-tools: https://mcp-gateway-1.run.app/… - ! Needs authentication\n"
+               "claude.ai Horology-document-graph: https://document-graph-1.run.app/… - ✗ Failed to connect\n")
+        self.assertEqual([l["level"] for l in agents.mcp_lines(out, lambda n: n, "claude.mcp")], ["bad", "warn"])
+
+    def test_codex_connections_read_auth_status_not_the_word_oauth(self):
+        import json
+        server = lambda url, auth: {"enabled": True, "transport": {"url": url}, "auth_status": auth}
+        out = json.dumps([server("https://document-graph-1.run.app/mcp", "o_auth"),
+                          server("https://mcp-gateway-1.run.app/mcp", "not_logged_in")])
+        self.assertEqual([(l["level"], l["message"]) for l in agents.codex_mcp_lines(out)],
+                         [("ok", "Signed in"), ("warn", "Needs you to sign in.")])
+        self.assertEqual([l["level"] for l in agents.codex_mcp_lines("not json")], ["bad", "bad"])
 
     def test_details_are_skipped_for_a_missing_agent(self):
         self.assertEqual(agents.details("Hermes", {"found": False, "path": ""}), [])

@@ -81,6 +81,12 @@ async function checkNow(){
 // Fix text for each check, kept here so the runner only reports results. Commands are copied, never run.
 const HERMES='docker exec -it --user hermes horology-hermes /opt/hermes/.venv/bin/hermes'
 const DASHBOARD='http://localhost:9119'
+// The program as this computer runs it: the saved location, else the one the runner found.
+function program(command){
+  const device=selectedDevice.value,agent=selected.value?.agent
+  const path=device?.paths?.[agent]||device?.checks?.[agent]?.path||''
+  return path?(/^[\w./~-]+$/.test(path)?path:quote(path)):command
+}
 function fixFor(line){
   if(line.level==='ok'||line.level==='note')return null
   const k=line.key,bootstrap=cdFolder.value+' && ./scripts/ops/hermes/bootstrap.sh'
@@ -94,10 +100,15 @@ function fixFor(line){
     return {text:'Check the connection and its key in the profile\'s .env file, then run the bootstrap.',command:bootstrap,link:{label:'Hermes dashboard',url:DASHBOARD}}
   }
   if(k==='hermes.modal')return {text:'Create a Modal token with modal token new, put MODAL_TOKEN_ID and MODAL_TOKEN_SECRET in hermes/explorer/.env, then run the bootstrap.',command:bootstrap,link:{label:'Modal tokens',url:'https://modal.com/settings/tokens'}}
-  if(k.startsWith('claude.mcp.'))return line.level==='warn'?{text:'Open Claude Code in Terminal, type /mcp and sign in to the Horology connector.',command:'claude'}:{text:'Add the Horology connectors in Claude (Customize, then Connectors). Their addresses are on the MCP page. Claude Code picks them up from your claude.ai account.'}
-  if(k.startsWith('codex.mcp.'))return {text:'Add the Horology connections to Codex and sign in. Their addresses are on the MCP page.',command:'codex mcp login horology-document-graph --oauth-client-registration dcr'}
-  if(k==='claude.signin')return {text:'Open Claude Code once in Terminal and sign in.',command:'claude'}
-  if(k==='codex.signin')return {text:'Sign in to Codex in Terminal.',command:'codex login'}
+  if(k.startsWith('claude.mcp.'))return line.level==='warn'?{text:'Open Claude Code in Terminal, type /mcp and sign in to the Horology connector.',command:program('claude')}:{text:'Add the Horology connectors in Claude (Customize, then Connectors). Their addresses are on the MCP page. Claude Code picks them up from your claude.ai account.'}
+  if(k.startsWith('codex.mcp.')){
+    const name=k.endsWith('document-graph')?'horology-document-graph':'horology'
+    return line.message==='Not added.'||line.level==='bad'
+      ?{text:'Add the Horology connection to Codex. Its address is on the MCP page; then sign in with the command below.',command:program('codex')+' mcp login '+name+' --oauth-client-registration dcr'}
+      :{text:'Sign in to this connection again, then Check now.',command:program('codex')+' mcp login '+name+' --oauth-client-registration dcr'}
+  }
+  if(k==='claude.signin')return {text:'Open Claude Code once in Terminal and sign in.',command:program('claude')}
+  if(k==='codex.signin')return {text:'Sign in to Codex in Terminal.',command:program('codex')+' login'}
   return null
 }
 

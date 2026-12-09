@@ -39,11 +39,14 @@ def usable(agent, path):
 
 def detect(agent):
     """Executables named for the agent in PATH and the usual install locations."""
-    found = []
+    found, real = [], set()
     for path in [shutil.which(COMMANDS[agent])] + [
             match for folder in SEARCH for match in glob.glob(os.path.join(os.path.expanduser(folder), COMMANDS[agent]))]:
-        if path and usable(agent, path) and path not in found:
+        # A link and the file it points to are the same program, so it is listed once,
+        # by the first path found (PATH comes first).
+        if path and usable(agent, path) and os.path.realpath(path) not in real:
             found.append(path)
+            real.add(os.path.realpath(path))
     return found[:5]
 
 
@@ -111,19 +114,48 @@ def line(key, group, label, level, message=""):
     return {"key": key, "group": group, "label": label, "level": level, "message": message[:200]}
 
 
+SERVICES = (("document graph", "document-graph"), ("tools gateway", "mcp-gateway"))
+
+
 def mcp_lines(output, label_for, key_prefix):
-    """Connector lines from `claude mcp list` or `codex mcp list` for the Horology services."""
+    """Connector lines from `claude mcp list` for the Horology services. Each row ends in
+    "✔ Connected", "! Needs authentication" or "✗ Failed to connect"."""
     lines = []
-    for name, needle in (("document graph", "document-graph"), ("tools gateway", "mcp-gateway")):
-        match = next((row for row in output.splitlines() if needle in row.lower()), "")
-        if not match:
-            lines.append(line(key_prefix + "." + needle, "Connections", label_for(name), "bad", "Not added."))
-        elif "connected" in match.lower() and "✗" not in match and "!" not in match.split(" - ")[-1]:
-            lines.append(line(key_prefix + "." + needle, "Connections", label_for(name), "ok", "Connected"))
-        elif "auth" in match.lower():
-            lines.append(line(key_prefix + "." + needle, "Connections", label_for(name), "warn", "Needs you to sign in."))
+    for name, needle in SERVICES:
+        key, label = key_prefix + "." + needle, label_for(name)
+        row = next((r for r in output.splitlines() if needle in r.lower()), "")
+        status = row.rsplit(" - ", 1)[-1].lower() if row else ""
+        if not row:
+            lines.append(line(key, "Connections", label, "bad", "Not added."))
+        elif "connected" in status and "✗" not in status and "failed" not in status:
+            lines.append(line(key, "Connections", label, "ok", "Connected"))
+        elif "auth" in status:
+            lines.append(line(key, "Connections", label, "warn", "Needs you to sign in."))
         else:
-            lines.append(line(key_prefix + "." + needle, "Connections", label_for(name), "ok", "Added"))
+            lines.append(line(key, "Connections", label, "bad", "Could not connect."))
+    return lines
+
+
+def codex_mcp_lines(output, key_prefix="codex.mcp"):
+    """Connector lines from `codex mcp list --json`. Codex reports whether each one is signed
+    in (auth_status o_auth or bearer_token), not whether it is reachable."""
+    try:
+        servers = json.loads(output or "[]")
+    except ValueError:
+        servers = []
+    lines = []
+    for name, needle in SERVICES:
+        key, label = key_prefix + "." + needle, "Horology " + name
+        server = next((s for s in servers if isinstance(s, dict)
+                       and needle in str((s.get("transport") or {}).get("url", "")).lower()), None)
+        if not server:
+            lines.append(line(key, "Connections", label, "bad", "Not added."))
+        elif not server.get("enabled", True):
+            lines.append(line(key, "Connections", label, "bad", "Added but turned off."))
+        elif server.get("auth_status") in ("o_auth", "bearer_token"):
+            lines.append(line(key, "Connections", label, "ok", "Signed in"))
+        else:
+            lines.append(line(key, "Connections", label, "warn", "Needs you to sign in."))
     return lines
 
 
@@ -146,7 +178,7 @@ def details_codex(path, base):
     lines = [line("codex.signin", "On this computer", "Signed in", "ok" if base["signedIn"] else "bad",
                   "" if base["signedIn"] else "Run codex login.")]
     try:
-        lines += mcp_lines(run([path, "mcp", "list"], timeout=60).stdout, lambda n: "Horology " + n, "codex.mcp")
+        lines += codex_mcp_lines(run([path, "mcp", "list", "--json"], timeout=60).stdout)
     except (OSError, subprocess.TimeoutExpired):
         lines.append(line("codex.mcp", "Connections", "Horology connectors", "warn", "codex mcp list did not answer."))
     cache = Path(os.path.expanduser("~/.codex/plugins/cache"))
