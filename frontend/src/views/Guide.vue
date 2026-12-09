@@ -161,7 +161,15 @@ const AGENTS=[
 
       <template v-else-if="current==='computers'">
         <p class="guide-lead">Connecting a computer lets you press <b>Run</b> on a Pipeline item and have it start on your Mac. It's optional.</p>
-        <p>A small runner on your Mac checks for runs you requested and starts Claude Code or Codex for each one. You connect it once by pasting a command from the Computers page into Terminal. The page shows whether each computer is online and which agents it found.</p>
+        <p>A small runner on your Mac checks for runs you requested and starts Claude Code, Codex or Hermes for each one. You connect it once by pasting a command from the Computers page into Terminal. The page shows whether each computer is online and which agents it found. Each agent's <b>checks</b> open in the side panel; <b>Check now</b> looks at its connections and skills.</p>
+        <h3>Hermes</h3>
+        <p>Hermes is an optional agent runtime that runs in Docker on your Mac. A Hermes run starts by messaging <b>Coordinator</b>, which hands the item to its teammates on Hermes's own task board:</p>
+        <dl class="guide-defs">
+          <dt>Coordinator</dt><dd>Reads the Pipeline and dispatches. It never changes a row or writes a deliverable.</dd>
+          <dt>Operator</dt><dd>Does the item's work: research, documents, the Pipeline and register updates, and the run record.</dd>
+          <dt>Explorer</dt><dd>Does code steps in an isolated sandbox (Modal), and returns a branch and test results to Operator.</dd>
+        </dl>
+        <p>Hermes uses Composio for Google and Modal for its sandbox. You set both up in their own dashboards and in Hermes; the workspace only checks them.</p>
         <p>Without a connected computer, start runs yourself: open Claude Code or Codex and ask it to "run the Ready items" or "run item 42".</p>
       </template>
 

@@ -96,9 +96,12 @@ const workerLabel = computed(()=>!props.worker ? 'Run status unavailable' : !pro
               <p v-if="request.state==='queued'">Waiting for the local runner. Keep its computer awake and connected.</p>
               <p v-if="request.state==='claimed' && !stuck">The worker has a run claim. Completion is confirmed from the run record.</p>
               <p v-if="stuck">{{worker?.online ? 'The runner picked this up but never claimed a run.' : 'The runner stopped checking in during this run.'}}</p>
-              <p v-if="request.state==='review'">Inspect the outcome and deliverables before requesting more work.</p>
+              <p v-if="request.state==='review' && request.kanbanTask">Operator works on it in Hermes, with Explorer for any code steps. The Pipeline row and the run record show when it finishes.</p>
+              <p v-else-if="request.state==='review'">Inspect the outcome and deliverables before requesting more work.</p>
+              <small v-if="request.kanbanTask">Kanban task {{request.kanbanTask}}</small>
               <small v-if="request.runId">Run {{request.runId}}</small><small v-if="updated">Updated {{updated}}</small>
               <a v-if="safeLink(request.sessionLink)" :href="request.sessionLink" target="_blank" rel="noopener">Open run session <PhArrowUpRight :size="13" aria-hidden="true"/></a><small v-else-if="request.sessionLink">Session · {{request.sessionLink}}</small>
+              <a v-if="request.kanbanTask" href="http://localhost:9119" target="_blank" rel="noopener">Open the Hermes dashboard <PhArrowUpRight :size="13" aria-hidden="true"/></a>
               <template v-if="['reserved','claimed'].includes(request.state)">
                 <p class="panel-hint">{{stuck ? 'Release it, then request the run again. If this computer kept the run claim, the runner continues that run.' : 'If the runner stopped during this run, release the request to request it again.'}}</p>
                 <BaseButton :variant="stuck ? 'primary' : undefined" :disabled="busy" @click="$emit('release',item.ID)">Release request</BaseButton>

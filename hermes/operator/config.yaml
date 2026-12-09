@@ -249,7 +249,7 @@ mcp_servers:
       Authorization: Bearer ${GITHUB_MCP_TOKEN}
     enabled: true
   Composio Operator:
-    url: https://backend.composio.dev/tool_router/trs_5ExexbFhlTrd/mcp
+    url: ${COMPOSIO_OPERATOR_URL}
     headers:
       x-api-key: ${COMPOSIO_HOROLOGY}
     enabled: true

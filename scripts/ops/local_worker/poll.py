@@ -225,12 +225,15 @@ async def main(google_clasp_auth=None, probe=False):
 async def check_in(queue, graph_session, paths, checked_at, enabled_shown):
     import agents
     reply = await queue("next") or {}
-    if (reply.get("paths") != paths or time.monotonic() - checked_at > CHECK_EVERY
+    deep = reply.get("checkNow") is True
+    if (deep or reply.get("paths") != paths or time.monotonic() - checked_at > CHECK_EVERY
             or GRAPH_STATE.get("sent") != GRAPH_STATE["connected"]):
         paths = reply.get("paths") or {}
-        checks, detected = await asyncio.to_thread(agents.check_all, paths)
+        if deep:
+            say("Check now: checking each agent's connections and skills (this can take a minute)…")
+        checks, detected = await asyncio.to_thread(agents.check_all, paths, deep)
         graph = {key: GRAPH_STATE[key] for key in ("connected", "message")}
-        await queue("checks", checks=checks, detected=detected, graph=graph)
+        await queue("checks", checks=checks, detected=detected, graph=graph, deep=deep)
         GRAPH_STATE["sent"] = graph["connected"]
         checked_at = time.monotonic()
         say("Agents checked: " + "; ".join(agent + " " + describe(check) for agent, check in checks.items()))

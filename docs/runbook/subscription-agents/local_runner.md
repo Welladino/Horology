@@ -2,20 +2,20 @@
 
 ## Purpose
 
-Lets **Request run** on a Pipeline item start Claude Code or Codex on your own computer. The workspace page cannot start programs on a computer itself, so a small runner on that computer checks the workspace for queued work. All connections go out from the computer, and it opens no port.
+Lets **Request run** on a Pipeline item start Claude Code, Codex or Hermes on your own computer. The workspace page cannot start programs on a computer itself, so a small runner on that computer checks the workspace for queued work. All connections go out from the computer, and it opens no port.
 
 The **Computers** page in the workspace (menu → Computers, or `#computers`) has four parts:
 - turn local runs on or off;
 - create a one-time connection command;
 - see each connected computer;
-- set where Claude Code and Codex are installed on each computer.
+- set where Claude Code, Codex and Hermes are installed on each computer, and open each agent's checks.
 
 ## Prerequisites
 
 On the computer that will run agents:
 - A Horology checkout with its `.venv` set up (`python -m venv .venv && .venv/bin/pip install -r requirements.txt`, or as in [setup](../setup/)).
 - clasp signed in to the Google account that owns the workspace (`npx @google/clasp login`). The runner uses `~/.clasprc.json` to call the owner-only web app.
-- Claude Code or Codex installed and signed in.
+- Claude Code or Codex installed and signed in, or Hermes set up in Docker ([Hermes setup](../docker/hermes_setup.md)).
 - Access to the document graph; the first run prints a sign-in link.
 
 ## Connect a computer
@@ -45,6 +45,7 @@ The runner looks in `PATH` and the usual install folders, and lists what it find
 - `/opt/homebrew/bin`
 - `/usr/local/bin`
 - npm, bun, volta and nvm folders
+- `/Applications/Docker.app/Contents/Resources/bin`, for Hermes
 
 To use a found location, select **Use …**. To find one yourself, select **Copy a prompt to find it**, paste the prompt into Claude Code or Codex, and paste the path it gives back. Then select **Save**.
 
@@ -53,9 +54,35 @@ The runner rechecks within about a minute of a change, and every 10 minutes othe
 The runner only starts a file that meets all of these:
 - the path is absolute, or starts with `~/`;
 - the file exists and is executable;
-- the file is named `claude` (for Claude Code) or `codex` (for Codex).
+- the file is named `claude` (for Claude Code), `codex` (for Codex) or `docker` (for Hermes).
+
+Hermes runs in Docker, so its location is the `docker` command. The runner reaches Hermes with `docker exec` in the `horology-hermes` container; on each check-in it reports Hermes as **Ready**, **Not running** (Docker or the container is down) or **Not found** (no Docker).
 
 If a saved path stops working, runs for that agent fail with a message pointing to the Computers page, and the runner does not fall back to another copy.
+
+## Agent checks and Check now
+
+Each agent row has an **… checks** link. It swaps the right-hand panel from **Connect a computer** to that agent's checklist. **Check now** asks the runner for the deeper checks at its next check-in (within 30 seconds); they take about a minute. They only read:
+
+| Agent | Checks |
+| --- | --- |
+| Claude Code | Signed in; Horology document graph and tools connectors in `claude mcp list`; Horology plugins in `claude plugin list` (a note for now) |
+| Codex | Signed in; Horology connections in `codex mcp list`; Horology plugins in `~/.codex/plugins/cache` (a note for now) |
+| Hermes | Docker and the container; the three profiles and their gateways; the installed `horology-supervisor` skill against this folder's copy; `hermes mcp test` for each enabled connection of Coordinator and Operator; `modal app list` with Explorer's credentials |
+
+A check that fails shows a short fix with a command to copy or a dashboard link. The row then shows **N to fix** until the next Check now. Nothing is set up from the page, and no key or token passes through the workspace.
+
+## Hermes runs
+
+**Request run** on a Hermes item claims the run as Hermes/Local, like any local run, then sends Coordinator one fixed message naming only the Pipeline ID and run ID:
+
+```text
+hermes chat -q "<dispatch item N with run R-n>" --oneshot -Q    (inside horology-hermes, default profile)
+```
+
+Coordinator creates the Operator Kanban task with that run ID, following the [dispatch adapter](../../../scripts/ops/hermes/horology_supervisor_dispatch.md). The runner checks the task on Hermes's board (`hermes kanban show`), records its ID on the request and closes the ticket. Operator owns the run from there and calls `finish_run`; the item page shows the Kanban task and a link to the Hermes dashboard.
+
+If Hermes isn't running, the run fails before any message is sent. If Coordinator creates no task (for example, one is already open for the item), the runner releases its claim and the request shows **Failed** with the reason.
 
 ## Start it again later
 

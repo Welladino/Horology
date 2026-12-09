@@ -113,13 +113,23 @@ async def _process(queue, graph, launchers, request, programs, ticket, report, s
     state["launched"] = True
     try:
         session = await launchers[agent_type](pipeline_id, run_id, program)
-    except OSError:
-        message = f"Could not start the local {agent_type} CLI."
+    except (OSError, asyncio.TimeoutError) as error:
+        detail = str(error) if agent_type in HANDOFF and isinstance(error, OSError) else ""
+        message = f"Could not start the local {agent_type} CLI." + (" " + detail if detail else "")
         await graph("finish_run", run_id=run_id, status="failed", notes=message)
         await report("failed", message, runId=run_id)
         return
     finally:
         beat.cancel()
+    if agent_type in HANDOFF:
+        if not session:
+            message = "Hermes Coordinator did not create a Kanban task. Check the Hermes dashboard, then request the run again."
+            await graph("finish_run", run_id=run_id, status="released", notes=message)
+            await report("failed", message, runId=run_id)
+            return
+        await report("review", "Sent to Hermes Coordinator. Operator works on it as Kanban task " + session
+                     + "; its run record shows when it finishes.", runId=run_id, kanbanTask=session)
+        return
     # A CLI exit cannot certify item completion. Follow the durable record.
     history = await graph("list_runs", pipeline_id=int(pipeline_id), since_hours=24)
     record = next((r for r in history if r["run_id"] == run_id), {})
@@ -171,5 +181,36 @@ async def codex_local(pipeline_id, run_id, program="codex"):
     return ""
 
 
-LOCAL_LAUNCHERS = {"Claude Code": claude_local, "Codex": codex_local}
-DEFAULT_PROGRAMS = {"Claude Code": "claude", "Codex": "codex"}
+def hermes_prompt(pipeline_id, run_id):
+    # Only identifiers enter the message, as for the other launchers. Coordinator dispatches;
+    # Operator does the work under the run this runner already claimed.
+    return (f"Use the horology-supervisor skill in dispatch mode for Pipeline item {pipeline_id} only. "
+            f"The workspace's local runner already claimed run {run_id} for it as Hermes/Local. "
+            f"Create the Operator Kanban task with that run ID, telling Operator it is already claimed "
+            "and not to claim again, unless an open task for this item already exists. "
+            "Reply with only the Kanban task ID, or NONE and the reason.")
+
+
+async def hermes_local(pipeline_id, run_id, program="docker"):
+    """Send Coordinator one fixed message. Returns the Kanban task ID once Hermes's own board
+    confirms a task for this item, or "" if Coordinator created none."""
+    from agents import HERMES_BIN, HERMES_CONTAINER, hermes_status
+    running, _, problem = await asyncio.to_thread(hermes_status, program)
+    if not running:
+        raise OSError(problem + " Check Hermes on the Computers page.")
+    hermes = [program, "exec", "--user", "hermes", HERMES_CONTAINER, HERMES_BIN]
+    reply = (await asyncio.wait_for(run_cli(*hermes, "chat", "-q", hermes_prompt(pipeline_id, run_id),
+                                            "--oneshot", "-Q"), timeout=600)).decode(errors="replace")
+    match = re.search(r"\bt_[0-9a-f]{6,}\b", reply)
+    if not match or re.search(r"\bNONE\b", reply):
+        return ""
+    # The reply is model text, so the task is checked on the board before it is reported.
+    shown = (await run_cli(*hermes, "kanban", "show", match.group(0))).decode(errors="replace")
+    return match.group(0) if f"Pipeline {pipeline_id} " in shown else ""
+
+
+LOCAL_LAUNCHERS = {"Claude Code": claude_local, "Codex": codex_local, "Hermes": hermes_local}
+DEFAULT_PROGRAMS = {"Claude Code": "claude", "Codex": "codex", "Hermes": "docker"}
+# Agents whose launcher only hands the item on. The run carries on elsewhere and its own
+# session calls finish_run, so the ticket closes once the hand-off is confirmed.
+HANDOFF = {"Hermes"}

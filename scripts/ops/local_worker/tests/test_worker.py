@@ -136,3 +136,74 @@ class LauncherTests(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class HermesLauncherTests(unittest.IsolatedAsyncioTestCase):
+    async def test_hands_off_and_closes_the_ticket_with_the_kanban_task(self):
+        from worker import process_one
+        ready = {"ID":"5","Agent type":"Hermes","Agent status":"Ready","Run location":"Local"}
+        reports, calls = [], []
+
+        async def queue(action, **kw):
+            if action == "read":
+                return ready
+            reports.append(kw)
+
+        async def graph(name, **kw):
+            calls.append(name)
+            return [] if name == "list_runs" else {"claimed": True, "run_id": "R-9"}
+
+        launcher = AsyncMock(return_value="t_1a2b3c4d")
+        await process_one(queue, graph, {"Hermes": launcher}, request={"id":"5","ticket":"x","agentType":"Hermes"},
+                          programs={"Hermes": "/usr/local/bin/docker"})
+        launcher.assert_awaited_once_with("5", "R-9", "/usr/local/bin/docker")
+        self.assertEqual(reports[-1]["state"], "review")
+        self.assertEqual(reports[-1]["kanbanTask"], "t_1a2b3c4d")
+        self.assertNotIn("finish_run", calls)  # Operator owns finish_run
+
+    async def test_no_task_releases_the_claim_and_fails_the_ticket(self):
+        from worker import process_one
+        ready = {"ID":"5","Agent type":"Hermes","Agent status":"Ready","Run location":"Local"}
+        reports, calls = [], []
+
+        async def queue(action, **kw):
+            if action == "read":
+                return ready
+            reports.append(kw)
+
+        async def graph(name, **kw):
+            calls.append((name, kw))
+            return [] if name == "list_runs" else {"claimed": True, "run_id": "R-9"}
+
+        await process_one(queue, graph, {"Hermes": AsyncMock(return_value="")},
+                          request={"id":"5","ticket":"x","agentType":"Hermes"}, programs={"Hermes": "docker"})
+        self.assertEqual(reports[-1]["state"], "failed")
+        self.assertIn(("finish_run", {"run_id": "R-9", "status": "released", "notes": reports[-1]["message"]}), calls)
+
+    async def test_launcher_sends_only_identifiers_and_checks_the_board(self):
+        import worker
+        replies = [b"Created t_1a2b3c4d for it.", b"t_1a2b3c4d  todo  operator  Pipeline 5 \\xc2\\xb7 Something"]
+        with patch.object(worker, "run_cli", AsyncMock(side_effect=replies)) as cli, \
+                patch("agents.hermes_status", return_value=(True, "v0.22.5", "")):
+            self.assertEqual(await worker.hermes_local("5", "R-9", "docker"), "t_1a2b3c4d")
+        chat = cli.await_args_list[0].args
+        self.assertEqual(chat[:6], ("docker", "exec", "--user", "hermes", "horology-hermes", "/opt/hermes/.venv/bin/hermes"))
+        self.assertEqual(chat[6:8], ("chat", "-q"))
+        self.assertIn("Pipeline item 5 only", chat[8])
+        self.assertIn("R-9", chat[8])
+
+    async def test_launcher_ignores_a_task_for_another_item_or_none(self):
+        import worker
+        with patch("agents.hermes_status", return_value=(True, "v0.22.5", "")):
+            with patch.object(worker, "run_cli", AsyncMock(side_effect=[b"t_1a2b3c4d", b"Pipeline 6 \\xc2\\xb7 x"])):
+                self.assertEqual(await worker.hermes_local("5", "R-9"), "")
+            with patch.object(worker, "run_cli", AsyncMock(return_value=b"NONE: t_1a2b3c4d is already open")):
+                self.assertEqual(await worker.hermes_local("5", "R-9"), "")
+
+    async def test_stopped_hermes_fails_before_any_message_is_sent(self):
+        import worker
+        with patch("agents.hermes_status", return_value=(False, "", "The Hermes container is stopped.")), \
+                patch.object(worker, "run_cli", AsyncMock()) as cli:
+            with self.assertRaisesRegex(OSError, "container is stopped"):
+                await worker.hermes_local("5", "R-9")
+        cli.assert_not_awaited()

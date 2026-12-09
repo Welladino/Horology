@@ -41,6 +41,19 @@ Pass `skills: ["horology-supervisor"]`. A second task for the same item is still
 safe while its claim is live: Operator must stop when `claim_item` returns
 `claimed: false`.
 
+**Started from the workspace app.** When the founder presses Request run, the
+local runner claims the run as Hermes/Local and sends Coordinator a one-shot
+message naming one Pipeline ID and its run ID. Dispatch that item only, with the
+same open-task check. Give the Operator task the prompt:
+
+> Use the horology-supervisor skill in item mode for Pipeline item `<ID>`. Run
+> `<run ID>` is already claimed for it as Hermes/Local; use that run ID and do
+> not claim again.
+
+Reply with only the new task ID, or `NONE` and the reason when no task was
+created (for example, an open task already exists). The runner checks the ID on
+the board and releases its claim when there is none.
+
 Record the Kanban task and run identifiers when Operator reports them. A Kanban
 task is not a run claim and must never be presented as one.
 

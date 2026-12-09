@@ -58,6 +58,12 @@ Open the local Hermes dashboard at **[http://localhost:9119](http://localhost:91
 
 Hermes' host ports are bound to localhost. Operator's tracked configuration points to the deployed HTTPS document graph and gateway; the gateway filter selects 13 tools and excludes `publish_synthesis`. Coordinator and Operator also have separate hosted Composio MCP sessions with different Google Workspace permissions. Local MCP containers remain available for development and tests but are not Operator's configured route. The old document-graph embedding-sweep cron job is paused.
 
+## Runs from the workspace app
+
+The workspace's local runner treats Hermes as a third local agent beside Claude Code and Codex. Its location is the `docker` command, and the runner reaches Hermes only through `docker exec` in `horology-hermes`. **Request run** on a Hermes item claims the run as Hermes/Local, then sends Coordinator (the default profile) one fixed `hermes chat --oneshot` message with only the Pipeline ID and run ID. Coordinator creates the Operator Kanban task with that run ID, so Operator does not claim again and still owns `finish_run`. The runner confirms the task on the board before it records the task ID and closes its ticket; with no task, it releases the claim.
+
+The Computers page's **Hermes checks** panel shows what the runner reads on **Check now**: Docker and the container, the three profiles and their gateways, whether the installed `horology-supervisor` skill matches the checkout, `hermes mcp test` for each enabled Coordinator and Operator connection, and Explorer's Modal token. The checks only read; Composio and Modal are set up in their own dashboards and in Hermes. Composio session URLs come from the ignored profile `.env` files (`COMPOSIO_COORDINATOR_URL`, `COMPOSIO_OPERATOR_URL`), not from tracked config.
+
 ## Skills and update responsibility
 
 Operator's reviewed identity lives in `hermes/operator/SOUL.md` and is installed at `/opt/data/profiles/operator/SOUL.md`. The filename is part of Hermes' identity system; the heading and file contents define the agent's posture. Stable operating rules live beside it in `.hermes.md`, while task-specific workflow rules remain in the relevant skills.

@@ -3,7 +3,7 @@ import stat
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import agents
 
@@ -69,3 +69,27 @@ class AddressTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DeepCheckTests(unittest.TestCase):
+    def test_enabled_hermes_servers_keep_names_with_spaces(self):
+        listing = ("  document-graph-https https://document-graph-36...   11 selected  ✓ enabled\n"
+                   "  mcp-gateway      http://horology-mcp-gatew...   all          ✗ disabled\n"
+                   "  Composio Coordinator https://backend.composio....   all          ✓ enabled\n")
+        self.assertEqual(agents.enabled_servers(listing), ["document-graph-https", "Composio Coordinator"])
+
+    def test_connector_lines_read_claude_mcp_list(self):
+        out = ("claude.ai Horology-document-graph: https://document-graph-1.run.app/… - ✔ Connected\n"
+               "claude.ai GitBook: https://mcp.gitbook.com/… - ! Needs authentication\n")
+        lines = agents.mcp_lines(out, lambda n: n, "claude.mcp")
+        self.assertEqual([l["level"] for l in lines], ["ok", "bad"])
+
+    def test_details_are_skipped_for_a_missing_agent(self):
+        self.assertEqual(agents.details("Hermes", {"found": False, "path": ""}), [])
+
+    def test_hermes_needs_docker_running_and_the_container_up(self):
+        stopped = Mock(returncode=0, stdout="false\n")
+        with patch.object(agents, "run", side_effect=[Mock(returncode=0, stdout="29.8.0"), stopped]):
+            self.assertEqual(agents.hermes_status("docker"), (False, "", "The Hermes container is stopped. Run the Hermes bootstrap."))
+        with patch.object(agents, "run", return_value=Mock(returncode=1, stdout="")):
+            self.assertFalse(agents.hermes_status("docker")[0])

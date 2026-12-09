@@ -37,7 +37,7 @@ session that was created from it. After changing a Session Config, choose one
 of these approaches:
 
 1. **Create a new session.** This is the simplest approach. Composio returns a
-   new MCP URL, which you place in the relevant Hermes `config.yaml`.
+   new MCP URL, which you place in the relevant Hermes `.env` file (below).
 2. **Update the existing session.** Reapply the Session Config to its existing
    `trs_...` session. Its MCP URL remains unchanged.
 
@@ -110,35 +110,37 @@ URL continues to identify the same `trs_...` session.
 
 ## Add the connection to Hermes
 
-For a new session, replace the existing `url` under the relevant connection:
+The tracked Hermes configs name each connection but not its session. The URL
+and the API key both live in the profile's ignored `.env` file, so the public
+repository never carries your session and each user's bootstrap uses their own.
 
-- Coordinator: `hermes/coordinator/config.yaml`, under
-  `mcp_servers.Composio Coordinator`.
-- Operator: `hermes/operator/config.yaml`, under
-  `mcp_servers.Composio Operator`.
+| Profile | Connection in the tracked config | Ignored file | Variables |
+| --- | --- | --- | --- |
+| Coordinator | `hermes/coordinator/config.yaml`, `Composio Coordinator` | `hermes/.env` | `COMPOSIO_COORDINATOR_URL`, `COMPOSIO_HOROLOGY` |
+| Operator | `hermes/operator/config.yaml`, `Composio Operator` | `hermes/operator/.env` | `COMPOSIO_OPERATOR_URL`, `COMPOSIO_HOROLOGY` |
 
-The connection should retain this structure:
+The tracked connection looks like this; Hermes fills in `${...}` from the
+profile's `.env` when it loads the config:
 
 ```yaml
 Composio Operator:
-  url: https://URL-RETURNED-BY-COMPOSIO/mcp
+  url: ${COMPOSIO_OPERATOR_URL}
   headers:
     x-api-key: ${COMPOSIO_HOROLOGY}
   enabled: true
 ```
 
-Put the real API key in the appropriate ignored credential file:
-
-- Coordinator: `hermes/.env`
-- Operator: `hermes/operator/.env`
+Put the real values in the ignored files, for example in `hermes/operator/.env`:
 
 ```dotenv
+COMPOSIO_OPERATOR_URL=https://URL-RETURNED-BY-COMPOSIO/mcp
 COMPOSIO_HOROLOGY=your-real-api-key
 ```
 
-Do not put the key in `config.yaml`, `.env.example` or documentation. If both
-profiles use the same key, it must still be present in each profile's `.env`
-because Hermes loads profile environments separately.
+Do not put the URL or key in `config.yaml`, `.env.example` or documentation. If
+both profiles use the same key, it must still be present in each profile's
+`.env` because Hermes loads profile environments separately. Coordinator's
+session is read-only by its Session Config; Operator's is read and write.
 
 ## Apply and verify
 
@@ -181,8 +183,8 @@ unset COMPOSIO_API_KEY
 - **The request returns 401 or 403:** check the API key and its Composio session
   management and execution permissions. Do not print the key while debugging.
 - **A new session works but Hermes does not:** verify that the returned MCP URL
-  is in the correct profile config and that `COMPOSIO_HOROLOGY` exists in that
-  profile's `.env`.
+  is in `COMPOSIO_COORDINATOR_URL` or `COMPOSIO_OPERATOR_URL` in that profile's
+  `.env`, that `COMPOSIO_HOROLOGY` is there too, and that you reran the bootstrap.
 
 Composio reference: [Sessions](https://docs.composio.dev/reference/api-reference/tool-router)
 and [saved Session Configs](https://docs.composio.dev/docs/session-configs).

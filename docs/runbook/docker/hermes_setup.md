@@ -107,6 +107,13 @@ docker compose ps
 Open [http://localhost:9119](http://localhost:9119) and confirm that
 Coordinator, Operator and Explorer are available.
 
+To check everything at once, connect this computer on the workspace's
+**Computers** page ([local runner](../subscription-agents/local_runner.md)),
+open **Hermes checks** on its row and press **Check now**. It reports Docker,
+the container, the profiles, whether the Horology skills match this checkout,
+each Coordinator and Operator connection, and Explorer's Modal token, with a fix
+for each failed line.
+
 ## Where the Hermes image comes from
 
 Nous Research has already built Hermes and published this upstream image on
@@ -200,8 +207,14 @@ waits for the founder-provided GitHub hook; do not copy Operator credentials
 into Explorer to bypass it.
 
 The bundled GitHub skill remains disabled until a maintained replacement is
-selected. Composio permissions and MCP URLs are maintained separately for
-Coordinator and Operator; see the [Composio runbook](../mcp/composio.md).
+selected. Composio permissions and session URLs are maintained separately for
+Coordinator and Operator. The tracked configs read the URLs from
+`COMPOSIO_COORDINATOR_URL` in `hermes/.env` and `COMPOSIO_OPERATOR_URL` in
+`hermes/operator/.env`, so no session URL is in Git; see the
+[Composio runbook](../mcp/composio.md).
+
+`gateway.multiplex_profiles: true` in the Coordinator config lets one gateway
+process serve all three profiles. It is tracked so that the bootstrap keeps it.
 
 ### Tracked files and runtime state
 

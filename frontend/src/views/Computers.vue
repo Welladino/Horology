@@ -9,7 +9,7 @@ import IconAction from '../components/IconAction.vue'
 import LoadingState from '../components/LoadingState.vue'
 import EmptyState from '../components/EmptyState.vue'
 import {errorText,toast} from '../composables/useToasts'
-import {PhArrowClockwise,PhCheck,PhCopy,PhDesktop,PhLinkBreak,PhMagnifyingGlass,PhPlugsConnected} from '@phosphor-icons/vue'
+import {PhArrowClockwise,PhArrowLeft,PhArrowRight,PhArrowSquareOut,PhCheck,PhCopy,PhDesktop,PhLinkBreak,PhListChecks,PhMagnifyingGlass,PhPlugsConnected} from '@phosphor-icons/vue'
 
 // Connect a computer and tell it where each agent lives. The page never runs anything
 // itself: the runner on the computer checks the saved locations and reports back here.
@@ -27,7 +27,9 @@ async function load(quiet=false){
 }
 // Keep what the user is typing; fill in saved paths for fields they have not touched.
 function syncDrafts(){for(const device of data.value?.devices||[])for(const agent of data.value.agents){const key=device.id+'|'+agent.name;if(!(key in drafts.value))drafts.value[key]=device.paths?.[agent.name]||''}}
-onMounted(()=>{load();timer=setInterval(()=>load(true),15000)})
+// Every 15 seconds the page refreshes; while Check now is waiting, the open checklist refreshes every 5.
+let tick=0
+onMounted(()=>{load();timer=setInterval(()=>{tick++;if(tick%3===0)load(true);if(selected.value&&(tick%3===0||details.value?.checkRequested))loadDetails()},5000)})
 onUnmounted(()=>clearInterval(timer))
 
 async function run(key,method,...args){
@@ -54,6 +56,51 @@ async function disconnect(device){
   if(result){data.value=result;toast.success(device.name+' is disconnected.')}
 }
 
+// Agent checks panel. Opening a row's checks swaps the right-hand panel from Connect a computer
+// to that agent's checklist. The runner fills the list only when Check now is pressed.
+const selected=ref(null),details=ref(null)
+const selectedDevice=computed(()=>data.value?.devices.find(d=>d.id===selected.value?.deviceId)||null)
+const selectedAgent=computed(()=>data.value?.agents.find(a=>a.name===selected.value?.agent)||null)
+const selectedLines=computed(()=>details.value?.agents?.[selected.value?.agent]||null)
+const groups=computed(()=>{const out=[];for(const line of selectedLines.value?.lines||[]){let g=out.find(x=>x.name===line.group);if(!g)out.push(g={name:line.group,lines:[]});g.lines.push(line)}return out})
+const checking=computed(()=>!!(details.value?.checkRequested||selectedDevice.value?.checkRequested))
+async function loadDetails(){
+  if(!selected.value)return
+  try{details.value=await call('getLocalCheckDetails',selected.value.deviceId)}
+  catch(e){toast.error(errorText(e))}
+}
+function openChecks(device,agent){selected.value={deviceId:device.id,agent:agent.name};details.value=null;loadDetails()}
+function closeChecks(){selected.value=null;details.value=null}
+async function checkNow(){
+  const device=selectedDevice.value
+  const result=await run('check-'+device.id,'requestLocalCheck',device.id)
+  if(result){Object.assign(device,result);await loadDetails()
+    toast.success(device.online?device.name+' starts the checks within 30 seconds. They take about a minute.':device.name+' is not connected. The checks run when its runner starts.')}
+}
+
+// Fix text for each check, kept here so the runner only reports results. Commands are copied, never run.
+const HERMES='docker exec -it --user hermes horology-hermes /opt/hermes/.venv/bin/hermes'
+const DASHBOARD='http://localhost:9119'
+function fixFor(line){
+  if(line.level==='ok'||line.level==='note')return null
+  const k=line.key,bootstrap=cdFolder.value+' && ./scripts/ops/hermes/bootstrap.sh'
+  if(k==='hermes.docker')return {text:'Start Docker Desktop. If Hermes was never set up on this computer, or its container is gone, run the Hermes bootstrap in your Horology folder.',command:bootstrap}
+  if(['hermes.profiles','hermes.gateway','hermes.skills'].includes(k))return {text:'Run the Hermes bootstrap in your Horology folder. It copies the profiles and the Horology skills from this folder and restarts Hermes.',command:bootstrap}
+  if(k.startsWith('hermes.mcp.')){
+    const profile=k.split('.')[2],name=line.label.split(' · ').slice(1).join(' · ')
+    if(line.level==='warn')return {text:'Sign this connection in again. Run this in Terminal and open the link it prints, then Check now.',command:HERMES+' -p '+profile+' mcp login '+quote(name)}
+    if(/composio/i.test(name))return {text:'Check that '+(profile==='operator'?'hermes/operator/.env':'hermes/.env')+' has COMPOSIO_HOROLOGY (your API key) and '+(profile==='operator'?'COMPOSIO_OPERATOR_URL':'COMPOSIO_COORDINATOR_URL')+' (the session URL from the Composio dashboard), then run the bootstrap.',command:bootstrap,link:{label:'Composio dashboard',url:'https://dashboard.composio.dev'}}
+    if(/github/i.test(name))return {text:'Create a new GitHub token, put it in GITHUB_MCP_TOKEN in hermes/operator/.env, then run the bootstrap.',command:bootstrap,link:{label:'GitHub tokens',url:'https://github.com/settings/personal-access-tokens'}}
+    return {text:'Check the connection and its key in the profile\'s .env file, then run the bootstrap.',command:bootstrap,link:{label:'Hermes dashboard',url:DASHBOARD}}
+  }
+  if(k==='hermes.modal')return {text:'Create a Modal token with modal token new, put MODAL_TOKEN_ID and MODAL_TOKEN_SECRET in hermes/explorer/.env, then run the bootstrap.',command:bootstrap,link:{label:'Modal tokens',url:'https://modal.com/settings/tokens'}}
+  if(k.startsWith('claude.mcp.'))return line.level==='warn'?{text:'Open Claude Code in Terminal, type /mcp and sign in to the Horology connector.',command:'claude'}:{text:'Add the Horology connectors in Claude (Customize, then Connectors). Their addresses are on the MCP page. Claude Code picks them up from your claude.ai account.'}
+  if(k.startsWith('codex.mcp.'))return {text:'Add the Horology connections to Codex and sign in. Their addresses are on the MCP page.',command:'codex mcp login horology-document-graph --oauth-client-registration dcr'}
+  if(k==='claude.signin')return {text:'Open Claude Code once in Terminal and sign in.',command:'claude'}
+  if(k==='codex.signin')return {text:'Sign in to Codex in Terminal.',command:'codex login'}
+  return null
+}
+
 // Commands are built here so the code and address never pass through anything but this page.
 const quote=text=>"'"+String(text).replace(/'/g,"'\\''")+"'"
 const cdFolder=computed(()=>{const value=folder.value.trim()||'~/Horology';return value.startsWith('~/')?'cd ~/'+quote(value.slice(2)):'cd '+quote(value)})
@@ -65,6 +112,9 @@ const expiresAt=computed(()=>pairing.value?new Date(pairing.value.expires).toLoc
 const copy=copyText
 function finderPrompt(agent){
   const command=agent.command
+  if(agent.name==='Hermes')return 'Find where the docker command-line program is installed on this Mac. Hermes runs in Docker, so the workspace needs the docker command. '+
+    'Run "type -a docker"; if it is a link, give the link itself, not its target. Also look in /usr/local/bin, /opt/homebrew/bin and /Applications/Docker.app/Contents/Resources/bin. '+
+    'Do not change anything. Reply with only the full path, then the output of "docker exec horology-hermes /opt/hermes/.venv/bin/hermes --version".'
   return 'Find where the '+agent.name+' command-line program ('+command+') is installed on this Mac. '+
     'Run "type -a '+command+'"; if it is an alias or a shell function, follow it to the real file. '+
     'Also look in ~/.local/bin, ~/.claude/local, /opt/homebrew/bin, /usr/local/bin and the npm global bin folder. '+
@@ -81,13 +131,14 @@ function agentState(device,agent){
   const check=device.checks?.[agent.name]
   if(!check)return {tone:'muted',label:device.online?'Checking…':'Not checked yet'}
   if(!check.found)return {tone:'negative',label:'Not found'}
-  if(!check.signedIn)return {tone:'attention',label:'Not signed in'}
+  if(!check.signedIn)return {tone:'attention',label:agent.name==='Hermes'?'Not running':'Not signed in'}
+  if(check.toFix)return {tone:'attention',label:check.toFix+' to fix'}
   return {tone:'positive',label:'Ready'}
 }
 // Summary row above the computers.
 const summary=computed(()=>{
   const devices=data.value?.devices||[],checks=devices.flatMap(d=>Object.values(d.checks||{}))
-  const ready=checks.filter(c=>c.found&&c.signedIn).length,attention=checks.filter(c=>!c.found||!c.signedIn)
+  const ready=checks.filter(c=>c.found&&c.signedIn&&!c.toFix).length,attention=checks.filter(c=>!c.found||!c.signedIn||c.toFix)
   return {devices:devices.length,online:devices.filter(d=>d.online).length,ready,checked:checks.length,attention:attention.length,
     attentionNote:attention.length?attention.length+(attention.length===1?' agent is':' agents are')+' not ready':'Nothing to fix'}
 })
@@ -95,7 +146,7 @@ const ago=time=>{if(!time)return 'never';const s=Math.round((Date.now()-time)/10
 </script>
 
 <template>
-  <SecondaryBar title="Computers" subtitle="Connect a computer to run Claude Code or Codex, and choose where each is installed."><IconAction label="Refresh" :disabled="busy" @click="load()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
+  <SecondaryBar title="Computers" subtitle="Connect a computer to run Claude Code, Codex or Hermes, and choose where each is installed."><IconAction label="Refresh" :disabled="busy" @click="load()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
   <div class="page-content agents-page">
     <LoadingState v-if="busy" label="Loading agents…"/>
     <EmptyState v-else-if="error && !data" title="Computers could not load" description="The notification has the details."><BaseButton @click="load()">Try again</BaseButton></EmptyState>
@@ -119,7 +170,7 @@ const ago=time=>{if(!time)return 'never';const s=Math.round((Date.now()-time)/10
           <table class="agents-table">
             <thead><tr><th scope="col">Agent</th><th scope="col">Status</th><th scope="col">Version</th><th scope="col">Location</th></tr></thead>
             <tbody>
-              <tr v-for="agent in data.agents" :key="agent.name">
+              <tr v-for="agent in data.agents" :key="agent.name" :class="{'agents-row--open':selected?.deviceId===device.id&&selected?.agent===agent.name}">
                 <th scope="row">{{agent.name}}</th>
                 <td><span :class="['status-badge','status-badge--'+agentState(device,agent).tone]"><span class="status-dot"></span>{{agentState(device,agent).label}}</span></td>
                 <td class="agents-version">{{device.checks?.[agent.name]?.version || '—'}}</td>
@@ -131,9 +182,11 @@ const ago=time=>{if(!time)return 'never';const s=Math.round((Date.now()-time)/10
                   </form>
                   <p v-if="device.checks?.[agent.name]?.message" class="agents-message">{{device.checks[agent.name].message}}</p>
                   <p v-else-if="device.checks?.[agent.name]?.found && !device.paths?.[agent.name]" class="agents-message">Found at {{device.checks[agent.name].path}}. Save it to always use this one.</p>
+                  <p v-else-if="agent.name==='Hermes' && device.checks?.[agent.name]?.found" class="agents-message">Hermes runs in Docker, so its location is the docker command.</p>
                   <div class="agents-row-foot">
                     <template v-for="path in device.detected?.[agent.name]||[]" :key="path"><button v-if="path!==device.paths?.[agent.name]" type="button" class="agents-chip-button" @click="usePath(device,agent,path)">Use {{path}}</button></template>
                     <button type="button" class="agents-link" @click="copy(finderPrompt(agent),'Prompt')"><PhMagnifyingGlass :size="14" aria-hidden="true"/> Copy a prompt to find it</button>
+                    <button type="button" class="agents-link agents-link--checks" :aria-expanded="selected?.deviceId===device.id&&selected?.agent===agent.name" @click="openChecks(device,agent)"><PhListChecks :size="14" aria-hidden="true"/> {{agent.name}} checks <PhArrowRight :size="12" aria-hidden="true"/></button>
                   </div>
                 </td>
               </tr>
@@ -141,10 +194,47 @@ const ago=time=>{if(!time)return 'never';const s=Math.round((Date.now()-time)/10
           </table>
           <footer class="agents-device-foot"><span>Command to restart the runner</span><code>{{startCommand}}</code><button type="button" class="agents-link" @click="copy(startCommand,'Command')"><PhCopy :size="14" aria-hidden="true"/> Copy</button></footer>
         </section>
-        <div v-if="!data.devices.length" class="agents-empty"><PhDesktop :size="22" aria-hidden="true"/><h2>No computer connected yet</h2><p>Create a connection command in the panel and run it once in Terminal on the computer that has Claude Code or Codex.</p></div>
+        <div v-if="!data.devices.length" class="agents-empty"><PhDesktop :size="22" aria-hidden="true"/><h2>No computer connected yet</h2><p>Create a connection command in the panel and run it once in Terminal on the computer that has Claude Code, Codex or Hermes.</p></div>
       </div>
 
-      <aside class="detail-panel" aria-label="Connect a computer">
+      <aside v-if="selected && selectedDevice && selectedAgent" class="detail-panel" :aria-label="selectedAgent.name+' checks'">
+        <div class="detail-panel-inner">
+          <header class="detail-panel-head">
+            <button type="button" class="agents-link agents-back" @click="closeChecks"><PhArrowLeft :size="13" aria-hidden="true"/> Connect a computer</button>
+            <span class="eyebrow">{{selectedDevice.name.toUpperCase()}}</span><h2>{{selectedAgent.name}} checks</h2>
+          </header>
+          <div class="detail-panel-body">
+            <section class="panel-section">
+              <p class="panel-hint" role="status">
+                <template v-if="checking">Checking… {{selectedDevice.online ? 'The runner picks this up within 30 seconds; the checks take about a minute.' : selectedDevice.name+' is not connected, so the checks run when its runner starts.'}}</template>
+                <template v-else-if="selectedLines">Checked {{ago(selectedLines.checkedAt)}}. Each check only reads; nothing is changed from here.</template>
+                <template v-else>Not checked yet. Check now asks {{selectedDevice.name}} to look at {{selectedAgent.name}}'s connections{{selectedAgent.name==='Hermes' ? ', profiles' : ''}} and skills.</template>
+              </p>
+            </section>
+            <section v-for="group in groups" :key="group.name" class="panel-section">
+              <span class="eyebrow">{{group.name.toUpperCase()}}</span>
+              <ul class="agents-checks">
+                <li v-for="line in group.lines" :key="line.key" :class="'agents-check--'+line.level">
+                  <i aria-hidden="true"></i><b>{{line.label}}</b><small v-if="line.message">{{line.message}}</small>
+                  <template v-if="fixFor(line)">
+                    <small class="agents-fix">{{fixFor(line).text}}</small>
+                    <span class="agents-fix-actions">
+                      <button v-if="fixFor(line).command" type="button" class="agents-link" @click="copy(fixFor(line).command,'Command')"><PhCopy :size="13" aria-hidden="true"/> Copy the command</button>
+                      <a v-if="fixFor(line).link" class="agents-link" :href="fixFor(line).link.url" target="_blank" rel="noopener">{{fixFor(line).link.label}} <PhArrowSquareOut :size="12" aria-hidden="true"/></a>
+                    </span>
+                  </template>
+                </li>
+              </ul>
+            </section>
+            <p v-if="selectedLines && !selectedLines.lines.length" class="panel-hint">{{selectedAgent.name}} wasn't found on this computer when it was last checked, so there is nothing more to check.</p>
+          </div>
+          <footer class="detail-panel-foot">
+            <BaseButton variant="primary" :disabled="checking || saving==='check-'+selectedDevice.id" @click="checkNow"><PhArrowClockwise :size="15" aria-hidden="true"/> {{checking ? 'Checking…' : 'Check now'}}</BaseButton>
+            <a v-if="selectedAgent.name==='Hermes'" class="button" :href="DASHBOARD" target="_blank" rel="noopener">Hermes dashboard <PhArrowSquareOut :size="13" aria-hidden="true"/></a>
+          </footer>
+        </div>
+      </aside>
+      <aside v-else class="detail-panel" aria-label="Connect a computer">
         <div class="detail-panel-inner">
           <header class="detail-panel-head"><span class="eyebrow">LOCAL RUNS</span><h2>Connect a computer</h2></header>
           <div class="detail-panel-body">
@@ -162,7 +252,11 @@ const ago=time=>{if(!time)return 'never';const s=Math.round((Date.now()-time)/10
               <pre class="agents-command"><code>{{pairCommand}}</code></pre>
               <p class="panel-hint">Code {{pairing.code}} works once and expires at {{expiresAt}}. The first time, it prints a link to sign in to the document graph. Keep the window open; the computer appears here within a minute.</p>
             </section>
-            <p v-else class="panel-hint">Creates a one-time command to run in Terminal on the computer that has Claude Code or Codex. It uses your clasp sign-in for Google (~/.clasprc.json).</p>
+            <p v-else class="panel-hint">Creates a one-time command to run in Terminal on the computer that has Claude Code, Codex or Hermes. It uses your clasp sign-in for Google (~/.clasprc.json).</p>
+            <section class="panel-section">
+              <span class="eyebrow">HERMES</span>
+              <p class="panel-hint">Optional. Set Hermes up on the computer first: run <code>./scripts/ops/hermes/bootstrap.sh</code> in your Horology folder, then connect Composio and Modal in Hermes. The runner on the same computer checks it; open <b>Hermes checks</b> on its row.</p>
+            </section>
           </div>
           <footer class="detail-panel-foot">
             <template v-if="pairing"><BaseButton variant="primary" @click="copy(pairCommand,'Command')"><PhCopy :size="15" aria-hidden="true"/> Copy command</BaseButton><BaseButton :disabled="saving==='pair'" @click="createCode">New code</BaseButton></template>
@@ -199,6 +293,19 @@ const ago=time=>{if(!time)return 'never';const s=Math.round((Date.now()-time)/10
 .agents-chip-button:hover{background:#2e2e36}
 .agents-link{display:inline-flex;align-items:center;gap:5px;border:0;background:none;padding:2px 0;color:#c9bfff;font-size:12px;font-weight:600}
 .agents-link:hover{text-decoration:underline}
+.agents-link--checks{margin-left:auto}
+.agents-row--open>*{background:#1f1d29}
+.agents-back{margin-bottom:8px;font-size:11.5px}
+.agents-checks{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:12px}
+.agents-checks li{display:grid;grid-template-columns:10px minmax(0,1fr);gap:2px 8px;font-size:12.5px;color:#e4e4e7}
+.agents-checks li>i{grid-row:1/6;width:8px;height:8px;margin-top:5px;border-radius:50%;background:#6a6a74}
+.agents-checks li>:not(i){grid-column:2}
+.agents-checks small{color:#8e8e98;font-size:11.5px;line-height:1.45}
+.agents-check--ok>i{background:#4ade80}.agents-check--warn>i{background:#fbbf24}.agents-check--bad>i{background:#f87171}
+.agents-check--warn>b{color:#fbd56b}.agents-check--bad>b{color:#fca5a5}
+.agents-fix{color:#c7c7ce!important}
+.agents-fix-actions{display:flex;flex-wrap:wrap;gap:4px 12px}
+.detail-panel-foot a.button{text-decoration:none}
 .agents-device-foot{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px 10px;padding:11px 18px 13px;background:#16161a;border-top:1px solid #2c2c33;font-size:12px;color:#8e8e98}
 .agents-device-foot code{grid-column:1/-1;grid-row:2;padding:9px 11px;background:#0c0c0e;border:1px solid #2c2c33;border-radius:8px;white-space:pre-wrap;word-break:break-all;line-height:1.55;color:#e4e4e7;font-size:11px}
 .agents-graph{display:flex!important;align-items:center;flex-wrap:wrap;gap:8px!important;margin-top:7px!important}

@@ -2,7 +2,7 @@ export const activeStates = ['queued', 'reserved', 'claimed']
 export function runBlockReason(item, worker) {
   if (!worker) return 'Refresh run status before requesting work.'
   if (!worker.enabled) return 'Local runs are off. Turn them on and connect a computer on the Computers page.'
-  if (!['Claude Code', 'Codex'].includes(item['Agent type'])) return 'Assign this item to Claude Code or Codex in the Pipeline sheet.'
+  if (!['Claude Code', 'Codex', 'Hermes'].includes(item['Agent type'])) return 'Assign this item to Claude Code, Codex or Hermes in the Pipeline sheet.'
   if (!['', 'Local'].includes(item['Run location'] || '')) return 'This item is assigned to a remote runtime. Choose Local in the Pipeline sheet.'
   if (item.Status === 'Awaiting decision') return 'Review the pending decision before starting more work.'
   if (item['Agent status'] !== 'Ready') return 'Set the agent status to Ready in the Pipeline sheet when the scope is established.'

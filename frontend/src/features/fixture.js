@@ -160,15 +160,33 @@ const mcpView = () => ({...mcp, shared:setupView().shared.done,
   registers:{pipeline:'1PreviewPipelineSheetId0000000000',decisions:'1PreviewDecisionSheetId0000000000',documents:'1PreviewDocumentSheetId0000000000',agents:''},
   computers:[{name:'My Mac',online:true,graph:{connected:false,message:'Sign-in needed: restart the runner in Terminal and open the sign-in link it prints.',checkedAt:Date.now()-120000}}]})
 
-// Preview data for the Computers page: one connected Mac with Claude Code ready and Codex missing.
+// Preview data for the Computers page: one connected Mac with Claude Code ready, Codex missing and
+// Hermes running with two sign-ins to fix.
 const local = {enabled:false, legacyRunner:false, pairingExpires:0, webUrl:'https://script.google.com/macros/s/PREVIEW/exec',
-  agents:[{name:'Claude Code',command:'claude'},{name:'Codex',command:'codex'}],
+  agents:[{name:'Claude Code',command:'claude'},{name:'Codex',command:'codex'},{name:'Hermes',command:'docker'}],
   devices:[{id:'preview0device01',name:'Studio Mac',pairedAt:Date.now()-86400000,seen:Date.now()-20000,online:true,checkedAt:Date.now()-60000,
     paths:{'Claude Code':'/opt/homebrew/bin/claude'},
     checks:{'Claude Code':{path:'/opt/homebrew/bin/claude',found:true,signedIn:true,version:'2.1.267 (Claude Code)',message:''},
-      Codex:{path:'',found:false,signedIn:false,version:'',message:'Not installed or not found.'}},
-    detected:{'Claude Code':['/opt/homebrew/bin/claude'],Codex:[]}}]}
+      Codex:{path:'',found:false,signedIn:false,version:'',message:'Not installed or not found.'},
+      Hermes:{path:'/usr/local/bin/docker',found:true,signedIn:true,version:'v0.22.5',message:'',toFix:3}},
+    detected:{'Claude Code':['/opt/homebrew/bin/claude'],Codex:[],Hermes:['/usr/local/bin/docker']}}]}
 const localView = () => JSON.parse(JSON.stringify(local))
+const L = (key,group,label,level,message='') => ({key,group,label,level,message})
+const localDetails = {checkRequested:0, online:true, agents:{
+  'Claude Code':{checkedAt:Date.now()-240000,lines:[L('claude.signin','On this computer','Signed in','ok'),
+    L('claude.mcp.document-graph','Connections','Horology document graph','ok','Connected'),
+    L('claude.mcp.mcp-gateway','Connections','Horology tools gateway','ok','Connected'),
+    L('claude.skills','Skills','Horology skills installed in Claude Code','note','Not installed. Runs read the skills from your Horology folder for now.')]},
+  Codex:null,
+  Hermes:{checkedAt:Date.now()-240000,lines:[L('hermes.docker','On this computer','Docker and the Hermes container','ok','Running'),
+    L('hermes.profiles','On this computer','Coordinator, Operator and Explorer','ok','All three found'),
+    L('hermes.gateway','On this computer','Gateway','ok','Running for all three'),
+    L('hermes.skills','On this computer','Horology skills up to date','warn','Older than this folder for Operator'),
+    L('hermes.mcp.default.document-graph-https','Connections','Coordinator · document-graph-https','warn','Needs you to sign in again.'),
+    L('hermes.mcp.default.composio-coordinator','Connections','Coordinator · Composio Coordinator','ok','Connected'),
+    L('hermes.mcp.operator.composio-operator','Connections','Operator · Composio Operator','ok','Connected'),
+    L('hermes.mcp.operator.github-mcp','Connections','Operator · Github MCP','bad','The token or key was refused.'),
+    L('hermes.modal','Connections','Explorer · Modal sandbox','ok','Token valid')]}}}
 
 // Preview data for the Knowledge page's Sync and Entities views: Document Index rows, a graph task the
 // connected Mac "runs" after a few seconds, and an entity map of a newsletter and software workspace.
@@ -315,10 +333,17 @@ export const fixture = {
   createLocalPairingCode:name => {local.pairingExpires = Date.now()+600000; return {code:'7F3A-91C2',expires:local.pairingExpires,name:name||'My Mac',webUrl:local.webUrl}},
   saveLocalAgentPath:(deviceId,agent,path) => {
     if (path && !/^(\/|~\/)/.test(path)) throw new Error('Enter the full path, starting with / or ~/.')
-    const command = agent === 'Codex' ? 'codex' : 'claude'
+    const command = {Codex:'codex',Hermes:'docker'}[agent] || 'claude'
     if (path && path.split('/').pop() !== command) throw new Error('The path must end in /'+command+'.')
     const device = local.devices.find(d => d.id === deviceId); device.paths[agent] = path; delete device.checks[agent]
     return JSON.parse(JSON.stringify(device))},
+  // Check now: the preview "runner" answers after a few seconds.
+  requestLocalCheck:deviceId => {const device = local.devices.find(d => d.id === deviceId)
+    device.checkRequested = localDetails.checkRequested = Date.now()
+    setTimeout(() => {device.checkRequested = localDetails.checkRequested = 0
+      Object.values(localDetails.agents).forEach(a => a && (a.checkedAt = Date.now()))}, 4000)
+    return JSON.parse(JSON.stringify(device))},
+  getLocalCheckDetails:() => JSON.parse(JSON.stringify(localDetails)),
   disconnectLocalDevice:deviceId => {local.devices = local.devices.filter(d => d.id !== deviceId); return localView()},
   getWorkspaceKnowledge:()=>({nodes:[
     {id:'item:42',type:'item',pipelineId:'42',label:'Review the editorial calendar',status:'Awaiting decision',workType:'Plan'},

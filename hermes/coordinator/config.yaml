@@ -60,8 +60,10 @@ mcp_servers:
     url: https://api.githubcopilot.com/mcp/readonly
     enabled: false
   Composio Coordinator:
-    url: https://backend.composio.dev/tool_router/trs_Mjm32avablC_/mcp
+    url: ${COMPOSIO_COORDINATOR_URL}
     headers:
       x-api-key: ${COMPOSIO_HOROLOGY}
     enabled: true
+gateway:
+  multiplex_profiles: true
 _config_version: 51

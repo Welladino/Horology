@@ -65,7 +65,7 @@ const STEPS={
     why:'The document graph records each run and keeps track of what has been researched and decided. Agents can answer questions without it, but runs aren\'t recorded and they can\'t follow the Pipeline stages.',
     when:'The admin has granted your access and you have marked it granted on the MCP page.'},
   computer:{n:6,phase:'agents',title:'Connect a computer',time:'About 5 minutes',optional:true,
-    why:'A small runner on your Mac starts Claude Code or Codex when you press Run on a Pipeline item. Without it, you start runs yourself by asking Claude Code or Codex.',
+    why:'A small runner on your Mac starts Claude Code, Codex or Hermes when you press Run on a Pipeline item. Without it, you start runs yourself by asking Claude Code or Codex.',
     when:'A computer has connected at least once.'}
 }
 const steps=computed(()=>{
@@ -207,6 +207,13 @@ async function markSkills(done){const result=await run('skills','setSetupSkills'
                 <li>Sign in with Google when Codex asks, for each of the two Horology connections.</li>
               </ol>
             </section>
+            <section>
+              <h3>Hermes <span class="setup-optional">Optional</span></h3>
+              <ol>
+                <li>On the Mac that runs Docker, run <code>./scripts/ops/hermes/bootstrap.sh</code> in your Horology folder. It installs Hermes's Horology skills from that folder; run it again after each update.</li>
+                <li>Connect Composio and Modal in Hermes, then open <b>Hermes checks</b> on the Computers page and press <b>Check now</b>.</li>
+              </ol>
+            </section>
           </div>
           <p class="setup-text"><b>To check:</b> start a new chat and ask "What Horology skills do you have?" It should list skills such as horology-supervisor and horology-research.</p>
           <div class="setup-actions">
@@ -244,7 +251,7 @@ async function markSkills(done){const result=await run('skills','setSetupSkills'
         </template>
 
         <template v-else-if="step.key==='computer'">
-          <p class="setup-text">Create a connection command on the Computers page and paste it into Terminal on your Mac. You can skip this and start runs yourself: ask Claude Code or Codex to "run the Ready items".</p>
+          <p class="setup-text">Create a connection command on the Computers page and paste it into Terminal on your Mac. You can skip this and start runs yourself: ask Claude Code or Codex to "run the Ready items". If Hermes runs on the same Mac, the runner checks it too.</p>
           <div class="setup-actions"><BaseButton variant="primary" @click="emit('navigate','Computers')">Open Computers <PhArrowRight :size="15" aria-hidden="true"/></BaseButton></div>
         </template>
 
@@ -292,7 +299,7 @@ async function markSkills(done){const result=await run('skills','setSetupSkills'
 .setup-checks li.ok .setup-tick{border:0;background:#2f5a3a;color:#a6e3b4}
 .setup-platforms{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;max-width:900px;margin:0 0 14px}
 .setup-platforms section{border:1px solid #34343c;border-radius:12px;background:#1a1a1e;padding:16px}
-.setup-platforms h3{margin:0 0 8px;font-size:14px;color:#f2f2f5}.setup-platforms ol{margin:0;padding-left:20px;display:grid;gap:8px;line-height:1.55}
+.setup-platforms h3{margin:0 0 8px;font-size:14px;color:#f2f2f5}.setup-optional{margin-left:6px;padding:1px 7px;border:1px solid #3b3b42;border-radius:999px;color:#aaaab4;font-size:10px;font-weight:700;vertical-align:middle}.setup-platforms ol{margin:0;padding-left:20px;display:grid;gap:8px;line-height:1.55}
 .setup-url{display:flex;align-items:center;gap:10px;font-size:12px;color:#8e8e98;margin:4px 0 8px;max-width:760px;padding:10px 12px;border:1px solid #34343c;border-radius:9px;background:#1a1a1e}
 .setup-url code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e4e4e7}
 .setup-link{display:inline-flex;align-items:center;gap:5px;border:0;background:none;padding:0;color:#c9bfff;font-size:12px;font-weight:600}

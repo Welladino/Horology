@@ -38,12 +38,12 @@ assert.equal(worker({action:'poll'}).result.agentType,'Codex')
 
 item['Agent type']='Codex'
 item['Run location']='Cloud'
-assert.throws(()=>ctx.requestLocalRun('3'),/local Claude Code or Codex/)
+assert.throws(()=>ctx.requestLocalRun('3'),/local Claude Code, Codex or Hermes/)
 item['Run location']='Local'
 item.Status='Awaiting decision'
 assert.throws(()=>ctx.requestLocalRun('3'),/Ready/)
 item.Status='Researching'
-item['Agent type']='Hermes'
+item['Agent type']='Manual'
 assert.throws(()=>ctx.requestLocalRun('3'),/Ready/)
 item['Agent type']='Claude Code'
 item['Agent status']='Ready'
@@ -101,7 +101,9 @@ assert.equal(agents.devices[0].online,true)
 assert.equal(agents.devices[0].tokenHash,undefined,'the page never sees the token hash')
 assert.throws(()=>ctx.saveLocalAgentPath(paired.deviceId,'Codex','/bin/sh'),/end in \/codex/)
 assert.throws(()=>ctx.saveLocalAgentPath(paired.deviceId,'Codex','codex'),/full path/)
-assert.throws(()=>ctx.saveLocalAgentPath(paired.deviceId,'Hermes','/x/hermes'),/Unknown agent/)
+assert.throws(()=>ctx.saveLocalAgentPath(paired.deviceId,'Gemini','/x/gemini'),/Unknown agent/)
+assert.throws(()=>ctx.saveLocalAgentPath(paired.deviceId,'Hermes','/x/hermes'),/end in \/docker/,'Hermes is reached through docker')
+ctx.saveLocalAgentPath(paired.deviceId,'Hermes','/usr/local/bin/docker')
 ctx.saveLocalAgentPath(paired.deviceId,'Codex','/opt/homebrew/bin/codex')
 let next = mac({action:'next',checks:{Codex:{path:'/opt/homebrew/bin/codex',found:true,signedIn:true,version:'codex-cli 1.0'}},detected:{Codex:['/opt/homebrew/bin/codex']}}).result
 assert.equal(next.paths.Codex,'/opt/homebrew/bin/codex')
@@ -110,6 +112,38 @@ assert.equal(agents.devices[0].checks.Codex.signedIn,true)
 assert.equal(JSON.stringify(agents.devices[0].detected.Codex),'["/opt/homebrew/bin/codex"]')
 ctx.saveLocalAgentPath(paired.deviceId,'Codex','~/.local/bin/codex')
 assert.equal(ctx.getLocalAgents().devices[0].checks.Codex,undefined,'a new path clears its old check')
+
+// Check now: the next check-in asks for the deeper checks; a deep report stores each agent's
+// list in its own property and clears the request.
+assert.equal(mac({action:'next'}).result.checkNow,false)
+ctx.requestLocalCheck(paired.deviceId)
+assert.equal(ctx.getLocalAgents().devices[0].checkRequested > 0,true)
+assert.equal(mac({action:'next'}).result.checkNow,true)
+const lines = Array.from({length:25},(_,i)=>({key:'hermes.mcp.'+i,group:'Connections',label:'Server '+i,level:i?'ok':'shout',message:'x'.repeat(500)}))
+mac({action:'checks',deep:true,checks:{Hermes:{path:'/usr/local/bin/docker',found:true,signedIn:true,version:'v0.22.5',details:lines}}})
+let details = ctx.getLocalCheckDetails(paired.deviceId)
+assert.equal(details.checkRequested,0)
+assert.equal(details.agents.Hermes.lines.length,20,'at most 20 lines per agent')
+assert.equal(details.agents.Hermes.lines[0].level,'bad','an unknown level is shown as a failure')
+assert.equal(details.agents.Hermes.lines[1].message.length,140)
+assert.equal(details.agents['Claude Code'].lines.length,0)
+assert.equal(ctx.getLocalAgents().devices[0].checks.Hermes.toFix,1,'the row counts what needs fixing')
+assert.equal(mac({action:'next'}).result.checkNow,false)
+mac({action:'checks',checks:{Hermes:{path:'/usr/local/bin/docker',found:true,signedIn:true}}})
+assert.equal(ctx.getLocalCheckDetails(paired.deviceId).agents.Hermes.lines.length,20,'a quick check keeps the last Check now list')
+assert.equal(ctx.getLocalAgents().devices[0].checks.Hermes.toFix,1,'and keeps its count')
+
+// Hermes: a run hands off to Coordinator and the ticket records the Kanban task.
+item['Agent type']='Hermes'; item['Run location']='Local'; item.Status='Researching'; item['Agent status']='Ready'
+Object.keys(data).filter(k=>k.startsWith('local.request.')).forEach(k=>delete data[k])
+const hermesRun = ctx.requestLocalRun('11').request
+assert.equal(hermesRun.agentType,'Hermes')
+assert.equal(mac({action:'next'}).result.request.ticket,hermesRun.ticket)
+mac({action:'report',id:'11',ticket:hermesRun.ticket,state:'claimed',runId:'R-7'})
+mac({action:'report',id:'11',ticket:hermesRun.ticket,state:'review',runId:'R-7',kanbanTask:'t_8741d366; rm -rf'})
+assert.equal(ctx.getLocalRunStatus('11').request.kanbanTask,'','only a Kanban task ID is kept')
+const hermesAgain = ctx.requestLocalRun('11', hermesRun.ticket).request
+assert.equal(hermesAgain.ticket,hermesRun.ticket,'an open review is not replaced')
 
 item['Agent type']='Codex'; item['Run location']='Local'; item.Status='Researching'; item['Agent status']='Ready'
 Object.keys(data).filter(k=>k.startsWith('local.request.')).forEach(k=>delete data[k])
@@ -127,6 +161,7 @@ assert.throws(()=>ctx.requestLocalRun('10'),/turn them on/i)
 ctx.setLocalRunsEnabled(true)
 
 ctx.disconnectLocalDevice(paired.deviceId)
+assert.equal(Object.keys(data).some(k=>k.startsWith('local.details.')),false,'disconnect removes the Check now lists')
 assert.equal(mac({action:'next'}).ok,false,'a disconnected computer is refused')
 assert.equal(ctx.getLocalAgents().devices.length,0)
 console.log('Local agents pairing, saved paths, checks and disconnect passed')
