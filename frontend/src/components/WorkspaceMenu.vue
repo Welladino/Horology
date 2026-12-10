@@ -2,9 +2,9 @@
 import {nextTick,onUnmounted,ref,watch} from 'vue'
 import {PhArrowUpRight,PhList,PhX} from '@phosphor-icons/vue'
 
-const props=defineProps({activeSection:{type:String,required:true},disabled:{type:Boolean,default:false}})
+const props=defineProps({activeSection:{type:String,required:true},disabled:{type:Boolean,default:false},counts:{type:Object,default:()=>({})}})
 const emit=defineEmits(['navigate'])
-const sections=['Pipeline','Decisions','Knowledge','Pages','Folders','Computers','MCP']
+const sections=['Pipeline','Goals','Decisions','Knowledge','Pages','Folders','Computers','MCP']
 const open=ref(false),trigger=ref(null),panel=ref(null)
 let previousOverflow='',hoverOpened=false,hoverTimer=0
 
@@ -64,7 +64,7 @@ onUnmounted(()=>{clearTimeout(hoverTimer);document.body.style.overflow=previousO
     <button type="button" class="workspace-menu-backdrop" aria-label="Close workspace menu" @click="close()"></button>
     <div id="workspace-navigation" ref="panel" class="workspace-menu-panel" role="dialog" aria-modal="true" aria-label="Workspace menu" @pointerenter="onPanelEnter" @pointerleave="scheduleHoverClose">
       <div class="workspace-menu-head"><span>WORKSPACE</span><button type="button" class="workspace-menu-close" aria-label="Close workspace menu" @click="close()"><PhX :size="20" aria-hidden="true" /></button></div>
-      <nav class="workspace-menu-links" aria-label="Workspace navigation"><button v-for="section in sections" :key="section" type="button" :disabled="disabled" :aria-current="activeSection===section?'page':undefined" @click="choose(section)"><span>{{section}}</span><PhArrowUpRight :size="19" aria-hidden="true" /></button></nav>
+      <nav class="workspace-menu-links" aria-label="Workspace navigation"><button v-for="section in sections" :key="section" type="button" :disabled="disabled" :aria-current="activeSection===section?'page':undefined" @click="choose(section)"><span>{{section}}<span v-if="counts[section]" class="workspace-menu-count" :aria-label="counts[section]+' waiting'">{{counts[section]}}</span></span><PhArrowUpRight :size="19" aria-hidden="true" /></button></nav>
       <div class="workspace-menu-foot">Personal workspace</div>
     </div>
   </div>
@@ -86,4 +86,5 @@ onUnmounted(()=>{clearTimeout(hoverTimer);document.body.style.overflow=previousO
 .workspace-menu-foot{margin-top:auto;padding-top:15px;border-top:1px solid #e7ddff3b;color:#b9b0c5;font-size:12px}
 @media(max-width:520px){.workspace-menu-overlay{inset:54px 0 0}.workspace-menu-panel{padding:24px 23px}.workspace-menu-links button{font-size:26px}}
 @media(prefers-reduced-transparency:reduce){.workspace-menu-panel{background:#26232f}.workspace-menu-backdrop{backdrop-filter:none;-webkit-backdrop-filter:none}}
+.workspace-menu-count{display:inline-block;margin-left:8px;padding:0 7px;border-radius:999px;background:#5b4f86;color:#fff;font-size:11px;font-weight:700;line-height:18px;vertical-align:2px}
 </style>

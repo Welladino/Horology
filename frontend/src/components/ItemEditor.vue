@@ -10,7 +10,7 @@ import EmptyState from './EmptyState.vue'
 import {errorText,toast} from '../composables/useToasts'
 const props=defineProps({item:Object})
 const emit=defineEmits(['saved','cancel'])
-const KEYS=['Title','Type','Summary / Why','Next step / Research question','Revisit trigger','Agent status','Agent type','Run location','Domain','Entity']
+const KEYS=['Title','Type','Summary / Why','Next step / Research question','Revisit trigger','Agent status','Agent type','Run location','Domain','Entity','Goal link']
 const data=ref(null),busy=ref(false),loadFailed=ref(false),fields=ref({})
 const original=Object.fromEntries(KEYS.map(k=>[k,props.item[k]||'']))
 const domains=computed(()=>Object.keys(data.value?.domains||{}))
@@ -53,6 +53,7 @@ async function save(){if(busy.value)return;busy.value=true;try{await call('updat
           <header class="capture-section-head"><span class="capture-step" aria-hidden="true">3</span><div><h2>What happens next?</h2><p>The question or step an agent should pick up, and when to look again.</p></div></header>
           <label class="capture-field"><span>Next step / Research question</span><textarea v-model="fields['Next step / Research question']" rows="4" maxlength="4000"></textarea></label>
           <label class="capture-field"><span>Revisit trigger</span><input v-model="fields['Revisit trigger']" maxlength="2000" placeholder="When should this come back up?" /></label>
+          <label class="capture-field"><span>Goal link</span><input v-model="fields['Goal link']" type="url" maxlength="2000" placeholder="https:// — the goal this work serves" /></label>
         </section>
 
         <section class="capture-section">

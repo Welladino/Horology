@@ -456,7 +456,7 @@ button.em-c:hover,.em-c.on{border-color:#fff}
 .em-lane-heading{margin:10px 0 0!important;font-size:14px}
 .em-lanes{display:grid;overflow:hidden;border:1px solid #41464b;border-radius:9px;background:#171b1e}
 .em-lane{display:flex;flex-direction:column;gap:8px;min-width:0;padding:14px 12px 16px}
-.em-lane-0{background:#3a2326}.em-lane-1{background:#193039}.em-lane-2{background:#20352c}.em-lane-3{background:#332c21}
+.em-lane-0{background:var(--lane-entity)}.em-lane-1{background:var(--lane-item)}.em-lane-2{background:var(--lane-document)}.em-lane-3{background:var(--lane-decision)}
 .em-lane h4{display:flex;align-items:baseline;justify-content:space-between;margin:0 0 4px;color:#f2f2f2;font-size:12px;font-weight:700}
 .em-lane h4 small{color:#b8c6d0;font-weight:600}
 .em-node-card{display:flex;flex-direction:column;gap:4px;width:100%;padding:8px 10px;border:1.2px solid #89939c;border-radius:7px;background:#25282d;color:#f2f2f2;text-align:left}

@@ -17,6 +17,8 @@
 - Both write to one **Proposals** tab in the Pipeline workbook. The founder approves, edits or rejects each proposal in the app. Approval creates an Inbox item through the existing Add Pipeline item path.
 - ClickUp Sync stays as it is, documented as the founder's personal integration rather than something offered to other users.
 
+Mockups: [first layout](mockups/2026-12-10_goals-strategy-and-proposals.html), [placement variations](mockups/2026-12-10_proposals-placement-variations.html), [Goals page](mockups/2026-12-10_goals-page.html), [sub-pages](mockups/2026-12-10_goals-and-proposals-subpages.html), and the chosen design: [Goals landing page with cards](mockups/2026-12-10_goals-landing-cards.html).
+
 ## Sources
 - Discussion with the founder, 09–10/12/2026: goals live in ClickUp as tasks; items are linked through the ClickUp column; positioning against Paperclip.
 - `google_appscript/clickup-sync/src/Eligibility.js`, `Sheets.js`, `Setup.js`: the only code that interprets the ClickUp column as ClickUp.
@@ -102,7 +104,7 @@ One row per proposal, in the Pipeline workbook (so the record stays readable in 
 
 | Column | Content |
 | --- | --- |
-| Proposal ID | `P-<n>`, permanent |
+| Proposal ID | Permanent number from the document graph; the app shows it as P-<n> |
 | Created | Date |
 | Source | `strategist` or the watcher's ID and name |
 | Kind | Gap, Risk, Missing link, New watcher, New item (watchers), Pause watcher |
@@ -124,20 +126,34 @@ One row per proposal, in the Pipeline workbook (so the record stays readable in 
 
 **Proposal IDs:** proposals are written by agents, like Decision and Document rows, so they're numbered the same way: the document graph's `reserve_id` gains a `proposal` register (a counter per workspace in Neon; concurrent calls queue on it, so two agents never get the same ID), and agents call `check_register_write` before adding the row. Pipeline IDs stay with Apps Script: the app can't reach the database, and items are created one at a time by the founder's Add Pipeline item form, approval, or an agent in a chat the founder is in. The one gap, an agent capturing an item in the same seconds as the form, gets a guard: Apps Script warns about duplicate Pipeline IDs (step 1). This needs a document-graph migration and the GCP release, so agents can write proposals only after that release; the app side can be built and tested on sample data before it.
 
-### In the app
-- No new page. Proposals show where the founder already decides:
-  - a **Proposals** group in the Pipeline's "Waiting for you" column;
-  - a count on the Decisions page that links to them.
-- Each card shows source, kind, goal link, why and evidence, with **Approve**, **Edit then approve** and **Reject** (reason required).
-- The item page shows **Goal** in its links list.
+### In the app (chosen 10/12/2026)
+- **A Goals page** in the menu, between Pipeline and Decisions, showing the number of proposals waiting. It's laid out like Knowledge:
+  - **Landing page:** two cards lead into the sub-pages, with a one-line summary each (a progress bar for Goals, the waiting count for Proposals). Below the cards:
+    - **Waiting for you:** proposals, with Approve, Edit and Reject on each row;
+    - **Goals needing attention:** nothing in progress, or items waiting on the founder's decision.
+  - **Goals sub-page:** a table of every distinct Goal link on the Pipeline, showing due date, progress from its items, item count, proposals waiting and **Open ↗** (the goal's own tool, in a new tab). A "No goal" row collects topic-watcher proposals and unlinked items. The selected goal opens in the right-hand panel with its items and proposals.
+  - **Proposals sub-page:** a table of proposals with kind, goal, source, date and quick actions, filtered by status, goal and source. The selected proposal opens in the panel with Why, Evidence, the goal's work so far, and what it becomes.
+  - **Cross-links:** a goal's "N waiting →" opens Proposals filtered to that goal, and a proposal's goal name opens that goal.
+- **Goal names without a connection to the goals tool:** the strategist writes what it read to a **Goals** tab in the Pipeline workbook: Goal link, Name, Due, Status, Read on. It's a read-only snapshot; goals are still edited in their own tool. Before its first run, a goal shows the title of its first linked item. The tool label (ClickUp task, Notion page, Google Doc) comes from the link's address.
+- **Item page:** shows **Goal** in its links list.
+
+### Goals page, revised (chosen 10/12/2026)
+
+After the first Goals page shipped, a review of the whole app found three gaps: nothing says when a goal's work is finished, goals and proposals can't be traced to their items and documents, and what scheduled agents do is invisible ([mockup](mockups/2026-12-10_activity-and-goal-trace.html)). The founder chose:
+
+- **One Goals page with three cards:** Goals, Proposals and **Activity**. Activity is a sub-page, not its own menu entry.
+- **Filters** on Goals and Proposals, in the same collapsible panel as Pipeline and Decisions. Open goals is the default view, so goals done in their tool drop out.
+- **Ready to close:** every linked item is Completed or Rejected and the goal isn't done in its tool. It shows on the landing page and as a quick filter and banner. Horology still never changes the goal.
+- **Activity** reads only sheets: the Agent Register's Watchers tab, reports in the Document Index titled "Agent name — date", and Proposals by Source. "Overdue" compares the schedule with the newest report. Run history is left out, because the app can't reach the database.
+- **Goal trace:** a full-width lane view (Goal, Proposals, Pipeline, Decisions, Documents) in the style of Knowledge's lane graph, with straight right-angled lines, filled arrowheads and colours by link type. Knowledge shows each record's goal, linking to the trace.
 
 ## Recommendation
 Build in this order, each its own commit:
-Decided on 10/12/2026: approved proposals go to **Inbox**; the cap per run is set per schedule (default 10); proposals stay out of the digest for now; Proposal IDs come from the document graph's `reserve_id`, so agents write proposals only after the document-graph GCP release; proposals also show as a count on the Decisions page; a rejected proposal comes back only when its evidence changes.
+Decided on 10/12/2026: approved proposals go to **Inbox**; the cap per run is set per schedule (default 10); proposals stay out of the digest for now; Proposal IDs come from the document graph's `reserve_id`, so agents write proposals only after the document-graph GCP release; proposals and goals get their own Goals page (landing page with cards, Goals and Proposals sub-pages); a rejected proposal comes back only when its evidence changes.
 
 1. **Goal link rename,** plus a duplicate Pipeline ID warning in the Pipeline Apps Script (the item page and board show it, as the Knowledge sync does for duplicate Document IDs).
    **Rename:** both names accepted, then headers renamed, then the old name dropped. Update the skills and docs. Mark ClickUp Sync as the founder's personal integration in the Apps Script architecture doc, the clasp runbook and setup.
-2. **Proposals tab and the approve, edit and reject flow** in the app, with a Proposals count on the Decisions page. Mockup on the existing Pipeline and Decisions pages first.
+2. **The Goals page** with its Goals and Proposals sub-pages, the Proposals and Goals tabs, and the approve, edit and reject flow.
    - Add the `proposal` register to `reserve_id` (migration, tests), released to GCP with the founder signing in and checking.
 3. **The `horology-strategist` skill** and the Strategy type in watcher-setup.
 4. **Watcher changes:** the optional Goal link on the Watchers tab, the watcher-setup question, the proposal step in the watcher prompt, and goal-done handling.

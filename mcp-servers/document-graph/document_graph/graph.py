@@ -252,9 +252,11 @@ async def claim_item(pipeline_id: int, agent_type: str, run_location: str = "Loc
 
 async def reserve_id(register: str, pipeline_id: int | None = None, run_id: str | None = None,
                      live_max_id: int | None = None) -> dict:
-    """Reserve the next permanent Decision or Document ID before adding a register row.
+    """Reserve the next permanent Decision, Document or Proposal ID before adding a register row.
 
-    register is "decision" (Decision Register) or "document" (Document Index).
+    register is "decision" (Decision Register), "document" (Document Index) or
+    "proposal" (the Pipeline's Proposals tab; no pipeline_id or run_id, and no
+    check_register_write: proposals are only ever added).
     Call it once per new row, right before writing that row, and write the row
     with exactly the returned id. Two runs calling at the same time never get
     the same ID. Pass the Pipeline ID and your run ID (e.g. R-12, from

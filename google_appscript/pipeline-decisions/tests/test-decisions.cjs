@@ -271,6 +271,8 @@ function webWorkbooks(tabs = {}) {
   const books = {P:{Master:pipeline,Registers:registers,Domains:domains},D:{Master:register}};
   if (tabs.options) books.D.Options = sheet(tabs.options);
   if (tabs.steps) books.P.Steps = sheet(tabs.steps);
+  if (tabs.proposals) books.P.Proposals = sheet(tabs.proposals);
+  if (tabs.goals) books.P.Goals = sheet(tabs.goals);
   const book = id => {
     const key = id;
     return {getId:()=>key,getSheetByName:n=>books[key][n]||null};
@@ -281,7 +283,7 @@ function webWorkbooks(tabs = {}) {
     DataValidationCriteria:{VALUE_IN_LIST:'list'}},
     LockService:{getScriptLock:()=>lock}, CacheService:{getUserCache:()=>cache}});
   vm.runInContext("DECISIONS_CONFIG.WEB_PIPELINE_SHEET_ID = 'P';", ctx);
-  return {ctx,pipeline,register,cache,opened};
+  return {ctx,pipeline,register,cache,opened,books};
 }
 
 test('web review lists current proposals and recent decisions without adding tabs', () => {
@@ -336,6 +338,93 @@ test('the goal link is read from Goal link', () => {
   const w = webWorkbooks();
   assert.equal(w.ctx.goalLink({'Goal link': ' https://app.clickup.com/t/a '}), 'https://app.clickup.com/t/a');
   assert.equal(w.ctx.getPipelineItem('22')['Goal link'], '');
+});
+
+const PROPOSAL_HEAD = ['Proposal ID','Created','Source','Kind','Goal link','Domain','Entity','Title','Why','Evidence',
+  'Suggested type','Suggested agent','Pipeline ID','Status','Decided','Reason'];
+const GOAL_A = 'https://app.clickup.com/t/abc', GOAL_B = 'https://www.notion.so/team/Store-123';
+function goalWorkbooks() {
+  const w = webWorkbooks({proposals: [PROPOSAL_HEAD,
+    ['7','10/12/2026','strategist','Gap',GOAL_A,'Horology','','Draft the onboarding emails','Nothing covers the emails.',
+      'https://docs.google.com/document/d/doc212/edit\n#43 Onboarding','Research','Claude Code','','Proposed','',''],
+    ['8','10/12/2026','strategist','Missing link',GOAL_B,'Article Aggregator','','Link #14 to the store goal','#14 is about it.','',
+      '','','14','Proposed','',''],
+    ['9','09/12/2026','W-4 Competitor pricing','New watcher','','Horology','','Watch competitor prices','Prices move monthly.','',
+      '','','','Proposed','',''],
+    ['5','01/12/2026','strategist','Gap',GOAL_A,'Horology','','Paid ads test','No budget.','','Research','Codex','','Rejected','02/12/2026','No ad budget']],
+    goals: [['Goal link','Name','Due','Status','Read on'],[GOAL_A + '?view=1','Launch onboarding','31/01/2027','in progress','08/12/2026']]});
+  w.pipeline.rows[0].push('Goal link','Created','Link type','URL','GitHub branch');
+  w.pipeline.rows[1].push(GOAL_A,'','','','');
+  w.pipeline.rows[2].push('','','','','');
+  return w;
+}
+test('the Goals page groups items and proposals by Goal link, named from the Goals tab', () => {
+  const w = goalWorkbooks(), view = w.ctx.getGoalsOverview({fresh: true});
+  const goals = JSON.parse(JSON.stringify(view.goals));
+  assert.equal(goals.length, 1);
+  assert.equal(goals[0].name, 'Launch onboarding');
+  assert.equal(goals[0].named, true);
+  assert.equal(goals[0].tool, 'ClickUp task');
+  assert.equal(goals[0].due, '31/01/2027');
+  assert.deepEqual(goals[0].items.map(i => i.id), ['14']);
+  assert.equal(goals[0].counts.waiting, 1);
+  assert.equal(goals[0].proposals, 1);
+  assert.match(goals[0].attention, /waits on your decision/);
+  // The Notion goal has no items yet, so its proposal counts as no-goal work; #22 is Completed.
+  assert.equal(view.noGoal.count, 0);
+  assert.equal(view.noGoal.waiting, 2);
+  assert.deepEqual(view.proposals.map(p => p.id), ['9','8','7','5']);
+  const gap = view.proposals.find(p => p.id === '7');
+  assert.equal(gap.label, 'P-7');
+  assert.equal(gap.goalName, 'Launch onboarding');
+  assert.equal(gap.evidence[0].url, 'https://docs.google.com/document/d/doc212/edit');
+  assert.equal(gap.evidence[1].url, '');
+  assert.equal(w.ctx.goalTool(GOAL_B), 'Notion page');
+  assert.equal(view.hasProposalsTab, true);
+});
+test('approving a Gap adds an Inbox item with its Goal link and records the new Pipeline ID', () => {
+  const w = goalWorkbooks();
+  const done = w.ctx.decideProposal({id: '7', action: 'approve', edits: {Title: 'Draft the onboarding email sequence'}});
+  assert.equal(done.pipelineId, '23');
+  const master = w.pipeline.rows, head = master[0], added = master.find(r => r[0] === '23');
+  assert.equal(added[head.indexOf('Title')], 'Draft the onboarding email sequence');
+  assert.equal(added[head.indexOf('Status')], 'Inbox');
+  assert.equal(added[head.indexOf('Goal link')], GOAL_A);
+  assert.match(added[head.indexOf('Summary / Why')], /From proposal P-7 \(strategist\)/);
+  const row = w.books.P.Proposals.rows.find(r => r[0] === '7');
+  assert.equal(row[PROPOSAL_HEAD.indexOf('Status')], 'Approved');
+  assert.equal(row[PROPOSAL_HEAD.indexOf('Pipeline ID')], '23');
+  assert.throws(() => w.ctx.decideProposal({id: '7', action: 'approve'}), /P-7 is already approved/);
+});
+test('Missing link writes the Goal link onto the item; watcher kinds return a prompt; rejects need a reason', () => {
+  const w = goalWorkbooks();
+  assert.throws(() => w.ctx.decideProposal({id: '8', action: 'approve'}), /#14 already has a different Goal link/);
+  w.pipeline.rows[1][w.pipeline.rows[0].indexOf('Goal link')] = '';
+  w.ctx.decideProposal({id: '8', action: 'approve'});
+  const head = w.pipeline.rows[0];
+  assert.equal(w.pipeline.rows.find(r => r[0] === '14')[head.indexOf('Goal link')], GOAL_B);
+  const watcher = w.ctx.decideProposal({id: '9', action: 'approve'});
+  assert.match(watcher.prompt, /horology-watcher-setup skill to set up a new watcher, from Horology proposal P-9/);
+  assert.throws(() => w.ctx.decideProposal({id: '9', action: 'reject'}), /Say why/);
+  const w2 = goalWorkbooks();
+  w2.ctx.decideProposal({id: '9', action: 'reject', reason: 'Not now'});
+  const row = w2.books.P.Proposals.rows.find(r => r[0] === '9');
+  assert.equal(row[PROPOSAL_HEAD.indexOf('Status')], 'Rejected');
+  assert.equal(row[PROPOSAL_HEAD.indexOf('Reason')], 'Not now');
+  assert.throws(() => w2.ctx.decideProposal({id: 'x', action: 'approve'}), /Choose a proposal/);
+});
+test('a Goal link must be one https address', () => {
+  const w = webWorkbooks();
+  assert.equal(w.ctx.goalLinkError(''), '');
+  assert.equal(w.ctx.goalLinkError(GOAL_A), '');
+  assert.match(w.ctx.goalLinkError('javascript:alert(1)'), /https/);
+  assert.match(w.ctx.goalLinkError('https://a b'), /https/);
+});
+test('a workbook without the Proposals tab shows goals and no proposals', () => {
+  const w = webWorkbooks(), view = w.ctx.getGoalsOverview({fresh: true});
+  assert.equal(view.proposals.length, 0);
+  assert.equal(view.hasProposalsTab, false);
+  assert.throws(() => w.ctx.decideProposal({id: '1', action: 'approve'}), /no Proposals tab/);
 });
 test('every write from the page clears the cached lists', () => {
   const w = webWorkbooks();
@@ -700,6 +789,93 @@ test('a row whose ID disappeared or is duplicated is not written', () => {
   w.pipeline.rows.push(['42', 'Copy', 'Awaiting decision', 'Stage 2', 'Investigation proposal', 'No action', 'Claude Code', 'D-3', '']);
   assert.throws(() => w.ctx.applyDecisions(), /appears 2 times; nothing was written/);
   assert.equal(w.pipeline.writes.length, 0);
+});
+
+test('a goal is done once every item is finished, or once its tool says so', () => {
+  const w = goalWorkbooks();
+  let goal = w.ctx.getGoalsOverview({fresh: true}).goals[0];
+  assert.equal(goal.state, 'open');
+  assert.match(goal.id, /^g[0-9a-z]+$/);
+  assert.equal(w.ctx.getGoalsOverview({fresh: true}).goals[0].id, goal.id);
+  assert.deepEqual(JSON.parse(JSON.stringify(goal.domains)), ['Article Aggregator']);
+  w.pipeline.rows[1][2] = 'Completed';
+  goal = w.ctx.getGoalsOverview({fresh: true}).goals[0];
+  assert.equal(goal.state, 'done');
+  assert.equal(goal.attention, '');
+  w.pipeline.rows[1][2] = 'Researching';
+  w.books.P.Goals.rows[1][3] = 'Complete';
+  goal = w.ctx.getGoalsOverview({fresh: true}).goals[0];
+  assert.equal(goal.state, 'done');
+  assert.equal(goal.attention, '');
+});
+
+// Activity and the trace read two more registers: the Agent Register and the Document Index.
+const day = offset => { const d = new Date(); d.setDate(d.getDate() - offset);
+  return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(); };
+function activityWorkbooks() {
+  const w = goalWorkbooks(), fetched = [];
+  w.books.P.Registers.rows.push(['Agent Register', 'https://docs.google.com/spreadsheets/d/A/edit'],
+    ['Document Index', 'https://docs.google.com/spreadsheets/d/I/edit']);
+  w.books.A = {Watchers: sheet([['ID','Name','Type','Domain','Entity','Goal link','What to watch','Agent reference','Report folder',
+    'Proposal cap','Connectors','Schedule','Timezone','Platform','Status','Prompt','Schedule reference'],
+    ['', 'Strategist', 'Strategy', '', '', '', 'Goals', '', '', '', '', 'Mondays 09:07', '', 'Claude routine', 'Active', 'p', ''],
+    ['4', 'Competitor pricing', 'Watcher', 'Horology', '', GOAL_A, 'Prices', '', '', '3', '', 'Mondays 08:07', '', 'Codex task', 'Active', 'p', ''],
+    ['1', 'Technology watch', 'Watcher', 'Horology', '', '', 'Releases', '', '', '2', '', 'Daily 09:00', '', 'Claude routine', 'Active', 'p', ''],
+    ['3', 'Planner', 'Planner', '', '', '', '', '', '', '', '', 'Weekdays', '', 'Claude routine', 'Paused', '', '']])};
+  w.books.I = {'Document Index': sheet([['Document ID','Title','Drive URL','Pipeline ID','Type','Status'],
+    ['D-1', 'Competitor pricing — ' + day(12), 'https://docs.google.com/document/d/pricing-report-000001/edit', '', 'Report', ''],
+    ['D-2', 'Technology watch — ' + day(0), 'https://docs.google.com/document/d/techwatch-report-0002/edit', '', 'Report', ''],
+    ['D-3', 'Onboarding research', 'https://docs.google.com/document/d/onboarding-research-03/edit', '14', 'Research', ''],
+    ['D-4', 'Unknown agent — ' + day(1), 'https://docs.google.com/document/d/unknown-report-00004/edit', '', 'Report', '']])};
+  Object.assign(w.ctx, {
+    Utilities: {formatDate: d => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear()},
+    Session: {getScriptTimeZone: () => 'UTC'}, ScriptApp: {getOAuthToken: () => 'token'},
+    UrlFetchApp: {fetch: url => { fetched.push(url); return {getResponseCode: () => 200,
+      getContentText: () => 'Technology watch\nNeeds your attention: a spec release changes OAuth scopes.\nTwo finds worth reading.'}; }}});
+  return Object.assign(w, {fetched});
+}
+test('Activity lists scheduled agents with their reports, proposals and whether each is on time', () => {
+  const w = activityWorkbooks(), view = JSON.parse(JSON.stringify(w.ctx.getGoalsActivity({fresh: true})));
+  const byName = Object.fromEntries(view.agents.map(a => [a.name, a]));
+  assert.equal(byName['Technology watch'].state, 'ontime');
+  assert.equal(byName['Competitor pricing'].state, 'overdue');
+  assert.equal(byName['Competitor pricing'].overdueDays, 5);
+  assert.equal(byName['Competitor pricing'].goalName, 'Launch onboarding');
+  assert.equal(byName.Planner.state, 'paused');
+  // The strategist writes no report; its last run is the newest Read on date, and its proposals come from Source.
+  assert.equal(byName.Strategist.lastDate, '08/12/2026');
+  assert.equal(byName.Strategist.proposals, 3);
+  assert.equal(byName.Strategist.waiting, 2);
+  // Only titles that name a known agent are reports, newest first; the app never opens them.
+  assert.deepEqual(view.reports.map(r => r.agent), ['Technology watch', 'Competitor pricing']);
+  assert.equal(w.fetched.length, 0);
+  assert.equal(view.metrics.overdue, 1);
+  assert.equal(view.metrics.paused, 1);
+  assert.equal(w.ctx.scheduleDays('Weekdays'), 3);
+  assert.equal(w.ctx.scheduleDays('every other blue moon'), null);
+});
+test('Activity says so when the Registers tab has no Agent Register', () => {
+  const w = goalWorkbooks();
+  const view = w.ctx.getGoalsActivity({fresh: true});
+  assert.equal(view.agents.length, 0);
+  assert.match(view.warnings[0], /no Agent Register row/);
+});
+test('a goal trace links the goal to its proposals, items, decisions and documents', () => {
+  const w = activityWorkbooks();
+  const id = w.ctx.getGoalsOverview({fresh: true}).goals[0].id;
+  const trace = JSON.parse(JSON.stringify(w.ctx.getGoalTrace({id})));
+  assert.equal(trace.goal.name, 'Launch onboarding');
+  assert.deepEqual(trace.nodes.map(n => n.id),
+    ['goal:' + id, 'proposal:7', 'proposal:5', 'item:14', 'decision:1', 'document:D-3']);
+  const edge = (s, t) => trace.edges.find(e => e.source === s && e.target === t);
+  assert.equal(edge('goal:' + id, 'item:14').kind, 'goal');
+  assert.equal(edge('item:14', 'decision:1').kind, 'item');
+  assert.equal(edge('item:14', 'document:D-3').kind, 'doc');
+  assert.throws(() => w.ctx.getGoalTrace({id: 'gnothere'}), /no longer linked/);
+  assert.throws(() => w.ctx.getGoalTrace({id: '../x'}), /Choose a goal/);
+  // Knowledge shows the item's goal so its drawer can open the trace.
+  const item = w.ctx.getWorkspaceKnowledge({fresh: true}).nodes.find(n => n.id === 'item:14');
+  assert.equal(item.goal.id, id);
 });
 
 console.log(passed + ' tests passed');

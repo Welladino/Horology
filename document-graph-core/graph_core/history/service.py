@@ -93,7 +93,7 @@ async def finish(workspace, run_id, status, skills_used=None, steps_done=None, n
     return {"finished": False, "reason": "already_finished", "run_id": run_label(run_id), "status": existing}
 
 
-REGISTERS = ("decision", "document")
+REGISTERS = ("decision", "document", "proposal")
 
 
 def _register(value):
@@ -199,6 +199,9 @@ async def check_register_write(workspace, register, register_id_value, pipeline_
     Drive file (Doc, Sheet, Slides or a Drive file such as HTML); any other link is refused before the
     ownership check, so nothing is bound."""
     register = _register(register)
+    if register == "proposal":
+        raise ValueError("Proposals are only ever added, never overwritten: write the new row with the ID "
+                         "reserve_id gave you; no ownership check is needed")
     wanted_id = register_id(register_id_value)
     if research_links not in (None, "", []) and register != "decision":
         raise ValueError("research_links is only for a Decision Register write")

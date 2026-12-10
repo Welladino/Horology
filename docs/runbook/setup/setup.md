@@ -201,13 +201,22 @@ Ask the supervisor "what's happening?" at any point. For a vague item, set Agent
 
 ## 8. Optional: set up a watcher or other scheduled agents
 
-A watcher is a scheduled agent that checks something regularly, such as competitor launches, campaigns or prices, and writes a dated report of what's new. Ask in Claude Code or Codex, e.g. "watch what our competitors launch every week". The `horology-watcher-setup` skill asks what to watch, which Agent reference folders to read, where to report, which connectors to allow and when to run. It shows the prompt and schedule before doing anything, then creates a Claude routine (runs in the cloud, at most hourly) or a Codex scheduled task, and records it on the **Watchers** tab of your Agent Register. Watchers only report; they never act on what they find.
+A watcher is a scheduled agent that checks something regularly, such as competitor launches, campaigns or prices, and writes a dated report of what's new. Ask in Claude Code or Codex, e.g. "watch what our competitors launch every week". The `horology-watcher-setup` skill asks what to watch, which Agent reference folders to read, where to report, which connectors to allow and when to run. It shows the prompt and schedule before doing anything, then creates a Claude routine (runs in the cloud, at most hourly) or a Codex scheduled task, and records it on the **Watchers** tab of your Agent Register. Watchers report and may suggest follow-up work on the Pipeline's Proposals tab; they never act on what they find. A watcher can serve one goal (give it the goal's link) or watch a wider topic (leave the goal blank).
 
-The same skill schedules the other agents that suit a timer, each marked by its **Type** on the Watchers tab: the **Digest** (daily report card), the **Planner** (scopes rows set to Plan), a periodic **Security review** of a repository, and the **Graph sync**. Ask, for example, "run the digest every weekday at 8". More: [the skills](skills.md#running-the-work-workflow-skills).
+The same skill schedules the other agents that suit a timer, each marked by its **Type** on the Watchers tab: the **Digest** (daily report card), the **Planner** (scopes rows set to Plan), the **Strategy** run (proposes work for your goals; see Goals below), a periodic **Security review** of a repository, and the **Graph sync**. Ask, for example, "run the digest every weekday at 8". More: [the skills](skills.md#running-the-work-workflow-skills).
 
 ## Goals
 
 Keep goals in the tool you already use (ClickUp, Notion, a Doc). Put a goal's link in the **Goal link** column of each Pipeline item that serves it; the item page shows it as a link, and agents read the goal through their own connector for that tool. Horology doesn't store or change goals.
+
+The workspace's **Goals** page lists each goal with its items and progress. **Trace** shows the goal's proposals, items, decisions and documents in lanes, and **Open ↗** opens the goal in its own tool. When every item for a goal is finished, the goal shows as **Done**; closing it in its own tool is up to you. The **Activity** card lists your scheduled agents from the Agent Register's Watchers tab, with their newest reports. It needs an **Agent Register** row on the Pipeline's Registers tab. To have agents suggest the work that's missing, schedule the strategist ("review my goals every Monday at 9", Type **Strategy**) or ask once: "use horology-strategist to review my goals". It adds proposals to the Pipeline's **Proposals** tab; approve, edit or reject them on the Goals page. An approved Gap or New item becomes an Inbox item linked to its goal; nothing else changes until you approve.
+
+The Pipeline needs two tabs for this. The starter Pipeline has them; to add them to an older workbook, create:
+
+- **Proposals**, with the header row `Proposal ID, Created, Source, Kind, Goal link, Domain, Entity, Title, Why, Evidence, Suggested type, Suggested agent, Pipeline ID, Status, Decided, Reason`;
+- **Goals**, with `Goal link, Name, Due, Status, Read on`.
+
+The Agent Register's Watchers tab also gains **Goal link** (after Entity) and **Proposal cap** (after Report folder).
 
 ClickUp Sync, which posts status and milestone comments back to linked ClickUp tasks, is the founder's personal integration and isn't part of this setup. It's documented in [Apps Script runbook → ClickUp Sync](../subscription-agents/clasp.md#clickup-sync).
 

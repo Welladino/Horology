@@ -10,7 +10,7 @@ import EmptyState from './EmptyState.vue'
 import {errorText,toast} from '../composables/useToasts'
 const emit=defineEmits(['created','cancel'])
 const data=ref(null), loading=ref(true), saving=ref(false), loadFailed=ref(false)
-const form=ref({Title:'',Domain:'',Entity:'',Type:'','Summary / Why':'','Next step / Research question':'','Revisit trigger':'','Link type':'',URL:'','GitHub branch':''})
+const form=ref({Title:'',Domain:'',Entity:'',Type:'','Summary / Why':'','Next step / Research question':'','Revisit trigger':'','Link type':'',URL:'','GitHub branch':'','Goal link':''})
 const domains=computed(()=>Object.keys(data.value?.domains||{}))
 const types=computed(()=>data.value?.options?.Type||[])
 const entities=computed(()=>data.value?.domains?.[form.value.Domain] || [])
@@ -56,11 +56,12 @@ onMounted(load)
       </section>
 
       <details class="capture-section capture-section--more">
-        <summary class="capture-section-head"><span class="capture-step" aria-hidden="true">4</span><div><h2>Work target</h2><p>Optional link, URL or GitHub branch this work is about.</p></div></summary>
+        <summary class="capture-section-head"><span class="capture-step" aria-hidden="true">4</span><div><h2>Work target</h2><p>Optional link, URL or GitHub branch this work is about, and the goal it serves.</p></div></summary>
         <div class="capture-grid">
           <SelectField v-model="form['Link type']" label="Link type"><option value="">No link type</option><option v-for="type in data.options['Link type']||[]" :key="type">{{type}}</option></SelectField>
           <label class="capture-field"><span>URL</span><input v-model="form.URL" type="url" placeholder="https://" /></label>
           <label class="capture-field capture-wide"><span>GitHub branch</span><input v-model="form['GitHub branch']" /></label>
+          <label class="capture-field capture-wide"><span>Goal link</span><input v-model="form['Goal link']" type="url" placeholder="https:// — the goal in ClickUp, Notion or a Doc that this work serves" /></label>
         </div>
       </details>
       </fieldset>

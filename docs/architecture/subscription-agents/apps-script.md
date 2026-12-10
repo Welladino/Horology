@@ -96,6 +96,51 @@ The **Knowledge** page opens on **Records**; **Entities** and **Documents** are 
 - **Sync now** queues a graph task (`requestGraphTask('sync')`) for a computer that checked in within 90 seconds and whose worker is signed in to the document graph. The worker takes it on its next check-in, even while local runs are off, calls `sync_graph` with its own graph sign-in and reports back (`graph-report`). No agent or model tokens are used. One task runs at a time; one not reported within 15 minutes shows as failed. Without a computer, **Copy prompt** gives a one-line request for Claude or Codex.
 - **Entities** draws the entities the sync extracted from documents. Entities and document counts come from the **Entities** tab the sync writes. **Load relationships** queues a `map` task: the worker reads the 200 most-mentioned entities with `list_entities` and `entity_documents` and sends their relationships and up to three documents naming each (`graph-map`). The app writes them to the Document Index's **Entity links** and **Entity sources** tabs, replacing what was there (`getEntityMap` reads them back). **Load relationships** sits in the secondary bar. Filters sit in a collapsible panel on the left, the same as the Pipeline's: **Domain** keeps relationships with an end named in that domain's documents (each entity's `domains` come from the Document Index rows of its sources, `graphDocDomains_`), and **Entity type** keeps relationships with an end of that type; each choice shows how many entities it has. **How this map is made**, in the filter panel and above the matrix, opens the drawer with a plain explanation: how the sync splits documents into sections, how the extraction model names things and relationships using the Entity types tab, how names are matched, what Load relationships reads, how to read the matrix, and how to correct mistakes on the Entities and Entity types tabs. The view has a matrix of entity type against entity type: rows are the type a relationship comes from, columns the type it goes to, each cell is brighter the more passages back it (square-root scale) and has a bar split by relation, with a colour key below. The types and their order come from the Document Index's **Entity types** tab (`graphTypes_`); a type found in the data but missing from the tab is added at the end. Below the matrix is a graph of every entity with a relationship, laid out by a small force simulation that keeps each type together. Circles are coloured by type and sized by documents; lines are coloured by relation. A circle can be dragged, the background dragged to pan and the view zoomed with the scroll wheel; the reset button lays it out again. Hovering an entity lights up its connections. Clicking a matrix cell or a circle opens a drawer from the right, the same drawer as a Records item's (Escape, the close button or the backdrop closes it). For a cell it shows the two types and four quadrants of two relations each, always in the same place: Up against (competes with, replaces), Works with (uses, integrates with), Built from (part of, supplies) and Reaches (targets, owns), with Other links below for a relation added on the Entity types tab. Each quadrant is tinted in the colour of its first relation, matching the matrix bars. A relation with nothing in that cell shrinks to one line and an empty quadrant turns grey; each card is a pair with a bar for its passages; for an entity it shows the lens: its type, how many documents mention it, its relationships and domains, then swim lanes in the style of a Records item's relationship lanes: Up against (competes with, replaces), Works with (uses, integrates with, part of, supplies), Reaches and owns (targets, owns) and Other links for a relation added on the tab, each card showing the relation, the other entity and a bar for its passages (8 per lane first), and finally the documents naming it as white cards side by side, each opening the document in Drive. While an entity is open, the matrix cells where it appears are outlined and its connections stay lit in the graph. The top-bar search lists matching entities above the matrix and rings them in the graph. Merged and rejected entities are left out.
 
+## Goals page
+
+The **Goals** page (`#goals`, between Pipeline and Decisions in the workspace menu, with the number of proposals waiting) opens on a landing page like Knowledge's. It has three cards, each with a live preview:
+
+- **Goals** shows how many goals are not done and done.
+- **Proposals** shows how many are waiting.
+- **Activity** shows the agent count, overdue agents and this week's reports.
+
+Each card leads to its own page (`#goals/goals`, `#goals/proposals`, `#goals/activity`) with the same black back button.
+
+- **Goals** has the Pipeline's collapsible filter panel: Quick filters (Not done by default, Done, All goals), then Due, Domain and Tool, and a search over goal names and their items. The table shows name and tool, Done or Not done, due date, a progress bar of the items' states, the item count, and proposals waiting (opens Proposals filtered to that goal). Each row has **Trace** and **Open ↗** (opens the goal in its own tool). A **No goal** row counts open items and proposals with no goal. Clicking a goal opens a panel with its items and its waiting proposals.
+- **Proposals** has the same filter panel: Quick filters (Waiting for you, Approved, Rejected, All proposals), then Kind, Goal, From and Domain. A proposal's panel shows Why, Evidence, the goal's work so far and what approval does, with **Approve**, **Edit, then approve** and **Reject** (a reason is required, and agents read it).
+- **Activity** lists the Agent Register's **Watchers** rows. For each it shows the goal it serves, its schedule, its newest report, its proposals and a state: On time, Overdue, No report yet, Paused or Not set up. Below the table is **Latest reports**, read from the Document Index: document cards like a decision's evidence (title, agent, open link), twelve at a time with **Show more**. An agent's panel shows what it watches, its reports and proposals, its prompt, **Open schedule** and **Copy pause prompt**.
+- **Trace** (`#goals/trace-<goal id>`, from a goal's Trace button, its panel, a proposal or Knowledge) shows one goal's work across the page width in five coloured lanes: Goal, Proposals, Pipeline, Decisions and Documents. Lines are straight and right-angled with filled arrowheads, coloured by link: serves the goal, proposal became or linked the item, decision for the item, and document for the item or evidence. A line that skips a lane runs in the gap between card rows. Clicking a card opens the record where it lives; the goal card opens the goal in its own tool. Lane and line colours are the shared `--lane-*` and `--edge-*` variables in `style.css`, also used by Knowledge's lane graph and the entity map. Rejected proposals are hidden behind a toggle.
+
+Goals stay in the founder's own tool and the app never contacts it.
+
+- **What a goal is:** a distinct **Goal link** on Pipeline Master. `goalKey` drops the query, fragment and trailing slash.
+- **Naming:** a goal is named from the Pipeline's **Goals** tab, the snapshot the strategist writes. Before the strategist has read a goal, it shows its first item's title. The tool label comes from the address (`goalTool`).
+- **Goal ID:** a short hash of the key (`goalId`), so addresses never carry the link.
+- **Goal state:** **done** when every item is Completed or Rejected, or when the Goals tab Status says so (done, complete, closed, achieved, archived, cancelled or resolved); shown as **Not done** otherwise. Closing the goal in its own tool is left to the founder; Horology never changes it.
+
+Server functions:
+
+- `getGoalsOverview` (cached as `goalsOverview`) returns the goals with their items, counts, state and domains, the no-goal group and every proposal.
+- `getGoalsActivity` (cached as `goalsActivity`, three minutes) reads only sheets:
+  - **Agents:** the Watchers tab of the Agent Register named on the Registers tab.
+  - **Reports:** Document Index rows titled "Agent name — date". A digest's "… digest — date" belongs to the Digest row.
+  - **Strategist's last run:** the newest Read on date on the Goals tab, because the strategist writes no report.
+  - **Proposals:** matched by Source (`strategist`, or `W-<ID> …`).
+  - **Overdue:** compares the free-text Schedule (`scheduleDays`) with the newest report.
+  - **Left out:** run history lives in the document graph's database, which the app can't reach.
+- `getGoalTrace({id})` builds the lanes from the Goals overview and the cached Knowledge records. Knowledge item records carry their `goal`, and the Knowledge drawer shows the goal of an item, or of a decision or document's item, with **Trace the goal →**.
+
+`decideProposal({id, action, reason, edits})` takes the script lock and finds the row by Proposal ID; it must still be Proposed. On approval, what happens depends on Kind:
+
+- **Gap** and **New item** add an Inbox item through the same path as the Add Pipeline item form (`appendPipelineItem`), with the proposal's Goal link and any edits, and record its Pipeline ID.
+- **Missing link** writes the Goal link onto the named item, unless it already has a different one.
+- **Risk** is only marked.
+- **New watcher** and **Pause watcher** return a `horology-watcher-setup` prompt to copy, because the app can't create schedules.
+
+It then sets Status, Decided and Reason. Agents only add Proposals rows.
+
+A workbook without a Proposals tab shows the goals and a note; one without an Agent Register row shows Activity's warning. Items' Goal link can also be set on the Add Pipeline item form and the item editor; it must be one https address (`goalLinkError`).
+
 ## Locations
 
 The workspace **Folders** view presents Locations as a searchable path browser: roots, the current folder level, and selected-folder details. Breadcrumbs navigate deeper paths; colored chips distinguish folder roles. Rows whose parent cannot be found appear under **Parent not found**. Browsing is read-only.

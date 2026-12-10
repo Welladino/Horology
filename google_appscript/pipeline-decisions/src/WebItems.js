@@ -118,7 +118,7 @@ function searchPipelineItems(query) {
 // Domain and Entity can change here; existing Drive documents stay where they were saved.
 const PIPELINE_EDIT_FIELDS = ['Title', 'Type', 'Summary / Why',
   'Next step / Research question', 'Revisit trigger', 'Agent status',
-  'Agent type', 'Run location', 'Domain', 'Entity'];
+  'Agent type', 'Run location', 'Domain', 'Entity', 'Goal link'];
 const PIPELINE_VERSION_FIELDS = ['ID', 'Status', 'Stage', 'Updated', ...PIPELINE_EDIT_FIELDS];
 
 function pipelineEditVersion(data) {
@@ -154,6 +154,8 @@ function updatePipelineItemFromWeb(request) {
       if (next[pair[0]].length > pair[1]) errors.push(pair[0] + ' is too long.');
     }
     if (!next.Title) errors.push('Give the item a title.');
+    const goalError = goalLinkError(next[GOAL_LINK]);
+    if (goalError) errors.push(goalError);
     if (!next['Agent status']) errors.push('Choose an Agent status.');
     if (!next['Agent type']) errors.push('Choose an Agent type.');
     const options = webMasterOptions(table.sheet);
@@ -235,6 +237,16 @@ function addPipelineItemFromWeb(form) {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) throw Error('Another Pipeline change is in progress. Try again in a moment.');
   try {
+    return appendPipelineItem(form);
+  } finally {
+    clearListCache();
+    lock.releaseLock();
+  }
+}
+
+// Adds one Master row with the next Pipeline ID. The caller holds the script lock.
+function appendPipelineItem(form) {
+  {
     const book = openBook(DECISIONS_CONFIG.WEB_PIPELINE_SHEET_ID);
     const sheet = book.getSheetByName('Master');
     if (!sheet) throw Error('The Pipeline has no Master tab.');
@@ -253,8 +265,5 @@ function addPipelineItemFromWeb(form) {
       .setValues([itemRow(headers, result.values)]);
     return {id: result.values.ID, row: last + 1, title: result.values.Title,
       stage: result.values.Stage, status: result.values.Status};
-  } finally {
-    clearListCache();
-    lock.releaseLock();
   }
 }

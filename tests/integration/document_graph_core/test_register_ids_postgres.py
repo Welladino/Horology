@@ -103,6 +103,15 @@ def test_many_concurrent_reservations_on_one_register(database):
     with_database(database, body, pool=6)
 
 
+def test_proposals_get_their_own_sequence(database):
+    """The Proposals tab has no synced copy: the counter and live_max set the next ID."""
+    async def body(db):
+        first = await history.reserve_id(WS, "proposal")
+        assert first["reserved"] and first["register"] == "proposal"
+        assert (await history.reserve_id(WS, "proposal", live_max=40))["id"] == "41"
+    with_database(database, body)
+
+
 def test_reservations_need_the_live_run_of_that_item(database):
     async def body(db):
         run = await claim(50)

@@ -214,3 +214,8 @@ html,body{background:#111114;overscroll-behavior-y:none}.app-shell,.main-area{ba
 .item-links .dep-link{width:100%;display:flex;align-items:center;gap:12px;padding:12px 20px;border:0;border-top:1px solid #ececef;background:transparent;color:#202024;font-size:13px;font-weight:600;text-align:left}
 .item-links .dep-link:hover:not(:disabled){background:#f7f7f9}.item-links .dep-link:disabled{opacity:1;color:#7a7a84}
 .item-links .dep-title{min-width:0;overflow-wrap:anywhere}.dep-note{margin:0;padding:12px 20px 16px;border-top:1px solid #ececef;color:#5b5b63;font-size:12px;line-height:1.55}
+
+/* Lane colours for every swim-lane view (Knowledge lanes, goal trace, entity map). */
+:root{--lane-goal:#4b3f86;--lane-proposal:#713a5e;--lane-item:#225a6c;--lane-decision:#6e5826;--lane-document:#2b6347;--lane-entity:#6e383d;
+--lane-card:#2e3238;--lane-card-line:#a9b4be;--lane-card-text:#f6f6f8;--lane-card-sub:#d0dbe3;
+--edge-goal:#cdc2ff;--edge-proposal:#ffb3d6;--edge-item:#8fdcf2;--edge-decision:#ffd27a;--edge-document:#9ae6bc;--edge-plain:#cbd4db}

@@ -12,8 +12,8 @@ function doGet() {
  * even when every character takes three bytes.
  */
 const LIST_CACHE = {seconds: 60, chunk: 30000, maxChunks: 30,
-  ttl: {reviewDashboard:60, pipelineOverview:60, workspaceKnowledge:180, folderOverview:300},
-  keys: ['reviewDashboard', 'pipelineOverview', 'workspaceKnowledge', 'folderOverview']};
+  ttl: {reviewDashboard:60, pipelineOverview:60, goalsOverview:60, goalsActivity:180, workspaceKnowledge:180, folderOverview:300},
+  keys: ['reviewDashboard', 'pipelineOverview', 'goalsOverview', 'goalsActivity', 'workspaceKnowledge', 'folderOverview']};
 
 function cachedList(key, fresh, build) {
   const cache = CacheService.getUserCache();

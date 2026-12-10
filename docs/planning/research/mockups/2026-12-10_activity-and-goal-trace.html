@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Goals page: Goals, Proposals, Activity and goal trace</title>
+<style>
+:root{color-scheme:dark;font-family:'DM Sans',system-ui,-apple-system,sans-serif;font-size:14px;--ink:#ececf0;--muted:#a4a4af;--dim:#8e8e98;--line:#2e2e35;--card:#1a1a1e;--bg:#111114;--violet:#d8ccff;--violet-b:#5b4f86}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink)}
+.intro{max-width:1180px;margin:0 auto;padding:28px 34px 6px}.intro h1{margin:0 0 6px;font-size:22px}.intro p{margin:0;color:var(--muted);line-height:1.6;max-width:860px}
+.label{max-width:1180px;margin:34px auto 10px;padding:0 34px;display:flex;gap:12px;align-items:baseline}.label b{font-size:13px;letter-spacing:.08em;color:var(--violet)}.label span{color:var(--muted);font-size:13px}
+.frame{position:relative;max-width:1180px;margin:0 auto 10px;border:1px solid #34343b;border-radius:14px;overflow:hidden;background:var(--bg)}
+.top{height:52px;display:flex;align-items:center;gap:14px;padding:0 22px;background:#171719;border-bottom:1px solid var(--line)}.top .menu{width:30px;height:30px;border:1px solid #41414a;border-radius:7px;display:grid;place-items:center;color:#ddd}.top .brand{font-size:11px;font-weight:700;letter-spacing:.17em;color:#d8d0f5}
+.sbar{min-height:58px;display:flex;align-items:center;gap:18px;padding:8px 28px;background:#f5f5f5;color:#202024;border-bottom:1px solid #d8d8d8}.sbar h2{margin:0;font-size:18px;color:#202024}.sbar p{margin:0;color:#5f5f66;font-size:13px}.sbar .acts{margin-left:auto;display:flex;gap:8px;align-items:center}.sbar .lab{font-size:12px;color:#4a4a52}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border:1px solid #41414a;border-radius:8px;background:#222227;color:#ececf0;font:inherit;font-size:12.5px;white-space:nowrap}.btn.pri{background:#f5f5f5;color:#17171b;border-color:#d7d7dc}.sbar .btn{background:#fff;color:#242428;border-color:#c8c8cd}.sbar .btn.dark{background:#202024;color:#fff;border-color:#202024;padding:7px 10px}
+.page{padding:22px 28px 30px}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}.metrics.three{grid-template-columns:repeat(3,minmax(0,1fr))}.metrics div{padding:13px 15px;border:1px solid var(--line);border-radius:10px;background:var(--card)}.metrics small{display:block;color:var(--dim);font-size:11.5px}.metrics strong{display:block;font-size:22px;margin:3px 0 2px}.metrics em{font-style:normal;color:var(--muted);font-size:11.5px}.metrics .warn strong{color:#fbd56b}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 360px;border-top:1px solid var(--line)}.split .main{padding:20px 24px;min-width:0}.panel{border-left:1px solid #43434b;background:var(--card);padding:18px 20px;display:grid;gap:16px;align-content:start}
+.eyebrow{font-size:11px;letter-spacing:.08em;color:var(--dim);text-transform:uppercase}.panel h3{margin:4px 0 4px;font-size:16px}.hint{color:var(--muted);font-size:12.5px;line-height:1.5;margin:0}
+.h{display:flex;justify-content:space-between;align-items:baseline;margin:4px 0 10px}.h b{font-size:14px}.h span{color:var(--dim);font-size:12px}
+table{width:100%;border-collapse:collapse}.tb{border:1px solid var(--line);border-radius:10px;overflow:hidden}th{text-align:left;font-size:11.5px;font-weight:600;color:var(--dim);padding:9px 12px;background:#141417;border-bottom:1px solid var(--line);white-space:nowrap}td{padding:10px 12px;border-bottom:1px solid #222227;font-size:12.5px;vertical-align:middle}tr:last-child td{border-bottom:0}tr.sel td{background:#1f1d29}.sub{display:block;color:var(--dim);font-size:11.5px;margin-top:2px}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid}.ok{border-color:#2f5a44;color:#86efac;background:#16241c}.late{border-color:#6b5520;color:#fbd56b;background:#2a2414}.paused{border-color:#41414a;color:#bbb;background:#222227}.kind{border-color:#4b4560;color:var(--violet);background:#221f2d}
+.tag{display:inline-block;padding:1px 7px;border:1px solid #3b3b42;border-radius:999px;font-size:11px;color:#c7c7ce}
+.x{color:var(--violet);text-decoration:underline;text-decoration-color:var(--violet-b);text-underline-offset:3px}
+.rep{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);margin-bottom:10px}.rep .ic{width:30px;height:30px;border-radius:8px;background:#222033;display:grid;place-items:center;color:var(--violet);font-size:13px}.rep b{font-size:13px}.rep p{margin:4px 0 0;color:#c9c9d1;font-size:12.5px;line-height:1.5}.rep .att{color:#fbd56b}
+.kv{display:grid;grid-template-columns:92px 1fr;gap:6px 10px;font-size:12.5px;margin:0}.kv dt{color:var(--dim)}.kv dd{margin:0}
+.li{display:flex;gap:8px;align-items:center;padding:7px 0;border-bottom:1px solid #26262b;font-size:12.5px}.li:last-child{border-bottom:0}.li span:nth-child(2){flex:1}
+.foot{display:flex;gap:8px;flex-wrap:wrap;padding-top:6px;border-top:1px solid var(--line)}
+.note{max-width:1180px;margin:0 auto;padding:0 34px;color:var(--muted);font-size:12.5px;line-height:1.6}.note b{color:var(--ink)}
+.out{margin:14px 0 0;padding:11px 13px;border:1px dashed #44444c;border-radius:9px;color:var(--dim);font-size:12px}
+.mini{display:inline-flex;width:110px;height:6px;border-radius:999px;overflow:hidden;background:#26262b;vertical-align:middle}.mini i{display:block;height:100%}
+/* landing cards (Knowledge style) */
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}.tile{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid #34343c;border-radius:12px;background:var(--card)}.tile.hot{border-color:var(--violet-b)}.tile .m{flex:1;display:grid;gap:4px}.tile b{font-size:14px}.tile .why{color:var(--muted);font-size:12px;line-height:1.45}.tile .viz{color:#bbbcc5;font-size:11.5px;margin-top:6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.tile .go{color:var(--muted)}.hotn{color:var(--violet);font-weight:700}.warnn{color:#fbd56b;font-weight:700}
+.grp{border-bottom:1px solid #3a3a42}.grp h4{display:flex;justify-content:space-between;margin:0;padding:12px 8px;border-bottom:1px solid #3a3a42;font-size:14px}.grp h4 span{font-weight:500;font-size:12px;color:var(--muted)}.row{display:grid;grid-template-columns:24px minmax(0,1fr) auto;gap:12px;align-items:center;padding:11px 10px;border-bottom:1px solid #303037;font-size:12.5px}.row:last-child{border-bottom:0}.row b{display:block;font-size:13px;margin-bottom:4px}.row .ico{color:var(--dim)}
+/* Pipeline filter panel */
+.withf{display:grid;grid-template-columns:238px minmax(0,1fr);gap:22px;padding:22px 28px 28px 22px;align-items:start}.withf.closed{grid-template-columns:0 minmax(0,1fr);gap:0;padding-left:56px}
+.fpanel{background:#1a1a1e;border:1px solid #34343c;border-radius:12px;padding:15px 15px 12px}.fhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:2px}.fhead h3{margin:0;font-size:15px}.facts{display:flex;gap:8px;align-items:center}.facts .clr{background:none;border:0;color:#cfcfd6;font:inherit;font-size:12px}.facts .col{width:27px;height:27px;border:1px solid #55515f;border-radius:6px;background:#292630;color:#e4dcf7;display:grid;place-items:center;font-size:14px}
+fieldset{border:0;margin:14px 0 0;padding:0;display:grid;gap:6px}legend{padding:0 0 4px;font-size:13px;font-weight:600;color:#e4e4ea}fieldset label{display:flex;align-items:center;gap:8px;min-height:22px;font-size:12.5px;color:#d0d0d8}fieldset label i{font-style:normal;color:var(--dim);margin-left:auto;font-size:11.5px}input[type=radio],input[type=checkbox]{accent-color:#d8ccff;margin:0}
+.flag{position:absolute;left:0;top:50%;transform:translateY(-50%);width:36px;min-height:116px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;border:1px solid #d8d8d8;border-left:0;border-radius:0 11px 11px 0;background:#f5f5f5;color:#202024;box-shadow:3px 4px 16px #0006;font-weight:700;font-size:11px}.flag span{writing-mode:vertical-rl}
+.banner{display:flex;gap:12px;align-items:center;margin-bottom:14px;padding:11px 14px;border:1px solid #2f5a44;border-radius:10px;background:#142019;color:#c8f5d8;font-size:12.5px}.banner .btn{margin-left:auto}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;max-width:1180px;margin:0 auto 10px;padding:0 34px}.cols .frame{margin:0}
+/* trace (Knowledge lane graph style) */
+.lanewrap{overflow:auto;border:1px solid #41464b;border-radius:9px;background:#171b1e}
+.lane-band.goal{fill:#2a2440}.lane-band.proposal{fill:#3a2433}.lane-band.item{fill:#193039}.lane-band.decision{fill:#332c21}.lane-band.document{fill:#20352c}
+.lane-title{fill:#f2f2f2;font-size:12px;font-weight:700}.lane-count{fill:#b8c6d0;font-size:11px}
+.lane-edge{fill:none;stroke-width:1.5}.e-goal{stroke:#b9a9ff}.e-prop{stroke:#f0a5c8}.e-item{stroke:#7cc6dd}.e-doc{stroke:#86d1a8}
+.lane-node rect{fill:#25282d;stroke:#89939c;stroke-width:1.2}.lane-node.sel rect{fill:#39434a;stroke:#fff;stroke-width:2}.lane-node.dim{opacity:.5}
+.lane-node text{fill:#f2f2f2;font-size:11px}.lane-node .lane-id{fill:#b8c6d0;font-size:9.5px}.lane-node .st{font-size:9.5px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;margin:12px 2px 0;font-size:12px;color:var(--muted)}.legend i{display:inline-block;width:18px;height:0;border-top:2px solid;vertical-align:middle;margin-right:6px}
+</style>
+</head>
+<body>
+<div class="intro">
+  <h1>One Goals page: Goals, Proposals and Activity</h1>
+  <p>Goals is one menu entry. Its landing page has three cards, like Knowledge's, leading to the Goals, Proposals and Activity sub-pages. Goals and Proposals use the Pipeline's collapsible filter panel. A goal's <b>Trace</b> opens a full-width lane view, in the Knowledge lane graph's style. Everything is read from the sheets; nothing needs the database.</p>
+</div>
+
+<!-- 1. Landing -->
+<div class="label"><b>1 · GOALS LANDING</b><span>#goals — three cards, then what needs you</span></div>
+<div class="frame">
+  <div class="top"><span class="menu">≡</span><span class="brand">HOROLOGY</span></div>
+  <div class="sbar"><h2>Goals</h2><p>Where your work is heading, what agents suggest, and what they've been doing.</p><div class="acts"><span class="lab">4 waiting for you</span><span class="btn">Refresh</span></div></div>
+  <div class="page">
+    <div class="tiles">
+      <div class="tile"><div class="m"><b>Goals</b><span class="why">Your goals from ClickUp, Notion or wherever you keep them, with the work behind each.</span><span class="viz"><span class="mini"><i style="width:45%;background:#4ade80"></i><i style="width:20%;background:#a78bfa"></i><i style="width:15%;background:#fbbf24"></i><i style="width:20%;background:#4a4a52"></i></span>6 open · <span class="hotn">1 ready to close</span></span></div><span class="go">→</span></div>
+      <div class="tile hot"><div class="m"><b>Proposals</b><span class="why">Work the strategist and watchers suggest. Approve to add it to the Inbox.</span><span class="viz"><span class="hotn">4 waiting</span> · 7 approved, 2 rejected in 30 days</span></div><span class="go">→</span></div>
+      <div class="tile"><div class="m"><b>Activity</b><span class="why">Your scheduled agents, their latest reports, and whether each is on time.</span><span class="viz">5 agents · <span class="warnn">1 overdue</span> · 8 reports this week</span></div><span class="go">→</span></div>
+    </div>
+    <div class="grp"><h4>Waiting for you <span>4 proposals</span></h4>
+      <div class="row"><span class="ico">✦</span><div><b>Draft the onboarding email sequence</b><span class="pill kind">Gap</span> <span class="x">Launch the new onboarding</span> <span class="sub" style="display:inline">· from strategist</span></div><span><span class="btn pri">Approve</span> <span class="btn">✎</span> <span class="btn">✕</span></span></div>
+      <div class="row"><span class="ico">✦</span><div><b>Rival cut prices 15% before launch</b><span class="pill kind">Risk</span> <span class="x">Launch the store</span> <span class="sub" style="display:inline">· from W-4 Competitor pricing</span></div><span><span class="btn pri">Got it</span> <span class="btn">✕</span></span></div>
+    </div>
+    <div class="grp" style="border-bottom:0"><h4>Needs attention <span>3</span></h4>
+      <div class="row"><span class="ico" style="color:#86efac">✓</span><div><b>Launch the new onboarding is ready to close</b><span class="sub">Every item is Completed. Close it in ClickUp.</span></div><span class="btn">Open in ClickUp ↗</span></div>
+      <div class="row"><span class="ico" style="color:#fbd56b">!</span><div><b>Competitor pricing is overdue</b><span class="sub">Expected a report on 08/12; the newest is from 01/12.</span></div><span class="btn">Open in Activity →</span></div>
+      <div class="row"><span class="ico">◎</span><div><b>Newsletter growth has 3 items waiting on your decision</b><span class="sub">Nothing else in progress.</span></div><span class="btn">Open goal →</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- 2. Goals sub-page with filters -->
+<div class="label"><b>2 · GOALS SUB-PAGE</b><span>#goals/goals — the Pipeline's filter panel, open and collapsed</span></div>
+<div class="frame">
+  <div class="top"><span class="menu">≡</span><span class="brand">HOROLOGY</span></div>
+  <div class="sbar"><span class="btn dark">←</span><h2>Goals</h2><p>Every goal linked from the Pipeline.</p><div class="acts"><span class="btn">Refresh</span></div></div>
+  <div class="withf">
+    <aside class="fpanel">
+      <div class="fhead"><h3>Filters</h3><div class="facts"><button class="clr">Clear</button><span class="col">‹</span></div></div>
+      <fieldset><legend>Quick filters</legend><label><input type="radio" name="q" checked>Open goals<i>6</i></label><label><input type="radio" name="q">Ready to close<i>1</i></label><label><input type="radio" name="q">Needs attention<i>3</i></label><label><input type="radio" name="q">Done<i>4</i></label><label><input type="radio" name="q">All goals<i>11</i></label></fieldset>
+      <fieldset><legend>Due</legend><label><input type="checkbox">Overdue<i>1</i></label><label><input type="checkbox">This month<i>2</i></label><label><input type="checkbox">Later<i>3</i></label><label><input type="checkbox">No date<i>1</i></label></fieldset>
+      <fieldset><legend>Domain</legend><label><input type="checkbox">Horology<i>3</i></label><label><input type="checkbox">Store<i>2</i></label><label><input type="checkbox">Newsletter<i>1</i></label></fieldset>
+      <fieldset><legend>Tool</legend><label><input type="checkbox">ClickUp task<i>5</i></label><label><input type="checkbox">Notion page<i>1</i></label></fieldset>
+    </aside>
+    <div>
+      <div class="metrics three"><div><small>Open goals</small><strong>6</strong><em>Linked from Pipeline items</em></div><div><small>Ready to close</small><strong>1</strong><em>Every item Completed</em></div><div><small>Items without a goal</small><strong>12</strong><em>Open items</em></div></div>
+      <div class="banner">✓ <span><b>Launch the new onboarding</b> has every item Completed. Close it in ClickUp; it moves to Done when the strategist next reads it.</span><span class="btn">Open in ClickUp ↗</span></div>
+      <div class="tb"><table>
+        <thead><tr><th>Goal</th><th>Due</th><th>Progress</th><th>Proposals</th><th></th></tr></thead>
+        <tbody>
+          <tr><td><b>Launch the new onboarding</b><span class="sub">ClickUp task · read 08/12</span></td><td>31/01/2027</td><td><span class="mini"><i style="width:100%;background:#4ade80"></i></span><span class="sub">5 of 5 done</span></td><td><span class="pill ok">Ready to close</span></td><td><span class="btn">Trace</span> <span class="btn">Open ↗</span></td></tr>
+          <tr class="sel"><td><b>Launch the store</b><span class="sub">Notion page · read 08/12</span></td><td>15/02/2027</td><td><span class="mini"><i style="width:25%;background:#4ade80"></i><i style="width:25%;background:#a78bfa"></i><i style="width:50%;background:#4a4a52"></i></span><span class="sub">1 of 4 done</span></td><td><span class="x">2 waiting →</span></td><td><span class="btn">Trace</span> <span class="btn">Open ↗</span></td></tr>
+          <tr><td><b>Newsletter growth</b><span class="sub">ClickUp task</span></td><td>—</td><td><span class="mini"><i style="width:40%;background:#4ade80"></i><i style="width:60%;background:#fbbf24"></i></span><span class="sub">2 of 5 done · 3 waiting on you</span></td><td><span class="sub">None</span></td><td><span class="btn">Trace</span> <span class="btn">Open ↗</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+<div class="cols">
+  <div class="frame" style="height:190px"><div class="sbar"><span class="btn dark">←</span><h2>Goals</h2><p>Filters collapsed</p></div><div class="flag" style="top:62%"><span>⚲</span><span>Filters</span></div><div style="padding:18px 28px 0 60px;color:var(--muted);font-size:12.5px">The table takes the full width; the light flag on the left edge opens the panel again, as on Pipeline and Decisions.</div></div>
+  <div class="frame" style="height:190px;padding:18px 22px;font-size:12.5px;color:#c9c9d1;line-height:1.6"><b style="color:var(--ink)">Proposals sub-page filters</b><br>Quick filters: Waiting for you · Approved · Rejected · All.<br>Then Kind (Gap, New item, Risk, Missing link, watcher), Goal (each goal, No goal), From (strategist, each watcher) and Domain. The top-bar search searches titles and Why, as it does on Pipeline.</div>
+</div>
+
+<!-- 3. Activity sub-page -->
+<div class="label"><b>3 · ACTIVITY SUB-PAGE</b><span>#goals/activity — scheduled agents and their reports</span></div>
+<div class="frame">
+  <div class="top"><span class="menu">≡</span><span class="brand">HOROLOGY</span></div>
+  <div class="sbar"><span class="btn dark">←</span><h2>Activity</h2><p>Your scheduled agents, what they reported and what they suggested.</p><div class="acts"><span class="btn">Refresh</span></div></div>
+  <div class="page" style="padding-bottom:0">
+    <div class="metrics">
+      <div><small>Scheduled agents</small><strong>5</strong><em>4 active · 1 paused</em></div>
+      <div class="warn"><small>Overdue</small><strong>1</strong><em>No report when its schedule says</em></div>
+      <div><small>Reports this week</small><strong>8</strong><em>Watchers and the digest</em></div>
+      <div><small>Proposals this week</small><strong>6</strong><em>4 still waiting for you</em></div>
+    </div>
+  </div>
+  <div class="split">
+    <div class="main">
+      <div class="h"><b>Scheduled agents</b><span>From the Agent Register's Watchers tab</span></div>
+      <div class="tb"><table>
+        <thead><tr><th>Agent</th><th>Type</th><th>Serves</th><th>Schedule</th><th>Last report</th><th>Proposals</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr><td><b>Strategist</b><span class="sub">Claude routine</span></td><td><span class="tag">Strategy</span></td><td>All goals</td><td>Mondays 09:07</td><td>08/12/2026</td><td>3 waiting · 11 total</td><td><span class="pill ok">On time</span></td></tr>
+          <tr class="sel"><td><b>Competitor pricing</b><span class="sub">W-4 · Codex task</span></td><td><span class="tag">Watcher</span></td><td><span class="x">Launch the store</span></td><td>Mondays 08:07</td><td>01/12/2026</td><td>1 waiting · 4 total</td><td><span class="pill late">Overdue 2 days</span></td></tr>
+          <tr><td><b>Technology watch</b><span class="sub">W-1 · Claude routine</span></td><td><span class="tag">Watcher</span></td><td>Topic</td><td>Daily 09:00</td><td>10/12/2026</td><td>0 waiting · 2 total</td><td><span class="pill ok">On time</span></td></tr>
+          <tr><td><b>Daily digest</b><span class="sub">W-2 · ChatGPT Work</span></td><td><span class="tag">Digest</span></td><td>—</td><td>Daily 17:30</td><td>09/12/2026</td><td>—</td><td><span class="pill ok">On time</span></td></tr>
+          <tr><td><b>Planner</b><span class="sub">W-3</span></td><td><span class="tag">Planner</span></td><td>—</td><td>Weekdays</td><td>—</td><td>—</td><td><span class="pill paused">Paused</span></td></tr>
+        </tbody>
+      </table></div>
+      <div class="h" style="margin-top:18px"><b>Latest reports</b><span>Document Index rows titled "Agent name — date"</span></div>
+      <div class="rep"><span class="ic">W</span><div><b>Technology watch — 10/12/2026</b><span class="sub">Technology watch · Google Doc</span><p class="att">Needs your attention: a new MCP spec release changes OAuth scopes.</p><p>Two worthwhile finds and one to skip; first lines read from the Doc.</p></div><span class="btn">Open ↗</span></div>
+      <div class="rep"><span class="ic">D</span><div><b>Horology digest — 09/12/2026</b><span class="sub">Daily digest · Google Doc</span><p>3 items finished, 2 waiting on you, no failed checks.</p></div><span class="btn">Open ↗</span></div>
+      <div class="out">Left out because it needs the database: run-by-run history, failures and cloud run status. "Overdue" comes from the Schedule text and the date of the agent's newest report.</div>
+    </div>
+    <aside class="panel">
+      <div><span class="eyebrow">Watcher · W-4</span><h3>Competitor pricing</h3><p class="hint">Expected a report on Monday 08/12; the newest is from 01/12. The task may be paused or failing in Codex.</p></div>
+      <dl class="kv"><dt>Watches</dt><dd>Price changes on the three competitor stores</dd><dt>Goal</dt><dd><span class="x">Launch the store</span> (Notion)</dd><dt>Reports to</dt><dd><span class="x">Store › Agent output</span></dd><dt>Connectors</dt><dd>Drive, Sheets, Horology gateway</dd><dt>Proposal cap</dt><dd>3 per run</dd></dl>
+      <div><span class="eyebrow">Reports</span><div class="li"><span class="tag">01/12</span><span>Competitor pricing — 01/12/2026</span><span class="x">Open ↗</span></div><div class="li"><span class="tag">24/11</span><span>Competitor pricing — 24/11/2026</span><span class="x">Open ↗</span></div></div>
+      <div><span class="eyebrow">Its proposals</span><div class="li"><span class="pill kind">Risk</span><span>Rival cut prices 15% before launch</span><span class="x">Review →</span></div></div>
+      <div class="foot"><span class="btn pri">Open schedule ↗</span><span class="btn">Copy pause prompt</span></div>
+    </aside>
+  </div>
+</div>
+
+<!-- 4. Trace -->
+<div class="label"><b>4 · GOAL TRACE</b><span>#goals/trace/… — full width, from a goal's Trace button</span></div>
+<div class="frame">
+  <div class="top"><span class="menu">≡</span><span class="brand">HOROLOGY</span></div>
+  <div class="sbar"><span class="btn dark">←</span><h2>Launch the store</h2><p>Notion page · due 15/02/2027 · 1 of 4 items done</p><div class="acts"><span class="btn">Open in Notion ↗</span></div></div>
+  <div class="page">
+    <div class="lanewrap">
+      <svg viewBox="0 0 1110 330" width="1110" height="330" role="img" aria-label="Goal trace: the goal, its proposals, Pipeline items, decisions and documents">
+        <defs>
+          <marker id="ag" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#b9a9ff"/></marker>
+          <marker id="ap" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#f0a5c8"/></marker>
+          <marker id="ai" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#7cc6dd"/></marker>
+          <marker id="ad" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0 L8 4 L0 8 Z" fill="#86d1a8"/></marker>
+        </defs>
+        <rect class="lane-band goal" x="0" y="0" width="222" height="330"/><text class="lane-title" x="16" y="29">Goal</text>
+        <rect class="lane-band proposal" x="222" y="0" width="222" height="330"/><text class="lane-title" x="238" y="29">Proposals</text><text class="lane-count" x="420" y="29" text-anchor="end">3</text>
+        <rect class="lane-band item" x="444" y="0" width="222" height="330"/><text class="lane-title" x="460" y="29">Pipeline</text><text class="lane-count" x="642" y="29" text-anchor="end">4</text>
+        <rect class="lane-band decision" x="666" y="0" width="222" height="330"/><text class="lane-title" x="682" y="29">Decisions</text><text class="lane-count" x="864" y="29" text-anchor="end">2</text>
+        <rect class="lane-band document" x="888" y="0" width="222" height="330"/><text class="lane-title" x="904" y="29">Documents</text><text class="lane-count" x="1086" y="29" text-anchor="end">3</text>
+
+        <!-- goal -> items (behind proposals lane, straight elbows) -->
+        <path class="lane-edge e-prop" d="M 206 78 H 214 V 78 H 230" marker-end="url(#ag)" stroke="#b9a9ff"/>
+        <path class="lane-edge e-prop" d="M 206 78 H 214 V 148 H 230" marker-end="url(#ag)" stroke="#b9a9ff"/>
+        <path class="lane-edge e-prop" d="M 206 78 H 214 V 218 H 230" marker-end="url(#ag)" stroke="#b9a9ff"/>
+        <path class="lane-edge e-goal" d="M 206 92 H 214 V 296 H 452" marker-end="url(#ag)"/>
+        <!-- proposals -> items they became -->
+        <path class="lane-edge e-prop" d="M 428 78 H 436 V 78 H 452" marker-end="url(#ap)"/>
+        <path class="lane-edge e-prop" d="M 428 148 H 436 V 148 H 452" marker-end="url(#ap)"/>
+        <path class="lane-edge e-prop" d="M 428 218 H 436 V 228 H 452" marker-end="url(#ap)"/>
+        <!-- items -> decisions -->
+        <path class="lane-edge e-item" d="M 650 78 H 658 V 78 H 674" marker-end="url(#ai)"/>
+        <path class="lane-edge e-item" d="M 650 296 H 658 V 148 H 674" marker-end="url(#ai)"/>
+        <!-- items / decisions -> documents -->
+        <path class="lane-edge e-doc" d="M 872 78 H 880 V 78 H 896" marker-end="url(#ad)"/>
+        <path class="lane-edge e-doc" d="M 650 70 H 662 V 44 H 884 V 148 H 896" marker-end="url(#ad)"/>
+        <path class="lane-edge e-doc" d="M 650 228 H 670 V 236 H 880 V 218 H 896" marker-end="url(#ad)"/>
+
+        <g class="lane-node sel" transform="translate(16,54)"><rect width="190" height="48" rx="7" style="fill:#352d52;stroke:#b9a9ff"/><text class="lane-id" x="10" y="18">NOTION PAGE · DUE 15/02</text><text x="10" y="37">Launch the store</text></g>
+
+        <g class="lane-node" transform="translate(238,54)"><rect width="190" height="48" rx="7"/><text class="lane-id" x="10" y="18">P-11 · MISSING LINK · APPROVED</text><text x="10" y="37">Link #42 to the store goal</text></g>
+        <g class="lane-node" transform="translate(238,124)"><rect width="190" height="48" rx="7"/><text class="lane-id" x="10" y="18">P-8 · GAP · APPROVED</text><text x="10" y="37">Launch-week landing page</text></g>
+        <g class="lane-node" transform="translate(238,194)"><rect width="190" height="48" rx="7" style="stroke:#f0a5c8"/><text class="lane-id" x="10" y="18">P-13 · RISK · WAITING</text><text x="10" y="37">Rival cut prices 15%</text></g>
+
+        <g class="lane-node" transform="translate(460,54)"><rect width="190" height="48" rx="7"/><text class="lane-id" x="10" y="18">#42 · COMPLETED</text><text x="10" y="37">Editorial cadence</text></g>
+        <g class="lane-node" transform="translate(460,124)"><rect width="190" height="48" rx="7"/><text class="lane-id" x="10" y="18">#55 · INBOX</text><text x="10" y="37">Launch-week landing page</text></g>
+        <g class="lane-node" transform="translate(460,204)"><rect width="190" height="48" rx="7"/><text class="lane-id" x="10" y="18">#57 · RESEARCHING</text><text x="10" y="37">Price response options</text></g>
+        <g class="lane-node" transform="translate(460,272)"><rect width="190" height="48" rx="7"/><text class="lane-id" x="10" y="18">#49 · AWAITING DECISION</text><text x="10" y="37">Store payment provider</text></g>
+
+        <g class="lane-node" transform="translate(682,54)"><rect width="190" height="48" rx="7"/><text class="lane-id" x="10" y="18">D-7 · ACCEPTED</text><text x="10" y="37">Weekly editorial cadence</text></g>
+        <g class="lane-node" transform="translate(682,124)"><rect width="190" height="48" rx="7" style="stroke:#fbbf24"/><text class="lane-id" x="10" y="18">D-21 · PROPOSED</text><text x="10" y="37">Choose payment provider</text></g>
+
+        <g class="lane-node" transform="translate(904,54)"><rect width="190" height="48" rx="7"/><text class="lane-id" x="10" y="18">D-23 · RESEARCH</text><text x="10" y="37">Editorial research</text></g>
+        <g class="lane-node" transform="translate(904,124)"><rect width="190" height="48" rx="7"/><text class="lane-id" x="10" y="18">D-31 · PLAN</text><text x="10" y="37">Cadence plan</text></g>
+        <g class="lane-node" transform="translate(904,194)"><rect width="190" height="48" rx="7"/><text class="lane-id" x="10" y="18">D-40 · DRAFT</text><text x="10" y="37">Price response notes</text></g>
+      </svg>
+    </div>
+    <div class="legend"><span><i style="border-color:#b9a9ff"></i>Serves this goal</span><span><i style="border-color:#f0a5c8"></i>Proposal became, or links, this item</span><span><i style="border-color:#7cc6dd"></i>Decision for this item</span><span><i style="border-color:#86d1a8"></i>Document for, or evidence</span></div>
+  </div>
+  <div class="split" style="grid-template-columns:minmax(0,1fr)"><div class="main" style="padding-top:0;color:var(--muted);font-size:12.5px;line-height:1.6">Clicking a card opens it where it lives: a proposal on Proposals, an item or decision on its page, a document in Knowledge's drawer. Rejected proposals are hidden behind a "Show rejected" toggle. Built from the same records as Knowledge, so a document's Knowledge drawer can show <b style="color:var(--ink)">Goal: Launch the store</b> too.</div></div>
+</div>
+<p class="note" style="margin-bottom:40px"><b>Ready to close</b>: every linked item is Completed (or Rejected) and the goal isn't done in its tool. It shows on the landing page, as a quick filter and banner on Goals, and in the digest; the strategist can add a "Goal complete" proposal. Horology still never changes the goal itself.</p>
+</body>
+</html>

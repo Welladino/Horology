@@ -21,6 +21,8 @@ INDEX_FIELDS = ("pipeline_id", "title", "drive_url", "doc_type", "document_statu
 # Each register's synced sheet copy and its ID column: the allocator never hands out an ID at or
 # below the highest numeric one seen there, so rows added by hand are respected.
 REGISTER_COPIES = {"decision": ("decisions", "decision_id"), "document": ("document_index", "index_document_id")}
+# Registers with no synced sheet copy: the counter and the caller's live_max are the only floor.
+_NO_COPY = "SELECT 0::bigint AS top"
 
 # A run "was active since the previous sync" if it started before now and hadn't ended, or its
 # claim hadn't expired, by then. Used to attribute changes and outputs to a run of the same item.
@@ -152,7 +154,12 @@ class HistoryRepository:
         live_max + 1). The upsert locks the workspace's counter row, so concurrent calls queue and each
         sees the previous one's ID. Nothing is reserved when run_id is given but isn't a live run of
         pipeline_id in this workspace; the run row comes back so the caller can say why."""
-        table, column = REGISTER_COPIES[register]
+        if register in REGISTER_COPIES:
+            table, column = REGISTER_COPIES[register]
+            seen = (f"SELECT coalesce(max({column}::bigint), 0) AS top FROM {table} "  # nosec B608: fixed map
+                    f"WHERE workspace = %(ws)s AND {column} ~ '^[0-9]{{1,15}}$'")
+        else:
+            seen = _NO_COPY
         async with self.database.connection() as conn, conn.cursor() as cur:
             await cur.execute(
                 f"""
@@ -164,8 +171,7 @@ class HistoryRepository:
                     SELECT 1 WHERE %(run)s::bigint IS NULL
                                 OR EXISTS (SELECT 1 FROM run WHERE live AND pipeline_id = %(item)s)
                 ), seen AS (
-                    SELECT coalesce(max({column}::bigint), 0) AS top FROM {table}
-                    WHERE workspace = %(ws)s AND {column} ~ '^[0-9]{{1,15}}$'
+                    {seen}
                 ), next AS (
                     INSERT INTO register_ids AS r (workspace, register, last_id)
                     SELECT %(ws)s, %(register)s, greatest(seen.top, %(live_max)s) + 1 FROM seen, allowed

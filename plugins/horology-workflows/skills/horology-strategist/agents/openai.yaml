@@ -1,0 +1,6 @@
+interface:
+  display_name: "Horology Strategist"
+  short_description: "Compare goals with the Pipeline and propose missing work"
+  default_prompt: "Use $horology-strategist to review my goals and propose what's missing."
+policy:
+  allow_implicit_invocation: true

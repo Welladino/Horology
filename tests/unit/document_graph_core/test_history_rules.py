@@ -80,6 +80,12 @@ def test_register_ids_and_names_are_normalised():
         asyncio.run(history.reserve_id("ws", "pipeline"))  # Pipeline IDs come from the Apps Script form
 
 
+def test_proposals_are_numbered_but_never_ownership_checked():
+    assert "proposal" in history.REGISTERS
+    with pytest.raises(ValueError, match="only ever added"):
+        asyncio.run(history.check_register_write("ws", "proposal", 3))
+
+
 def test_a_pipeline_reservation_needs_its_run_and_the_reverse():
     with pytest.raises(ValueError, match="run_id is required"):
         asyncio.run(history.reserve_id("ws", "decision", 40))

@@ -257,3 +257,16 @@ def test_document_links_match_the_sync_job(wf):
     from graph_sync import index
     assert "Supersedes document ID" in index.REQUIRED and index.BASED_ON in wf["document_links"]
     assert "Change note" in wf["document_links"]
+
+
+def test_goals_tabs_match_the_goals_page(wf):
+    goals = wf["goals"]
+    script = (PIPELINE_DECISIONS / "src" / "Goals.js").read_text()
+    for name, constant in (("Proposals", "PROPOSAL_FIELDS"), ("Goals", "GOAL_FIELDS")):
+        declared = re.search(rf"const {constant} = \[(.*?)\];", script, re.S).group(1)
+        assert re.findall(r"'([^']+)'", declared) == goals[name]["columns"], name
+    kinds = re.search(r"const PROPOSAL_KINDS = \[(.*?)\];", script).group(1)
+    assert re.findall(r"'([^']+)'", kinds) == list(goals["Proposals"]["kinds"])
+    assert set(goals["Proposals"]["added_by"]) <= set(wf["actors"])
+    assert set(goals["Goals"]["written_by"]) <= set(wf["actors"])
+    assert wf["register_ids"]["proposal"]["allocated_by"] == "reserve_id"

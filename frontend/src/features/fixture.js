@@ -1,6 +1,6 @@
 const items = [
   {ID:'43', Title:'Improve the workspace onboarding', Domain:'Product', Status:'Researching', Stage:'Stage 1', Type:'Research',
-    Entity:'Horology', Updated:'07/12/2026', 'Goal link':'https://app.clickup.com/t/example', 'Revisit trigger':'After the next onboarding cohort',
+    Entity:'Horology', Updated:'07/12/2026', 'Goal link':'https://app.clickup.com/t/86onboard', 'Revisit trigger':'After the next onboarding cohort',
     'Summary / Why':'Make the first run easier to understand for new users. New users currently land on an empty Pipeline with no explanation of stages, agents or decisions, and most of them leave before adding a first item. The setup guide is long and assumes the reader already knows how the workbook, Drive folders and agents relate to each other. A simpler first run should explain the minimum needed to capture one item, show where agent work appears, and point to the decision queue. It should also check that the Locations tab is filled in before suggesting any agent run, because runs fail when an agent cannot find the Drive folder for a domain.',
     steps:[{number:'1',task:'Review the current setup guide and first-run screens',status:'Done',specialist:'Explorer'},{number:'2',task:'Propose a three-step first-run flow',status:'',specialist:'Operator'},{number:'3',task:'Draft the empty-state copy for Pipeline and Decisions',status:'',specialist:''}],
     'Next step / Research question':'Review the setup flow and propose a simpler first-run experience.',
@@ -281,6 +281,44 @@ function startPreviewTask(kind){
   return graphTaskView()
 }
 const graphSyncView = () => ({rows:JSON.parse(JSON.stringify(graphDocs)), sheetUrl:sheetLink('1PreviewDocumentSheetId0000000000'), task:graphTaskView()})
+
+// Goals page preview: goals come from items' Goal link; proposals as the strategist and watchers write them.
+const GOAL_ONBOARD='https://app.clickup.com/t/86onboard',GOAL_STORE='https://www.notion.so/example/Store-launch-1',GOAL_DOCS='https://app.clickup.com/t/86docs'
+const GOAL_IDS={[GOAL_ONBOARD]:'g1onb',[GOAL_DOCS]:'g2docs',[GOAL_STORE]:'g3store'}
+const proposals=[
+  {id:'12',created:'10/12/2026',source:'strategist',kind:'Gap',goalLink:GOAL_ONBOARD,domain:'Product',entity:'',title:'Draft the onboarding email sequence',
+    why:'The onboarding goal is due in seven weeks and no item covers the welcome emails, which the goal lists as a deliverable.',
+    evidence:[{text:'Onboarding research',url:'https://example.org/onboarding'},{text:'#43 has no email step',url:''}],type:'Research',agent:'Claude Code',pipelineId:'',status:'Proposed',decided:'',reason:''},
+  {id:'11',created:'10/12/2026',source:'strategist',kind:'Missing link',goalLink:GOAL_STORE,domain:'Editorial',entity:'',title:'Link #42 to the store launch goal',
+    why:'#42 plans the editorial cadence for launch week, but has no Goal link.',evidence:[],type:'',agent:'',pipelineId:'42',status:'Proposed',decided:'',reason:''},
+  {id:'10',created:'09/12/2026',source:'W-4 Competitor pricing',kind:'New watcher',goalLink:'',domain:'Product',entity:'',title:'Watch competitor price changes monthly',
+    why:'Two competitors changed prices in November; a monthly check would catch the next change.',evidence:[{text:'Pricing notes',url:'https://example.org/pricing'}],type:'',agent:'',pipelineId:'',status:'Proposed',decided:'',reason:''},
+  {id:'9',created:'08/12/2026',source:'strategist',kind:'Risk',goalLink:GOAL_ONBOARD,domain:'Product',entity:'',title:'Onboarding goal has nothing in progress this week',
+    why:'Both items wait on decisions.',evidence:[],type:'',agent:'',pipelineId:'',status:'Proposed',decided:'',reason:''},
+  {id:'7',created:'01/12/2026',source:'strategist',kind:'Gap',goalLink:GOAL_STORE,domain:'Editorial',entity:'',title:'Paid ads test for launch',
+    why:'Ads could add reach.',evidence:[],type:'Research',agent:'Codex',pipelineId:'',status:'Rejected',decided:'02/12/2026',reason:'No ad budget this quarter.'}]
+function goalsOverview(){
+  const goalTool=link=>/clickup/.test(link)?'ClickUp task':/notion/.test(link)?'Notion page':'Link'
+  const snap={[GOAL_ONBOARD]:{name:'Launch the new onboarding',due:'31/01/2027',status:'in progress',readOn:'09/12/2026'}}
+  const state=s=>s==='Completed'?'done':s==='Awaiting decision'?'waiting':['Researching','In progress','Approved','Rework'].includes(s)?'active':'todo'
+  const goals={},noGoal={items:[],waiting:0}
+  items.forEach(i=>{const link=i['Goal link']||'',item={id:i.ID,title:i.Title,status:i.Status,domain:i.Domain||'',state:state(i.Status)}
+    if(!link){if(!['Completed','Rejected'].includes(i.Status))noGoal.items.push(item);return}
+    const g=goals[link]||(goals[link]={key:link.toLowerCase(),id:GOAL_IDS[link]||'gpreview',link,tool:goalTool(link),items:[],counts:{done:0,active:0,waiting:0,todo:0},proposals:0,...(snap[link]||{name:'',due:'',status:'',readOn:''})})
+    g.items.push(item);g.counts[item.state]++})
+  Object.values(goals).forEach(g=>{g.named=!!g.name;if(!g.name)g.name=g.items[0].title})
+  const names=Object.fromEntries(Object.values(goals).map(g=>[g.link,g.name]))
+  const list=proposals.map(p=>({...p,label:'P-'+p.id,goalName:names[p.goalLink]||'',goalTool:p.goalLink?goalTool(p.goalLink):''}))
+  list.forEach(p=>{if(p.status!=='Proposed')return;const g=goals[p.goalLink];if(g)g.proposals++;else noGoal.waiting++})
+  // A goal whose items are all finished, so it shows as Done.
+  goals[GOAL_DOCS]={key:GOAL_DOCS.toLowerCase(),id:GOAL_IDS[GOAL_DOCS],link:GOAL_DOCS,tool:'ClickUp task',items:[{id:'31',title:'Write the setup guide',status:'Completed',domain:'Horology',state:'done'},{id:'34',title:'Record the demo video',status:'Completed',domain:'Horology',state:'done'}],counts:{done:2,active:0,waiting:0,todo:0},proposals:0,name:'Publish the public docs',due:'20/12/2026',status:'in progress',readOn:'09/12/2026',named:true}
+  const out=Object.values(goals);out.forEach(g=>{const open=g.counts.active+g.counts.waiting+g.counts.todo
+    g.state=/done|complete|closed/i.test(g.status)||g.items.length&&!open?'done':'open'
+    g.domains=[...new Set(g.items.map(i=>i.domain).filter(Boolean))]
+    g.attention=g.state==='done'?'':g.counts.waiting?g.counts.waiting+(g.counts.waiting===1?' item waits':' items wait')+' on your decision':!g.counts.active?'Nothing in progress':''})
+  noGoal.count=noGoal.items.length
+  return {goals:out,noGoal,proposals:list,hasProposalsTab:true}
+}
 export const fixture = {
   getLocalAgents:() => localView(),
   getGraphSync:() => graphSyncView(),
@@ -352,13 +390,39 @@ export const fixture = {
     {id:'item:43',type:'item',pipelineId:'43',label:'Improve the workspace onboarding',status:'Researching',workType:'Feature'},
     // Every Document Index row is a record, as in the real workspace.
     ...graphDocs.map(d=>({id:'document:'+d.id,type:'document',documentType:d.type,recordId:d.id,label:d.title,url:d.url,...VERSIONS[d.id]}))
-  ].map(n=>n.id==='item:43'?{...n,dependsOn:['42'],waitingOn:['42']}:n),edges:[
+  ].map(n=>n.id==='item:43'?{...n,dependsOn:['42'],waitingOn:['42'],goal:{id:'g1onb',name:'Launch the new onboarding',tool:'ClickUp task'}}:n),edges:[
     {source:'item:43',target:'item:42',label:'depends on'},{source:'document:D-36',target:'document:D-32',label:'supersedes'},
     {source:'document:D-33',target:'document:D-32',label:'based on'},{source:'document:D-36',target:'document:D-31',label:'based on'},{source:'decision:7',target:'item:42',label:'Decision for'},
     {source:'document:D-23',target:'item:42',label:'document for'},{source:'decision:7',target:'document:D-23',label:'evidence'},
     {source:'document:D-31',target:'item:43',label:'document for'},{source:'document:D-33',target:'item:43',label:'document for'},
     {source:'document:12',target:'item:42',label:'Document for'},
     {source:'decision:7',target:'document:12',label:'Supported by'}],warnings:[]}),
+  getGoalsOverview:()=>goalsOverview(),
+  getGoalsActivity:()=>({agents:[
+    {id:'',name:'Strategist',type:'Strategy',kind:'strategy',domain:'',goalLink:'',goalName:'',goalId:'',watches:'Every goal against the Pipeline',schedule:'Mondays 09:07',timezone:'Asia/Singapore',platform:'Claude routine',status:'Active',connectors:'Sheets, ClickUp, Horology document graph',reportFolder:'',cap:'',prompt:'Use the horology-strategist skill…',scheduleLink:'https://claude.ai/code/routines',reports:[],lastDate:'09/12/2026',waiting:1,proposals:2,state:'ontime'},
+    {id:'4',name:'Competitor pricing',type:'Watcher',kind:'watcher',domain:'Store',goalLink:GOAL_STORE,goalName:'',goalId:'',watches:'Price changes on three competitor stores',schedule:'Mondays 08:07',timezone:'Asia/Singapore',platform:'Codex task',status:'Active',connectors:'Drive, Sheets, Horology gateway',reportFolder:'https://drive.google.com/drive/folders/example',cap:'3',prompt:'Check the three competitor stores…',scheduleLink:'',reports:[{title:'Competitor pricing — 01/12/2026',url:'https://docs.google.com/document/d/example-pricing',date:'01/12/2026'}],lastDate:'01/12/2026',waiting:1,proposals:1,state:'overdue',overdueDays:2},
+    {id:'1',name:'Technology watch',type:'Watcher',kind:'watcher',domain:'Horology',goalLink:'',goalName:'',goalId:'',watches:'MCP, agent SDK and Apps Script releases',schedule:'Daily 09:00',timezone:'Asia/Singapore',platform:'Claude routine',status:'Active',connectors:'Web search, Drive',reportFolder:'',cap:'2',prompt:'Search for…',scheduleLink:'',reports:[{title:'Technology watch — 10/12/2026',url:'https://docs.google.com/document/d/example-tech',date:'10/12/2026'}],lastDate:'10/12/2026',waiting:0,proposals:0,state:'ontime'},
+    {id:'2',name:'Daily digest',type:'Digest',kind:'digest',domain:'',goalLink:'',goalName:'',goalId:'',watches:'',schedule:'Daily 17:30',timezone:'Asia/Singapore',platform:'ChatGPT Work',status:'Active',connectors:'Sheets, Drive',reportFolder:'',cap:'',prompt:'',scheduleLink:'',reports:[{title:'Horology digest — 09/12/2026',url:'https://docs.google.com/document/d/example-digest',date:'09/12/2026'}],lastDate:'09/12/2026',waiting:0,proposals:0,state:'ontime'},
+    {id:'3',name:'Planner',type:'Planner',kind:'other',domain:'',goalLink:'',goalName:'',goalId:'',watches:'',schedule:'Weekdays',timezone:'',platform:'Claude routine',status:'Paused',connectors:'',reportFolder:'',cap:'',prompt:'',scheduleLink:'',reports:[],lastDate:'',waiting:0,proposals:0,state:'paused'}],
+    reports:[{title:'Technology watch — 10/12/2026',url:'https://docs.google.com/document/d/example-tech',date:'10/12/2026',agent:'Technology watch',attention:'a new MCP spec release changes OAuth scopes.',summary:'Two worthwhile finds and one to skip.'},
+      {title:'Horology digest — 09/12/2026',url:'https://docs.google.com/document/d/example-digest',date:'09/12/2026',agent:'Daily digest',attention:'',summary:'3 items finished, 2 waiting on you, no failed checks.'},
+      {title:'Competitor pricing — 01/12/2026',url:'https://docs.google.com/document/d/example-pricing',date:'01/12/2026',agent:'Competitor pricing',attention:'',summary:'One rival cut prices 15% ahead of launch.'}],
+    metrics:{agents:5,active:4,paused:1,overdue:1,reportsWeek:2,proposalsWeek:3,waiting:proposals.filter(p=>p.status==='Proposed').length},warnings:[]}),
+  getGoalTrace:({id})=>{const g=goalsOverview().goals.find(x=>x.id===id);if(!g)throw Error('That goal is no longer linked from any Pipeline item. Refresh the Goals page.')
+    const goal='goal:'+g.id,nodes=[{id:goal,type:'goal',label:g.name,status:g.state,tool:g.tool,link:g.link,due:g.due}],edges=[]
+    proposals.filter(p=>p.goalLink===g.link).forEach(p=>{nodes.push({id:'proposal:'+p.id,type:'proposal',recordId:p.id,label:p.title,status:p.status,kind:p.kind,pipelineId:p.pipelineId});edges.push({source:goal,target:'proposal:'+p.id,kind:'goal'})})
+    g.items.forEach(i=>{nodes.push({id:'item:'+i.id,type:'item',pipelineId:i.id,label:i.title,status:i.status});edges.push({source:goal,target:'item:'+i.id,kind:'goal'})})
+    proposals.filter(p=>p.goalLink===g.link&&p.pipelineId&&g.items.some(i=>i.id===p.pipelineId)).forEach(p=>edges.push({source:'proposal:'+p.id,target:'item:'+p.pipelineId,kind:'proposal'}))
+    if(g.items.some(i=>i.id==='43')){nodes.push({id:'decision:7',type:'decision',recordId:'7',pipelineId:'42',label:'Choose the editorial cadence',status:'Proposed'},{id:'document:D-31',type:'document',documentType:'Plan',label:'Onboarding plan'},{id:'document:D-33',type:'document',documentType:'Research',label:'Onboarding research'})
+      edges.push({source:'item:43',target:'decision:7',kind:'item'},{source:'item:43',target:'document:D-31',kind:'doc'},{source:'item:43',target:'document:D-33',kind:'doc'},{source:'decision:7',target:'document:D-33',kind:'doc'})}
+    return {goal:{id:g.id,name:g.name,tool:g.tool,link:g.link,due:g.due,state:g.state,done:g.counts.done,total:g.items.length},nodes,edges}},
+  decideProposal:({id,action,reason,edits})=>{const p=proposals.find(x=>x.id===id);if(!p||p.status!=='Proposed')throw Error('P-'+id+' is already decided.')
+    if(action==='reject'&&!reason)throw Error('Say why, so agents don\'t suggest it again.')
+    const result={id,label:'P-'+id,action,kind:p.kind};p.status=action==='approve'?'Approved':'Rejected';p.decided='10/12/2026';p.reason=reason||''
+    if(action==='approve'&&['Gap','New item'].includes(p.kind)){const added=fixture.addPipelineItemFromWeb({Title:p.title,Domain:p.domain,Type:p.type,'Agent type':p.agent,'Goal link':p.goalLink,...(edits||{})});p.pipelineId=added.id;result.pipelineId=added.id}
+    if(action==='approve'&&p.kind==='Missing link'){items.find(x=>x.ID===p.pipelineId)['Goal link']=p.goalLink;result.pipelineId=p.pipelineId}
+    if(action==='approve'&&p.kind.includes('watcher'))result.prompt='Use the horology-watcher-setup skill to set up a new watcher, from Horology proposal P-'+id+': '+p.title+'.'
+    return result},
   getPipelineOverview:() => ({rows:items.map(item=>({...item,...dependencies(item.ID)}))}),
   getPipelineFormData:()=>({domains:{Product:[],Editorial:[]},options:{Type:['Idea','Research','Direction','Plan','Feature','Enhancement','Refactor','Fix'],'Agent type':['Unassigned','Claude Code','Codex','ChatGPT Work','Hermes','Manual'],'Run location':['Local','Cloud'],'Link type':['GitHub','Website','Service endpoint','Other']}}),
   addPipelineItemFromWeb:form=>{const id=String(Math.max(...items.map(item=>Number(item.ID)))+1);items.push({ID:id,...form,Status:'Inbox',Stage:'Stage 0'});return {id,title:form.Title,status:'Inbox',stage:'Stage 0'}},

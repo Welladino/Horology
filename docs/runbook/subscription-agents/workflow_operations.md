@@ -95,8 +95,9 @@ Create the oversight jobs below on a platform scheduler. Investigation and Stage
 |---|---|---|
 | Digest | Daily | `Use horology-digest to write today's Horology digest.` |
 | Planner | Daily, or on request | `Use horology-planner to plan the Pipeline items set to Plan.` |
+| Strategy | Weekly, or on request | `Use horology-strategist to review my goals and propose what's missing, at most 10 proposals.` |
 
-The scheduled session needs the skills (claude.ai skills for Claude, the installed plugin for Codex) and Drive, Docs and Sheets access. An empty Plan list means the planner run ends quickly.
+The scheduled session needs the skills (claude.ai skills for Claude, the installed plugin for Codex) and Drive, Docs and Sheets access. An empty Plan list means the planner run ends quickly. The strategist also needs the document-graph connector (for Proposal IDs) and, read-only, the connector for the tool your goals live in.
 
 ## Maintain ClickUp integration
 

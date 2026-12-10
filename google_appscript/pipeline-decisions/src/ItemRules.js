@@ -6,7 +6,7 @@
  */
 
 const ITEM_FIELDS = ['Title', 'Domain', 'Entity', 'Type', 'Summary / Why', 'Next step / Research question',
-  'Revisit trigger', 'Agent status', 'Agent type', 'Run location', 'Link type', 'URL', 'GitHub branch'];
+  'Revisit trigger', 'Agent status', 'Agent type', 'Run location', 'Link type', 'URL', 'GitHub branch', 'Goal link'];
 
 const ITEM_OPTIONS = {
   'Type': ['Idea', 'Research', 'Direction', 'Plan', 'Feature', 'Enhancement', 'Refactor', 'Fix'],
@@ -65,6 +65,8 @@ function itemValues(form, domains, options, ids, today) {
   f['Agent type'] = f['Agent type'] || 'Unassigned';
   const errors = [];
   if (!f.Title) errors.push('Give the item a title.');
+  const goalError = goalLinkError(f['Goal link']);
+  if (goalError) errors.push(goalError);
   if (!domains[f.Domain]) errors.push('Choose a domain from the Domains tab.');
   else if (f.Entity && domains[f.Domain].indexOf(f.Entity) < 0) errors.push(f.Entity + ' is not an entity of ' + f.Domain + '.');
   Object.keys(options).forEach(k => {
@@ -84,6 +86,14 @@ function itemValues(form, domains, options, ids, today) {
     'Stage': f['Agent status'] === 'Ready' ? 'Stage 1' : 'Stage 0'
   });
   return {errors, values};
+}
+
+// Goal link: blank, or one https address (the goal in the founder's own tool).
+function goalLinkError(value) {
+  const link = String(value || '').trim();
+  if (!link) return '';
+  if (link.length > 2000 || !/^https:\/\/[^\s]+$/i.test(link)) return 'Goal link must be one https:// address.';
+  return '';
 }
 
 // The row in header order; columns the form doesn't fill stay empty.

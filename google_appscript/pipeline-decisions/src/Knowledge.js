@@ -21,12 +21,18 @@ function buildWorkspaceKnowledge() {
   }
   const itemById = Object.create(null), decisionById = Object.create(null), documentById = Object.create(null), documentByDriveId = Object.create(null);
   const currentDecisionByItem = {};
+  // Each item's goal, named from the Goals page, so the drawer can show it and open its trace.
+  const goalByKey = Object.create(null);
+  try { getGoalsOverview({}).goals.forEach(g => { goalByKey[g.key] = {id: g.id, name: knowledgeText(g.name, 200), tool: g.tool}; }); }
+  catch (error) { warnings.push('Goals are unavailable; records are shown without them.'); }
 
   knowledgeUniqueRows(pipeline.rows, 'ID', warnings, 'Pipeline item').forEach(row => {
     const id = knowledgeText(row.data.ID, 80);
     if (!/^\d+$/.test(id)) { warnings.push('Skipped Pipeline item with malformed ID.'); return; }
     const node = {id:'item:' + id, type:'item', label:knowledgeText(row.data.Title, KNOWLEDGE_LIMITS.text) || 'Untitled item',
       status:knowledgeText(row.data.Status, 80), workType:knowledgeText(row.data.Type, 80) || 'Other', pipelineId:id, url:knowledgeUrl(row.data.URL)};
+    const goal = goalByKey[goalKey(goalLink(row.data))];
+    if (goal) node.goal = goal;
     nodes.push(node); itemById[id] = node;
     node.dependsOn = dependencyIds(row.data['Depends on']).filter(other => other !== id);
     currentDecisionByItem[id] = knowledgeText(row.data['Current decision ID'], 80);

@@ -12,6 +12,8 @@ actors:
   supervisor: horology-supervisor (dispatch and item modes) and the specialists it runs.
   synthesis: horology-synthesis-artifacts, invoked by the supervisor in the same Stage 3 run.
   sync: The pipeline-decisions Apps Script applying recorded decisions.
+  strategist: horology-strategist, comparing goals with the Pipeline and adding proposals.
+  watcher: A scheduled watcher from horology-watcher-setup, reporting and adding proposals.
 
 # Pipeline Master fields that drive the workflow, with their allowed values.
 fields:
@@ -274,6 +276,7 @@ register_ids:
   pipeline: {allocated_by: Add Pipeline item form, lock: Apps Script script lock}
   decision: {allocated_by: reserve_id, register: Decision Register Master, column: Decision ID}
   document: {allocated_by: reserve_id, register: Document Index, column: Document ID}
+  proposal: {allocated_by: reserve_id, register: Pipeline Proposals tab, column: Proposal ID, note: no Pipeline ID or run ID; rows are only added, so no check_register_write}
   reserve: >-
     reserve_id(register, pipeline_id, run_id) returns max(last reserved, highest synced or live sheet ID) + 1
     in one statement. A Pipeline item's reservation needs the live run that holds it and is recorded
@@ -312,6 +315,33 @@ dependencies:
   done_when: {Status: Completed}
   set_by: [founder, planner, capture]
   dispatch: Ready rows whose Depends on lists an item that is not Completed are skipped and reported as waiting on it.
+
+# Goals stay in the founder's own tool; a goal is a distinct Goal link on Pipeline Master (founder, 10/12/2026).
+# Agents suggest work as Proposals rows; the founder approves or rejects on the workspace's Goals page,
+# which alone changes Status, Decided, Reason and Pipeline ID (google_appscript/pipeline-decisions/src/Goals.js).
+goals:
+  link_column: Goal link
+  Proposals:
+    workbook: Pipeline
+    key: [Proposal ID]
+    columns: [Proposal ID, Created, Source, Kind, Goal link, Domain, Entity, Title, Why, Evidence, Suggested type, Suggested agent, Pipeline ID, Status, Decided, Reason]
+    Status: [Proposed, Approved, Rejected]
+    added_by: [strategist, watcher]
+    decided_by: founder
+    kinds:
+      Gap: Approval adds an Inbox item with the proposal's Goal link and records its Pipeline ID.
+      New item: Approval adds an Inbox item with the proposal's Goal link and records its Pipeline ID.
+      Risk: Approval only acknowledges it.
+      Missing link: Approval writes the Goal link onto the item in Pipeline ID, unless it has a different one.
+      New watcher: Approval gives the founder a watcher-setup prompt; the app can't create schedules.
+      Pause watcher: Approval gives the founder a watcher-setup prompt to pause the named watcher.
+    rejected: Suggested again only when its evidence changed since Decided; Why says what changed.
+  Goals:
+    workbook: Pipeline
+    key: [Goal link]
+    columns: [Goal link, Name, Due, Status, Read on]
+    written_by: [strategist]
+    note: A read-only snapshot of each goal as its tool showed it on Read on.
 
 # Document Index columns that record how documents connect (optional; a sheet without them still syncs).
 document_links:
