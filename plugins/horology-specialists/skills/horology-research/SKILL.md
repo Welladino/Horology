@@ -37,7 +37,7 @@ Agent status is No action, Plan or Ready; Agent type is Claude Code, Codex, Manu
 - Research tags alone do not authorize recurring research. A requested research test is not acceptance of its recommendation.
 - The founder chooses proceed, revise, further research, park, or reject. Record **accepted** and the actual decision date only after an explicit choice.
 - Do not invent scores, observed outcomes, approvals, dates, or commitments. Do not expand a pilot into implementation.
-- Research completion alone does not authorize ClickUp execution tasks or graph-synced flags.
+- Research completion alone does not authorize creating goals or tasks in the founder's goals tool, or graph-synced flags.
 
 ## Output requirements
 

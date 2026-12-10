@@ -77,3 +77,4 @@ Implementation notes under `docs/planning/notes/`, grouped by area. Add a row wh
 | 2026-12-08 | [Knowledge sync and entity map](../2026-12-08_knowledge-sync-and-entity-map_note.md) | Sync view with include/skip, Sync now and Load relationships through the paired computer, entity map |
 | 2026-12-08 | [Superseding and dependencies](../2026-12-08_superseding-and-dependencies_note.md) | Depends on gates runs until items are Completed; Based on and Change note on the Document Index; search marks replaced versions; Records flags older sources |
 | 2026-12-09 | [Hermes in the workspace](../2026-12-09_hermes-in-the-workspace_note.md) | Hermes row and agent checks panel on Computers, Check now, Hermes runs through Coordinator, Composio URLs in .env |
+| 2026-12-10 | [Goal link](../2026-12-10_goal-link_note.md) | ClickUp Pipeline URL renamed Goal link (and Related goal link); ClickUp Sync is the founder's personal add-on; duplicate Pipeline ID warning |

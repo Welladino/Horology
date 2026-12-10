@@ -4,7 +4,7 @@
 function initializeSheets() {
   // Run once manually. No ClickUp access. Existing rows stay intact.
   const p=sheetIds();
-  addFields(SpreadsheetApp.openById(p.PIPELINE_SHEET_ID),['Stage','Review stage','Current decision ID','ClickUp Pipeline URL','Document count']);
+  addFields(SpreadsheetApp.openById(p.PIPELINE_SHEET_ID),['Stage','Review stage','Current decision ID',GOAL_LINK,'Document count']);
 }
 
 function addFields(book,fields) {

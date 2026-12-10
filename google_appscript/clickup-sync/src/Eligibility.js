@@ -1,19 +1,20 @@
-/* Only explicitly linked rows are eligible. Several Pipeline items can share one
- * ClickUp task; each keeps its own sync state and comments. */
+/* Only rows whose Goal link is a ClickUp task are eligible; a goal in another tool (a Notion
+ * page, a Doc) is skipped. Several Pipeline items can share one ClickUp task; each keeps its own
+ * sync state and comments. */
 function linkedSyncRows(c,rows,st,out) {
   const selected=rows.filter(r=>!c.ids.length||c.ids.includes(String(r.data.ID)));
   const linked=[],taskOwners={},counts={skipped:0,blocked:0};
   // Owners come from every row, so a pilot scope cannot hide a task's other items.
   rows.forEach(row=>{
-    const task=taskId(row.data['ClickUp Pipeline URL']);
+    const task=taskId(row.data[GOAL_LINK]);
     if(task) (taskOwners[task]=taskOwners[task]||[]).push(String(row.data.ID));
   });
   selected.forEach(row=>{
-    const d=row.data,id=String(d.ID||''),url=String(d['ClickUp Pipeline URL']||'').trim();
+    const d=row.data,id=String(d.ID||''),url=String(d[GOAL_LINK]||'').trim();
     if(!/^\d+$/.test(id) || id==='0') {
       out.push({pipelineId:id,status:'blocked',reason:'Pipeline ID must be a positive integer.'});counts.blocked++;return;
     }
-    if(!url) {counts.skipped++;return;}
+    if(!url||!/^https?:\/\/([a-z0-9-]+\.)*clickup\.com\//i.test(url)) {counts.skipped++;return;}
     const task=taskId(url),prior=st.get('task:'+id);
     let reason='';
     if(!task) reason='Invalid ClickUp task URL.';

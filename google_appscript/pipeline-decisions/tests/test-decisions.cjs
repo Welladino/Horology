@@ -326,6 +326,17 @@ test('lists are cached briefly, in chunks under 100 KB, and Refresh reads the sh
   assert.equal(w.ctx.getPipelineOverview().rows.length, 402);
   assert.ok(w.ctx.getPipelineOverview().cachedAt > 0);
 });
+test('the overview reports Pipeline IDs used on more than one row', () => {
+  const w = webWorkbooks();
+  assert.deepEqual([...w.ctx.getPipelineOverview({fresh: true}).duplicateIds], []);
+  w.pipeline.rows.push([...w.pipeline.rows[1]]);
+  assert.deepEqual([...w.ctx.getPipelineOverview({fresh: true}).duplicateIds], [String(w.pipeline.rows[1][0])]);
+});
+test('the goal link is read from Goal link', () => {
+  const w = webWorkbooks();
+  assert.equal(w.ctx.goalLink({'Goal link': ' https://app.clickup.com/t/a '}), 'https://app.clickup.com/t/a');
+  assert.equal(w.ctx.getPipelineItem('22')['Goal link'], '');
+});
 test('every write from the page clears the cached lists', () => {
   const w = webWorkbooks();
   const fill = () => { w.ctx.getReviewDashboard(); w.ctx.getPipelineOverview(); assert.ok(w.cache.store.reviewDashboard && w.cache.store.pipelineOverview); };

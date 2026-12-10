@@ -48,7 +48,7 @@ function fixture(rows) {
 }
 function pipeline(id,overrides={}) {
   return {row:Number(id)+1,data:{ID:id,Title:'Pipeline '+id,Status:'Inbox',Stage:'Stage 0',
-    'ClickUp Pipeline URL':'https://app.clickup.com/t/'+(id==='1'?'abc':'def'),...overrides}};
+    'Goal link':'https://app.clickup.com/t/'+(id==='1'?'abc':'def'),...overrides}};
 }
 function decision(id,status='proposed') {
   return {row:2,data:{'Decision ID':id,'Pipeline ID':'1',Status:status,
@@ -59,9 +59,18 @@ let passed=0;
 function test(name,fn) {fn();passed++;console.log('PASS '+name);}
 
 test('unlinked rows are skipped without a ClickUp request or task creation',()=>{
-  const f=fixture([pipeline('1',{'ClickUp Pipeline URL':''})]);
+  const f=fixture([pipeline('1',{'Goal link':''})]);
   const out=f.run(true);
   assert.equal(out.at(-1).skipped,1);assert.equal(f.calls.length,0);
+});
+test('a goal in another tool is skipped, not blocked',()=>{
+  const f=fixture([pipeline('1',{'Goal link':'https://www.notion.so/team/Goal-123'})]);
+  const out=f.run(true);
+  assert.equal(out.at(-1).skipped,1);assert.equal(out.at(-1).blocked||0,0);assert.equal(f.calls.length,0);
+});
+test('a malformed ClickUp link is still blocked',()=>{
+  const f=fixture([pipeline('1',{'Goal link':'https://app.clickup.com/not-a-task'})]);
+  f.run(true);assert.equal(f.calls.length,0);
 });
 test('first sync posts one intro with Stage, Status and latest decision, not the history',()=>{
   const f=fixture();f.dt.rows.push(decision('4'),{...decision('5'),row:3});
@@ -160,7 +169,7 @@ test('preview shows the exact pending comment without posting it',()=>{
 });
 function shared() {
   return fixture([pipeline('1',{Status:'Approved'}),
-    pipeline('2',{Title:'Second item','ClickUp Pipeline URL':'https://app.clickup.com/t/abc'})]);
+    pipeline('2',{Title:'Second item','Goal link':'https://app.clickup.com/t/abc'})]);
 }
 test('items sharing one task each post their own headed comment',()=>{
   const f=shared();const out=f.run(true);
@@ -189,7 +198,7 @@ test('a pilot scope still sees the other item on a shared task',()=>{
   assert.equal(f.calls.filter(x=>x.method==='post').length,1);
 });
 test('a task linked by one item again has its status set',()=>{
-  const f=shared();f.run(true);f.pt.rows[1].data['ClickUp Pipeline URL']='';f.run(true);
+  const f=shared();f.run(true);f.pt.rows[1].data['Goal link']='';f.run(true);
   assert.equal(f.tasks.abc.status.status,'open');
 });
 test('old state cannot silently redirect a task',()=>{

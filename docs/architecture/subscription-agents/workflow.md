@@ -163,7 +163,7 @@ An item's review is **open** (`open_review` in `workflow.yaml`) while it is Awai
 
 ## IDs and records
 
-The Pipeline's permanent numeric ID joins decisions and documents; each register has its own numeric sequence. One Pipeline item can have several documents and several decision revisions. `Supersedes` marks a genuine replacement, not every related document; the replacing row's **Change note** says what changed. **Based on** lists the Document IDs a document was built from. Pipeline Master's **Depends on** lists the items that must be Completed before an item runs (`dependencies` in `workflow.yaml`); the planner fills it when work has to wait on another item and capture when it records follow-on work. External IDs, ClickUp task URLs and Drive file IDs keep their own purposes.
+The Pipeline's permanent numeric ID joins decisions and documents; each register has its own numeric sequence. One Pipeline item can have several documents and several decision revisions. `Supersedes` marks a genuine replacement, not every related document; the replacing row's **Change note** says what changed. **Based on** lists the Document IDs a document was built from. Pipeline Master's **Depends on** lists the items that must be Completed before an item runs (`dependencies` in `workflow.yaml`); the planner fills it when work has to wait on another item and capture when it records follow-on work. External IDs, Goal links (the goal an item serves, in the user's own goals tool) and Drive file IDs keep their own purposes.
 
 ## Selecting and running agents
 

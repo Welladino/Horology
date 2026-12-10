@@ -53,6 +53,18 @@ function pipelineDependencies(rows) {
   return out;
 }
 
+// Goal link: the goal, in whatever tool the founder uses, that the item serves.
+const GOAL_LINK = 'Goal link';
+function goalLink(data) { return String(data[GOAL_LINK] || '').trim(); }
+
+// Pipeline IDs that appear on more than one Master row. IDs are permanent and must be unique; a
+// duplicate can only come from two writers adding a row at the same moment, so it is reported, not fixed.
+function duplicatePipelineIds(rows) {
+  const seen = Object.create(null);
+  rows.forEach(row => { const id = String(row.data.ID).trim(); if (id) seen[id] = (seen[id] || 0) + 1; });
+  return Object.keys(seen).filter(id => seen[id] > 1);
+}
+
 // Read-only overview for the workspace's Pipeline tab. Every non-empty Master ID is
 // included; browsing an item does not change its stage or agent status.
 function getPipelineOverview(request) {
@@ -65,7 +77,7 @@ function getPipelineOverview(request) {
       item.summary = snippet(row.data['Summary / Why'] || row.data['Next step / Research question'], 180);
       return item;
     });
-    return {rows};
+    return {rows, duplicateIds: duplicatePipelineIds(master)};
   });
 }
 
@@ -76,11 +88,12 @@ function getPipelineItem(pipelineId) {
   const sheetId = DECISIONS_CONFIG.WEB_PIPELINE_SHEET_ID;
   const table = readPipelineMaster(), row = uniqueRow(table, 'ID', id);
   const fields = [...PIPELINE_LIST_FIELDS, ...PIPELINE_TEXT_FIELDS,
-    'Link type', 'URL', 'GitHub branch', 'ClickUp Pipeline URL', 'Created'];
+    'Link type', 'URL', 'GitHub branch', 'Created'];
   const item = {route: itemRoute(row.data.Type), readyStatuses: readyStatuses(row.data.Type),
     sheetUrl: 'https://docs.google.com/spreadsheets/d/' + sheetId +
       '/edit#gid=' + table.sheet.getSheetId() + '&range=A' + row.row};
   fields.forEach(field => { item[field] = String(row.data[field] || ''); });
+  item[GOAL_LINK] = goalLink(row.data);
   item.version = pipelineEditVersion(row.data);
   const deps = pipelineDependencies(table.rows)[id] || {dependsOn: [], neededBy: [], waitingOn: []};
   Object.assign(item, deps);

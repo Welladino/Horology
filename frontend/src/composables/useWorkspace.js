@@ -41,6 +41,8 @@ export function useWorkspace() {
         const list = await call(pipeline ? 'getPipelineOverview' : 'getReviewDashboard', {fresh})
         if (seq === generation) {
           const next = pipeline ? list.rows : [...list.pending, ...list.recent]
+          if (pipeline && list.duplicateIds?.length) toast.warning('Pipeline ID '+list.duplicateIds.join(', ')+
+            (list.duplicateIds.length > 1 ? ' are' : ' is')+' used on more than one row. Give one of the rows a new ID in the Pipeline sheet.')
           listCache.set(section, next)
           rows.value = next
         }

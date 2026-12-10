@@ -5,7 +5,7 @@ Two Google Apps Script projects support the subscription-agent workflow. Neither
 | Project                       | Folder                | Attached to           | Does                                                           |
 | ----------------------------- | --------------------- | --------------------- | -------------------------------------------------------------- |
 | Horology — Pipeline decisions | `pipeline-decisions/` | The Pipeline workbook | Serves the private workspace for decisions, Pipeline items and folders; applies decided rows to Pipeline items |
-| Horology — ClickUp Sync       | `clickup-sync/`       | Nothing (standalone)  | One-way status and milestone comments for linked ClickUp tasks |
+| Horology — ClickUp Sync       | `clickup-sync/`       | Nothing (standalone)  | Founder's personal add-on: one-way status and milestone comments for linked ClickUp tasks |
 
 The decisions project is bound to the Pipeline workbook, so copying the workbook (File → Make a copy) copies it too. ClickUp Sync is standalone: it's optional, and it holds a ClickUp API token that a copy of the workbook must not carry.
 
@@ -22,7 +22,7 @@ The bound decision script discovers its workbook from the open Pipeline. A web-a
 | Setup page state                     | Script Properties `setup.folders` (the folder **Copy to my Drive** made), `setup.made` (the last 200 folder IDs the page created), `setup.shared` (the sharing step was ticked) and `setup.progress` (the step count from the last full check) |
 | Decision Register and Document Index | Their links on the Pipeline's **Registers** tab, matched by name ("Decision Register", "Document Index"); exactly one row each |
 | Domains                              | The Pipeline's **Domains** tab, built from the Root folder rows in Locations                                                   |
-| ClickUp task mapping                 | The confirmed URL in each Pipeline row's **ClickUp Pipeline URL** column                                                       |
+| ClickUp task mapping                 | Each Pipeline row's **Goal link**, when it's a ClickUp task URL                                                       |
 | ClickUp token                        | ClickUp Sync Script Property `CLICKUP_TOKEN`; never in source, sheets or chat                                                  |
 | Behaviour switches                   | Each project's `Config.js` (write gates, intervals and batch size)                                                            |
 
@@ -104,7 +104,7 @@ The workspace **Folders** view presents Locations as a searchable path browser: 
 
 ## ClickUp Sync
 
-This optional standalone Apps Script updates ClickUp tasks already linked in Pipeline Master. ClickUp is optional: Horology works without it. A founder who plans in ClickUp picks the tasks Horology should work on and captures each one as a Pipeline row, with the task's URL in **ClickUp Pipeline URL**. From then on Sheets and the registers are the operational record for that item. A ClickUp task with no Pipeline row has not been picked yet. The sync never creates tasks, edits their names or descriptions, or imports ClickUp changes into Sheets. Several Pipeline items can link the same task, when each is a smaller part of a larger ClickUp goal; each item keeps its own sync state and posts its own comments.
+This standalone Apps Script is the founder's personal integration: it isn't part of the standard setup or offered to other users, and Horology works without it. Goals live in the user's own tool (ClickUp, Notion or anything else), and each Pipeline row's **Goal link** points to the goal it serves; the item page shows it as a link. This sync acts only on Goal links that are ClickUp tasks (`https://app.clickup.com/t/…`) and skips any other link. A founder who plans in ClickUp picks the tasks Horology should work on and captures each one as a Pipeline row, with the task's URL in **Goal link**. From then on Sheets and the registers are the operational record for that item. A ClickUp task with no Pipeline row has not been picked yet. The sync never creates tasks, edits their names or descriptions, or imports ClickUp changes into Sheets. Several Pipeline items can link the same task, when each is a smaller part of a larger ClickUp goal; each item keeps its own sync state and posts its own comments.
 
 ### Status and comments
 
@@ -114,7 +114,7 @@ The run compares Pipeline status and stage, Decision Register records, and Docum
 
 ### Selection and recovery
 
-Unlinked rows are skipped. Invalid URLs, conflicting old task IDs and uncertain writes block the item. Duplicate Pipeline or Decision IDs, missing headers and invalid Document Index data stop the run. Every write finds its row again by ID immediately before writing, never by the position read earlier; a row whose ID has disappeared or is duplicated is not written. Only changed items, new items and items whose task became shared or unshared call ClickUp. Each run handles up to `MAX_ITEMS_PER_RUN` (50) pending items with an ID cursor; preview writes nothing and includes the exact proposed comment in its output.
+Rows with no Goal link, or a goal outside ClickUp, are skipped. Malformed ClickUp URLs, conflicting old task IDs and uncertain writes block the item. Duplicate Pipeline or Decision IDs, missing headers and invalid Document Index data stop the run. Every write finds its row again by ID immediately before writing, never by the position read earlier; a row whose ID has disappeared or is duplicated is not written. Only changed items, new items and items whose task became shared or unshared call ClickUp. Each run handles up to `MAX_ITEMS_PER_RUN` (50) pending items with an ID cursor; preview writes nothing and includes the exact proposed comment in its output.
 
 The Pipeline's **`_ClickUp Sync`** tab holds task IDs, snapshots, pending comment markers and the cursor. A timeout after a comment request leaves a pending marker to prevent a duplicate; inspect ClickUp and reconcile the state before retrying. One script lock covers manual runs and both triggers, so overlapping runs wait or stop instead of double-posting; the script also paces API calls; preview output includes the proposed comment, so avoid sharing its logs externally. `CLICKUP_TOKEN` and `PIPELINE_SHEET_ID` are its only required Script Properties; old `LIST_<Domain>` properties are ignored.
 

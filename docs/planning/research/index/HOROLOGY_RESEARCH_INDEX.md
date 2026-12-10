@@ -23,3 +23,4 @@ Running list of research briefs under `docs/planning/research/`. Add a row when 
 | 2026-12-08 | Knowledge graph in the app: sync table, Sync now through the local worker, entity map, scale at 1,000 documents | `2026-12-08_knowledge-graph-in-the-app_research.md` |
 | 2026-12-08 | Superseding and dependencies: change notes, Based on and Depends on columns, staleness flags | `2026-12-08_superseding-and-dependencies_research.md` |
 | 2026-12-09 | Hermes in the workspace: Computers row, agent checks panel, runs through Coordinator, Composio URLs in .env | `2026-12-09_hermes-in-the-workspace_research.md` |
+| 2026-12-10 | Goals, strategy agent and proposals: Goal link column instead of a goals register, horology-strategist skill, watchers that propose, Proposals tab | `2026-12-10_goals-strategy-and-proposals_research.md` |

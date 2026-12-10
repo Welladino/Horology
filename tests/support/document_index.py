@@ -2,7 +2,7 @@
 
 HEADER = ["Document ID", "Pipeline item", "Sequence", "Title", "Drive URL", "Workspace", "Domain", "Entity",
           "Document Type", "Document Status", "Last Updated", "Graph Inclusion", "Graph Sync Status",
-          "Graph Document ID", "Last Synced Revision", "Related ClickUp URL", "Related Repo Document",
+          "Graph Document ID", "Last Synced Revision", "Related goal link", "Related Repo Document",
           "Related Pipeline URL", "Supersedes document ID", "Pipeline ID"]
 
 

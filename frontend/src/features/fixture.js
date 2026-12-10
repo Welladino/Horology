@@ -1,6 +1,6 @@
 const items = [
   {ID:'43', Title:'Improve the workspace onboarding', Domain:'Product', Status:'Researching', Stage:'Stage 1', Type:'Research',
-    Entity:'Horology', Updated:'07/12/2026', 'Revisit trigger':'After the next onboarding cohort',
+    Entity:'Horology', Updated:'07/12/2026', 'Goal link':'https://app.clickup.com/t/example', 'Revisit trigger':'After the next onboarding cohort',
     'Summary / Why':'Make the first run easier to understand for new users. New users currently land on an empty Pipeline with no explanation of stages, agents or decisions, and most of them leave before adding a first item. The setup guide is long and assumes the reader already knows how the workbook, Drive folders and agents relate to each other. A simpler first run should explain the minimum needed to capture one item, show where agent work appears, and point to the decision queue. It should also check that the Locations tab is filled in before suggesting any agent run, because runs fail when an agent cannot find the Drive folder for a domain.',
     steps:[{number:'1',task:'Review the current setup guide and first-run screens',status:'Done',specialist:'Explorer'},{number:'2',task:'Propose a three-step first-run flow',status:'',specialist:'Operator'},{number:'3',task:'Draft the empty-state copy for Pipeline and Decisions',status:'',specialist:''}],
     'Next step / Research question':'Review the setup flow and propose a simpler first-run experience.',

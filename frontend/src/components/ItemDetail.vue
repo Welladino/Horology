@@ -16,7 +16,7 @@ const blocked = computed(()=>runBlockReason(props.item,props.worker))
 const request = computed(()=>props.worker?.request)
 const stuck = computed(()=>runStuck(request.value,props.worker))
 const links = computed(()=>[['Evidence',props.item.URL,PhLink],['GitHub branch',props.item['GitHub branch'],PhGitBranch],
-  ['ClickUp task',props.item['ClickUp Pipeline URL'],PhListChecks],['Pipeline row',props.item.sheetUrl,PhTable]].filter(([,url])=>safeLink(url)))
+  ['Goal',props.item['Goal link'],PhListChecks],['Pipeline row',props.item.sheetUrl,PhTable]].filter(([,url])=>safeLink(url)))
 const linkHost = url => { try { return new URL(url).hostname.replace(/^www\./,'') } catch (_) { return url } }
 const updated = computed(()=>request.value?.updated ? new Date(request.value.updated).toLocaleString() : '')
 // A long brief folds so the next step and steps stay in view.

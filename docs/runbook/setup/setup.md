@@ -17,10 +17,8 @@ flowchart TB
     s6["<b>6. Install the skills and connectors</b><br/>Claude: skill zips and two connectors<br/>Codex: four plugins"]
   end
   s7["<b>7. Run your first item</b><br/>Capture it, set Ready,<br/>ask the supervisor to run it"]
-  s8["<b>Optional: ClickUp updates</b><br/>Standalone script with your token<br/>and confirmed task links"]
   s9["<b>8. Optional: watchers</b><br/>Scheduled agents that check something<br/>regularly and write a report"]
   s1 --> s2 --> s3 --> s4 --> s5 --> s6 --> s7
-  s4 -.-> s8
   s7 -.-> s9
 ```
 
@@ -30,7 +28,6 @@ flowchart TB
 - A Claude subscription (Claude Code or claude.ai), a Codex subscription, or both.
 - The Horology operator, who adds you to the MCP services ([access runbook](../mcp/access.md)).
 - To change scripts or skills: Node.js 22 and clasp 3.4.1 ([Apps Script runbook](../subscription-agents/clasp.md)), and this repository.
-- Optional: a ClickUp workspace and API token, to update linked planning tasks.
 
 ## 1. Copy the Pipeline and open your workspace
 
@@ -208,9 +205,11 @@ A watcher is a scheduled agent that checks something regularly, such as competit
 
 The same skill schedules the other agents that suit a timer, each marked by its **Type** on the Watchers tab: the **Digest** (daily report card), the **Planner** (scopes rows set to Plan), a periodic **Security review** of a repository, and the **Graph sync**. Ask, for example, "run the digest every weekday at 8". More: [the skills](skills.md#running-the-work-workflow-skills).
 
-## Optional: ClickUp Sync
+## Goals
 
-To send status and milestone comments to existing ClickUp planning tasks, link each confirmed task URL in Pipeline and set up the standalone ClickUp Sync with your token and Pipeline ID: [Apps Script runbook → ClickUp Sync](../subscription-agents/clasp.md#clickup-sync).
+Keep goals in the tool you already use (ClickUp, Notion, a Doc). Put a goal's link in the **Goal link** column of each Pipeline item that serves it; the item page shows it as a link, and agents read the goal through their own connector for that tool. Horology doesn't store or change goals.
+
+ClickUp Sync, which posts status and milestone comments back to linked ClickUp tasks, is the founder's personal integration and isn't part of this setup. It's documented in [Apps Script runbook → ClickUp Sync](../subscription-agents/clasp.md#clickup-sync).
 
 ## Checklist
 

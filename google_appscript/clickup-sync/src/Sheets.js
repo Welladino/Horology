@@ -1,6 +1,8 @@
 /* Master reads and precise writes. */
 
-const PIPE_FIELDS = ['ID','Title','Status','Stage','ClickUp Pipeline URL'];
+// Goal link: the goal the item serves, in any tool; this sync acts only on ClickUp task links.
+const GOAL_LINK = 'Goal link';
+const PIPE_FIELDS = ['ID','Title','Status','Stage',GOAL_LINK];
 const DEC_FIELDS = ['Decision ID','Status','Pipeline ID','Review stage','Question','Decision'];
 
 function readTable(book, required) {
