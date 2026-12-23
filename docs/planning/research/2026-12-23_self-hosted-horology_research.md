@@ -24,7 +24,7 @@
   - `google_appscript/pipeline-decisions/src/LocalRuns.js`: device pairing, tokens and run reservations already live in the script.
 - Neon (read-only, `production` branch, 23 Dec 2026):
   - `run_log` has 113 runs up to 7 Dec;
-  - `pipeline_items`, `document_index` and `decisions` were last synced on 16 Oct;
+  - `pipeline_items`, `document_index` and `decisions` were last synced on 16 Oct, the last time the graph sync was run;
   - the free-text fields hold mixed values (details under Findings).
 - Current build: `frontend/dist/assets/main-*.js` is 606 kB raw and 177 kB gzip; the CSS is 132 kB raw and 25 kB gzip.
 
@@ -108,7 +108,7 @@
 - Proposal: Pydantic models for each tool's input, with allowed values taken from the canonical `workflow.yaml` and the skill list. They would reject unknown skill names and anything that isn't a skill. Domains would be matched against the workspace's Locations, with only letter case corrected.
 - The graph sync job can check Sheet rows against the same models when copying them to Neon, and report bad rows rather than copying them silently.
 - Pydantic cannot check what agents write to the Sheets, because those writes go through Google's Sheets connector and never touch our code. The options are Apps Script checks on the Sheets, or the `horology` command from (d) for register writes.
-- **Separate finding:** Neon's copies of the Sheets stopped on 16 Oct while runs continued, and `decisions` and `pipeline_events` are empty. Whether the sync stopped running or reads an older Pipeline hasn't been checked. It matters for any user who sets up MCP.
+- **Separate finding:** Neon's copies of the Sheets date from 16 Oct because the graph sync, which refreshes them along with the embeddings, hasn't been run since (confirmed by the author). They are refreshed on demand, not broken. The 37 copied items are all in one domain; if a fresh sync still shows that, the workspace points at an older Pipeline.
 
 ### What Neon holds, and what could go
 Checked read-only on 23 Dec 2026 (`production` branch). Every table below is still read or written by current code in `document-graph-core`, `mcp-servers` or `jobs`, so none is leftover schema. The whole database is under 4 MB.
@@ -120,7 +120,7 @@ Checked read-only on 23 Dec 2026 (`production` branch). Every table below is sti
 | Documents and search | `documents`, `document_chunks`, `document_embeddings`, `document_links` | The searchable document graph | 5 documents, 22 sections | Stays. This is the reason to run MCP. |
 | Entities and topics | `entities`, `entity_*`, `relation_evidence`, `topics`, `section_topics` | Named things in documents, their relations and topic groups | 59 entities, 1 topic; last written 14 Oct | Stays with the graph. Small and lightly used. |
 | Runs and IDs | `run_log`, `register_ids`, `register_reservations`, `graph_runs` | Run claims and outcomes, safe register IDs, one sync at a time | 113 runs, 108 reservations | Stays for users with MCP. Users without MCP get the Apps Script equivalents (section d). |
-| Sheet copies | `pipeline_items`, `decisions`, `document_index`, `pipeline_events`, `run_outputs` | The sync's records pass: copies of the three Sheets, field-change history, documents linked to runs; read by `get_item_history` and `list_runs` | 37 items and 15 index rows from 16 Oct; `decisions`, `pipeline_events` and `run_outputs` empty | The only real candidate to drop, together with the records pass in the sync job, if item history is taken from the Sheets and the Runs tab instead. Otherwise keep it and fix the stale sync. |
+| Sheet copies | `pipeline_items`, `decisions`, `document_index`, `pipeline_events`, `run_outputs` | The sync's records pass: copies of the three Sheets, field-change history, documents linked to runs; read by `get_item_history` and `list_runs` | 37 items and 15 index rows from 16 Oct; `decisions`, `pipeline_events` and `run_outputs` empty | Stays. In use, but refreshed only when the graph sync runs; none has run since 16 Oct. Dropping it would remove item history from the graph. |
 | Migrations | `alembic_version` | Schema version | 1 | Stays. |
 
 - Dropping anything needs a decision first, then a backup branch in Neon, an Alembic migration and the matching code removed together, never a hand-run `DROP`.
@@ -153,15 +153,15 @@ Checked read-only on 23 Dec 2026 (`production` branch). Every table below is sti
      - Sheet checks for new tabs and columns;
      - bring the Starter Pack up to date.
   6. **Site content:** the top bar, the articles, the four setup guides built from the runbooks, and the privacy page.
-  7. **Pydantic on the MCP tools,** with the sync job's row checks, after finding out why the Sheet sync stopped on 16 Oct.
+  7. **Pydantic on the MCP tools,** with the sync job's row checks. Run the graph sync first so the Sheet copies are current.
 - Keep out of this work: ClickUp Sync and the author's Supabase metadata tools, which stay personal. Hermes keeps its profile boundaries.
 
 ## Open Questions
 - **Size budget:** compressed or raw, and per page or for the whole app?
 - **Custom domain:** which one? Without one, the trusted address changes again with the new Cloudflare project.
 - **Cloudflare route:** Workers static assets with Workers Builds, or Pages with Git integration? Both meet the goals; Cloudflare recommends Workers for new sites.
-- **Neon's Sheet copies:** keep the records pass and fix it, or drop it (5 tables) and take item history from the Sheets and the Runs tab?
-- **Neon's stale Sheet copies:** why did they stop on 16 Oct? This needs checking before the Pydantic work relies on them.
+- **Graph sync schedule:** the Sheet copies and embeddings only refresh when the sync runs. Should it run on a schedule (the watcher setup can do this) rather than by hand?
+- **Pipeline copy:** after the next sync, check that `pipeline_items` reflects the current Pipeline rather than an older one.
 - **clasp 3:** the exact command for updating an existing deployment by ID, and whether `clasp create --parentId` works with a Pipeline copied from the Starter Pack.
 - **Older scripts:** how many script versions the site keeps supporting.
 - **Without MCP:** does the Runs tab replace Neon's run history completely, or does the graph sync import it?
