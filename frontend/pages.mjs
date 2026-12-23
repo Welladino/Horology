@@ -128,20 +128,77 @@ ${setUpRow}
 </div>`})
 }
 
-// The setup guide: one page, its parts listed beside it on a large screen.
+// The setup guide: content/setup.md, laid out like the workspace's Set up page. "# " starts a phase and "## " a step;
+// lines such as "Time:" and "Done when:" right under a heading describe it. Steps are numbered across the phases
+// that have no "Numbered: no", and match the workspace's step numbers.
+export function readSetup(file = FRONT + 'content/setup.md') {
+  const {meta, body} = frontMatter(readFileSync(file, 'utf8'))
+  const keys = text => {
+    const lines = text.split('\n'), info = {}
+    while (lines.length && /^[A-Z][a-z ]+: /.test(lines[0])) { const [, k, v] = lines.shift().match(/^([A-Za-z ]+): (.*)$/); info[k.toLowerCase()] = v.trim() }
+    return {info, rest: lines.join('\n').trim()}
+  }
+  const [intro, ...chunks] = body.split(/^# /m)
+  let n = 0
+  const phases = chunks.map(chunk => {
+    const [head, ...stepChunks] = chunk.split(/^## /m)
+    const nl = head.indexOf('\n'), {info} = keys(head.slice(nl + 1).trim())
+    const title = head.slice(0, nl).trim(), numbered = info.numbered !== 'no' && !/^When /.test(title)
+    const steps = stepChunks.map(sc => {
+      const i = sc.indexOf('\n'), {info: s, rest} = keys(sc.slice(i + 1).trim())
+      const stepTitle = sc.slice(0, i).trim()
+      if (!s.time || !s['done when']) throw Error('setup.md: step "' + stepTitle + '" needs Time: and Done when:')
+      return {title: stepTitle, id: slugify(stepTitle), n: numbered ? ++n : null, time: s.time, when: s['done when'],
+        workspace: s.where === 'workspace', optional: s.optional === 'yes', body: rest}
+    })
+    return {title, line: info.line || '', numbered, steps}
+  })
+  return {meta, intro: intro.trim(), phases}
+}
+
+const FLAG = '<svg viewBox="0 0 256 256" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M42.76 50A8 8 0 0 0 40 56v168a8 8 0 0 0 16 0v-44.23c26.79-21.16 49.87-9.75 76.45 3.41 16.4 8.11 34.06 16.85 53 16.85 13.93 0 28.54-4.75 43.82-18a8 8 0 0 0 2.76-6V56a8 8 0 0 0-13.27-6c-28 24.23-51.72 12.49-79.21-1.12C111.07 34.76 78.78 18.79 42.76 50ZM216 172.25c-26.79 21.16-49.87 9.74-76.45-3.41-25-12.35-52.81-26.13-83.55-8.4V59.67c26.79-21.16 49.87-9.75 76.45 3.4 25 12.35 52.82 26.13 83.55 8.4Z"/></svg>'
+const mark = s => `<span class="su-mark${s.n ? '' : ' plain'}" aria-hidden="true">${s.n || '·'}</span>`
+const tag = s => s.optional ? '<span class="su-tag">Optional</span>' : ''
+
 function setupPage() {
-  const {meta, body} = frontMatter(readFileSync(FRONT + 'content/setup.md', 'utf8'))
-  const html = render(body)
-  const parts = [...html.matchAll(/<h2 id="([^"]+)">(.*?)<\/h2>/g)].map(m => `<a href="#${m[1]}">${m[2]}</a>`).join('')
-  return page({title: meta.title, description: meta.description, section: 'setup', body: `<div class="w doc guide">
-<div class="guide-main">
-<h1>${escape(meta.title)}</h1>
-<p class="lede">${escape(meta.description)}</p>
-<article class="prose">
-${html}
-</article>
+  const {meta, intro, phases} = readSetup()
+  const steps = phases.flatMap(ph => ph.steps.map(s => ({...s, phase: ph.title})))
+  const numbered = steps.filter(s => s.n), first = numbered[0]
+  const rail = phases.map(ph => `<p class="su-group">${escape(ph.title)}</p>
+${ph.steps.map(s => `<a class="su-step" href="#${s.id}">${mark(s)}<span><b>${escape(s.title)}${tag(s)}</b><small>${escape(s.time)}</small></span></a>`).join('\n')}`).join('\n')
+  const cards = phases.map(ph => `<section class="su-phase"><h3>${escape(ph.title)}</h3>${ph.line ? `<p>${escape(ph.line)}</p>` : ''}<ol>
+${ph.steps.map(s => `<li><a href="#${s.id}">${mark(s)}<span><b>${escape(s.title)}${tag(s)}</b><small>${escape(s.time)}</small></span><span class="su-go" aria-hidden="true">→</span></a></li>`).join('\n')}</ol></section>`).join('\n')
+  const sections = steps.map(s => `<section class="su-sec" id="${s.id}">
+<header class="su-head"><span class="su-num">${s.n ? 'Step ' + s.n : 'After setup'}${s.optional ? ' · optional' : ''} · ${escape(s.phase)}</span><h2>${escape(s.title)}</h2>${s.workspace ? '<span class="su-chip">In your workspace</span>' : ''}</header>
+<dl class="su-meta"><div><dt>Time</dt><dd>${escape(s.time)}</dd></div><div><dt>Done when</dt><dd>${escape(s.when)}</dd></div></dl>
+${s.workspace ? `<p class="su-where">You'll do this on your workspace's <b>Set up</b> page, as step ${s.n}. It checks the step for you.</p>` : ''}
+<div class="prose su-body">
+${render(s.body)}
 </div>
-<nav class="toc" aria-label="Parts of the setup"><b>On this page</b>${parts}</nav>
+</section>`).join('\n')
+  return page({title: meta.title, description: meta.description, section: 'setup', body: `<div class="su">
+<header class="su-bar"><div><h1>${escape(meta.title)}</h1><p>${escape(meta.description)}</p></div><span class="su-count">${numbered.length} steps · about an hour</span></header>
+<div class="su-layout">
+<nav class="su-rail" aria-label="Setup steps">
+<a class="su-step" href="#overview"><span class="su-icon">${FLAG}</span><span><b>Overview</b><small>What you'll set up and why</small></span></a>
+${rail}
+</nav>
+<div class="su-main">
+<section class="su-sec su-intro" id="overview">
+<h2>Welcome to Horology</h2>
+<div class="su-lead">${render(intro)}</div>
+<div class="su-phases">
+${cards}
+</div>
+<a class="su-btn" href="#${first.id}">Start with step 1 <span aria-hidden="true">→</span></a>
+</section>
+${sections}
+<section class="su-sec su-more">
+<h2>More detail</h2>
+<p>The runbooks on GitHub cover every option and how to recover from problems: <a href="${GITHUB}/blob/main/docs/runbook/setup/setup.md">setup</a>, <a href="${GITHUB}/blob/main/docs/runbook/subscription-agents/local_runner.md">the computer runner</a>, <a href="${GITHUB}/blob/main/docs/runbook/docker/hermes_setup.md">Hermes</a> and <a href="${GITHUB}/blob/main/docs/runbook/subscription-agents/site_bridge.md">the site bridge</a>.</p>
+</section>
+</div>
+</div>
 </div>`})
 }
 

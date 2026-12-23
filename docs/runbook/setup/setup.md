@@ -87,6 +87,8 @@ npm run update
 
 If it says clasp did not push because the script's settings differ (for example after changing access in Apps Script's **Deploy** dialog), run `npm run update -- --force` to replace them with the repository's. If the script has more than one deployment, it lists them; choose yours with `npm run update -- --deployment DEPLOYMENT_ID`.
 
+The workspace's **Set up** page numbers its steps from 5. Steps 1 to 4 (get the code, copy the Pipeline, deploy your script, open your workspace) are the part above; it shows them done, and the site's `/setup/` page uses the same numbers.
+
 ## 2. Copy the other registers and templates
 
 ```mermaid
@@ -115,7 +117,7 @@ flowchart LR
   agents --> templates
 ```
 
-Your Pipeline's **Registers** and **Templates** tabs still point at the starter files. On the **Set up** page, step 1 lists each file as *Your copy* or *Starter file*. Enter a folder name and select **Copy to my Drive**. It:
+Your Pipeline's **Registers** and **Templates** tabs still point at the starter files. On the **Set up** page, step 5 lists each file as *Your copy* or *Starter file*. Enter a folder name and select **Copy to my Drive**. It:
 - creates that folder in My Drive, with `01_Registers` and `02_Templates` inside;
 - copies each starter file into it without "(starter)" in the name, and points its row at the copy;
 - points the Pipeline row at your own Pipeline and drops "(starter)" from its name.
@@ -153,12 +155,12 @@ Each domain (a business, product or area of work) gets a root folder; agents sav
 
 The starter Pipeline comes with three example domains in **Locations**: Software (Example), E-commerce (Example) and Newsletter (Example). They show the shape and have no folder links.
 
-1. Open **Folders** (menu → Folders, or **Open Folders** on step 2 of the Set up page) and select **New folder**.
+1. Open **Folders** (menu → Folders, or **Open Folders** on step 6 of the Set up page) and select **New folder**.
 2. In the first row, leave **Parent folder** as *None, this is a new domain*, give it a name and leave **Drive link** empty. Its type is always **Hub**.
 3. Select **Add another folder** for each folder inside it. A new folder goes inside the one above when that one holds folders; change **Parent folder** to put it elsewhere. To make an entity (a business, product or client inside the domain), put a folder straight inside the domain and type its name in **Entity**; that folder becomes the entity's folder, with type Node. Folders inside it carry the entity automatically and pick a **Type**: **Agent output** (agents save here), **Agent reference** (your material, read for context), **Node** (holds other folders) or **Others** (agents leave it alone). Once a domain has entities, its folders go inside one of them. The line under each folder explains the type and shows its Locations row. Add a short **Purpose** if the name doesn't say what goes there. Names get a number prefix such as `01_Research`.
 4. To use a folder you already have in Drive, paste its link in that row's **Drive link**. Nothing is created; the row is added with the folder's Drive name. Horology can't create folders inside a folder it didn't make, so rows inside a linked folder need links too.
 5. Select **Add folders**. Rows are added one at a time, parents first: new domains go inside the Horology folder that **Copy to my Drive** made, each Locations row is added, and the Domain and Entity dropdowns of the Pipeline, Decision Register and Document Index tables are updated. Each row shows **Added** with an Open link, **Failed** with the reason, or **Skipped** when the row it goes inside wasn't added. Fix any failed rows and select **Try again**; added rows are not repeated. Up to 25 rows at a time.
-6. On step 2 of the **Set up** page, select **Remove them** to delete the example rows once your own domains are in. It deletes only example rows that have no folder link.
+6. On step 6 of the **Set up** page, select **Remove them** to delete the example rows once your own domains are in. It deletes only example rows that have no folder link.
 7. In the Document Index, set the **Workspace** dropdown to the workspace name the admin gives you (step 5) by hand.
 
 Horology can only create folders inside folders it made itself, because the script's Drive access (`drive.file`) is limited to its own files. For a folder made elsewhere, create the subfolder in Drive and add it with **Use a folder I already have**. Nothing here deletes or moves a folder. You can also add a row to **Locations** by hand:
@@ -174,7 +176,7 @@ Horology can only create folders inside folders it made itself, because the scri
 | Location | The folder's Drive link |
 | Purpose | Optional: what goes there, when the name doesn't say |
 
-After editing Locations by hand, step 2 of the Set up page shows when the dropdowns no longer match. Select **Update them** there. A row without a link shows on the Folders page, where you can paste it. The **Domains** tab fills itself from your Root and Entity folder rows, and agents treat it as the list of valid domains.
+After editing Locations by hand, step 6 of the Set up page shows when the dropdowns no longer match. Select **Update them** there. A row without a link shows on the Folders page, where you can paste it. The **Domains** tab fills itself from your Root and Entity folder rows, and agents treat it as the list of valid domains.
 
 Once the skills are installed (step 6), you can do this by asking instead: "add a domain for our new product" runs `horology-workspace-setup`, which shows the folder tree, creates the folders after your yes and adds their rows.
 
@@ -190,7 +192,7 @@ Red rows are duplicates, orange rows break the folder structure (a missing paren
 
 Agents reach the document graph (what's been researched and decided) and the gateway (capped web and data tools) through two MCP services. Agents can't run Pipeline items without the document graph.
 
-Your sheets stay in your own Google account. The document graph reads them as Horology's sync account, so share them with it first. Step 4 of the **Set up** page checks each file's sharing and shows this table with a status for each. Select **Share for me** to share every file Horology made (your copied registers and the domain folders it created) with the right access and no email. Share the rest yourself (your Pipeline, and folders you linked from Drive): **Share**, paste the address, choose the access, untick *Notify people*. Then select **Check again**.
+Your sheets stay in your own Google account. The document graph reads them as Horology's sync account, so share them with it first. Step 8 of the **Set up** page checks each file's sharing and shows this table with a status for each. Select **Share for me** to share every file Horology made (your copied registers and the domain folders it created) with the right access and no email. Share the rest yourself (your Pipeline, and folders you linked from Drive): **Share**, paste the address, choose the access, untick *Notify people*. Then select **Check again**.
 
 | What | Access | Why |
 | --- | --- | --- |
@@ -213,7 +215,7 @@ The operator adds you as a test user, creates the workspace with those IDs and g
 
 ## 6. Install the skills and connectors
 
-Step 3 of the **Set up** page lists these steps for Claude and Codex. Horology can't see inside either app, so select **I've installed them** there when you're done.
+Step 7 of the **Set up** page lists these steps for Claude and Codex. Horology can't see inside either app, so select **I've installed them** there when you're done.
 
 - **Claude:** add the two connectors and upload the skill zips: [Claude skills and connectors](../subscription-agents/claude_skills.md).
 - **Codex:** install the four plugins: [Codex plugins and connections](../subscription-agents/codex_setup.md).

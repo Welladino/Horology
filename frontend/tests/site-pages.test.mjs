@@ -4,7 +4,8 @@ import assert from 'node:assert/strict'
 import {mkdtempSync, readFileSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {generate, readPosts, render, slugify, topBar} from '../pages.mjs'
+import {generate, readPosts, readSetup, render, slugify, topBar} from '../pages.mjs'
+import {BEFORE_STEPS} from '../src/features/setupBefore.js'
 
 const out = mkdtempSync(join(tmpdir(), 'horology-pages-')) + '/'
 const {files} = generate(out)
@@ -58,10 +59,28 @@ test('the setup page covers the whole setup, from git clone to updating, and eve
   const setup = files['setup/index.html']
   for (const step of ['git clone https://github.com/Welladino/Horology.git', 'npm run setup', 'checkBridgeAccount', 'installTriggers', 'npm run update'])
     assert.ok(setup.includes(step), step)
-  assert.match(setup, /<nav class="toc"[^>]*>.*href="#1-get-the-code"/s)
+  assert.match(setup, /<nav class="su-rail"[^>]*>.*href="#get-the-code"/s)
   assert.ok(index.includes('href="/setup/">Set up your own</a>'))
   assert.ok(files['blog/index.html'].includes('href="/setup/"'))
   assert.match(all['index.html'].replace('<!--site-foot-->', ''), /href="\/setup\/"/)
+})
+
+test('the setup page and the workspace Set up page number the same steps the same way', () => {
+  const numbered = readSetup().phases.flatMap(ph => ph.steps).filter(s => s.n)
+  const vue = readFileSync(new URL('../src/views/Setup.vue', import.meta.url), 'utf8')
+  const block = vue.slice(vue.indexOf('const STEPS={'), vue.indexOf('const steps=computed'))
+  const workspace = [...block.matchAll(/^  (\w+):\{n:(\d+),phase:'\w+',title:'([^']+)'/gm)].map(m => [Number(m[2]), m[3]])
+  const both = [...BEFORE_STEPS.map(s => [s.n, s.title]), ...workspace]
+  assert.deepEqual(numbered.map(s => [s.n, s.title]), both)
+  for (const s of BEFORE_STEPS) assert.ok(ids(files['setup/index.html']).has(s.anchor), s.anchor)
+})
+
+test('blog posts the workspace links to exist', () => {
+  for (const view of ['Guide.vue', 'Setup.vue']) {
+    const text = readFileSync(new URL('../src/views/' + view, import.meta.url), 'utf8')
+    const slugs = [...text.matchAll(/\['([a-z-]+)','[^']+',/g)].map(m => m[1]).concat([...text.matchAll(/\/blog\/([a-z-]+)\//g)].map(m => m[1]))
+    for (const slug of slugs.filter(x => x.includes('-'))) assert.ok(files['blog/' + slug + '/index.html'], view + ': ' + slug)
+  }
 })
 
 test('old addresses redirect to pages that exist', () => {

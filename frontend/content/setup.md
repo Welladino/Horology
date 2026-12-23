@@ -1,20 +1,20 @@
 ---
 title: Set up your own Horology
-description: Everything from getting the code to your first run: your own Pipeline, your own copy of the script, the agents, and optionally your own computer.
+description: From git clone to your first run, one step at a time.
 ---
 
-Each person runs their own copy of Horology. Your work stays in your own Google account, the script runs as you, and the agents use the AI subscriptions you already have. Parts 1 to 7 take about an hour, most of it on one page of the workspace that checks each step for you. Parts 8 and 9 are optional.
+Each person runs their own copy of Horology. Your work stays in your own Google account, the script runs as you, and the agents use the AI subscriptions you already have. The first four steps happen on your computer and in Google. After that you continue in your workspace, whose Set up page has the same steps and checks each one for you.
 
-## What you need
+# Before you start
+Line: On your computer and in Google, before your workspace exists.
 
-- A **Google account** with Drive and Sheets.
-- A **Claude** or **Codex** subscription, or both.
-- A Mac, Windows or Linux computer with **Git** and **Node.js 22**. You'll type a few commands in Terminal; you don't need to know how to program.
-- For part 8, **Python 3**; for part 9, **Docker Desktop**.
+## Get the code
+Time: About 5 minutes
+Done when: You have a Horology folder and npm install finished without errors.
 
-## 1. Get the code
+You need a **Google account** with Drive and Sheets, a **Claude** or **Codex** subscription, and a Mac, Windows or Linux computer with **Git** and **Node.js 22**. You'll type a few commands in Terminal; you don't need to know how to program.
 
-Everything starts from one copy of the code. In Terminal:
+In Terminal:
 
 ```
 git clone https://github.com/Welladino/Horology.git
@@ -22,21 +22,25 @@ cd Horology/google_appscript/pipeline-decisions
 npm install
 ```
 
-This makes a `Horology` folder in your home folder. Keep it: you'll use it again to update.
+This makes a `Horology` folder. Keep it: you'll update from it.
 
-## 2. Copy the Pipeline
+## Copy the Pipeline
+Time: About a minute
+Done when: Your Drive has your own copy of the Pipeline.
 
-Your **Pipeline** is the Google Sheet that holds your work. Open the Starter Pack's Pipeline and choose **File → Make a copy**, in the browser. While Horology is in early testing, ask for the Starter Pack link.
+Your **Pipeline** is the Google Sheet that holds your work. Open the Starter Pack's Pipeline and choose **File → Make a copy**. While Horology is in early testing, ask for the Starter Pack link.
 
-The copy brings its own script with it. Keep the name for now; the workspace tidies it later.
+The copy brings its own script with it. Keep its name for now.
 
-## 3. Deploy your script
+## Deploy your script
+Time: About 10 minutes
+Done when: npm run setup prints your workspace's address.
 
 The script is what your workspace talks to. It lives in your copy of the Pipeline, and one command fills it with Horology's code.
 
-1. In your copy, choose **Extensions → Apps Script**. In the editor, open **Project Settings** (the gear) and copy the **Script ID**.
-2. Turn on the **Apps Script API** for your account at [script.google.com/home/usersettings](https://script.google.com/home/usersettings).
-3. Back in Terminal, in the same folder as part 1, sign in and run setup:
+1. In your copy, choose **Extensions → Apps Script**. Open **Project Settings** (the gear) and copy the **Script ID**.
+2. Turn on the **Apps Script API** at [script.google.com/home/usersettings](https://script.google.com/home/usersettings).
+3. In Terminal, in the same folder as before:
 
 ```
 npx clasp login
@@ -45,58 +49,93 @@ npm run setup
 
 `npx clasp login` opens your browser: sign in with the Google account that owns your copy. `npm run setup` asks for the Script ID, checks the code, sends it to your script and publishes it. It ends by printing your workspace's address and a link to the script editor.
 
-If it stops, it says why. Most often the Apps Script API was only just turned on (wait a minute and run it again), or clasp is signed in to a different account (run `npx clasp login` again).
+If it stops, it says why. Most often the Apps Script API was only just turned on (wait a minute and run it again), or clasp is signed in to another account (run `npx clasp login` again).
 
-## 4. Two clicks in the script editor
+## Open your workspace
+Time: About 5 minutes
+Done when: The workspace opens and its Set up page shows the first four steps done.
 
 Open the editor link that setup printed. In the function list at the top:
 
-1. Choose **checkBridgeAccount** and press **Run**. Allow the access Google asks for.
+1. Choose **checkBridgeAccount** and press **Run**. Allow the access Google asks for. If Google says the app isn't verified, it's your own script: choose **Advanced**, then go to the project.
 2. Choose **installTriggers** and press **Run**.
 
-Google may say the app isn't verified. It's your own script: choose **Advanced**, then go to the project.
+Reload your Pipeline and choose **Extensions**, then the Horology menu, then **Open Horology workspace**. Sign in once with Google. From then on, **Open workspace** on this site takes you straight there. For your phone, choose **Copy link for your phone** in the workspace menu.
 
-## 5. Open your workspace
+Then open **Set up** at the top right of the workspace. The rest of the steps are there too.
 
-Reload your Pipeline and choose **Extensions**, then the Horology menu, then **Open Horology workspace**. Its button opens your workspace on this site. Sign in once with Google.
+# Your workspace
+Line: In your Google account. Horology does most of it for you.
 
-From then on, **Open workspace** on this site takes you straight there, on your laptop or your phone. To use it on your phone, choose **Copy link for your phone** in the workspace menu and open that link there.
+## Copy your registers
+Time: About a minute
+Done when: Every link on the Registers and Templates tabs points at a file in your Drive.
+Where: workspace
 
-## 6. Finish on the Set up page
+One button copies the Decision Register, Document Index, Agent Register and the document templates into a new folder in your Drive, and links them to your Pipeline.
 
-**Set up**, at the top right of the workspace, lists what's left and checks each step for you:
+## Add your folders
+Time: About 5 minutes
+Done when: You have an area of work of your own, every folder has a link and the dropdowns match.
+Where: workspace
 
-1. **Copy your registers.** One button copies the Decision Register, Document Index, Agent Register and the document templates into a new folder in your Drive, and links them to your Pipeline.
-2. **Add your folders.** Name your areas of work, such as a product, a shop or a newsletter, and the folders agents read from and save to. The Folders page builds them in Drive for you.
-3. **Share** the files the document graph needs to read. **Share for me** does most of it.
+Name your areas of work, such as a product, a shop or a newsletter, and the folders agents read from and save to. Agents only read and save in folders listed on the Pipeline's Locations tab. The **Folders** page builds them in Drive for you.
 
-## 7. Connect your agents
+# Connect your agents
+Line: So agents in Claude or Codex can work on your Pipeline.
 
-**MCP.** Agents need two MCP services: the **document graph**, which remembers what's been researched and decided, and the **gateway**, which gives them a few safe tools such as capped web search. ([Why MCP is part of Horology](/blog/why-mcp/).) While Horology is in early testing, these are run for you: open the workspace's **MCP** page, check the details it filled in and select **Email the request**. When access is confirmed, the MCP page shows the two connector addresses. Running your own copy of both services, on your computer or your own Google Cloud, is coming.
+## Install the Horology skills
+Time: About 10 minutes
+Done when: You mark it on the Set up page. Horology can't see inside Claude or Codex to check.
+Where: workspace
 
-**Skills.** The agents are skills you add to Claude or Codex. Step 3 of the Set up page lists the steps for each:
+The agents are skills you add to Claude or Codex. The Set up page lists the steps for each:
 
-- **Claude:** add the two connectors from the MCP page under **Settings → Connectors → Add custom connector**, then upload the Horology skills under **Customize → Skills**. To build the skill files from your copy of the code, run `python3 scripts/ops/claude/build_skill_zips.py` from the `Horology` folder; they appear in `plugins/dist/claude/`.
+- **Claude:** add the two MCP connectors under **Settings → Connectors → Add custom connector**, then upload the Horology skills under **Customize → Skills**. To build the skill files, run `python3 scripts/ops/claude/build_skill_zips.py` from the `Horology` folder; they appear in `plugins/dist/claude/`.
 - **Codex:** install the Horology plugins and sign in to the two MCP connections.
 - **Both:** connect Google Drive and Sheets in the app's own connector settings.
 
-Then mark the step done on the Set up page; Horology can't see inside Claude or Codex to check.
+## Share with Horology
+Time: About a minute
+Done when: Horology finds the sync account on every file it needs to read.
+Where: workspace
 
-**Your first run.** On the Pipeline page, select **New item**. Give it a title, an area of work and a question, choose the agent, and set it to **Ready**. Then ask that agent to "run the Ready items". When the result is ready, it waits in **Decisions** for you to accept, rework, park or reject it.
+Your sheets stay in your own Google account. The document graph reads them as its sync account, so it needs access to a few files. **Share for me** does most of it.
 
-## 8. Optional: run agents on your computer
+## Request MCP access
+Time: A few minutes, then wait for the admin
+Done when: The admin has granted your access and the MCP page shows it.
+Where: workspace
 
-A web page can't start programs on your computer, so Horology uses a small **runner** that you start in Terminal. It checks your workspace for work and starts Claude Code, Codex or Hermes. It only reaches out; nothing connects in. Without it, you start runs by asking your agent.
+Agents need two MCP services: the **document graph**, which remembers what's been researched and decided and records every run, and the **gateway**, which gives them a few safe tools such as capped web search. ([Why MCP is part of Horology](/blog/why-mcp/).)
 
-1. Set up Python for it once, from the `Horology` folder: `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`
-2. In the workspace, open **Computers**. Give the computer a name and say where the `Horology` folder is, for example `~/Horology`.
-3. Select **Create connection command**, copy it, paste it into Terminal and press Return. The code in it works once, for 10 minutes. If the document graph asks you to sign in, it prints a link.
-4. Leave the window open. Within a minute the computer shows as **Connected**, with a status for each agent.
-5. Select **Use** beside each agent it found, or **Copy a prompt to find it** if it didn't, then **Save**, and **Turn on** local runs.
+While Horology is in early testing, these are run for you: open the **MCP** page, check the details it filled in and select **Email the request**. When access is granted, the MCP page shows the two connector addresses. Running your own copy of both services is coming.
 
-Now **Request run** on a Ready item set to run locally starts it on this computer. After a restart, copy **Command to restart the runner** from the computer's card.
+## Connect a computer
+Time: About 5 minutes
+Done when: A computer has connected at least once.
+Where: workspace
+Optional: yes
 
-## 9. Optional: add Hermes
+A small **runner** on your computer starts Claude Code, Codex or Hermes when you press **Request run** on a Pipeline item. Without it, you start runs by asking your agent to "run the Ready items". It only reaches out; nothing connects in.
+
+1. Set up Python once, from the `Horology` folder: `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`
+2. On the **Computers** page, name the computer, say where the `Horology` folder is and select **Create connection command**.
+3. Paste the command into Terminal and leave the window open. Within a minute the computer shows as **Connected**.
+4. Choose which agents it runs and **Turn on** local runs.
+
+# When you're set up
+
+## Your first run
+Time: A few minutes, then the agent's run
+Done when: The result waits in Decisions for you.
+
+On the **Pipeline** page, select **New item**. Give it a title, an area of work and a question, choose the agent, and set it to **Ready**. Then ask that agent to "run the Ready items", or press **Request run** if a computer is connected. When the result is ready, it waits in **Decisions** for you to accept, rework, park or reject. ([How a piece of work moves](/blog/how-work-moves/).)
+
+## Add Hermes
+Time: About 30 minutes
+Done when: The Computers page shows Hermes as Ready.
+Optional: yes
 
 **Hermes** runs Horology's agents on your computer in Docker, split into three profiles that can each do only their own kind of work:
 
@@ -106,17 +145,19 @@ Now **Request run** on a Ready item set to run locally starts it on this compute
 | **Operator** | Research, documents and connected services | Approved Google writes, the document graph and the gateway |
 | **Explorer** | Runs code and tries unfamiliar repositories | A throwaway sandbox, away from your files |
 
-With Docker Desktop running, from the `Horology` folder:
+With Docker Desktop running and a computer connected, from the `Horology` folder:
 
 ```
 ./scripts/ops/hermes/bootstrap.sh
 ```
 
-The first run creates four private settings files and stops. Fill in the keys each profile needs (the `hermes/README.md` file says which), then run the same command again. It builds Hermes and starts the three profiles; open [localhost:9119](http://localhost:9119) to see them. With your computer connected (part 8), the Computers page shows Hermes as **Ready**, and **Hermes checks** tests everything at once.
+The first run creates four private settings files and stops. Fill in the keys each profile needs (`hermes/README.md` says which), then run it again. Open [localhost:9119](http://localhost:9119) to see the profiles.
 
 ## Keep it up to date
+Time: About 5 minutes each release
+Done when: The update banner is gone and Check Sheets finds nothing missing.
 
-When a new release comes out, the workspace shows a banner. To update, from the `Horology` folder:
+When a new release comes out, the workspace shows a banner. From the `Horology` folder:
 
 ```
 git pull
@@ -125,14 +166,6 @@ npm install
 npm run update
 ```
 
-`npm run update` publishes the new code at the same address, so you don't sign in again. Then open **Set up → Check Sheets → Check now**: if the release needs a new tab or column, **Add missing** adds it at the end of the sheet, without moving or deleting anything. What changed is in the [release notes](https://github.com/Welladino/Horology/blob/main/RELEASES.md).
+`npm run update` publishes the new code at the same address, so you don't sign in again. Then open **Set up → Check Sheets → Check now**; **Add missing** adds any new tab or column at the end of the sheet, without moving or deleting anything. What changed is in the [release notes](https://github.com/Welladino/Horology/blob/main/RELEASES.md).
 
-If the update stops:
-
-- **"clasp did not push"**: the script's settings were changed in the Apps Script editor. Run `npm run update -- --force`.
-- **"several deployments"**: it lists them. Run `npm run update -- --deployment` followed by yours.
-- **The tests failed**: nothing was changed. Run `git pull` again; if it still fails, [open an issue](https://github.com/Welladino/Horology/issues).
-
-## More detail
-
-The runbooks on GitHub cover every option and how to recover from problems: [setup](https://github.com/Welladino/Horology/blob/main/docs/runbook/setup/setup.md), [the computer runner](https://github.com/Welladino/Horology/blob/main/docs/runbook/subscription-agents/local_runner.md), [Hermes](https://github.com/Welladino/Horology/blob/main/docs/runbook/docker/hermes_setup.md) and [the site bridge](https://github.com/Welladino/Horology/blob/main/docs/runbook/subscription-agents/site_bridge.md).
+If it stops: **"clasp did not push"** means the script's settings were changed in the editor, so run `npm run update -- --force`. **"Several deployments"** lists them; run `npm run update -- --deployment` followed by yours. If **the tests failed**, nothing was changed: run `git pull` again, and if it still fails, [open an issue](https://github.com/Welladino/Horology/issues).

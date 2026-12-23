@@ -31,6 +31,7 @@ import UpdateNotice from '../components/UpdateNotice.vue'
 import {releaseState,scriptRelease} from '../features/release'
 import {toast} from '../composables/useToasts'
 import {PhArrowClockwise,PhArrowUpRight,PhCaretDown,PhCaretLeft,PhCaretRight,PhFileText,PhFunnelSimple,PhPencilSimple,PhCheck,PhPlus,PhBookOpen,PhGraph,PhKanban} from '@phosphor-icons/vue'
+import {withBefore} from '../features/setupBefore.js'
 const {area,rows,detail,requestedId,worker,busy,refreshing,mutating,error,statusError,load,mutate,refreshStatus,invalidateLists} = useWorkspace()
 const search = ref(''), auxiliarySearch=ref(''), filter = ref('All items'), activeSection = ref('Pipeline'), creating = ref(false), editing = ref(false)
 const emptyFilters=()=>({Domain:'',Type:'',Status:'',Entity:'','Agent status':'','Agent type':'','Run location':'',Stage:'','Review stage':''})
@@ -42,7 +43,7 @@ const OTHER_PAGES=['Knowledge','Goals','Folders','Computers','MCP','Pages','Setu
 // Setup progress for the top-bar button: steps done out of the total.
 const setupProgress=ref(null)
 const setupDone=computed(()=>!!setupProgress.value&&setupProgress.value.done>=setupProgress.value.total)
-async function loadSetupProgress(){try{const p=await call('getSetupProgress');setupProgress.value={done:p.done,total:p.total}}catch(_){}}
+async function loadSetupProgress(){try{const p=await call('getSetupProgress');setupProgress.value=withBefore(p)}catch(_){}}
 const splitView=computed(()=>['Computers','MCP'].includes(activeSection.value) || activeSection.value==='Goals' && !!goalsPage.value || !OTHER_PAGES.includes(activeSection.value) && (creating.value || (!!detail.value && !busy.value)))
 const filterOpen=ref(true),groupLimits=ref({}),collapsed=ref({})
 const isCollapsed=name=>collapsed.value[name]!==false

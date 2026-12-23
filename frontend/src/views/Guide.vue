@@ -53,6 +53,13 @@ const INDEX={tabs:['Documents'],head:['Document ID','Title','Pipeline ID','Type'
   ['DOC-0231','Payment provider recommendation','41','Direction','Synced'],
   ['DOC-0224','Pricing page plan','42','Plan','Waiting']]}
 const FOLDER_TYPES=[['Hub',"A domain's own folder. Everything for that area of work goes inside it."],['Node',"Holds other folders. Agents don't read or save here."],['Agent output','Agents save their documents here.','g'],['Agent reference','Your own material. Agents read it for context and never change it.','v'],['Others','Agents leave it alone.']]
+// The longer explanations live on the site's blog; the guide keeps the quick reference for using each page.
+const READS=[
+  ['what-is-horology','What Horology is','The three parts and who it is for'],
+  ['how-work-moves','How a piece of work moves','Capture to delivery, and the two routes'],
+  ['what-agents-do',"What agents do and don't do",'The team, and where they run'],
+  ['what-stays-yours','What stays yours','Your data, your accounts, your decisions']
+]
 const AGENTS=[
   {group:'Running the work',list:[['Supervisor','Runs Ready items, one session each, picks the specialists, checks their work and reports back.'],['Planner','Turns a vague item set to Plan into a sharp question or numbered steps.'],['Capture and triage','Records ideas and requests as Pipeline rows, without duplicates.'],['Digest','A daily Google Doc of what finished and what is waiting on you.'],['Workspace setup','Adds domains and folders after showing you the tree.'],['Template','Writes or revises a document template.'],['Watcher setup','Sets up a scheduled agent that checks something regularly.']]},
   {group:'Doing the work',list:[['Research','Answers a bounded question with sources, options and a recommendation.'],['Technical assessment','Whether and how to build a software change, with cost and effort.'],['Security review','A read-only review of a repository or system, with prioritised findings.'],['Go-to-market','Who the customer is, positioning and the first channels.'],['Marketing strategy','A marketing plan once the go-to-market direction is agreed.'],['Content planner','A content calendar, briefs and draft copy.'],['Synthesis','The short visual summary at the end of a run.']]}
@@ -83,18 +90,10 @@ const AGENTS=[
           <li v-for="(s,i) in LOOP" :key="s.name"><span class="guide-loop-n">{{i+1}}</span><strong>{{s.name}}</strong><span class="guide-who">You</span><p>{{s.you}}</p><span class="guide-who v">Agents</span><p>{{s.agents}}</p></li>
         </ol>
         <p class="guide-callout"><b>Nothing runs by itself.</b> Ready only says what should happen next. A run starts when you ask for it: from an item's page if a computer is connected, or by asking Claude Code or Codex to "run the Ready items". Agents never accept their own proposals, and accepting research doesn't approve building anything.</p>
-        <h3>Two routes</h3>
-        <p><b>Idea, Research, Direction and Plan</b> items take the <b>investigation route</b>: a run investigates and proposes, you decide, then the same agents make the detailed piece and a short visual summary.</p>
-        <p><b>Feature, Enhancement, Refactor and Fix</b> items take the shorter <b>implementation route</b>: one run writes the plan, makes the change and writes an Implementation report. If it needs your choice it stops with a question, and carries on once you answer.</p>
-        <h3>The pieces</h3>
-        <div class="guide-cards">
-          <div class="guide-card"><b>Pipeline</b><span>Google Sheet. One row per piece of work. Its other tabs describe your workspace.</span></div>
-          <div class="guide-card"><b>Decision Register</b><span>Google Sheet. One row per decision, with your feedback when you ask for rework.</span></div>
-          <div class="guide-card"><b>Document Index</b><span>Google Sheet. One row for each document the work produced.</span></div>
-          <div class="guide-card"><b>Drive folders</b><span>Grouped by domain. Agents read your reference folders and save only into output folders.</span></div>
-          <div class="guide-card v"><b>Agents</b><span>Skills in Claude and Codex. The supervisor picks the specialists for an item and checks their work.</span></div>
-          <div class="guide-card v"><b>Document graph</b><span>Searchable memory of what has been researched and decided, and the record of every run.</span></div>
-        </div>
+        <h3>Read more</h3>
+        <ul class="guide-reads">
+          <li v-for="[slug,title,line] in READS" :key="slug"><a :href="'/blog/'+slug+'/'" target="_blank" rel="noopener"><span><b>{{title}}</b><small>{{line}}</small></span><PhArrowUpRight :size="15" aria-hidden="true"/></a></li>
+        </ul>
       </template>
 
       <template v-else-if="current==='daily'">
@@ -190,6 +189,7 @@ const AGENTS=[
             <div v-for="[name,line] in g.list" :key="name"><dt>{{name}}</dt><dd>{{line}}</dd></div>
           </dl>
         </section>
+        <p>For what agents won't do and where they run, read <a href="/blog/what-agents-do/" target="_blank" rel="noopener">What agents do and don't do</a>.</p>
         <p class="guide-callout">Before starting, agents search the document graph for what is already known, read your Agent reference folders for the item's domain, and copy the right template. They save only into Agent output folders, and ask you when no folder fits.</p>
       </template>
 
@@ -232,6 +232,9 @@ const AGENTS=[
 .guide-steps{margin:4px 0 14px;padding-left:20px;max-width:780px}.guide-steps li{margin-bottom:8px}.guide-steps b{color:#ededf1}
 .sh-pill{display:inline-block;font-style:normal;border-radius:999px;padding:0 8px;font-size:11px;font-weight:600;background:#f1f3f4;color:#3c4043}
 .sh-pill.g{background:#e6f4ea;color:#137333}.sh-pill.r{background:#fce8e6;color:#a50e0e}.sh-pill.v{background:#f3e8fd;color:#681da8}
+.guide-reads{list-style:none;margin:4px 0 16px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:8px}
+.guide-reads a{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 13px;border:1px solid #34343c;border-radius:9px;background:#1a1a1e;color:#ededf1;text-decoration:none}
+.guide-reads a:hover{border-color:#4d4675}.guide-reads b{display:block;font-size:13px}.guide-reads small{display:block;color:#8e8e98;font-size:12px;margin-top:2px}
 .guide-foot{display:flex;flex-wrap:wrap;gap:10px;margin-top:30px;padding-top:16px;border-top:1px solid #2c2c33}
 @media(max-width:1100px){.guide-loop{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:600px){.guide-loop{grid-template-columns:1fr}.guide-defs div{grid-template-columns:1fr;gap:2px}}
