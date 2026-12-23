@@ -34,6 +34,18 @@ async function run(key,method,...args){
 }
 const warn=list=>(list||[]).forEach(message=>toast.error(message))
 
+// Sheet check: tabs and columns this release needs that a workbook lacks. It opens every register, so it runs on request.
+const sheetCheck=ref(null)
+const sheetGaps=computed(()=>(sheetCheck.value?.books||[]).flatMap(b=>b.tabs.map(t=>({...t,book:b.label,url:b.url}))))
+const sheetSkipped=computed(()=>(sheetCheck.value?.books||[]).filter(b=>b.state!=='yours'))
+async function checkSheets(){const result=await run('sheets','getSheetCheck');if(result)sheetCheck.value=result}
+async function addSheetParts(){
+  const result=await run('sheets','addMissingSheetParts')
+  if(!result)return
+  sheetCheck.value=result
+  toast.success(result.added.length ? 'Added '+result.added.join('; ')+'.' : 'Nothing was missing.')
+}
+
 const STATE={yours:['Your copy','g'],starter:['Starter file','y'],relink:['Points at the starter','y'],missing:['No link','r'],'no-access':["Can't open",'r']}
 const files=computed(()=>[...(data.value?.registers||[]),...(data.value?.templates||[])])
 const toCopy=computed(()=>files.value.filter(f=>f.state==='starter'||f.state==='relink').length+(data.value?.pipeline?.starter?1:0))
@@ -139,6 +151,10 @@ async function markSkills(done){const result=await run('skills','setSetupSkills'
         </button>
       </template>
       <div class="setup-guide-link">
+        <b>Sheets up to date?</b><span>After an update, check for tabs or columns the new release needs.</span>
+        <BaseButton :disabled="saving==='sheets'" @click="selected='sheets'"><PhArrowClockwise :size="15" aria-hidden="true"/> Check Sheets</BaseButton>
+      </div>
+      <div class="setup-guide-link">
         <b>New to Horology?</b><span>How the sheets, agents and decisions fit together.</span>
         <BaseButton @click="emit('navigate','Guide')"><PhBookOpen :size="15" aria-hidden="true"/> Read the guide</BaseButton>
       </div>
@@ -157,6 +173,19 @@ async function markSkills(done){const result=await run('skills','setSetupSkills'
           </section>
         </div>
         <div class="setup-actions"><BaseButton variant="primary" @click="selected=(steps.find(s=>s.done!==true && !s.optional)||steps[0]).key">{{progress.done ? 'Continue where you left off' : 'Start with step 1'}} <PhArrowRight :size="15" aria-hidden="true"/></BaseButton></div>
+      </template>
+
+      <template v-else-if="selected==='sheets'">
+        <header class="setup-head"><span class="setup-num">After an update</span><h2>Check your Sheets</h2>
+          <span v-if="sheetCheck" class="setup-chip" :class="sheetCheck.missing ? 'y' : 'g'">{{sheetCheck.missing ? sheetCheck.missing+' missing' : 'Up to date'}}</span></header>
+        <p class="setup-lead">A new release can need a tab or column your Sheets don't have yet. This checks your Pipeline and your own copies of the registers. <b>Add missing</b> only adds tabs and columns at the end; it never moves, renames or deletes anything.</p>
+        <div class="setup-actions"><BaseButton :variant="sheetCheck ? 'secondary' : 'primary'" :disabled="saving==='sheets'" @click="checkSheets"><PhArrowClockwise :size="15" aria-hidden="true"/> {{saving==='sheets' && !sheetCheck ? 'Checking…' : sheetCheck ? 'Check again' : 'Check now'}}</BaseButton>
+          <BaseButton v-if="sheetGaps.length" variant="primary" :disabled="saving==='sheets'" @click="addSheetParts">Add missing</BaseButton></div>
+        <ul v-if="sheetCheck" class="setup-checks">
+          <li v-for="gap in sheetGaps" :key="gap.book+gap.tab"><span class="setup-tick" aria-hidden="true"></span><span><b>{{gap.book}} · {{gap.tab}}</b><small>{{gap.missingTab ? 'Tab missing, with columns '+gap.missing.join(', ') : 'Missing columns: '+gap.missing.join(', ')}}</small></span></li>
+          <li v-if="!sheetGaps.length" class="ok"><span class="setup-tick" aria-hidden="true"><PhCheck :size="12" weight="bold"/></span><span><b>Nothing missing</b><small>Checked {{sheetCheck.checked}} workbook{{sheetCheck.checked===1 ? '' : 's'}}.</small></span></li>
+        </ul>
+        <p v-if="sheetSkipped.length" class="setup-note">Not checked: {{sheetSkipped.map(b=>b.label).join(', ')}}. Copy them to your Drive in step 1 first.</p>
       </template>
 
       <template v-else-if="step">

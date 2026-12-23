@@ -31,7 +31,7 @@ const BRIDGE_FUNCTIONS = () => ({
   getEntityMap, getFolderBuilder, getFolderOverview, getGoalTrace, getGoalsActivity, getGoalsOverview,
   getGraphSync, getGraphTask, getLocalAgents, getLocalCheckDetails, getLocalRunStatus, getMcpSetup,
   getPipelineFormData, getPipelineItem, getPipelineOverview, getPublishedPages, getReviewDashboard,
-  getSetupProgress, getSetupStatus, getWorkspaceKnowledge, recordMcpAccessRequest, releaseLocalRun,
+  getSetupProgress, getSetupStatus, getSheetCheck, addMissingSheetParts, getWorkspaceKnowledge, recordMcpAccessRequest, releaseLocalRun,
   removeSetupExamples, requestGraphTask, requestLocalCheck, requestLocalRun, reviseDecisionReview,
   saveLocalAgentPath, searchPipelineItems, setGraphInclusion, setLocalRunsEnabled, setMcpAccessStatus,
   setSetupFolderLink, setSetupSkills, shareSetupFiles, submitDecisionReview, updatePipelineItemFromWeb,

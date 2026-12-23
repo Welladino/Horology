@@ -319,6 +319,13 @@ function goalsOverview(){
   noGoal.count=noGoal.items.length
   return {goals:out,noGoal,proposals:list,hasProposalsTab:true}
 }
+const sheetGaps = [{key:'decisions',label:'Decision Register',tab:'Options',missingTab:true,missing:['Decision ID','Code','Summary','Recommended','Key figures']}]
+function sheetCheckView() {
+  const books = [['pipeline','Pipeline'],['decisions','Decision Register'],['documents','Document Index'],['agents','Agent Register']].map(([key,label]) =>
+    ({key,label,state:'yours',url:'https://docs.google.com/spreadsheets/d/preview-'+key+'/edit',tabs:sheetGaps.filter(g => g.key===key).map(({tab,missingTab,missing}) => ({tab,missingTab,missing:[...missing]}))}))
+  return {books,missing:books.reduce((n,b) => n+b.tabs.reduce((m,t) => m+t.missing.length+(t.missingTab?1:0),0),0),checked:books.length}
+}
+
 export const fixture = {
   getLocalAgents:() => localView(),
   getGraphSync:() => graphSyncView(),
@@ -358,6 +365,9 @@ export const fixture = {
     return {shared,failed,status:setupView()}},
   setSetupSkills:done => {setup.skills = {done:done === true}; return setupView()},
   getSetupProgress:() => setupView().progress,
+  // Sheet check: in the preview the Decision Register lacks the Options tab until Add missing.
+  getSheetCheck:() => sheetCheckView(),
+  addMissingSheetParts:() => { const added = sheetGaps.map(g => g.label+(g.missingTab ? ': tab '+g.tab : ' '+g.tab+': '+g.missing.join(', '))); sheetGaps.length = 0; return {...sheetCheckView(),added} },
   getFolderBuilder:() => builderView(),
   addSetupFolder:request => addPreviewFolder(request),
   addSetupFolderLink:request => addPreviewLink(request),
