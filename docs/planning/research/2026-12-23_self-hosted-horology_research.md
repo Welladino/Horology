@@ -193,6 +193,7 @@ Checked read-only on 23 Dec 2026 (`production` branch). Every table below is sti
   Access and *Execute as* come from `appsscript.json`, which now says `ANYONE_ANONYMOUS`.
 - **clasp only handles code, never Sheets.** The user copies the Starter Pack's Pipeline first, with a one-click `…/copy` link. The copy brings its own bound script, whose Script ID setup then uses. The Set up page copies the other registers. `clasp create --type sheets` would only make a blank spreadsheet, and building every tab from code isn't worth it.
 - **Older scripts:** the site supports the current script release and the one before it. An older script gets an "update your workspace" screen with the steps instead of the workspace.
+- **Local MCP is acceptable.** A user who runs MCP only on their own machine can't use cloud agent sessions; the guide says so rather than steering everyone to Google Cloud.
 - **No graph sync schedule for now.** The author runs it by hand.
 - **Setup starts from `git clone`.** One clone serves all four guides: the Apps Script code, the computer runner, the skills, and the MCP and Hermes deployments.
   - setup: `npm install`, `clasp login`, open the copy link, then `npm run setup`, which asks for the copy's Script ID, writes `.clasp.json`, pushes, creates the deployment and prints the `/app/` link;
@@ -200,4 +201,3 @@ Checked read-only on 23 Dec 2026 (`production` branch). Every table below is sti
 
 ## Open Questions
 - **Pipeline copy:** after the next sync, check that `pipeline_items` reflects the current Pipeline rather than an older one.
-- **Local MCP and cloud agents:** a user who runs MCP only locally can't use cloud agent sessions. Is that acceptable, or should the guide steer everyone to Google Cloud?
