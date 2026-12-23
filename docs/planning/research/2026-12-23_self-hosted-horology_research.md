@@ -1,0 +1,152 @@
+# Research Brief
+
+## Topic
+- self-hosted-horology
+
+## Question
+- How should Horology be shaped so that each technical user runs their own copy (their own Apps Script, and optionally their own MCP services), while one public site serves only the front end and explains how to set it up?
+
+## Summary
+- Keep the backend on each user's Apps Script. The site at Cloudflare only serves the front end and the guide. The Apps Script stops serving the workspace page and keeps only the bridge sign-in.
+- Horology must work without MCP. Four document-graph tools that about a dozen skills depend on (`claim_item`, `finish_run`, `reserve_id`, `check_register_write`) move to a script-backed fallback. MCP becomes an optional add-on that each user deploys on their own Google Cloud. No shared MCP access is offered.
+- Build the site on Cloudflare from GitHub. Each push runs the tests and a size budget before deploying, with no deploy token stored in GitHub. clasp is the standard way to set up and update the script. The site tells users when their script is behind.
+
+## Sources
+- Decisions in conversation, 23 Dec 2026: stay on Apps Script rather than a hosted backend; users are technical; clasp is the standard path; no shared MCP access; Cloudflare builds from GitHub (option 1). The goals are listed under Findings.
+- [Pages front end and bridge brief](2026-12-23_pages-frontend-and-bridge_research.md) and the [site bridge note](../notes/2026-12-23_site-bridge_note.md): the bridge, `/app/` and the trusted site address.
+- Cloudflare docs, checked 23 Dec 2026:
+  - a Direct Upload Pages project "cannot switch to Git integration later" ([Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/));
+  - for new Git-connected sites Cloudflare recommends Workers static assets with Workers Builds ([Pages Git integration](https://developers.cloudflare.com/pages/get-started/git-integration/));
+  - both support a `_headers` file for custom headers such as a Content Security Policy ([Pages headers](https://developers.cloudflare.com/pages/configuration/headers/), [Workers headers](https://developers.cloudflare.com/workers/static-assets/headers/)).
+- Repository:
+  - `plugins/*/skills/*`: the four document-graph tools above are named in the supervisor, planner, capture-triage, digest, strategist, watcher-setup, research, technical-assessment, synthesis and Hermes coordinator skills;
+  - `document-graph-core/graph_core/history/service.py`: run status is checked, while skill names are stored as free text;
+  - `google_appscript/pipeline-decisions/src/LocalRuns.js`: device pairing, tokens and run reservations already live in the script.
+- Neon (read-only, `production` branch, 23 Dec 2026):
+  - `run_log` has 113 runs up to 7 Dec;
+  - `pipeline_items`, `document_index` and `decisions` were last synced on 16 Oct;
+  - the free-text fields hold mixed values (details under Findings).
+- Current build: `frontend/dist/assets/main-*.js` is 606 kB raw and 177 kB gzip; the CSS is 132 kB raw and 25 kB gzip.
+
+## Findings
+
+### Goals agreed
+- **a.** The Apps Script web app no longer serves a front end.
+- **b.** The front end is built from GitHub. Each build runs the tests first, fails if the app goes over a size budget, then deploys.
+- **c.** The landing page gains blog-style articles on what Horology is, how it works and what it's for, and a top bar like IronPulse's.
+- **d.** Horology can be set up and used without MCP. MCP gives the agents more capability for users who want it.
+- **e.** Each user deploys their own copy. The site only serves the front end and connects to the user's own Apps Script.
+- **f.** The site guides people through four setup parts:
+  1. Apps Script, Sheets and Drive;
+  2. MCP on the user's own Google Cloud;
+  3. Hermes, a custom setup for tests and data analysis by agents;
+  4. local setup, so Codex, Claude and Hermes run from the web page.
+- **g.** Explore Pydantic on the MCP tools so agents write valid values.
+- **h.** When the Apps Script changes in the repository, users are told to `clasp push`, or to update by hand if the Apps Script API isn't available to them.
+- No shared MCP access: users who want MCP deploy their own.
+
+### a. The Apps Script stops serving the workspace
+- `doGet` keeps the bridge's sign-in page, which has to stay because Google only reports who is visiting on a page the script serves. Without `mode=signin`, the owner gets a short page linking to the site instead of `Workspace.html`.
+- The Sheets menu item becomes "Open Horology". It asks for the email permission (what `checkBridgeAccount` does today), then opens `/app/` with `#horology_script=<this script's address>`, so nobody copies `/exec` addresses. `ScriptApp.getService().getUrl()` gives the address once the script is deployed.
+- Removed: `Workspace.html`, `frontend/build.mjs`, the byte-for-byte rebuild check, and the `google.script.run` transport in `api.js`. `api.js` keeps two modes, bridge and sample data.
+- Removing the page also removes a security concern: no HTML page from the script can then call its public functions, apart from the sign-in page.
+
+### b. Builds on Cloudflare from GitHub
+- The current `horology` project was created by Direct Upload, so it can't be connected to Git. A new project is needed, which gives a new address, and the bridge's trusted site address changes once more.
+- Two Cloudflare routes, both building from GitHub with no token kept in GitHub:
+  - **Pages with Git integration:** a build command, preview addresses for branches, and a `_headers` file.
+  - **Workers static assets with Workers Builds:** Cloudflare's current recommendation for new Git-connected sites. It has the same build-on-push and `_headers` support, and a `workers.dev` address. IronPulse already runs as a Worker.
+- The build command is the gate: unit tests, then `vite build`, then the size check. A failure at any step stops the deploy. Pull requests from forks don't get preview builds.
+- **Size budget:**
+  - The workspace is one 606 kB raw (177 kB gzip) script today, so a 500–600 kB raw limit would already fail.
+  - What to measure: compressed size for each page's first load, plus a raw ceiling per file.
+  - What would make it smaller: load each view only when it opens (Vite splits these automatically), keep icon imports by name, drop unused CSS, and give the landing page none of the workspace code.
+  - Research other options only if the budget still can't be met.
+- **Security headers** (`_headers`): a strict Content Security Policy that allows only the site itself plus `script.google.com` and `script.googleusercontent.com` for calls; no third-party scripts or analytics; framing denied; referrer off. Every user's session passes through this site's code, so a compromised build could act in anyone's workspace.
+- **A custom domain** keeps the trusted address stable across any later Cloudflare change. Someone who hosts their own copy of the site adds its address to `ALLOWED_ORIGIN`.
+
+### c. Landing page and articles
+- Top bar modelled on IronPulse's (`IronPulse` repository), restyled for Horology rather than copied.
+- Articles: what Horology is, how a Pipeline item moves through the stages, what agents do and don't do, what stays in your Google account, and when MCP is worth adding.
+- The setup guides should be built from the repository's runbooks at build time, so the site and `docs/runbook` never disagree. The articles are written for the site; the runbooks stay the single source for steps.
+- A short privacy page: the site stores nothing, has no analytics, and your data stays in your Google account (true today, and part of the trust model).
+
+### d. Working without MCP
+- The four required tools and what replaces them in the script:
+
+  | Tool | Protects | Without MCP |
+  | --- | --- | --- |
+  | `claim_item` | One run per item | Apps Script claim under the script lock, on a new **Runs** tab |
+  | `finish_run` | Run outcome | The same Runs row is closed |
+  | `reserve_id` | Unique Decision, Document and Proposal IDs | Script counter under the lock, as for Pipeline IDs today |
+  | `check_register_write` | Writing the right register row | Script check of the live row before the agent writes |
+
+- Agents reach the script through a small `horology` command (claim, finish, reserve, check) that reuses the computer runner's device token and HTTP code. A cloud session needs the device token as a secret.
+- Each skill's run steps say: use the document-graph connector when it's connected; otherwise use the `horology` command. Most of the wording sits in `horology-supervisor/references/runs.md`, and the other skills point to it.
+- Optional without MCP: document search, `write_document`, history across runs and documents, entities and topics. The graph sync can import the Runs tab later, so a user who adds MCP keeps their history.
+- Estimated size: 300–400 lines of Apps Script with tests, about 100 lines of command, mostly one shared skill reference, plus guide changes.
+
+### f. The four setup guides
+1. **Apps Script, Sheets and Drive** (the complete path):
+   - copy the Starter Pack's Pipeline;
+   - clone the repository, `npm install`, `clasp login`, and turn on the Apps Script API;
+   - `npm run setup`, which writes `.clasp.json`, pushes, and creates the deployment with access *Anyone*;
+   - "Open Horology" from the Sheets menu;
+   - the Set up page copies the registers and adds domains and folders;
+   - triggers.
+2. **MCP on your own Google Cloud:** the existing `docs/runbook/gcp` and `docs/runbook/mcp` guides, rewritten for someone deploying their own copy. Neon, OpenRouter, the Google OAuth client and Secret Manager are all theirs. The Supabase metadata tools and the shared credit budgets are the author's own and stay out of the general guide.
+3. **Hermes:** its own guide, keeping the Coordinator, Operator and Explorer profiles and permission limits.
+4. **Local agents from the web page:** pairing the computer runner, agent paths and checks, and how runs started from the Computers page reach Codex, Claude and Hermes.
+- The Set up page's "request MCP access" flow, `recordMcpAccessRequest` and `setMcpAccessStatus` are removed or become "set up your own".
+
+### g. Pydantic on the MCP tools
+- Neon's records show where values drift:
+  - **Skill names** (`run_log.skills_used`) are free text. Entries include notes in brackets (`horology-supervisor (implementation route, no specialist)`), tools rather than skills (`google-sheets`, `anthropic-skills:chrome-browser`) and two names for one skill (`horology-synthesis`, `horology-synthesis-artifacts`).
+  - **Document authors** (`documents.created_by_agent`) appear as `gtm-manager` and `code-sentinel` rather than skill names.
+  - **Domains** (`documents.domain`) are blank or `welladino` in lowercase.
+- Already checked today: the run status (`done`, `failed`, `released`) and `doc_type`.
+- Proposal: Pydantic models for each tool's input, with allowed values taken from the canonical `workflow.yaml` and the skill list. They would reject unknown skill names and anything that isn't a skill. Domains would be matched against the workspace's Locations, with only letter case corrected.
+- The graph sync job can check Sheet rows against the same models when copying them to Neon, and report bad rows rather than copying them silently.
+- Pydantic cannot check what agents write to the Sheets, because those writes go through Google's Sheets connector and never touch our code. The options are Apps Script checks on the Sheets, or the `horology` command from (d) for register writes.
+- **Separate finding:** Neon's copies of the Sheets stopped on 16 Oct while runs continued, and `decisions` and `pipeline_events` are empty. Whether the sync stopped running or reads an older Pipeline hasn't been checked. It matters for any user who sets up MCP.
+
+### h. Telling users about updates
+- One release number covers the site, the script, the skills and the MCP services, with release notes on GitHub.
+- `app.ping` already returns `BRIDGE_VERSION`. The site shows a banner when the script is behind, saying what changed and how to update. The site keeps working with older scripts for a stated number of versions.
+- **Updating the script:**
+  - with clasp: `git pull` then `npm run update`, which runs the tests, pushes, and updates the existing deployment so its address stays the same. The exact clasp 3 command for updating a deployment by ID needs checking first.
+  - without the Apps Script API: a single combined script file attached to the release, pasted into the editor. Build it only when someone needs it.
+- **Sheet changes:** a release that adds tabs or columns ships a check on the Set up page that finds what's missing and offers to add it. Code updates alone don't change existing Sheets.
+- **New users:** the Starter Pack's own script and Sheets are updated with each release, so they start current. Today it has neither the bridge nor the email permission.
+
+## Recommendation
+- Do the work in this order. Each step is usable on its own.
+  1. **Site build and hosting:**
+     - a new Cloudflare project (Workers static assets with Workers Builds, or Pages with Git integration) on a custom domain if one is available;
+     - tests, size budget and `_headers` in the build;
+     - point the bridge's trusted address at the new address;
+     - retire the `horology-98s` upload project.
+  2. **Shrink the app** to meet the budget: split the views and slim the landing page.
+  3. **Retire the Apps Script workspace page:**
+     - "Open Horology" in the Sheets menu;
+     - `doGet` keeps sign-in only;
+     - remove `Workspace.html`, `build.mjs` and `google.script.run`.
+  4. **Horology without MCP:** the script's claim, finish, reserve and check actions, the Runs tab, the `horology` command and the skill fallback.
+  5. **Setup and updates:**
+     - `npm run setup` and `npm run update` with clasp;
+     - the version banner and release notes;
+     - Sheet checks for new tabs and columns;
+     - bring the Starter Pack up to date.
+  6. **Site content:** the top bar, the articles, the four setup guides built from the runbooks, and the privacy page.
+  7. **Pydantic on the MCP tools,** with the sync job's row checks, after finding out why the Sheet sync stopped on 16 Oct.
+- Keep out of this work: ClickUp Sync and the author's Supabase metadata tools, which stay personal. Hermes keeps its profile boundaries.
+
+## Open Questions
+- **Size budget:** compressed or raw, and per page or for the whole app?
+- **Custom domain:** which one? Without one, the trusted address changes again with the new Cloudflare project.
+- **Cloudflare route:** Workers static assets with Workers Builds, or Pages with Git integration? Both meet the goals; Cloudflare recommends Workers for new sites.
+- **Neon's stale Sheet copies:** why did they stop on 16 Oct? This needs checking before the Pydantic work relies on them.
+- **clasp 3:** the exact command for updating an existing deployment by ID, and whether `clasp create --parentId` works with a Pipeline copied from the Starter Pack.
+- **Older scripts:** how many script versions the site keeps supporting.
+- **Without MCP:** does the Runs tab replace Neon's run history completely, or does the graph sync import it?
+- **Cloud agent sessions:** confirm how they would hold the device token they need for the `horology` command.

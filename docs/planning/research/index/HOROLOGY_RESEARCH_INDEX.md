@@ -25,3 +25,4 @@ Running list of research briefs under `docs/planning/research/`. Add a row when 
 | 2026-12-09 | Hermes in the workspace: Computers row, agent checks panel, runs through Coordinator, Composio URLs in .env | `2026-12-09_hermes-in-the-workspace_research.md` |
 | 2026-12-10 | Goals, strategy agent and proposals: Goal link column instead of a goals register, horology-strategist skill, watchers that propose, Proposals tab | `2026-12-10_goals-strategy-and-proposals_research.md` |
 | 2026-12-23 | Front end on Cloudflare Pages with each user's Apps Script as a bridge: script sign-in first, Google sign-in with D1 later | `2026-12-23_pages-frontend-and-bridge_research.md` |
+| 2026-12-23 | Self-hosted Horology: site serves only the front end and guides; each user runs their own Apps Script and optional MCP; Cloudflare builds from GitHub with tests and a size budget; Horology without MCP; Pydantic on MCP tools; update notices | `2026-12-23_self-hosted-horology_research.md` |
