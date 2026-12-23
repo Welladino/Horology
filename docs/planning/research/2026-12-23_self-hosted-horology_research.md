@@ -169,7 +169,7 @@ Checked read-only on 23 Dec 2026 (`production` branch). Every table below is sti
      - "Open Horology" in the Sheets menu;
      - `doGet` keeps sign-in only;
      - remove `Workspace.html`, `build.mjs` and `google.script.run`.
-     Done in code: see the [retire the script page note](../notes/2026-12-23_retire-script-page_note.md).
+     Done and deployed: see the [retire the script page note](../notes/2026-12-23_retire-script-page_note.md).
   4. **Setup and updates:**
      - `npm run setup` and `npm run update` with clasp;
      - the version banner and release notes;
@@ -178,6 +178,7 @@ Checked read-only on 23 Dec 2026 (`production` branch). Every table below is sti
   5. **Site content:** the top bar, the articles, the four setup guides built from the runbooks, and the privacy page.
   6. **Pydantic on the MCP tools,** with the sync job's row checks. Run the graph sync first so the Sheet copies are current.
   7. **MCP for every user:** move the Supabase tools into their own custom service, then rewrite the MCP guides for self-deployment (local Docker or Google Cloud), including the custom-service pattern.
+  8. **Remove live identifiers from the public repository,** last by the author's choice: `ORIGINAL_WEB_APP_URL`, `ORIGINAL_PIPELINE_SHEET_ID` and similar constants in `pipeline-decisions/src/Config.js` and `clickup-sync/src/Config.js`. Then make a new deployment so the published address stops working, since Git history keeps the old one.
 - Keep out of this work: ClickUp Sync, which stays personal. Hermes keeps its profile boundaries.
 
 ## Decided on 23 Dec 2026

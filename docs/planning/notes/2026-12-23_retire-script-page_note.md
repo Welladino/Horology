@@ -19,4 +19,5 @@
 ## Impact
 - The script has no HTML files. `clasp push` replaces the whole project, so it removes `Workspace.html` from Apps Script too. The deployment must be updated for the new `doGet`.
 - Checks: `npm run ci` in `frontend/` passes (9 tests, `/app/` 87.9 kB). The bridge tests check the owner's link, including the `/dev` case, and fail if `HtmlService.createHtmlOutputFromFile` is called. The other script test files pass, except the date-dependent overdue count in `test-decisions.cjs`, which failed before this change too.
+- Pushed and deployed as version 68. The owner checked the Sheets menu link, the script's own address (Open Horology page) and Back on the site; all three work.
 - Runbooks: [site bridge](../../runbook/subscription-agents/site_bridge.md), [clasp](../../runbook/subscription-agents/clasp.md), [landing page](../../runbook/setup/landing_page.md).
