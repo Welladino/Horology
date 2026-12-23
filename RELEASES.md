@@ -14,7 +14,7 @@ git pull
 cd google_appscript/pipeline-decisions && npm install && npm run update
 ```
 
-`npm run update` runs the tests, pushes the code and moves your existing web app deployment to the new version, so its address stays the same. Then open the Set up page in the workspace: if a release added tabs or columns, it lists them with **Add missing**. Full steps: [setup runbook](docs/runbook/setup/setup.md).
+`npm run update` runs the tests, pushes the code and moves your existing web app deployment to the new version, so its address stays the same. Then open **Set up → Check Sheets** in the workspace: if a release added tabs or columns, it lists them with **Add missing**. Full steps: [setup runbook](docs/runbook/setup/setup.md).
 
 ## Release 1 — 23 December 2026
 

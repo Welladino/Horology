@@ -66,7 +66,9 @@ The remaining examples use the globally available `clasp` command. With a projec
 
 ## Connect a project
 
-Each folder needs a `.clasp.json` (ignored by Git). Copy the template only when the file doesn't exist yet, then replace the placeholder with the Script ID from that user's Apps Script project settings (for `pipeline-decisions`: the Pipeline workbook → **Extensions → Apps Script → Project Settings → Script ID**):
+For `pipeline-decisions`, `npm run setup` does this and the first deployment ([setup runbook, step 1](../setup/setup.md#1-copy-the-pipeline-and-open-your-workspace)). It writes `.clasp.json` and keeps the deployment ID in `.horology.json`, both ignored by Git.
+
+For other folders, each needs a `.clasp.json` (ignored by Git). Copy the template only when the file doesn't exist yet, then replace the placeholder with the Script ID from that user's Apps Script project settings (for `pipeline-decisions`: the Pipeline workbook → **Extensions → Apps Script → Project Settings → Script ID**):
 
 ```sh
 cp -n .clasp.example.json .clasp.json
@@ -78,12 +80,13 @@ clasp status
 
 ## Publish a change
 
-For `pipeline-decisions`, test, then push:
+For `pipeline-decisions`, test, push and move the web app deployment to the new code in one command:
 
 ```sh
-npm test
-npm run clasp:push
+npm run update
 ```
+
+`npm run clasp:push` alone sends the code without deploying it; the web app keeps serving the deployed version.
 
 The script has no HTML files: the workspace runs on the Horology site ([landing page runbook](../setup/landing_page.md)) and reaches the script through the [site bridge](site_bridge.md). `clasp push` replaces every file in the Apps Script project, so a file deleted from `src/` is deleted there too. For `clickup-sync`, use the ordinary commands below.
 
@@ -114,15 +117,9 @@ Bound to the Pipeline workbook. **Extensions → Horology — Pipeline decisions
 
 `clasp push` updates the project's code, but the web app's `/exec` URL serves the deployed version. After pushing:
 
-1. Prerequisites: the Decision Register has an **Options** tab (Decision ID, Code, Summary, Recommended, Key figures) and the Pipeline a **Steps** tab (Pipeline ID, Step, Task, Specialist, Status), header row only is enough. Without them the page falls back to the text in Master; with a tab but a missing column it stops with "Missing column … in the … tab".
-2. From `google_appscript/pipeline-decisions`:
-
-   ```sh
-   npm test
-   npm run clasp:push
-   ```
-
-3. In the Apps Script editor: **Deploy → Manage deployments**, select the existing web-app deployment, **Edit** (pencil), Version **New version**, **Deploy**. Keep the same deployment so the workspace URL and the Extensions menu link stay valid; a *new* deployment gets a new URL.
+1. From `google_appscript/pipeline-decisions`, run `npm run update`. It runs the tests, pushes, and runs `clasp update-deployment` on the deployment saved in `.horology.json` (or the script's only versioned deployment), with the description "Horology release N" from `release.json`. The same deployment keeps the workspace URL and the Extensions menu link valid; a *new* deployment would get a new URL.
+2. If the push is skipped because the live `appsscript.json` differs, compare it with the repository's before running `npm run update -- --force`, which overwrites the live one.
+3. In the workspace, open **Set up → Check Sheets**. It lists tabs and columns the release reads that a workbook lacks (for example the Decision Register's **Options** tab or the Pipeline's **Steps** tab); **Add missing** adds them at the end.
 4. Expected result: open the workspace from **Extensions → Horology — Pipeline decisions → Open Horology workspace**. A proposed decision with Options rows shows one card per row with the recommended one marked; an item with Steps rows shows **Planned steps**; a decided current decision on an Approved, Parked, Rejected, Rework or Completed item shows **Revise this decision**.
    Then check the loading behaviour:
    - The Decisions list appears with the page, with no separate "Loading decisions…" step.

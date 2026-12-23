@@ -24,14 +24,14 @@ The bridge needs the web app's **Who has access** set to **Anyone**, because a b
 
 ## Steps
 
+For a new copy of the Pipeline, `npm run setup` does steps 1 and 2: it pushes and creates the deployment with access Anyone ([setup runbook](../setup/setup.md#1-copy-the-pipeline-and-open-your-workspace)). Continue at step 3. For an existing deployment, `npm run update` pushes and moves it to a new version; change its access in step 2 only if it still says Only myself.
+
 1. Push the code and test it, from `google_appscript/pipeline-decisions`:
 
    ```sh
    npm test
    npm run clasp:push
    ```
-
-   `test-decisions.cjs` currently has one date-dependent failure (the Activity "overdue" count) that also fails without this change. `node tests/test-bridge.cjs` must pass.
 
 2. In the Apps Script editor: **Deploy → Manage deployments**, select the existing web-app deployment, **Edit** (pencil), then set:
    - **Version**: New version

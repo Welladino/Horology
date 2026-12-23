@@ -175,6 +175,7 @@ Checked read-only on 23 Dec 2026 (`production` branch). Every table below is sti
      - the version banner and release notes;
      - Sheet checks for new tabs and columns;
      - bring the Starter Pack up to date.
+     Built and tested, not yet run on a live script; the Starter Pack is still to do. See the [setup and updates note](../notes/2026-12-23_setup-and-updates_note.md).
   5. **Site content:** the top bar, the articles, the four setup guides built from the runbooks, and the privacy page.
   6. **Pydantic on the MCP tools,** with the sync job's row checks. Run the graph sync first so the Sheet copies are current.
   7. **MCP for every user:** move the Supabase tools into their own custom service, then rewrite the MCP guides for self-deployment (local Docker or Google Cloud), including the custom-service pattern.

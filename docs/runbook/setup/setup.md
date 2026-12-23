@@ -27,7 +27,7 @@ flowchart TB
 - A Google account with Drive and Sheets, and a Drive folder (a shared drive works best) to hold the workspace.
 - A Claude subscription (Claude Code or claude.ai), a Codex subscription, or both.
 - The Horology operator, who adds you to the MCP services ([access runbook](../mcp/access.md)).
-- To change scripts or skills: Node.js 22 and clasp 3.4.1 ([Apps Script runbook](../subscription-agents/clasp.md)), and this repository.
+- Node.js 22 and Git on your computer, to install and update your workspace's script. The commands below install clasp 3.4.1 inside the repository; you don't install it separately.
 
 ## 1. Copy the Pipeline and open your workspace
 
@@ -43,19 +43,49 @@ The operator shares a **Starter Pack** folder with you (ask for its link). It ha
 
 The registers start empty. Decision and Document IDs start at 1, and the Pipeline's first item is ID 1. The Pipeline's Locations tab holds three example domains so you can see how rows fit together: `Software (Example)` with the product `My app (Example)`, `E-commerce (Example)` with the shop `My shop (Example)`, and `Newsletter (Example)` with no businesses, its folders straight under the root. The dropdowns offer only these until step 3.
 
-1. Open the Pipeline from the pack and choose **File → Make a copy**, in the browser. Copying through another tool can leave the script behind. Keep the name for now: the workspace drops "(starter)" in step 2.
-2. In your copy, choose **Extensions → Apps Script**, then **Deploy → New deployment**. Pick **Web app**, set *Execute as* to **Me** and *Who has access* to **Only myself**, and select **Deploy**. Allow the access Google asks for.
-3. Reload the Pipeline and choose **Extensions →** the Horology menu **→ Open Horology workspace**. This also records which workbook the script belongs to.
+1. Open the Pipeline from the pack and choose **File → Make a copy**, in the browser. Keep the name for now: the workspace drops "(starter)" in step 2.
+2. In your copy, choose **Extensions → Apps Script → Project Settings** (the gear) and copy the **Script ID**.
+3. Turn on the Apps Script API for your account at [script.google.com/home/usersettings](https://script.google.com/home/usersettings). clasp needs it to send the code.
+4. On your computer, get the code, sign clasp in to the Google account that owns the copy, and run setup:
+
+   ```sh
+   git clone https://github.com/Welladino/Horology.git
+   cd Horology/google_appscript/pipeline-decisions
+   npm install
+   npx clasp login
+   npm run setup
+   ```
+
+   Paste the Script ID when asked (or pass it: `npm run setup -- --script-id YOUR_SCRIPT_ID`). Setup connects this folder to your script (`.clasp.json`), runs the tests, sends the code, and creates the web app deployment: it runs as you, and **Anyone** can reach its address, which only answers you (see [site bridge](../subscription-agents/site_bridge.md)). It saves the deployment ID in `.horology.json`. Both files stay on your computer; Git ignores them.
+5. Setup prints your web app address and the editor link. In the editor, choose `checkBridgeAccount` in the function list and **Run**, and allow the access Google asks for. Then run `installTriggers` (step 4 below explains what it does).
+6. Reload the Pipeline and choose **Extensions → Horology → Open Horology workspace**. This records which workbook the script belongs to. Its button opens the workspace on the Horology site, where you sign in once with Google.
 
 **Expected result:** the workspace opens on the Pipeline page. **Set up**, at the top right of every page, opens an overview of the remaining steps and shows how many of the five required ones are done. **Guide**, beside it, explains each page.
 
-If the Horology menu is missing after a reload, the copy did not bring its script. Create it from this repository with your Pipeline ID, then deploy as above:
+**If setup stops:**
+
+- *Turn on the Apps Script API*: do step 3, wait a minute, run `npm run setup` again.
+- *clasp is not signed in*: run `npx clasp login` with the account that owns the copy.
+- *already connected to script …*: this folder points at another script. Run `npm run setup -- --script-id YOUR_SCRIPT_ID --force` to switch.
+- *The tests failed*: nothing was sent. Run `git pull` and try again; if they still fail, report it.
+
+Running `npm run setup` again is safe: it reuses the deployment it made instead of creating a second one.
+
+## Updating to a new release
+
+The site names your script's release. When it is one release behind, a banner at the top of the workspace says so; when it is older, the site shows the update steps instead of the workspace. What changed is in [RELEASES.md](../../../RELEASES.md).
 
 ```sh
+cd Horology
+git pull
 cd google_appscript/pipeline-decisions
-clasp create --title "Horology — Pipeline decisions" --parentId YOUR_PIPELINE_ID --rootDir src
-clasp push
+npm install
+npm run update
 ```
+
+`npm run update` runs the tests, sends the code and moves your existing deployment to it, so the address and your signed-in site stay the same. Then open **Set up → Check Sheets** in the workspace: if the release needs a tab or column your Sheets don't have, **Add missing** adds them at the end. It never moves, renames or deletes anything.
+
+If it says clasp did not push because the script's settings differ (for example after changing access in Apps Script's **Deploy** dialog), run `npm run update -- --force` to replace them with the repository's. If the script has more than one deployment, it lists them; choose yours with `npm run update -- --deployment DEPLOYMENT_ID`.
 
 ## 2. Copy the other registers and templates
 
@@ -152,7 +182,7 @@ Red rows are duplicates, orange rows break the folder structure (a missing paren
 
 ## 4. Turn on the triggers
 
-1. In your Pipeline's Apps Script editor (**Extensions → Apps Script**), run `installTriggers` once and approve access. Decisions entered directly in the register then move their Pipeline items within 10 minutes or after an edit.
+1. If you didn't during step 1, open your Pipeline's Apps Script editor (**Extensions → Apps Script**), run `installTriggers` once and approve access. Decisions entered directly in the register then move their Pipeline items within 10 minutes or after an edit.
 2. Open **Folders** in the workspace to browse Locations. Press **Check Drive & update Locations** when you want to reconcile Name and Parent cells with Drive.
 3. Use **New item** on the Pipeline page to capture new work.
 
@@ -211,18 +241,13 @@ Keep goals in the tool you already use (ClickUp, Notion, a Doc). Put a goal's li
 
 The workspace's **Goals** page lists each goal with its items and progress. **Trace** shows the goal's proposals, items, decisions and documents in lanes, and **Open ↗** opens the goal in its own tool. When every item for a goal is finished, the goal shows as **Done**; closing it in its own tool is up to you. The **Activity** card lists your scheduled agents from the Agent Register's Watchers tab, with their newest reports. It needs an **Agent Register** row on the Pipeline's Registers tab. To have agents suggest the work that's missing, schedule the strategist ("review my goals every Monday at 9", Type **Strategy**) or ask once: "use horology-strategist to review my goals". It adds proposals to the Pipeline's **Proposals** tab; approve, edit or reject them on the Goals page. An approved Gap or New item becomes an Inbox item linked to its goal; nothing else changes until you approve.
 
-The Pipeline needs two tabs for this. The starter Pipeline has them; to add them to an older workbook, create:
-
-- **Proposals**, with the header row `Proposal ID, Created, Source, Kind, Goal link, Domain, Entity, Title, Why, Evidence, Suggested type, Suggested agent, Pipeline ID, Status, Decided, Reason`;
-- **Goals**, with `Goal link, Name, Due, Status, Read on`.
-
-The Agent Register's Watchers tab also gains **Goal link** (after Entity) and **Proposal cap** (after Report folder).
+The Pipeline needs the **Proposals** and **Goals** tabs for this. The starter Pipeline has them; in an older workbook, **Set up → Check Sheets → Add missing** adds them.
 
 ClickUp Sync, which posts status and milestone comments back to linked ClickUp tasks, is the founder's personal integration and isn't part of this setup. It's documented in [Apps Script runbook → ClickUp Sync](../subscription-agents/clasp.md#clickup-sync).
 
 ## Checklist
 
-- [ ] Pipeline copied, web app deployed, workspace opens
+- [ ] Pipeline copied, `npm run setup` finished, `checkBridgeAccount` and `installTriggers` run, workspace opens
 - [ ] Set up page: registers and templates copied and linked (the top-bar button shows how many of the five required steps are done)
 - [ ] Folders page: your domains and folders added; Set up page: example rows removed, every folder linked
 - [ ] Set up page: skills marked installed, every file shown as shared
