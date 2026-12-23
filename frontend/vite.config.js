@@ -1,5 +1,6 @@
 import {defineConfig} from 'vite'
 import vue from '@vitejs/plugin-vue'
+import slimIcons from './icons.mjs'
 
 // The public site for Cloudflare Pages: `npm run dev` serves it, `npm run build:site` writes it to dist/.
 //   /       index.html       the landing page
@@ -18,6 +19,6 @@ const site = {
 }
 
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [slimIcons({srcDir: new URL('src', import.meta.url).pathname}), vue()],
   build: process.env.HOROLOGY_APPS_SCRIPT_BUNDLE ? {} : site
 })

@@ -29,24 +29,36 @@ Expected result: Vite prints a local address such as `http://localhost:5173/`. O
 
 ## Build and check
 
+Run the same checks the hosted build will run: the tests, the site build and the size budget.
+
 ```bash
-cd frontend && npm run build:site
+cd frontend && npm ci && npm run ci
 ```
 
-Expected result: `dist/index.html`, `dist/demo/index.html` and `dist/assets/`. `dist/` is ignored by Git. Vite warns that the workspace chunk is larger than 500 kB; that's expected.
+Expected result: the tests pass, Vite writes `dist/index.html`, `dist/demo/index.html`, `dist/app/index.html` and `dist/assets/` (`dist/` is ignored by Git), and the size check ends with `Size budget: within limits.` It prints each page's first download, compressed, against its limit:
+
+| Page | Limit, gzip-compressed |
+| --- | --- |
+| `/` and any other page, such as an article | 50 kB |
+| `/demo/` and `/app/` | 150 kB |
+| any single file in `dist/`, before compression | 500 kB |
+
+A page's first download is its HTML plus the scripts and stylesheets it references. The workspace's other pages (Goals, Knowledge, Setup and so on), the new-item and edit forms, and the demo's sample data load when first opened, so they count only against the per-file limit. Fonts from Google are not counted. To build without the checks, run `npm run build:site`; to check an existing build, run `npm run check:size`.
+
+**When the size check fails:** the message names the page or file and its size. Load the new code on demand (`defineAsyncComponent` in `Workspace.vue`, or `import()`), or remove what it doesn't need. Icons are already trimmed: `icons.mjs` builds only the Phosphor icons the source imports, in the regular, bold and fill weights. Raise a limit in `size-budget.mjs` only as a recorded decision.
 
 ```bash
 cd frontend && npm run preview:site
 ```
 
-Open the address it prints, check `/` and `/demo/`, then stop with Ctrl+C.
+Open the address it prints, check `/` and `/demo/`, then stop with Ctrl+C. In `/demo/`, open a few workspace pages: each one loads the first time it's opened.
 
 ## Publish to Cloudflare Pages
 
 The first run asks to create the project; later runs upload a new deployment to it.
 
 ```bash
-cd frontend && npm run build:site && npx wrangler pages deploy dist --project-name horology
+cd frontend && npm run ci && npx wrangler pages deploy dist --project-name horology
 ```
 
 Expected result: Wrangler prints the deployment URL, for example `https://<hash>.horology-98s.pages.dev`. The production address is `https://horology-98s.pages.dev`: Cloudflare added `-98s` because `horology.pages.dev` belongs to someone else. A custom domain can be added in the Cloudflare dashboard.

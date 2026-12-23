@@ -83,3 +83,4 @@ Implementation notes under `docs/planning/notes/`, grouped by area. Add a row wh
 | 2026-12-23 | [Landing page](../2026-12-23_landing-page_note.md) | Workspace stays on Apps Script; static landing page in `site/` on Cloudflare Pages; the built workspace is the demo |
 | 2026-12-23 | [Vite site](../2026-12-23_vite-site_note.md) | Landing page and demo built by Vite from `frontend/`; `site/` removed; Apps Script bundle unchanged |
 | 2026-12-23 | [Site bridge](../2026-12-23_site-bridge_note.md) | One *Anyone* deployment with an owner-only `doGet`; script sign-in with a 12-hour session; 48-function allowlist; `/app/` and Connect screen; runner unchanged |
+| 2026-12-23 | [Site size](../2026-12-23_site-size_note.md) | Phosphor icons generated from SVGs for the icons used; workspace pages and sample data load on demand; per-page gzip budget in `npm run ci`; `/app/` 88 kB |

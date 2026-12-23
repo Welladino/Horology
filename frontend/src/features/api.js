@@ -1,4 +1,3 @@
-import {fixture} from './fixture'
 import {bridgeCall} from './bridge'
 
 // Where the server is:
@@ -12,7 +11,8 @@ export const REQUEST_TIMEOUT_MS = 60000
 const TIMEOUT_MESSAGE = 'The workspace took too long to respond. Please try again.'
 
 export function call(name, ...args) {
-  if (preview) return Promise.resolve().then(() => fixture[name](...args))
+  // The sample data is loaded only in preview, so /app/ never downloads it.
+  if (preview) return import('./fixture').then(({fixture}) => fixture[name](...args))
   if (mode === 'bridge') {
     const controller = new AbortController()
     const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS)

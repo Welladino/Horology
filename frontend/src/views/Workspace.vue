@@ -1,22 +1,24 @@
 <script setup>
-import {computed,onMounted,ref,watch} from 'vue'
+import {computed,defineAsyncComponent,onMounted,ref,watch} from 'vue'
 import {preview} from '../features/api'
 import {call} from '../features/api'
 import {useWorkspace} from '../composables/useWorkspace'
+// Pages other than Pipeline and Decisions load when first opened, which keeps the first download small.
+const lazy = loader => defineAsyncComponent({loader, loadingComponent: LoadingState, delay: 150})
 import ItemDetail from '../components/ItemDetail.vue'
 import DecisionReview from '../components/DecisionReview.vue'
-import KnowledgeGraph from './KnowledgeGraph.vue'
+const KnowledgeGraph = lazy(() => import('./KnowledgeGraph.vue'))
 import BaseButton from '../components/BaseButton.vue'
 import TextInput from '../components/TextInput.vue'
-import NewPipelineItem from '../components/NewPipelineItem.vue'
-import ItemEditor from '../components/ItemEditor.vue'
-import Folders from './Folders.vue'
-import Computers from './Computers.vue'
-import Mcp from './Mcp.vue'
-import Setup from './Setup.vue'
-import Guide from './Guide.vue'
-import Pages from './Pages.vue'
-import Goals from './Goals.vue'
+const NewPipelineItem = lazy(() => import('../components/NewPipelineItem.vue'))
+const ItemEditor = lazy(() => import('../components/ItemEditor.vue'))
+const Folders = lazy(() => import('./Folders.vue'))
+const Computers = lazy(() => import('./Computers.vue'))
+const Mcp = lazy(() => import('./Mcp.vue'))
+const Setup = lazy(() => import('./Setup.vue'))
+const Guide = lazy(() => import('./Guide.vue'))
+const Pages = lazy(() => import('./Pages.vue'))
+const Goals = lazy(() => import('./Goals.vue'))
 import IconAction from '../components/IconAction.vue'
 import StatusBadge from '../components/StatusBadge.vue'
 import MetaChip from '../components/MetaChip.vue'

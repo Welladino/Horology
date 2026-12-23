@@ -157,25 +157,25 @@ Checked read-only on 23 Dec 2026 (`production` branch). Every table below is sti
 - **New users:** the Starter Pack's own script and Sheets are updated with each release, so they start current. Today it has neither the bridge nor the email permission.
 
 ## Recommendation
-- Do the work in this order. Each step is usable on its own.
-  1. **Site build and hosting:**
-     - a new Cloudflare project (Workers static assets with Workers Builds, or Pages with Git integration) on a custom domain if one is available;
+- Do the work in this order. Each step is usable on its own. The order was changed on 23 Dec 2026: shrinking comes first, because the new build would fail the budget straight away, and MCP comes last, because the author's MCP keeps working with Supabase in the gateway and nobody else can use it without being granted access.
+  1. **Shrink the app** to meet the budget: split the views, slim the icons and add the size check. Done: see the [site size note](../notes/2026-12-23_site-size_note.md).
+  2. **Site build and hosting:**
+     - a new Cloudflare project (Workers static assets with Workers Builds) on its `workers.dev` address;
      - tests, size budget and `_headers` in the build;
      - point the bridge's trusted address at the new address;
      - retire the `horology-98s` upload project.
-  2. **Shrink the app** to meet the budget: split the views and slim the landing page.
   3. **Retire the Apps Script workspace page:**
      - "Open Horology" in the Sheets menu;
      - `doGet` keeps sign-in only;
      - remove `Workspace.html`, `build.mjs` and `google.script.run`.
-  4. **MCP for every user:** move the Supabase tools into their own custom service, then rewrite the MCP guides for self-deployment (local Docker or Google Cloud), including the custom-service pattern.
-  5. **Setup and updates:**
+  4. **Setup and updates:**
      - `npm run setup` and `npm run update` with clasp;
      - the version banner and release notes;
      - Sheet checks for new tabs and columns;
      - bring the Starter Pack up to date.
-  6. **Site content:** the top bar, the articles, the four setup guides built from the runbooks, and the privacy page.
-  7. **Pydantic on the MCP tools,** with the sync job's row checks. Run the graph sync first so the Sheet copies are current.
+  5. **Site content:** the top bar, the articles, the four setup guides built from the runbooks, and the privacy page.
+  6. **Pydantic on the MCP tools,** with the sync job's row checks. Run the graph sync first so the Sheet copies are current.
+  7. **MCP for every user:** move the Supabase tools into their own custom service, then rewrite the MCP guides for self-deployment (local Docker or Google Cloud), including the custom-service pattern.
 - Keep out of this work: ClickUp Sync, which stays personal. Hermes keeps its profile boundaries.
 
 ## Decided on 23 Dec 2026
