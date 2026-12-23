@@ -15,11 +15,10 @@ import {PhArrowClockwise,PhArrowRight,PhArrowUpRight,PhBookOpen,PhCheck,PhCopy,P
 // Getting a new workspace ready. The Pipeline copy and its deployment happen before this page can open;
 // here the workspace checks each remaining step and does what it can. Two phases: the workspace in
 // Google, then connecting the agents. Connecting a computer is optional.
-import {BEFORE_STEPS,withBefore} from '../features/setupBefore.js'
 const emit=defineEmits(['navigate','progress'])
 const data=ref(getCachedView('setup')||null),busy=ref(!data.value),saving=ref(''),error=ref('')
 const folderName=ref('Horology'),selected=ref('')
-function show(status){data.value=status;setCachedView('setup',status);emit('progress',withBefore(status.progress))}
+function show(status){data.value=status;setCachedView('setup',status);emit('progress',{done:status.progress.done,total:status.progress.total})}
 async function load(){
   busy.value=!data.value;error.value=''
   try{show(await call('getSetupStatus'))}
@@ -62,22 +61,22 @@ const ACCESS={writer:'Editor',reader:'Viewer'}
 
 // Each step: what it is, why it matters, roughly how long, and how the page knows it's done.
 const STEPS={
-  files:{n:5,phase:'workspace',title:'Copy your registers',time:'About a minute',
+  files:{n:1,phase:'workspace',title:'Copy your registers',time:'About a minute',
     why:'Your Pipeline came with links to the starter files. Horology needs its own copy of each one in your Drive.',
     when:'Every link on the Registers and Templates tabs points at a file in your Drive.'},
-  folders:{n:6,phase:'workspace',title:'Add your folders',time:'About 5 minutes',
+  folders:{n:2,phase:'workspace',title:'Add your folders',time:'About 5 minutes',
     why:'Agents only read and save in folders listed on the Pipeline\'s Locations tab. Without at least one domain they have nowhere to put their work.',
     when:'You have a domain of your own, the example rows are gone, every folder has a link and the dropdowns match.'},
-  skills:{n:7,phase:'agents',title:'Install the Horology skills',time:'About 10 minutes',
+  skills:{n:3,phase:'agents',title:'Install the Horology skills',time:'About 10 minutes',
     why:'The agents are skills you add to Claude or Codex. Without them, nothing can work on your Pipeline items.',
     when:'You mark it here. Horology can\'t see inside Claude or Codex, so this is the one step you confirm yourself.'},
-  share:{n:8,phase:'agents',title:'Share with Horology',time:'About a minute',
+  share:{n:4,phase:'agents',title:'Share with Horology',time:'About a minute',
     why:'Your sheets stay in your own Google account. The document graph reads them as its sync account, so it needs access to a few files.',
     when:'Horology checks each file\'s sharing and finds the sync account on all of them.'},
-  mcp:{n:9,phase:'agents',title:'Request MCP access',time:'A few minutes, then wait for the admin',
+  mcp:{n:5,phase:'agents',title:'Request MCP access',time:'A few minutes, then wait for the admin',
     why:'The document graph records each run and keeps track of what has been researched and decided. Agents can answer questions without it, but runs aren\'t recorded and they can\'t follow the Pipeline stages.',
     when:'The admin has granted your access and you have marked it granted on the MCP page.'},
-  computer:{n:10,phase:'agents',title:'Connect a computer',time:'About 5 minutes',optional:true,
+  computer:{n:6,phase:'agents',title:'Connect a computer',time:'About 5 minutes',optional:true,
     why:'A small runner on your Mac starts Claude Code, Codex or Hermes when you press Run on a Pipeline item. Without it, you start runs yourself by asking Claude Code or Codex.',
     when:'A computer has connected at least once.'}
 }
@@ -92,13 +91,13 @@ const steps=computed(()=>{
     mcp:mcp==='granted'?'Access granted':mcp==='requested'?'Requested, waiting for the admin':'Not requested yet',
     computer:computers.connected?computers.online+' of '+computers.connected+' online now':'Optional · none connected'
   }
-  return [...BEFORE_STEPS,...Object.keys(STEPS).map(key=>({key,...STEPS[key],done:done[key],summary:summary[key]}))]
+  return Object.keys(STEPS).map(key=>({key,...STEPS[key],done:done[key],summary:summary[key]}))
 })
 const phase=key=>steps.value.filter(s=>s.phase===key)
 // A new workspace opens on the overview; one that has started opens on the first step not done.
 watch(steps,list=>{if(!selected.value&&list.length){const progress=data.value.progress;selected.value=progress.done?(list.find(s=>s.done!==true&&!s.optional)||list[0]).key:'start'}},{immediate:true})
 const step=computed(()=>steps.value.find(s=>s.key===selected.value)||null)
-const progress=computed(()=>withBefore(data.value?.progress||{done:0,total:5}))
+const progress=computed(()=>data.value?.progress||{done:0,total:5})
 const nextStep=computed(()=>{const list=steps.value,at=list.findIndex(s=>s.key===selected.value);return list.slice(at+1).find(s=>s.done!==true)||null})
 
 async function copyFiles(){
@@ -144,7 +143,7 @@ async function markSkills(done){const result=await run('skills','setSetupSkills'
         <span class="rail-icon" aria-hidden="true"><PhFlagBanner :size="16"/></span>
         <span><b>Overview</b><small>What you'll set up and why</small></span>
       </button>
-      <template v-for="[key,label] in [['before','Before you start'],['workspace','Your workspace'],['agents','Connect your agents']]" :key="key">
+      <template v-for="[key,label] in [['workspace','Your workspace'],['agents','Connect your agents']]" :key="key">
         <p class="rail-group">{{label}}</p>
         <button v-for="s in phase(key)" :key="s.key" type="button" class="rail-step" :aria-current="s.key===selected ? 'step' : undefined" @click="selected=s.key">
           <span class="setup-mark" :class="s.done===true ? 'done' : s.done ? 'partly' : ''" aria-hidden="true"><PhCheck v-if="s.done===true" :size="13" weight="bold"/><template v-else>{{s.n}}</template></span>
@@ -164,9 +163,9 @@ async function markSkills(done){const result=await run('skills','setSetupSkills'
     <main class="rail-main">
       <template v-if="selected==='start'">
         <h2>Welcome to Horology</h2>
-        <p class="setup-lead">Horology keeps your work in Google Sheets and Drive, and AI agents in Claude or Codex do the research and planning. You make the decisions. The first four steps are done: you deployed your script and opened this workspace. The rest happen here, and this page checks each one for you.</p>
+        <p class="setup-lead">Horology keeps your work in Google Sheets and Drive, and AI agents in Claude or Codex do the research and planning. You make the decisions. You've already copied the Pipeline and opened this workspace. A few steps are left, and this page checks each one for you.</p>
         <div class="setup-phases">
-          <section v-for="[key,label,line] in [['before','Before you start','On your computer and in Google. Done before this page could open.'],['workspace','Your workspace','In your Google account. Horology does most of it for you.'],['agents','Connect your agents','So agents in Claude or Codex can work on your Pipeline.']]" :key="key" class="setup-phase">
+          <section v-for="[key,label,line] in [['workspace','Your workspace','In your Google account. Horology does most of it for you.'],['agents','Connect your agents','So agents in Claude or Codex can work on your Pipeline.']]" :key="key" class="setup-phase">
             <h3>{{label}}</h3><p>{{line}}</p>
             <ol>
               <li v-for="s in phase(key)" :key="s.key"><button type="button" @click="selected=s.key"><span class="setup-mark" :class="s.done===true ? 'done' : s.done ? 'partly' : ''" aria-hidden="true"><PhCheck v-if="s.done===true" :size="13" weight="bold"/><template v-else>{{s.n}}</template></span><span><b>{{s.title}}<span v-if="s.optional" class="rail-tag">Optional</span></b><small>{{s.time}}</small></span><PhArrowRight :size="15" aria-hidden="true"/></button></li>
@@ -186,7 +185,7 @@ async function markSkills(done){const result=await run('skills','setSetupSkills'
           <li v-for="gap in sheetGaps" :key="gap.book+gap.tab"><span class="setup-tick" aria-hidden="true"></span><span><b>{{gap.book}} · {{gap.tab}}</b><small>{{gap.missingTab ? 'Tab missing, with columns '+gap.missing.join(', ') : 'Missing columns: '+gap.missing.join(', ')}}</small></span></li>
           <li v-if="!sheetGaps.length" class="ok"><span class="setup-tick" aria-hidden="true"><PhCheck :size="12" weight="bold"/></span><span><b>Nothing missing</b><small>Checked {{sheetCheck.checked}} workbook{{sheetCheck.checked===1 ? '' : 's'}}.</small></span></li>
         </ul>
-        <p v-if="sheetSkipped.length" class="setup-note">Not checked: {{sheetSkipped.map(b=>b.label).join(', ')}}. Copy them to your Drive in step 5 first.</p>
+        <p v-if="sheetSkipped.length" class="setup-note">Not checked: {{sheetSkipped.map(b=>b.label).join(', ')}}. Copy them to your Drive in step 1 first.</p>
       </template>
 
       <template v-else-if="step">
@@ -196,8 +195,7 @@ async function markSkills(done){const result=await run('skills','setSetupSkills'
           <span class="setup-chip" :class="step.done===true ? 'g' : step.optional && !step.done ? '' : 'y'">{{step.summary}}</span>
         </header>
         <p class="setup-lead">{{step.why}}</p>
-        <dl v-if="step.phase!=='before'" class="setup-meta"><div><dt>Time</dt><dd>{{step.time}}</dd></div><div><dt>Done when</dt><dd>{{step.when}}</dd></div></dl>
-        <p v-else class="setup-text">You did this before the workspace could open, so there's nothing to check here. The <a :href="'/setup/#'+step.anchor" target="_blank" rel="noopener">setup guide</a> has the steps, if you're setting up again or helping someone else.</p>
+        <dl class="setup-meta"><div><dt>Time</dt><dd>{{step.time}}</dd></div><div><dt>Done when</dt><dd>{{step.when}}</dd></div></dl>
 
         <template v-if="step.key==='files'">
           <p class="setup-text">This workspace runs from <a v-if="safeLink(data.pipeline.url)" :href="data.pipeline.url" target="_blank" rel="noopener">{{data.pipeline.name}}</a><b v-else>{{data.pipeline.name}}</b>. Copying makes a new folder in your Drive with your own copy of each register and template, and points the Registers and Templates tabs at them. Files that are already yours are left alone.</p>
@@ -228,7 +226,7 @@ async function markSkills(done){const result=await run('skills','setSetupSkills'
               <ol>
                 <li>Download the Horology skills. <a v-if="safeLink(data.skills?.url)" :href="data.skills.url" target="_blank" rel="noopener">Download <PhArrowUpRight :size="12" aria-hidden="true"/></a><template v-else>Your Horology admin sends you the download link.</template> Each skill is one .zip file.</li>
                 <li>In Claude, open <b>Customize</b>, then <b>Skills</b>, and upload each file. Keep every Horology skill switched on.</li>
-                <li>Add the two Horology connectors. Their addresses are on the MCP page, in step 9.</li>
+                <li>Add the two Horology connectors. Their addresses are on the MCP page, in step 5.</li>
               </ol>
             </section>
             <section>
@@ -267,7 +265,7 @@ async function markSkills(done){const result=await run('skills','setSetupSkills'
               </tr>
             </tbody>
           </table>
-          <p v-if="!targets.some(t=>t.key.startsWith('folder:'))" class="setup-note">Your domain folders appear here once you add them in step 6.</p>
+          <p v-if="!targets.some(t=>t.key.startsWith('folder:'))" class="setup-note">Your domain folders appear here once you add them in step 2.</p>
           <details class="setup-details">
             <summary>Sharing a file by hand</summary>
             <p>Horology can only share files it made, so your Pipeline and any folders you linked from Drive may need sharing yourself. Open the file, choose <b>Share</b>, paste the sync account address, choose the access shown above and untick <b>Notify people</b>, because nobody reads that email. Then choose <b>Check again</b> at the top of this page.</p>
@@ -308,7 +306,7 @@ async function markSkills(done){const result=await run('skills','setSetupSkills'
 .setup-text{margin:0 0 14px;max-width:760px;line-height:1.6;color:#aaaab4}
 .setup-chip{display:inline-flex;align-items:center;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700;border:1px solid #4a4a52;color:#c9c9d0;white-space:nowrap}
 .setup-chip.g{color:#a6e3b4;border-color:#3b6547}.setup-chip.y{color:#f0d27a;border-color:#6b5a2a}.setup-chip.r{color:#ffb4ab;border-color:#704247}
-.setup-phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;max-width:1200px;margin:6px 0 18px}
+.setup-phases{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;max-width:900px;margin:6px 0 18px}
 .setup-phase{border:1px solid #34343c;border-radius:12px;background:#1a1a1e;padding:16px}
 .setup-phase h3{margin:0 0 4px;font-size:14px;color:#f2f2f5}.setup-phase>p{margin:0 0 12px;color:#8e8e98;font-size:12px}
 .setup-phase ol{list-style:none;margin:0;padding:0;display:grid;gap:4px}

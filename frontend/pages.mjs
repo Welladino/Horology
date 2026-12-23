@@ -128,77 +128,81 @@ ${setUpRow}
 </div>`})
 }
 
-// The setup guide: content/setup.md, laid out like the workspace's Set up page. "# " starts a phase and "## " a step;
-// lines such as "Time:" and "Done when:" right under a heading describe it. Steps are numbered across the phases
-// that have no "Numbered: no", and match the workspace's step numbers.
+// The setup guide: content/setup.md, in IronPulse's setup style. "## " starts a step, with Short:, Time: and Visual:
+// under it; "# When you're set up" starts the extras below the steps. The page shows one step at a time with CSS
+// :target alone (no script): each step carries the step row, with itself lit and the earlier ones ticked.
+const KEY = /^(Short|Time|Visual): (.*)$/
 export function readSetup(file = FRONT + 'content/setup.md') {
   const {meta, body} = frontMatter(readFileSync(file, 'utf8'))
-  const keys = text => {
-    const lines = text.split('\n'), info = {}
-    while (lines.length && /^[A-Z][a-z ]+: /.test(lines[0])) { const [, k, v] = lines.shift().match(/^([A-Za-z ]+): (.*)$/); info[k.toLowerCase()] = v.trim() }
-    return {info, rest: lines.join('\n').trim()}
-  }
-  const [intro, ...chunks] = body.split(/^# /m)
-  let n = 0
-  const phases = chunks.map(chunk => {
-    const [head, ...stepChunks] = chunk.split(/^## /m)
-    const nl = head.indexOf('\n'), {info} = keys(head.slice(nl + 1).trim())
-    const title = head.slice(0, nl).trim(), numbered = info.numbered !== 'no' && !/^When /.test(title)
-    const steps = stepChunks.map(sc => {
-      const i = sc.indexOf('\n'), {info: s, rest} = keys(sc.slice(i + 1).trim())
-      const stepTitle = sc.slice(0, i).trim()
-      if (!s.time || !s['done when']) throw Error('setup.md: step "' + stepTitle + '" needs Time: and Done when:')
-      return {title: stepTitle, id: slugify(stepTitle), n: numbered ? ++n : null, time: s.time, when: s['done when'],
-        workspace: s.where === 'workspace', optional: s.optional === 'yes', body: rest}
-    })
-    return {title, line: info.line || '', numbered, steps}
+  const parse = chunk => chunk.split(/^## /m).slice(1).map(sc => {
+    const lines = sc.split('\n'), title = lines.shift().trim(), info = {}
+    while (lines.length && KEY.test(lines[0])) { const [, k, v] = lines.shift().match(KEY); info[k.toLowerCase()] = v.trim() }
+    return {title, id: slugify(title), ...info, body: lines.join('\n').trim()}
   })
-  return {meta, intro: intro.trim(), phases}
+  const [main, after = ''] = body.split(/^# .*$/m)
+  const steps = parse(main), extras = parse(after)
+  for (const s of steps) if (!s.short || !s.time || !VISUALS[s.visual]) throw Error('setup.md: step "' + s.title + '" needs Short:, Time: and a known Visual:')
+  return {meta, steps, extras}
 }
 
-const FLAG = '<svg viewBox="0 0 256 256" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M42.76 50A8 8 0 0 0 40 56v168a8 8 0 0 0 16 0v-44.23c26.79-21.16 49.87-9.75 76.45 3.41 16.4 8.11 34.06 16.85 53 16.85 13.93 0 28.54-4.75 43.82-18a8 8 0 0 0 2.76-6V56a8 8 0 0 0-13.27-6c-28 24.23-51.72 12.49-79.21-1.12C111.07 34.76 78.78 18.79 42.76 50ZM216 172.25c-26.79 21.16-49.87 9.74-76.45-3.41-25-12.35-52.81-26.13-83.55-8.4V59.67c26.79-21.16 49.87-9.75 76.45 3.4 25 12.35 52.82 26.13 83.55 8.4Z"/></svg>'
-const mark = s => `<span class="su-mark${s.n ? '' : ' plain'}" aria-hidden="true">${s.n || '·'}</span>`
-const tag = s => s.optional ? '<span class="su-tag">Optional</span>' : ''
+// Drawings of the screens met during setup: only the parts to find, with numbers matching the step's instructions.
+// Plain HTML and CSS, so they don't go stale with every small change Google makes. Styles: landing.css (.mk-*).
+const pin = n => `<i class="mk-pin" aria-hidden="true">${n}</i>`
+const win = (url, body, cls = '') => `<div class="mk-win${cls ? ' ' + cls : ''}"><div class="mk-bar" aria-hidden="true"><i></i><i></i><i></i><span>${url}</span></div><div class="mk-body">${body}</div></div>`
+const term = (rows, cls = '') => win('Terminal', `<div class="mk-term">${rows.join('')}</div>`, 'is-term' + (cls ? ' ' + cls : ''))
+const cmd = (text, n) => `<p><span class="mk-ps">$</span> ${text}${n ? pin(n) : ''}</p>`
+const out = text => `<p class="mk-out">${text}</p>`
+const lines = n => `<span class="mk-lines" aria-hidden="true">${'<i></i>'.repeat(n)}</span>`
+const grid = '<div class="mk-grid" aria-hidden="true"></div>'
+const VISUALS = {
+  'terminal-clone': () => term([cmd('git clone https://github.com/Welladino/Horology.git', 2), out("Cloning into 'Horology'… done."),
+    cmd('cd Horology/google_appscript/pipeline-decisions'), cmd('npm install'), out('added 112 packages in 4s')], 'is-tall'),
+  'sheet-copy': () => win('docs.google.com/spreadsheets', `<div class="mk-menubar"><span class="is-hit">File${pin(2)}</span><span>Edit</span><span>View</span><span>Insert</span><span>Extensions</span></div>
+<div class="mk-menu"><span>New</span><span>Open</span><span class="is-hit">Make a copy</span><span>Download</span></div>${grid}`) +
+    win('docs.google.com/spreadsheets/…/copy', `<div class="mk-dialog"><b>Copy document</b><span class="mk-field"><small>Name</small>Copy of Horology — Pipeline</span><div class="mk-btns"><span class="mk-btn">Cancel</span><span class="mk-btn is-main is-hit">Make a copy</span></div></div>`, 'is-small'),
+  'script-id': () => win('script.google.com/…/settings', `<div class="mk-split"><div class="mk-side" aria-hidden="true"><span></span><span></span><span class="is-hit">⚙${pin(1)}</span></div>
+<div class="mk-main"><b class="mk-h">Project Settings</b>${lines(2)}<b class="mk-h2">IDs</b><div class="mk-id is-hit"><span><small>Script ID</small><code>1AbC…9xYz</code></span><span class="mk-btn">Copy</span></div></div></div>`) +
+    term([cmd('npx clasp login'), out('You are logged in as you@example.com.'), cmd('npm run setup'), `<p>? Script ID: <b>1AbC…9xYz</b>${pin(3)}</p>`, out('✓ Published Horology release 1')]),
+  'editor-run': () => win('script.google.com/…/edit', `<div class="mk-tools"><span class="mk-btn is-hit">▶ Run</span><span class="mk-btn">Debug</span><span class="mk-select is-hit">checkBridgeAccount ▾${pin(1)}</span></div>
+<div class="mk-code" aria-hidden="true">${lines(4)}</div><div class="mk-log"><small>Execution log</small><p>The script runs as you@example.com. Owner check passes.</p></div>`) +
+    win('docs.google.com/spreadsheets', `<div class="mk-menubar"><span>File</span><span>Edit</span><span>View</span><span class="is-hit">Extensions${pin(3)}</span></div>
+<div class="mk-menu is-right"><span>Add-ons</span><span>Apps Script</span><span class="is-hit">Horology › Open Horology workspace</span></div>`, 'is-small'),
+  'workspace-setup': () => win('…/app/#setup', `<div class="mk-app"><b>HOROLOGY</b><span class="mk-pill is-hit">Set up 2/5${pin(1)}</span></div>
+<ul class="mk-checks"><li class="is-done"><i>✓</i>Copy your registers</li><li class="is-done"><i>✓</i>Add your folders</li><li class="is-hit"><i>3</i>Install the Horology skills${pin(2)}</li><li><i>4</i>Share with Horology</li><li><i>5</i>Request MCP access${pin(3)}</li><li><i>6</i>Connect a computer <small>Optional</small></li></ul>`, 'is-tall')
+}
 
 function setupPage() {
-  const {meta, intro, phases} = readSetup()
-  const steps = phases.flatMap(ph => ph.steps.map(s => ({...s, phase: ph.title})))
-  const numbered = steps.filter(s => s.n), first = numbered[0]
-  const rail = phases.map(ph => `<p class="su-group">${escape(ph.title)}</p>
-${ph.steps.map(s => `<a class="su-step" href="#${s.id}">${mark(s)}<span><b>${escape(s.title)}${tag(s)}</b><small>${escape(s.time)}</small></span></a>`).join('\n')}`).join('\n')
-  const cards = phases.map(ph => `<section class="su-phase"><h3>${escape(ph.title)}</h3>${ph.line ? `<p>${escape(ph.line)}</p>` : ''}<ol>
-${ph.steps.map(s => `<li><a href="#${s.id}">${mark(s)}<span><b>${escape(s.title)}${tag(s)}</b><small>${escape(s.time)}</small></span><span class="su-go" aria-hidden="true">→</span></a></li>`).join('\n')}</ol></section>`).join('\n')
-  const sections = steps.map(s => `<section class="su-sec" id="${s.id}">
-<header class="su-head"><span class="su-num">${s.n ? 'Step ' + s.n : 'After setup'}${s.optional ? ' · optional' : ''} · ${escape(s.phase)}</span><h2>${escape(s.title)}</h2>${s.workspace ? '<span class="su-chip">In your workspace</span>' : ''}</header>
-<dl class="su-meta"><div><dt>Time</dt><dd>${escape(s.time)}</dd></div><div><dt>Done when</dt><dd>${escape(s.when)}</dd></div></dl>
-${s.workspace ? `<p class="su-where">You'll do this on your workspace's <b>Set up</b> page, as step ${s.n}. It checks the step for you.</p>` : ''}
-<div class="prose su-body">
+  const {meta, steps, extras} = readSetup()
+  const two = n => String(n).padStart(2, '0')
+  const stage = at => `<nav class="su-stage" aria-label="Setup steps"><ol>${steps.map((s, i) =>
+    `<li><a href="#${s.id}"${i === at ? ' class="is-on" aria-current="step"' : i < at ? ' class="is-done"' : ''}><i aria-hidden="true">${i < at ? '✓' : two(i + 1)}</i><span><b>${escape(s.title)}</b><small>${escape(s.short)}</small></span></a></li>`).join('')}</ol></nav>`
+  const sections = steps.map((s, i) => `<section class="su-step" id="${s.id}" aria-labelledby="${s.id}-h">
+${stage(i)}
+<div class="su-pane">
+<div class="su-text">
+<span class="su-label">Step ${i + 1} of ${steps.length} · ${escape(s.time)}</span>
+<h2 id="${s.id}-h">${escape(s.title)}</h2>
+<div class="su-md">
 ${render(s.body)}
 </div>
+<div class="su-nav">${i ? `<a class="b b2" href="#${steps[i - 1].id}">← Back</a>` : '<span></span>'}${i < steps.length - 1 ? `<a class="b b1" href="#${steps[i + 1].id}">Next: ${escape(steps[i + 1].title)} →</a>` : `<a class="b b1" href="#after">When you're set up ↓</a>`}</div>
+</div>
+<figure class="su-visual" aria-label="What ${escape(s.title.toLowerCase())} looks like">${VISUALS[s.visual]()}</figure>
+</div>
 </section>`).join('\n')
+  const cards = extras.map(e => `<details class="su-extra" id="${e.id}"><summary><b>${escape(e.title)}</b><small>${escape(e.short || '')}</small></summary><div class="su-md">${render(e.body)}</div></details>`).join('\n')
   return page({title: meta.title, description: meta.description, section: 'setup', body: `<div class="su">
-<header class="su-bar"><div><h1>${escape(meta.title)}</h1><p>${escape(meta.description)}</p></div><span class="su-count">${numbered.length} steps · about an hour</span></header>
-<div class="su-layout">
-<nav class="su-rail" aria-label="Setup steps">
-<a class="su-step" href="#overview"><span class="su-icon">${FLAG}</span><span><b>Overview</b><small>What you'll set up and why</small></span></a>
-${rail}
-</nav>
-<div class="su-main">
-<section class="su-sec su-intro" id="overview">
-<h2>Welcome to Horology</h2>
-<div class="su-lead">${render(intro)}</div>
-<div class="su-phases">
+<header class="su-intro"><p class="k">Setup</p><h1>Set up <em>your own.</em></h1><p>${escape(meta.description)}</p></header>
+<div class="su-steps">
+${sections}
+</div>
+<section class="su-after" id="after">
+<h2>When you're set up</h2>
+<div class="su-extras">
 ${cards}
 </div>
-<a class="su-btn" href="#${first.id}">Start with step 1 <span aria-hidden="true">→</span></a>
+<p class="su-fine">The runbooks on GitHub cover every option and how to recover from problems: <a href="${GITHUB}/blob/main/docs/runbook/setup/setup.md">setup</a>, <a href="${GITHUB}/blob/main/docs/runbook/subscription-agents/site_bridge.md">the site bridge</a>, <a href="${GITHUB}/blob/main/docs/runbook/subscription-agents/local_runner.md">the computer runner</a> and <a href="${GITHUB}/blob/main/docs/runbook/docker/hermes_setup.md">Hermes</a>.</p>
 </section>
-${sections}
-<section class="su-sec su-more">
-<h2>More detail</h2>
-<p>The runbooks on GitHub cover every option and how to recover from problems: <a href="${GITHUB}/blob/main/docs/runbook/setup/setup.md">setup</a>, <a href="${GITHUB}/blob/main/docs/runbook/subscription-agents/local_runner.md">the computer runner</a>, <a href="${GITHUB}/blob/main/docs/runbook/docker/hermes_setup.md">Hermes</a> and <a href="${GITHUB}/blob/main/docs/runbook/subscription-agents/site_bridge.md">the site bridge</a>.</p>
-</section>
-</div>
-</div>
 </div>`})
 }
 

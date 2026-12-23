@@ -5,7 +5,6 @@ import {mkdtempSync, readFileSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {generate, readPosts, readSetup, render, slugify, topBar} from '../pages.mjs'
-import {BEFORE_STEPS} from '../src/features/setupBefore.js'
 
 const out = mkdtempSync(join(tmpdir(), 'horology-pages-')) + '/'
 const {files} = generate(out)
@@ -59,20 +58,19 @@ test('the setup page covers the whole setup, from git clone to updating, and eve
   const setup = files['setup/index.html']
   for (const step of ['git clone https://github.com/Welladino/Horology.git', 'npm run setup', 'checkBridgeAccount', 'installTriggers', 'npm run update'])
     assert.ok(setup.includes(step), step)
-  assert.match(setup, /<nav class="su-rail"[^>]*>.*href="#get-the-code"/s)
   assert.ok(index.includes('href="/setup/">Set up your own</a>'))
   assert.ok(files['blog/index.html'].includes('href="/setup/"'))
   assert.match(all['index.html'].replace('<!--site-foot-->', ''), /href="\/setup\/"/)
 })
 
-test('the setup page and the workspace Set up page number the same steps the same way', () => {
-  const numbered = readSetup().phases.flatMap(ph => ph.steps).filter(s => s.n)
-  const vue = readFileSync(new URL('../src/views/Setup.vue', import.meta.url), 'utf8')
-  const block = vue.slice(vue.indexOf('const STEPS={'), vue.indexOf('const steps=computed'))
-  const workspace = [...block.matchAll(/^  (\w+):\{n:(\d+),phase:'\w+',title:'([^']+)'/gm)].map(m => [Number(m[2]), m[3]])
-  const both = [...BEFORE_STEPS.map(s => [s.n, s.title]), ...workspace]
-  assert.deepEqual(numbered.map(s => [s.n, s.title]), both)
-  for (const s of BEFORE_STEPS) assert.ok(ids(files['setup/index.html']).has(s.anchor), s.anchor)
+test('the setup page has five steps, each with a drawing, and shows one at a time without a script', () => {
+  const {steps} = readSetup(), setup = files['setup/index.html']
+  assert.equal(steps.length, 5)
+  for (const s of steps) {
+    assert.ok(ids(setup).has(s.id), s.id)
+    assert.match(setup, new RegExp('id="' + s.id + '"[^]*?<figure class="su-visual"'))
+  }
+  assert.equal((setup.match(/<nav class="su-stage"/g) || []).length, 5)
 })
 
 test('blog posts the workspace links to exist', () => {

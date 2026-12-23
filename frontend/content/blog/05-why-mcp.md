@@ -28,4 +28,4 @@ You can run them on your own computer with Docker, which suits agents that also 
 
 The same pattern works for other tools: a small service with fixed operations, its keys kept inside, and access granted per person. A database service such as Supabase can be added this way as an optional custom MCP.
 
-[Set up your own Horology](/setup/#request-mcp-access) covers connecting them.
+[Set up your own Horology](/setup/#finish-in-your-workspace) covers connecting them.
