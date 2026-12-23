@@ -277,7 +277,8 @@ function localPair_(props, body) {
   return {deviceId: device.id, name: device.name, token};
 }
 
-function doPost(e) {
+/* Computer runner requests. doPost (Bridge.js) sends everything that isn't a site call here. */
+function localDoPost_(e) {
   try {
     const body = JSON.parse(e.postData.contents);
     const result = localLocked_(props => {

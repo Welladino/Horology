@@ -1,5 +1,6 @@
-/* Vue workspace entry point. Master sheets remain the only records. */
-function doGet() {
+/* Vue workspace page, served by doGet (Bridge.js) to the verified owner only.
+ * Master sheets remain the only records. */
+function workspacePage_() {
   return HtmlService.createHtmlOutputFromFile('Workspace').setTitle('Horology workspace')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1');
 }
@@ -15,8 +16,16 @@ const LIST_CACHE = {seconds: 60, chunk: 30000, maxChunks: 30,
   ttl: {reviewDashboard:60, pipelineOverview:60, goalsOverview:60, goalsActivity:180, workspaceKnowledge:180, folderOverview:300},
   keys: ['reviewDashboard', 'pipelineOverview', 'goalsOverview', 'goalsActivity', 'workspaceKnowledge', 'folderOverview']};
 
+/* The owner's user cache. A call from the Horology site (Bridge.js) has no Google user, so it
+ * uses the script cache; only the signed-in owner can reach either. */
+function listCache_() {
+  let cache = null;
+  try { cache = CacheService.getUserCache(); } catch (err) { cache = null; }
+  return cache || CacheService.getScriptCache();
+}
+
 function cachedList(key, fresh, build) {
-  const cache = CacheService.getUserCache();
+  const cache = listCache_();
   const seconds = LIST_CACHE.ttl[key] || LIST_CACHE.seconds;
   if (!fresh) {
     const meta = JSON.parse(cache.get(key) || 'null');
@@ -44,11 +53,11 @@ function cachedList(key, fresh, build) {
 }
 
 function clearListCache() {
-  CacheService.getUserCache().removeAll(LIST_CACHE.keys);
+  listCache_().removeAll(LIST_CACHE.keys);
 }
 
 function clearCachedList(key) {
-  CacheService.getUserCache().remove(key);
+  listCache_().remove(key);
 }
 
 function webRegisterIds() {

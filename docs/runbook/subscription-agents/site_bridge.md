@@ -1,0 +1,75 @@
+# Site bridge
+
+## Purpose
+
+Let the Horology site's `/app/` page (Cloudflare Pages, or `npm run dev` locally) open your own workspace. The site holds no data. Your browser calls your Pipeline's Apps Script web app directly. The script checks that you are its owner, gives the browser a 12-hour session, and answers only the workspace's own functions.
+
+The Apps Script page from **Extensions → Horology — Pipeline decisions → Open Horology workspace** keeps working as before.
+
+How it works: [Apps Script projects, Site bridge](../../architecture/subscription-agents/apps-script.md#site-bridge). Code: `google_appscript/pipeline-decisions/src/Bridge.js`.
+
+## Prerequisites
+
+- The Pipeline Apps Script project set up with clasp ([clasp runbook](clasp.md)).
+- The site running locally (`cd frontend && npm run dev`) or published ([landing page runbook](../setup/landing_page.md)).
+- You are signed in to Google with the account that owns the script.
+
+## What changes when access is Anyone
+
+The bridge needs the web app's **Who has access** set to **Anyone**, because a browser on another site can't send your Google sign-in. With that setting:
+
+- Anyone with the `/exec` address can reach the script. Only you get a page from it: other visitors get a short plain-text message, and calls without your session are refused.
+- The computer runner keeps working. It already sends its own device token, and pairing codes last 10 minutes with 5 tries.
+- The address is not a secret, but keep it private anyway, and don't put it in public documents.
+
+## Steps
+
+1. Push the code and test it, from `google_appscript/pipeline-decisions`:
+
+   ```sh
+   npm test
+   npm run clasp:push
+   ```
+
+   `test-decisions.cjs` currently has one date-dependent failure (the Activity "overdue" count) that also fails without this change. `node tests/test-bridge.cjs` must pass.
+
+2. In the Apps Script editor: **Deploy → Manage deployments**, select the existing web-app deployment, **Edit** (pencil), then set:
+   - **Version**: New version
+   - **Execute as**: Me
+   - **Who has access**: Anyone
+
+   **Deploy**. Keep the same deployment so its `/exec` address doesn't change.
+
+3. Only when testing locally: in **Project Settings → Script properties**, add `ALLOWED_ORIGIN` with the value `http://localhost:5173`. Several addresses are separated by commas. The published site, `https://horology.pages.dev`, is allowed in the code. If your Pages project has a different address, add that address here too.
+
+4. Open `http://localhost:5173/app/` (or `/app/` on the site). Paste the web app address and choose **Sign in with Google**. Google opens the script's page, which says **You're signed in**. Choose **Continue to Horology**.
+
+5. On your phone: in the workspace menu choose **Copy link for your phone**, then open that link on the phone. It carries the script address only, never the session, so the phone signs in by itself.
+
+## Expected result
+
+- `/app/` shows your real Pipeline, Decisions and other pages, with no **Preview mode** banner.
+- Opening the `/exec` address in a private window without signing in shows plain text that begins with "Google did not say which account is looking".
+- **Project Settings → Script properties** now has `OWNER_EMAIL` (your address) and `BRIDGE_SESSION_SECRET`.
+- The computer runner's **Computers** page still shows your computer checking in.
+- **Executions** in the Apps Script editor lists `doPost` runs for site calls. A refused call logs a line such as "Bridge call refused: expired session".
+
+## Problems
+
+| Message | What to do |
+| --- | --- |
+| "Couldn't reach your workspace…" | Check that the address ends in `/exec` and that **Who has access** is **Anyone**. |
+| "Unknown site address" on the sign-in page | Add the site's address to `ALLOWED_ORIGIN`, as in step 3. |
+| "This Horology workspace belongs to another Google account" | Sign in to Google with the owner's account. A private window with only that account avoids mix-ups. |
+| "Your workspace script is older than this site" | Push and deploy the latest script, as in steps 1 and 2. |
+| "Your session ended" | Sign in again. Sessions last 12 hours. |
+| "Too many requests this hour" | Wait. The limits are 3,000 calls and 30 sign-ins an hour. |
+
+## Stop or recover
+
+- **Sign out every device:** delete `BRIDGE_SESSION_SECRET` in Script properties. A new secret is made at the next sign-in.
+- **Change owner:** delete `OWNER_EMAIL` only after the script has moved to the new owner. The next owner sign-in pins it again.
+- **Turn the site off:** **Manage deployments → Edit**, set **Who has access** back to **Only myself**, **Deploy**. `/app/` can then no longer reach the script, and the Apps Script page and the computer runner work as before.
+- **Roll back the code:** **Manage deployments → Edit → Version**, choose the previous version, **Deploy**.
+
+No data is deleted or moved by any of these steps. The bridge reads and writes the same sheets as the Apps Script page.

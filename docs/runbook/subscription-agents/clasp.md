@@ -137,6 +137,8 @@ Bound to the Pipeline workbook. **Extensions → Horology — Pipeline decisions
    `appsscript.json` is unchanged by this release.
 5. To roll back: **Manage deployments → Edit → Version**, choose the previous version, **Deploy**. Tabs and rows are additive, so the old code ignores them.
 
+To open the workspace from the Horology site as well, see the [site bridge runbook](site_bridge.md). It changes the deployment's access.
+
 No data is deleted by this change. Revising a decision writes the Decision Register row (Status, Reason, Review source, and Decision or Rework instructions) and the item's Status, Stage, Agent status and Updated cells.
 
 ## Locations

@@ -445,13 +445,13 @@ test('a request opens each workbook once', () => {
   w.ctx.getDecisionReview('1');
   assert.deepEqual([...new Set(w.opened)].length, w.opened.length);
 });
-test('the default web app serves the Vue workspace', () => {
+test('the owner\'s page is the Vue workspace', () => {
   const w = webWorkbooks();
   let file;
   const output = {setTitle() { return this; }, addMetaTag() { return this; }};
   vm.runInContext('this.HtmlService = h;', Object.assign(w.ctx, {h: {createHtmlOutputFromFile: name =>
     (file = name, output)}}));
-  assert.equal(w.ctx.doGet(), output);
+  assert.equal(w.ctx.workspacePage_(), output);
   assert.equal(file, 'Workspace');
 });
 test('web review accepts a different option and applies the Pipeline transition immediately', () => {

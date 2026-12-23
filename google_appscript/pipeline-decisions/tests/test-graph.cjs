@@ -100,7 +100,7 @@ assert.equal(plain(ctx.getGraphTask()).current.state, 'failed')
 // Through doPost: `next` hands the task out even with local runs off, and graph-report closes it.
 data['local.graph'] = JSON.stringify({kind: 'sync', ticket: 's1', state: 'queued', updated: Date.now()})
 vm.runInContext("localAuth_ = () => JSON.parse(PropertiesService.getScriptProperties().getProperty('local.device.a'))", ctx)
-const post = body => ctx.doPost({postData: {contents: JSON.stringify(body)}})
+const post = body => ctx.localDoPost_({postData: {contents: JSON.stringify(body)}})
 const next = post({action: 'next', token: 't'})
 assert.equal(next.ok, true)
 assert.deepEqual(next.result.graphTask, {kind: 'sync', ticket: 's1'})

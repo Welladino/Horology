@@ -7,7 +7,7 @@
     "build:site": "vite build",
     "dev": "vite",
     "preview:site": "vite preview",
-    "test": "node build.mjs --check"
+    "test": "node build.mjs --check && node --test tests/*.test.mjs"
   },
   "dependencies": {
     "@phosphor-icons/vue": "^2.2.1",

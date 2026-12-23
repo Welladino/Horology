@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Run, build and publish Horology's public site: the landing page and the sample demo. The site is static: it holds no user data and calls no backend. Each person's real workspace is still the Apps Script web app in their own Google account.
+Run, build and publish Horology's public site: the landing page, the sample demo and the `/app/` workspace. The site is static and holds no user data. On `/app/`, each person's browser calls the Apps Script web app in their own Google account.
 
 Both pages are built by Vite from `frontend/`:
 
@@ -10,6 +10,7 @@ Both pages are built by Vite from `frontend/`:
 | --- | --- |
 | `/` | `frontend/index.html` |
 | `/demo/` | `frontend/demo/index.html`, the Vue workspace. Outside Apps Script it runs on the sample data in `frontend/src/features/fixture.js` and shows **Preview mode**. Nothing a visitor does is saved. |
+| `/app/` | `frontend/app/index.html`, the same workspace connected to a visitor's own Apps Script ([site bridge runbook](../subscription-agents/site_bridge.md)). |
 
 `npm run build` in `frontend/` still produces the single-file Apps Script bundle (`google_appscript/pipeline-decisions/src/Workspace.html`) from the same workspace source. The site build doesn't change it.
 
