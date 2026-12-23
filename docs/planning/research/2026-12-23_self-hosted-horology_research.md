@@ -110,6 +110,21 @@
 - Pydantic cannot check what agents write to the Sheets, because those writes go through Google's Sheets connector and never touch our code. The options are Apps Script checks on the Sheets, or the `horology` command from (d) for register writes.
 - **Separate finding:** Neon's copies of the Sheets stopped on 16 Oct while runs continued, and `decisions` and `pipeline_events` are empty. Whether the sync stopped running or reads an older Pipeline hasn't been checked. It matters for any user who sets up MCP.
 
+### What Neon holds, and what could go
+Checked read-only on 23 Dec 2026 (`production` branch). Every table below is still read or written by current code in `document-graph-core`, `mcp-servers` or `jobs`, so none is leftover schema. The whole database is under 4 MB.
+
+| Group | Tables | Used for | Rows | Under the new structure |
+| --- | --- | --- | --- | --- |
+| Sign-in and access | `access.*`, `gateway_auth.records`, `graph_auth.records` | Who may use each MCP service; OAuth clients and hashed tokens | 2 users, about 320 token records | Stays in every MCP deployment. Each user's own copy holds only their accounts. |
+| Gateway budgets | `gateway_quotas.*` | Tavily and Firecrawl credit reservations and the one-hour cache | 98 reservations, 73 cached | Stays with the gateway. |
+| Documents and search | `documents`, `document_chunks`, `document_embeddings`, `document_links` | The searchable document graph | 5 documents, 22 sections | Stays. This is the reason to run MCP. |
+| Entities and topics | `entities`, `entity_*`, `relation_evidence`, `topics`, `section_topics` | Named things in documents, their relations and topic groups | 59 entities, 1 topic; last written 14 Oct | Stays with the graph. Small and lightly used. |
+| Runs and IDs | `run_log`, `register_ids`, `register_reservations`, `graph_runs` | Run claims and outcomes, safe register IDs, one sync at a time | 113 runs, 108 reservations | Stays for users with MCP. Users without MCP get the Apps Script equivalents (section d). |
+| Sheet copies | `pipeline_items`, `decisions`, `document_index`, `pipeline_events`, `run_outputs` | The sync's records pass: copies of the three Sheets, field-change history, documents linked to runs; read by `get_item_history` and `list_runs` | 37 items and 15 index rows from 16 Oct; `decisions`, `pipeline_events` and `run_outputs` empty | The only real candidate to drop, together with the records pass in the sync job, if item history is taken from the Sheets and the Runs tab instead. Otherwise keep it and fix the stale sync. |
+| Migrations | `alembic_version` | Schema version | 1 | Stays. |
+
+- Dropping anything needs a decision first, then a backup branch in Neon, an Alembic migration and the matching code removed together, never a hand-run `DROP`.
+
 ### h. Telling users about updates
 - One release number covers the site, the script, the skills and the MCP services, with release notes on GitHub.
 - `app.ping` already returns `BRIDGE_VERSION`. The site shows a banner when the script is behind, saying what changed and how to update. The site keeps working with older scripts for a stated number of versions.
@@ -145,6 +160,7 @@
 - **Size budget:** compressed or raw, and per page or for the whole app?
 - **Custom domain:** which one? Without one, the trusted address changes again with the new Cloudflare project.
 - **Cloudflare route:** Workers static assets with Workers Builds, or Pages with Git integration? Both meet the goals; Cloudflare recommends Workers for new sites.
+- **Neon's Sheet copies:** keep the records pass and fix it, or drop it (5 tables) and take item history from the Sheets and the Runs tab?
 - **Neon's stale Sheet copies:** why did they stop on 16 Oct? This needs checking before the Pydantic work relies on them.
 - **clasp 3:** the exact command for updating an existing deployment by ID, and whether `clasp create --parentId` works with a Pipeline copied from the Starter Pack.
 - **Older scripts:** how many script versions the site keeps supporting.
