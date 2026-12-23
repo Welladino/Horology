@@ -57,3 +57,4 @@ node_modules/
 # Reading pages written by frontend/pages.mjs at build time
 frontend/blog/
 frontend/privacy/
+frontend/setup/
