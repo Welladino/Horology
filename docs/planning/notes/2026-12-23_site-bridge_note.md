@@ -13,7 +13,7 @@
 - **An explicit allowlist.** `BRIDGE_FUNCTIONS` names the 48 functions the workspace calls, by reference. A test checks it matches `fixture.js`. The brief's estimate of about 77 counted more than the workspace uses.
 - **The runner is unchanged.** Non-bridge POSTs go to `localDoPost_` (the old `doPost`), which checks device tokens.
 - **Site side.** `api.js` picks `google.script.run`, the bridge or sample data. `/app/` asks for the script address on `Connect.vue`. The workspace menu has **Copy link for your phone** (the address only) and **Sign out**.
-- **`appsscript.json` keeps `MYSELF`.** Opening access is the owner's step in the deploy dialog ([runbook](../../runbook/subscription-agents/site_bridge.md)), so nothing opens on a routine push.
+- **`appsscript.json` says `ANYONE_ANONYMOUS`.** It was first left at `MYSELF`, but choosing *Anyone* in the deploy dialog rewrites the live manifest, and clasp then refuses to push over it without a prompt. The dialog's choice still wins at each deploy, so a new user who picks *Only myself* keeps a private web app.
 
 ## Rationale
 - This is the IronPulse pattern, already working there, and it keeps a later Google sign-in layer separate: D1 would only look up the script address and hand over to the same sign-in.

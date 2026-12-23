@@ -25,7 +25,7 @@
     "https://www.googleapis.com/auth/script.external_request"
   ],
   "webapp": {
-    "access": "MYSELF",
-    "executeAs": "USER_DEPLOYING"
+    "executeAs": "USER_DEPLOYING",
+    "access": "ANYONE_ANONYMOUS"
   }
 }

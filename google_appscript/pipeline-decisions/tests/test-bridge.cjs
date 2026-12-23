@@ -44,7 +44,10 @@ const sessionFrom = page => decodeURIComponent(/#horology_session=([^"&]+)/.exec
 for (const who of [{active: ''}, {active: 'someone@example.com'}]) {
   const w = workspace(who)
   for (const parameter of [{}, {mode: 'signin', return: 'https://horology.pages.dev/app/'}]) {
-    assert.equal(w.ctx.doGet({parameter}).kind, 'text')
+    const page = w.ctx.doGet({parameter})
+    assert.equal(page.kind, 'text')
+    assert.doesNotMatch(page.body, /owner@example\.com/)
+    if (who.active) assert.match(page.body, /signed in as someone@example\.com/)
   }
 }
 // A pinned owner stops a deployment switched to "User accessing the web app".

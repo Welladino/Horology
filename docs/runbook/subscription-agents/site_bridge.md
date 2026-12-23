@@ -40,6 +40,8 @@ The bridge needs the web app's **Who has access** set to **Anyone**, because a b
 
    **Deploy**. Keep the same deployment so its `/exec` address doesn't change.
 
+   The deploy dialog writes this choice into the project's `appsscript.json`. The repository's copy already says `ANYONE_ANONYMOUS`, so later pushes go through. If `npm run clasp:push` prints only "Skipping push.", the live manifest differs from the repository's: compare them before you run `npx clasp push --force`, which overwrites the live one.
+
 3. Only when testing locally: in **Project Settings → Script properties**, add `ALLOWED_ORIGIN` with the value `http://localhost:5173`. Several addresses are separated by commas. The published site, `https://horology.pages.dev`, is allowed in the code. If your Pages project has a different address, add that address here too.
 
 4. Open `http://localhost:5173/app/` (or `/app/` on the site). Paste the web app address and choose **Sign in with Google**. Google opens the script's page, which says **You're signed in**. Choose **Continue to Horology**.
@@ -69,7 +71,7 @@ The bridge needs the web app's **Who has access** set to **Anyone**, because a b
 
 - **Sign out every device:** delete `BRIDGE_SESSION_SECRET` in Script properties. A new secret is made at the next sign-in.
 - **Change owner:** delete `OWNER_EMAIL` only after the script has moved to the new owner. The next owner sign-in pins it again.
-- **Turn the site off:** **Manage deployments → Edit**, set **Who has access** back to **Only myself**, **Deploy**. `/app/` can then no longer reach the script, and the Apps Script page and the computer runner work as before.
+- **Turn the site off:** **Manage deployments → Edit**, set **Who has access** back to **Only myself**, **Deploy**. Pushes will then print "Skipping push." until `appsscript.json` in the repository says `MYSELF` again, or you push with `--force`. `/app/` can then no longer reach the script, and the Apps Script page and the computer runner work as before.
 - **Roll back the code:** **Manage deployments → Edit → Version**, choose the previous version, **Deploy**.
 
 No data is deleted or moved by any of these steps. The bridge reads and writes the same sheets as the Apps Script page.

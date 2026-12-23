@@ -90,18 +90,22 @@ function bridgeVisitor_() {
   if (!active) problem = 'no-account';
   else if (active !== effective) problem = 'other-account';
   else if (pinned && pinned !== active) problem = 'not-pinned-owner';
-  return {email: active, isOwner: !problem, problem};
+  return {email: active, runsAs: effective, isOwner: !problem, problem};
 }
 
 /* Plain text on purpose: an HTML page from this script would let its visitor call the script. */
 function bridgeRefusal_(who, signingIn) {
-  console.warn('Refused ' + (signingIn ? 'sign-in' : 'page') + ': ' + who.problem);
+  // The log is only visible to the script's owner, so it may name both accounts.
+  console.warn('Refused ' + (signingIn ? 'sign-in' : 'page') + ': ' + who.problem +
+    ' (visitor ' + (who.email || 'unknown') + ', script runs as ' + (who.runsAs || 'unknown') + ')');
   const lines = {
     'no-account': 'Google did not say which account is looking. Sign in to Google with the account that owns this Horology workspace (a private window with only that account works), then try again.',
     'other-account': 'This Horology workspace belongs to another Google account. Sign in to Google with the account that owns it, then try again.',
     'not-pinned-owner': 'This workspace is set up for another account. If you own it and changed accounts on purpose, delete OWNER_EMAIL in the script\'s Project Settings, Script properties.'
   };
-  return ContentService.createTextOutput('Horology\n\n' + (lines[who.problem] || lines['no-account']) +
+  // The page names only the visitor's own account, never the owner's.
+  const seen = who.email ? '\n\nGoogle says this browser is signed in as ' + who.email + '.' : '';
+  return ContentService.createTextOutput('Horology\n\n' + (lines[who.problem] || lines['no-account']) + seen +
     '\n\nIn Apps Script, Deploy, Manage deployments: Execute as must be Me.');
 }
 
