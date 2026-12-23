@@ -18,7 +18,7 @@
 
 ## Impact
 - Checks: `npm test` in `pipeline-decisions` passes, including `test-deploy.mjs` (7 tests with a fake clasp, nothing reaches Apps Script) and `test-sheet-check.cjs`. The Sheet check's schema was compared with the header rows of the founder's workspace, read through the Sheets connector; the test holds those header rows and expects nothing missing. `npm run ci` in `frontend/` passes; `/app/` is 88.7 kB.
-- The commands have not yet been run against a live script. `npm run update` on the founder's script is the first real run.
+- First live run: `npm run update` on the founder's script moved its existing deployment to Apps Script version 69, "Horology release 1", at the same address, and saved its ID. The script's `app.ping` returns release 1. The founder checked the site: no update banner, and **Check Sheets** reports nothing missing across 4 workbooks.
 - The test found one bug before it shipped: clasp's "Not logged in" output also contains "logged in", so the sign-in check now looks for "You are logged in".
-- Still to do for step 4: bring the Starter Pack's Pipeline up to date with `npm run setup` against its script.
+- Bringing the Starter Pack's Pipeline up to date with `npm run setup` moved to step 8, with removing the live identifiers.
 - Runbooks: [setup, step 1 and Updating](../../runbook/setup/setup.md), [clasp](../../runbook/subscription-agents/clasp.md), [site bridge](../../runbook/subscription-agents/site_bridge.md).
