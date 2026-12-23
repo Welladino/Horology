@@ -164,6 +164,7 @@ Checked read-only on 23 Dec 2026 (`production` branch). Every table below is sti
      - tests, size budget and `_headers` in the build;
      - point the bridge's trusted address at the new address;
      - retire the `horology-98s` upload project.
+     Done except deleting `horology-98s`: see the [Workers site note](../notes/2026-12-23_workers-site_note.md).
   3. **Retire the Apps Script workspace page:**
      - "Open Horology" in the Sheets menu;
      - `doGet` keeps sign-in only;

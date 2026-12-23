@@ -18,7 +18,7 @@
  *  ALLOWED_ORIGIN         optional extra site addresses, comma-separated (e.g. http://localhost:5173).
  */
 const BRIDGE_VERSION = 1;
-const BRIDGE_SITE = 'https://horology-98s.pages.dev';
+const BRIDGE_SITE = 'https://horology.horology-1e6.workers.dev'; // the public site (Cloudflare Worker); docs/runbook/setup/landing_page.md
 const BRIDGE = {sessionHours: 12, callsPerHour: 3000, signInsPerHour: 30, maxBody: 200000};
 
 /* The functions the site may call: the workspace's whole server API, by explicit reference.

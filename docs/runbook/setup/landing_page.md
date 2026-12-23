@@ -70,7 +70,8 @@ The Content Security Policy lets the pages load code and styles only from the si
 1. **Workers & Pages → Create → Import a repository.** Connect GitHub if asked and allow the repository.
 2. **Project name:** `horology`, the `name` in `wrangler.jsonc`.
 3. **Build settings:** root directory `frontend`; build command `npm ci && npm run ci`; deploy command `npx wrangler deploy`; branch `main` (or the branch being tested).
-4. **Create and deploy**, then open **Settings → Domains & Routes** for the address, `https://horology.<account subdomain>.workers.dev`.
+4. **Create and deploy**, then open **Settings → Domains & Routes** for the address, `https://horology.<account subdomain>.workers.dev`. The author's site is `https://horology.horology-1e6.workers.dev`, which `BRIDGE_SITE` in `Bridge.js` trusts.
+5. Set the production branch under **Settings → Build → Branch control**. **Retry build** repeats a build on its original branch, so push a new commit after changing it.
 
 Expected result: the build log shows the tests passing, `Size budget: within limits.` and the deployed address. `/`, `/demo/` and `/app/` open.
 
