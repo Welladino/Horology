@@ -37,13 +37,13 @@ function workspace({active = 'owner@example.com', effective = 'owner@example.com
 }
 const parse = out => JSON.parse(out.body)
 const post = (w, body) => parse(w.ctx.doPost({postData: {contents: JSON.stringify(body)}}))
-const signIn = (w, ret = 'https://horology.pages.dev/app/') => w.ctx.doGet({parameter: {mode: 'signin', return: ret}})
+const signIn = (w, ret = 'https://horology-98s.pages.dev/app/') => w.ctx.doGet({parameter: {mode: 'signin', return: ret}})
 const sessionFrom = page => decodeURIComponent(/#horology_session=([^"&]+)/.exec(page.body)[1])
 
 // Only the verified owner ever gets HTML: any HTML page from the script could call its functions.
 for (const who of [{active: ''}, {active: 'someone@example.com'}]) {
   const w = workspace(who)
-  for (const parameter of [{}, {mode: 'signin', return: 'https://horology.pages.dev/app/'}]) {
+  for (const parameter of [{}, {mode: 'signin', return: 'https://horology-98s.pages.dev/app/'}]) {
     const page = w.ctx.doGet({parameter})
     assert.equal(page.kind, 'text')
     assert.doesNotMatch(page.body, /owner@example\.com/)
@@ -66,13 +66,13 @@ assert.equal(workspace().ctx.doGet({parameter: {}}).body, 'Workspace')
 // Sign-in: only to an allowed site, and it pins the owner.
 {
   const w = workspace()
-  for (const ret of ['https://evil.example/app/', 'https://horology.pages.dev.evil.example/', 'javascript:alert(1)', '']) {
+  for (const ret of ['https://horology.pages.dev/app/', 'https://ba4eaf7b.horology-98s.pages.dev/app/', 'https://evil.example/app/', 'https://horology-98s.pages.dev.evil.example/', 'javascript:alert(1)', '']) {
     assert.doesNotMatch(signIn(w, ret).body, /horology_session/)
   }
   assert.equal(w.data.OWNER_EMAIL, undefined)
   const page = signIn(w)
   assert.equal(page.kind, 'html')
-  assert.match(page.body, /https:\/\/horology\.pages\.dev\/app\/#horology_session=/)
+  assert.match(page.body, /https:\/\/horology-98s\.pages\.dev\/app\/#horology_session=/)
   assert.equal(w.data.OWNER_EMAIL, 'owner@example.com')
   w.data.ALLOWED_ORIGIN = 'http://localhost:5173, '
   assert.match(signIn(w, 'http://localhost:5173/app/').body, /localhost:5173\/app\/#horology_session=/)

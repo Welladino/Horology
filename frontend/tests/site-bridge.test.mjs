@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 
 const store = new Map()
 globalThis.localStorage = {getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k)}
-globalThis.location = {origin: 'https://horology.pages.dev', pathname: '/app/', search: '', hash: ''}
+globalThis.location = {origin: 'https://horology-98s.pages.dev', pathname: '/app/', search: '', hash: ''}
 globalThis.history = {replaceState: (_, __, url) => { location.hash = ''; history.last = url }}
 const events = []
 globalThis.dispatchEvent = e => events.push(e.type)
@@ -31,10 +31,10 @@ test('a sign-in or phone link is saved and cleared from the address bar', () => 
   assert.equal(location.hash, '')
   location.hash = '#horology_session=abc.def'
   assert.deepEqual(bridge.takeHash(), {url: URL_OK, session: 'abc.def'})
-  assert.equal(bridge.phoneLink(), 'https://horology.pages.dev/app/#horology_script=' + encodeURIComponent(URL_OK))
+  assert.equal(bridge.phoneLink(), 'https://horology-98s.pages.dev/app/#horology_script=' + encodeURIComponent(URL_OK))
   location.hash = '#horology_script=' + encodeURIComponent('https://evil.example/exec')
   assert.equal(bridge.takeHash().url, URL_OK)
-  assert.equal(bridge.signInUrl(URL_OK), URL_OK + '?mode=signin&return=' + encodeURIComponent('https://horology.pages.dev/app/'))
+  assert.equal(bridge.signInUrl(URL_OK), URL_OK + '?mode=signin&return=' + encodeURIComponent('https://horology-98s.pages.dev/app/'))
 })
 
 test('calls send a plain-text body with the session and handle each answer', async () => {

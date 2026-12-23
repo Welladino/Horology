@@ -44,7 +44,7 @@ The bridge needs the web app's **Who has access** set to **Anyone**, because a b
 
 3. In the editor, choose `checkBridgeAccount` in the function list and **Run**. Allow the access Google asks for: the owner check needs to read your email address (`userinfo.email`). Expected log: "The script runs as … Owner check passes." Without that permission every visitor, the owner included, gets "This Horology workspace belongs to another Google account".
 
-4. Only when testing locally: in **Project Settings → Script properties**, add `ALLOWED_ORIGIN` with the value `http://localhost:5173`. Several addresses are separated by commas. The published site, `https://horology.pages.dev`, is allowed in the code. If your Pages project has a different address, add that address here too.
+4. Only when testing locally: in **Project Settings → Script properties**, add `ALLOWED_ORIGIN` with the value `http://localhost:5173`. Several addresses are separated by commas. The published site, `https://horology-98s.pages.dev`, is allowed in the code. If you publish your own copy of the site, add its address here too. Use the production address, not a `https://<hash>.….pages.dev` deployment address.
 
 5. Open `http://localhost:5173/app/` (or `/app/` on the site). Paste the web app address and choose **Sign in with Google**. Google opens the script's page, which says **You're signed in**. Choose **Continue to Horology**.
 

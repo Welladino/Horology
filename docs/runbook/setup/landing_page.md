@@ -49,7 +49,9 @@ The first run asks to create the project; later runs upload a new deployment to 
 cd frontend && npm run build:site && npx wrangler pages deploy dist --project-name horology
 ```
 
-Expected result: Wrangler prints the deployment URL, for example `https://<hash>.horology.pages.dev`. The production address is `https://horology.pages.dev` unless a custom domain is added in the Cloudflare dashboard.
+Expected result: Wrangler prints the deployment URL, for example `https://<hash>.horology-98s.pages.dev`. The production address is `https://horology-98s.pages.dev`: Cloudflare added `-98s` because `horology.pages.dev` belongs to someone else. A custom domain can be added in the Cloudflare dashboard.
+
+The first deploy created the project with `feat/pages-frontend` as its production branch. Once the site is merged, set the production branch to `main` in **Workers & Pages → horology → Settings → Builds & deployments**, or deploys from `main` become previews.
 
 ## Recover
 
