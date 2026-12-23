@@ -156,13 +156,27 @@ Checked read-only on 23 Dec 2026 (`production` branch). Every table below is sti
   7. **Pydantic on the MCP tools,** with the sync job's row checks. Run the graph sync first so the Sheet copies are current.
 - Keep out of this work: ClickUp Sync and the author's Supabase metadata tools, which stay personal. Hermes keeps its profile boundaries.
 
+## Decided on 23 Dec 2026
+- **Size budget, measured gzip-compressed for what each page loads first (its HTML, JS and CSS):**
+  - the landing page and articles at most 50 kB;
+  - `/app/` and `/demo/` at most 150 kB, against 202 kB today;
+  - any single file at most 500 kB uncompressed, to catch one oversized file.
+  Compressed size is what a phone actually downloads; per page keeps the landing page from carrying the workspace.
+- **No custom domain for now.** The bridge trusts the new Cloudflare address directly.
+- **Workers static assets with Workers Builds** for the new Cloudflare project. It's Cloudflare's current recommendation for new Git-built sites, it supports `_headers`, and IronPulse already runs this way. Its address is `<name>.<account subdomain>.workers.dev`.
+- **clasp commands, checked against clasp 3.4.1 on the author's script:**
+  - `clasp list-deployments` lists each deployment's ID;
+  - `clasp update-deployment <deployment ID> -d "<release>"` creates a new version and moves the existing deployment to it, so the `/exec` address stays the same;
+  - `clasp create-deployment` makes a first deployment.
+  Access and *Execute as* come from `appsscript.json`, which now says `ANYONE_ANONYMOUS`.
+- **clasp only handles code, never Sheets.** The user copies the Starter Pack's Pipeline first, with a one-click `…/copy` link. The copy brings its own bound script, whose Script ID setup then uses. The Set up page copies the other registers. `clasp create --type sheets` would only make a blank spreadsheet, and building every tab from code isn't worth it.
+- **Older scripts:** the site supports the current script release and the one before it. An older script gets an "update your workspace" screen with the steps instead of the workspace.
+- **Setup starts from `git clone`.** One clone serves all four guides: the Apps Script code, the computer runner, the skills, and the MCP and Hermes deployments.
+  - setup: `npm install`, `clasp login`, open the copy link, then `npm run setup`, which asks for the copy's Script ID, writes `.clasp.json`, pushes, creates the deployment and prints the `/app/` link;
+  - updates: `git pull`, then `npm run update`, which runs the tests, pushes and runs `update-deployment`.
+
 ## Open Questions
-- **Size budget:** compressed or raw, and per page or for the whole app?
-- **Custom domain:** which one? Without one, the trusted address changes again with the new Cloudflare project.
-- **Cloudflare route:** Workers static assets with Workers Builds, or Pages with Git integration? Both meet the goals; Cloudflare recommends Workers for new sites.
 - **Graph sync schedule:** the Sheet copies and embeddings only refresh when the sync runs. Should it run on a schedule (the watcher setup can do this) rather than by hand?
 - **Pipeline copy:** after the next sync, check that `pipeline_items` reflects the current Pipeline rather than an older one.
-- **clasp 3:** the exact command for updating an existing deployment by ID, and whether `clasp create --parentId` works with a Pipeline copied from the Starter Pack.
-- **Older scripts:** how many script versions the site keeps supporting.
 - **Without MCP:** does the Runs tab replace Neon's run history completely, or does the graph sync import it?
 - **Cloud agent sessions:** confirm how they would hold the device token they need for the `horology` command.
