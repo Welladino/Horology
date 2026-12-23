@@ -19,5 +19,5 @@
 ## Impact
 - First build: Cloudflare cloned `main` (which has no `frontend/`) until the production branch was changed; Retry reuses the old branch, so a new push started the first good build.
 - Live check: `/`, `/demo/` and `/app/` return 200 with the headers above.
-- The owner must push the script and update the deployment before `/app/` signs in on the new address. The old Pages project (`horology-98s`) is deleted after that works.
+- The script was pushed and its deployment updated to version 67. The owner signed in on `https://horology.horology-1e6.workers.dev/app/`, then deleted the old Pages project (`horology-98s`).
 - Runbooks: [landing page](../../runbook/setup/landing_page.md), [site bridge](../../runbook/subscription-agents/site_bridge.md).
