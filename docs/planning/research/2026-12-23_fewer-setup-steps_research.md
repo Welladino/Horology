@@ -70,6 +70,51 @@ The computer runner and Hermes stay optional.
 - **Existing users** keep their copied Pipelines. This changes only new setups.
 - **Step 8 of the main plan** becomes smaller: no Starter Pack to update, only the live identifiers to remove.
 
+### Setting up with an agent
+Most of setup is commands and checks, which Claude Code or Codex can run. The person pastes one starter prompt; the agent does the rest and stops each time only the person can act.
+
+**The starter prompt** stays short and never changes:
+
+> Set up Horology for me. Clone https://github.com/Welladino/Horology into my home folder, then follow `docs/runbook/setup/agent_setup.md` in it, one step at a time. Stop and tell me whenever I need to sign in, approve something or make a choice.
+
+**Where the instructions live:** in the repository, as `docs/runbook/setup/agent_setup.md`, not on a web page.
+- It arrives with the code, so the instructions always match the release being installed.
+- Agents rightly treat instructions found on a web page with suspicion. A file in the repository the person asked them to clone is the person's own request.
+- The site shows the same file as an article, "What your agent will do", so people can read it before they paste the prompt. One file, two readers.
+
+**What the agent guide holds,** for each step:
+- what to run;
+- how to check it worked (for example, `npm run setup` printed an `/exec` address, and pinging it answers);
+- where to stop for the person, and what to tell them to click;
+- how to pick up again: it first checks what's already done (`.clasp.json`, `.horology.json`, the ping), so running the prompt again resumes rather than starting over.
+
+It also lists what the agent must never do:
+- enter a password or approve a Google permission screen;
+- commit `.clasp.json` or `.horology.json`;
+- share a file with anyone the guide doesn't name;
+- change an existing Pipeline without asking.
+
+**Who does what**
+
+| The agent | The person |
+|---|---|
+| Checks for Git and Node.js 22, and says how to install what's missing | Installs Claude Code or Codex, then pastes the prompt |
+| Clones the code and runs `npm install` | |
+| Starts `npx clasp login` | Signs in to Google in the browser that opens |
+| Opens the Apps Script API page | Turns the switch on |
+| Runs `npm run setup` (which, after the fewer-steps change, also creates the Pipeline), then checks the address answers | |
+| Opens the workspace address | Allows access on Google's screen and signs in |
+| Walks through the workspace's Set up page, step by step | Presses its buttons: Copy your registers, Share for me |
+| Asks for areas of work and builds the folders with `horology-workspace-setup` | Names them |
+| Installs the Horology skills into Claude Code or Codex from the clone; builds the zip files for the claude.ai app | Uploads them in the app, if cloud sessions are wanted |
+| Prepares the MCP access request; later, starts the person's own MCP | Sends the request |
+| Optionally sets up the computer runner and Hermes | Answers yes or no |
+| Adds a first Pipeline item and runs it as a test | Reviews the result in Decisions |
+
+**The setup page** then leads with **Set up with your agent**: the prompt with a copy button, the few things you'll be asked to do, and a link to the article. The five manual steps stay below for anyone who wants to do it by hand. Mockup: [agent setup page](mockups/2026-12-23_agent-setup-page.html).
+
+**Updates** work the same way: "Update Horology: follow `docs/runbook/setup/agent_setup.md`, Updating." The agent runs `git pull`, `npm run update` and Check Sheets.
+
 ## Recommendation
 - Test the three unknowns on a test Google account before building anything:
   1. `clasp create --type sheets` with clasp 3.4.1;
@@ -80,10 +125,13 @@ The computer runner and Hermes stay optional.
   2. the workspace builds the tabs and registers on first open;
   3. the workspace installs its triggers;
   4. the default area of work.
-- Then redesign the setup page and the workspace's Set up page around the five steps.
+- Write `agent_setup.md` and try the starter prompt on the spare account from an empty folder, noting each place the agent got stuck.
+- Then redesign the setup page around the starter prompt, with the manual steps below it.
 - Fold **Share with Horology** and **Request MCP access** into **Connect your agents** as part of step 7 of the main plan.
 
 ## Open Questions
+- Should the agent guide be a plain file the prompt names, or also a skill (`horology-install`) once the skills are installed, for updates?
+- Which agent to try first on the spare account: Claude Code or Codex? Both should work from the same file.
 - Should templates come from a public folder, or be created by the script with a Google Docs permission?
 - Should the built Pipeline keep the example Locations rows, or start with one real area of work only?
 - Which Google account to test with: a spare personal account keeps the test away from the founder's workspace.
