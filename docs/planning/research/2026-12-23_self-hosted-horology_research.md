@@ -169,6 +169,7 @@ Checked read-only on 23 Dec 2026 (`production` branch). Every table below is sti
      - "Open Horology" in the Sheets menu;
      - `doGet` keeps sign-in only;
      - remove `Workspace.html`, `build.mjs` and `google.script.run`.
+     Done in code: see the [retire the script page note](../notes/2026-12-23_retire-script-page_note.md).
   4. **Setup and updates:**
      - `npm run setup` and `npm run update` with clasp;
      - the version banner and release notes;

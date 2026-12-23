@@ -9,10 +9,10 @@ Both pages are built by Vite from `frontend/`:
 | Served path | Source |
 | --- | --- |
 | `/` | `frontend/index.html` |
-| `/demo/` | `frontend/demo/index.html`, the Vue workspace. Outside Apps Script it runs on the sample data in `frontend/src/features/fixture.js` and shows **Preview mode**. Nothing a visitor does is saved. |
+| `/demo/` | `frontend/demo/index.html`, the Vue workspace. It runs on the sample data in `frontend/src/features/fixture.js` and shows **Preview mode**. Nothing a visitor does is saved. |
 | `/app/` | `frontend/app/index.html`, the same workspace connected to a visitor's own Apps Script ([site bridge runbook](../subscription-agents/site_bridge.md)). |
 
-`npm run build` in `frontend/` still produces the single-file Apps Script bundle (`google_appscript/pipeline-decisions/src/Workspace.html`) from the same workspace source. The site build doesn't change it.
+The workspace runs only here: the Apps Script project serves no page of its own, and its **Open Horology workspace** menu links to `/app/`.
 
 ## Prerequisites
 

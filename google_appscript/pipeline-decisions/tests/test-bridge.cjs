@@ -8,7 +8,7 @@ const vm = require('node:vm')
 const dir = path.join(__dirname, '..', 'src')
 const source = fs.readdirSync(dir).filter(n => n.endsWith('.js')).sort().map(n => fs.readFileSync(path.join(dir, n), 'utf8')).join('\n')
 
-function workspace({active = 'owner@example.com', effective = 'owner@example.com', props = {}} = {}) {
+function workspace({active = 'owner@example.com', effective = 'owner@example.com', props = {}, scriptUrl = 'https://script.google.com/macros/s/AKfyTEST/exec'} = {}) {
   const data = {...props}, cache = {}, logs = []
   const user = {active, effective}
   const text = s => ({kind: 'text', body: s, setMimeType() { return this }})
@@ -29,8 +29,9 @@ function workspace({active = 'owner@example.com', effective = 'owner@example.com
     ContentService: {MimeType: {JSON: 'json'}, createTextOutput: text},
     HtmlService: {
       createHtmlOutput: html => ({kind: 'html', body: html, setTitle() { return this }}),
-      createHtmlOutputFromFile: name => ({kind: 'html', body: name, setTitle() { return this }, addMetaTag() { return this }})
-    }
+      createHtmlOutputFromFile: () => { throw Error('the script has no HTML files: the workspace runs on the site') }
+    },
+    ScriptApp: {getService: () => ({getUrl: () => scriptUrl})}
   })
   vm.runInContext(source, ctx)
   return {ctx, data, user, logs}
@@ -61,7 +62,17 @@ for (const who of [{active: ''}, {active: 'someone@example.com'}]) {
 // A pinned owner stops a deployment switched to "User accessing the web app".
 assert.equal(workspace({active: 'b@example.com', effective: 'b@example.com', props: {OWNER_EMAIL: 'owner@example.com'}})
   .ctx.doGet({parameter: {}}).kind, 'text')
-assert.equal(workspace().ctx.doGet({parameter: {}}).body, 'Workspace')
+// The owner opening the script's address is sent to the site's /app/ with this script's address in the hash.
+{
+  const page = workspace().ctx.doGet({parameter: {}})
+  assert.equal(page.kind, 'html')
+  assert.match(page.body, /Horology opens on its site/)
+  assert.ok(page.body.includes('href="https://horology.horology-1e6.workers.dev/app/#horology_script=' +
+    encodeURIComponent('https://script.google.com/macros/s/AKfyTEST/exec') + '"'))
+  // A test (/dev) address is not handed to the site; the owner pastes the deployed one.
+  assert.ok(workspace({scriptUrl: 'https://script.google.com/macros/s/AKfyTEST/dev'}).ctx.doGet({parameter: {}})
+    .body.includes('href="https://horology.horology-1e6.workers.dev/app/"'))
+}
 
 // Sign-in: only to an allowed site, and it pins the owner.
 {

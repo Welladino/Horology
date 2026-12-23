@@ -78,15 +78,14 @@ clasp status
 
 ## Publish a change
 
-For `pipeline-decisions`, build the Vue workspace before pushing:
+For `pipeline-decisions`, test, then push:
 
 ```sh
-npm --prefix ../../frontend run build
 npm test
 npm run clasp:push
 ```
 
-The UI source is `frontend/`; its build generates `src/Workspace.html`. The web app serves Vue at the normal URL. For `clickup-sync`, which has no HTML bundle, use the ordinary commands below.
+The script has no HTML files: the workspace runs on the Horology site ([landing page runbook](../setup/landing_page.md)) and reaches the script through the [site bridge](site_bridge.md). `clasp push` replaces every file in the Apps Script project, so a file deleted from `src/` is deleted there too. For `clickup-sync`, use the ordinary commands below.
 
 ```sh
 npm test

@@ -2,9 +2,9 @@
 
 ## Purpose
 
-Let the Horology site's `/app/` page (Cloudflare Pages, or `npm run dev` locally) open your own workspace. The site holds no data. Your browser calls your Pipeline's Apps Script web app directly. The script checks that you are its owner, gives the browser a 12-hour session, and answers only the workspace's own functions.
+Let the Horology site's `/app/` page (the Cloudflare Worker, or `npm run dev` locally) open your own workspace. This is the only way to open the workspace: the script itself no longer serves it. The site holds no data. Your browser calls your Pipeline's Apps Script web app directly. The script checks that you are its owner, gives the browser a 12-hour session, and answers only the workspace's own functions.
 
-The Apps Script page from **Extensions → Horology — Pipeline decisions → Open Horology workspace** keeps working as before.
+**Extensions → Horology — Pipeline decisions → Open Horology workspace** in the Pipeline, and the script's own web app address, both show an **Open Horology** link to the site's `/app/` with your script's address filled in. The first time on each browser, choose **Sign in with Google** there.
 
 How it works: [Apps Script projects, Site bridge](../../architecture/subscription-agents/apps-script.md#site-bridge). Code: `google_appscript/pipeline-decisions/src/Bridge.js`.
 
@@ -73,7 +73,7 @@ The bridge needs the web app's **Who has access** set to **Anyone**, because a b
 
 - **Sign out every device:** delete `BRIDGE_SESSION_SECRET` in Script properties. A new secret is made at the next sign-in.
 - **Change owner:** delete `OWNER_EMAIL` only after the script has moved to the new owner. The next owner sign-in pins it again.
-- **Turn the site off:** **Manage deployments → Edit**, set **Who has access** back to **Only myself**, **Deploy**. Pushes will then print "Skipping push." until `appsscript.json` in the repository says `MYSELF` again, or you push with `--force`. `/app/` can then no longer reach the script, and the Apps Script page and the computer runner work as before.
+- **Turn the site off:** **Manage deployments → Edit**, set **Who has access** back to **Only myself**, **Deploy**. Pushes will then print "Skipping push." until `appsscript.json` in the repository says `MYSELF` again, or you push with `--force`. The workspace can then no longer reach the script from anywhere, and the computer runner can't either; this stops Horology's web workspace for you.
 - **Roll back the code:** **Manage deployments → Edit → Version**, choose the previous version, **Deploy**.
 
-No data is deleted or moved by any of these steps. The bridge reads and writes the same sheets as the Apps Script page.
+No data is deleted or moved by any of these steps. The sheets stay the record, and you can keep working in them directly.

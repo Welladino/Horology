@@ -1,9 +1,5 @@
-/* Vue workspace page, served by doGet (Bridge.js) to the verified owner only.
- * Master sheets remain the only records. */
-function workspacePage_() {
-  return HtmlService.createHtmlOutputFromFile('Workspace').setTitle('Horology workspace')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
-}
+/* Data for the workspace, which runs on the Horology site and calls these functions through
+ * the bridge (Bridge.js, BRIDGE_FUNCTIONS). Master sheets remain the only records. */
 
 /* Lists are cached for a short time so reloading the page or returning to a view is quick.
  * Every write from this page clears them; Refresh reads the sheets again. Edits made in the

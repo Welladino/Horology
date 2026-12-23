@@ -41,7 +41,22 @@ function doGet(e) {
   const who = bridgeVisitor_();
   if (!who.isOwner) return bridgeRefusal_(who, params.mode === 'signin');
   if (params.mode === 'signin') return bridgeSignIn_(params, who);
-  return workspacePage_();
+  return bridgeOpenPage_();
+}
+
+/* The workspace runs on the site, not in Apps Script. The owner opening the script's address
+ * (or the Sheets menu) gets a link to the site's /app/ with this script's address in the hash,
+ * which browsers never send to the site's server. */
+function bridgeSiteLink_() {
+  const url = configWebAppUrl_();
+  return BRIDGE_SITE + '/app/' + (/\/exec$/.test(url) ? '#horology_script=' + encodeURIComponent(url) : '');
+}
+
+function bridgeOpenPage_() {
+  return bridgePage_('Horology opens on its site',
+    '<p>The workspace runs on the Horology site and reaches this script through a signed-in connection.</p>' +
+    '<p><a href="' + bridgeEsc_(bridgeSiteLink_()) + '" style="display:inline-block;padding:12px 18px;background:#17171b;' +
+    'color:#fff;border-radius:8px;text-decoration:none;font-weight:600">Open Horology</a></p>');
 }
 
 function doPost(e) {
