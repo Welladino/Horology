@@ -94,7 +94,8 @@ assert.equal(workspace({active: 'b@example.com', effective: 'b@example.com', pro
   const w = workspace()
   const session = sessionFrom(signIn(w))
   w.user.active = ''  // fetch from the site carries no Google user
-  assert.deepEqual(post(w, {action: 'app.ping'}), {ok: true, bridge: 1})
+  const release = JSON.parse(fs.readFileSync(path.join(__dirname, '..', '..', '..', 'release.json'), 'utf8')).release
+  assert.deepEqual(post(w, {action: 'app.ping'}), {ok: true, bridge: 1, release})
   assert.equal(post(w, {action: 'app.call', fn: 'getSetupProgress', args: []}).error, 'not-signed-in')
   assert.equal(post(w, {action: 'app.call', session: session + 'x', fn: 'getSetupProgress'}).error, 'not-signed-in')
   const sig = session.split('.')[1]

@@ -18,6 +18,8 @@
  *  ALLOWED_ORIGIN         optional extra site addresses, comma-separated (e.g. http://localhost:5173).
  */
 const BRIDGE_VERSION = 1;
+// Horology release (release.json at the repository root; tests/test-bridge.cjs checks they match).
+const HOROLOGY_RELEASE = 1;
 const BRIDGE_SITE = 'https://horology.horology-1e6.workers.dev'; // the public site (Cloudflare Worker); docs/runbook/setup/landing_page.md
 const BRIDGE = {sessionHours: 12, callsPerHour: 3000, signInsPerHour: 30, maxBody: 200000};
 
@@ -68,7 +70,7 @@ function doPost(e) {
 }
 
 function bridgeHandle_(body, size) {
-  if (body.action === 'app.ping') return {ok: true, bridge: BRIDGE_VERSION};
+  if (body.action === 'app.ping') return {ok: true, bridge: BRIDGE_VERSION, release: HOROLOGY_RELEASE};
   if (body.action !== 'app.call') return {ok: false, error: 'unknown-action'};
   if (size > BRIDGE.maxBody) return {ok: false, error: 'too-large'};
   if (!bridgeCheckSession_(body.session)) {

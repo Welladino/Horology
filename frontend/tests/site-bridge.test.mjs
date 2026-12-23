@@ -58,8 +58,10 @@ test('calls send a plain-text body with the session and handle each answer', asy
 })
 
 test('ping refuses addresses that are not Horology workspaces', async () => {
-  answer = json({ok: true, bridge: 1})
-  assert.equal(await bridge.ping(URL_OK), 1)
+  answer = json({ok: true, bridge: 1, release: 1})
+  assert.deepEqual(await bridge.ping(URL_OK), {bridge: 1, release: 1})
+  answer = json({ok: true, bridge: 1}) // a script from before release 1
+  assert.deepEqual(await bridge.ping(URL_OK), {bridge: 1, release: 0})
   answer = {ok: true, status: 200, json: async () => { throw SyntaxError('html') }}
   await assert.rejects(bridge.ping(URL_OK), /unexpected/)
   globalThis.fetch = async () => { throw TypeError('Failed to fetch') }

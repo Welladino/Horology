@@ -1,6 +1,7 @@
 <script setup>
 import {computed,ref} from 'vue'
 import {REQUIRED_BRIDGE,ping,rememberUrl,saved,signInUrl,validScriptUrl} from '../features/bridge'
+import {SITE_RELEASE,UPDATE_COMMANDS,releaseState} from '../features/release'
 
 const props=defineProps({ended:{type:Boolean,default:false}})
 const url=ref(saved().url||'')
@@ -12,8 +13,8 @@ async function signIn(){
   if(!valid.value){problem.value='That doesn\'t look like a web app address. It starts with https://script.google.com/ and ends with /exec.';return}
   busy.value=true
   try{
-    const version=await ping(url.value)
-    if(version<REQUIRED_BRIDGE){problem.value='Your workspace script is older than this site. Update the script and deploy a new version, then try again.';return}
+    const {bridge,release}=await ping(url.value)
+    if(bridge<REQUIRED_BRIDGE||releaseState(release)==='too-old'){problem.value='Your workspace script is release '+release+'; this site needs release '+(SITE_RELEASE-1)+' or later. In your clone of the Horology repository, run '+UPDATE_COMMANDS.map(c=>'"'+c+'"').join(' then ')+', then try again.';return}
     rememberUrl(url.value)
     location.assign(signInUrl(url.value))
   }catch(error){problem.value=error.message}

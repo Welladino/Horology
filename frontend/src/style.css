@@ -219,3 +219,5 @@ html,body{background:#111114;overscroll-behavior-y:none}.app-shell,.main-area{ba
 :root{--lane-goal:#4b3f86;--lane-proposal:#713a5e;--lane-item:#225a6c;--lane-decision:#6e5826;--lane-document:#2b6347;--lane-entity:#6e383d;
 --lane-card:#2e3238;--lane-card-line:#a9b4be;--lane-card-text:#f6f6f8;--lane-card-sub:#d0dbe3;
 --edge-goal:#cdc2ff;--edge-proposal:#ffb3d6;--edge-item:#8fdcf2;--edge-decision:#ffd27a;--edge-document:#9ae6bc;--edge-plain:#cbd4db}
+/* Update notice (components/UpdateNotice.vue): a banner under the top bar, or the full screen when the script is too old. */
+.update-banner{margin:14px 32px 0;display:grid;gap:8px}.update-banner summary{cursor:pointer;font-weight:600}.update-steps{margin:10px 0 0;padding-left:20px;display:grid;gap:8px}.update-steps code{font-size:12px;padding:3px 6px;border-radius:5px;background:#202024;border:1px solid #3b3b42;color:#ededf1;word-break:break-all}@media(max-width:520px){.update-banner{margin:12px 14px 0}}

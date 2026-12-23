@@ -1,0 +1,25 @@
+# Horology releases
+
+One release number covers the site, the Apps Script workspace script, the skills and the MCP services. It lives in [`release.json`](release.json). The site works with a script of the current release or the one before; an older script gets an update screen.
+
+## How to update your workspace script
+
+From your clone of this repository:
+
+```bash
+git pull
+```
+
+```bash
+cd google_appscript/pipeline-decisions && npm install && npm run update
+```
+
+`npm run update` runs the tests, pushes the code and moves your existing web app deployment to the new version, so its address stays the same. Then open the Set up page in the workspace: if a release added tabs or columns, it lists them with **Add missing**. Full steps: [setup runbook](docs/runbook/setup/setup.md).
+
+## Release 1 — 23 December 2026
+
+- **The workspace runs on the Horology site** at `/app/`, connected to your own Apps Script. The script's own web address and the Sheets menu now show an **Open Horology** link instead of a workspace page. The web app's access must be **Anyone**; the script still only answers its owner.
+- **Setup and updates from a clone:** `npm run setup` connects a copied Pipeline's script, pushes the code and creates the deployment; `npm run update` brings it up to date.
+- **Release check:** the site reads the script's release and shows an update banner when it is behind.
+- **Sheet check:** the Set up page lists tabs and columns a release needs and can add the missing ones.
+- **Back button:** moving between workspace pages updates the address, so Back and bookmarks work.

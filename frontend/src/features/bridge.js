@@ -65,7 +65,7 @@ async function post(url, body, signal) {
 export async function ping(url) {
   const result = await post(url.trim(), {action: 'app.ping'})
   if (!result?.ok) throw Error('That address isn\'t a Horology workspace.')
-  return result.bridge
+  return {bridge: Number(result.bridge) || 0, release: Number(result.release) || 0}
 }
 
 export async function bridgeCall(fn, args, signal) {
