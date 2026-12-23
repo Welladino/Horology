@@ -1,6 +1,7 @@
 ---
 title: Set up your own Horology
-description: About 40 minutes, once, on a computer. Your work stays in your own Google account, and the agents use the AI subscriptions you already have.
+description: Your agent does the setup. Paste one prompt into Claude Code or Codex, and it runs each step, checks it worked, and stops when only you can act.
+prompt: Set up Horology for me. Clone https://github.com/Welladino/Horology into my home folder, then follow docs/runbook/setup/agent_setup.md in it, one step at a time. Stop and tell me whenever I need to sign in, approve something or make a choice.
 ---
 
 ## Get the code
@@ -76,9 +77,9 @@ Then add an item to the Pipeline, set it to **Ready** and ask your agent to "run
 # When you're set up
 
 ## Keep it up to date
-Short: When the workspace shows a new release
+Short: Ask your agent, or run four commands
 
-From the `Horology` folder:
+Ask your agent: "Update Horology: follow `docs/runbook/setup/agent_setup.md`, Updating." Or, from the `Horology` folder:
 
 ```
 git pull

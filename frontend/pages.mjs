@@ -12,6 +12,8 @@ import {posix} from 'node:path'
 const FRONT = new URL('./', import.meta.url).pathname
 export const GITHUB = 'https://github.com/Welladino/Horology'
 export const OUTPUT_DIRS = ['blog', 'setup', 'privacy']
+// The guide the setup prompt points agents at; the site shows it at /setup/agent/.
+export const AGENT_GUIDE = 'docs/runbook/setup/agent_setup.md'
 
 export const escape = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
@@ -32,7 +34,7 @@ export function footer() {
 </footer>`
 }
 
-function page({title, description, section, body}) {
+function page({title, description, section, body, scripts = []}) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -44,6 +46,7 @@ function page({title, description, section, body}) {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="/landing.css">
+${scripts.map(src => `<script src="${src}" defer></script>`).join('\n')}
 </head>
 <body>
 ${topBar(section)}
@@ -191,11 +194,59 @@ ${render(s.body)}
 </div>
 </section>`).join('\n')
   const cards = extras.map(e => `<details class="su-extra" id="${e.id}"><summary><b>${escape(e.title)}</b><small>${escape(e.short || '')}</small></summary><div class="su-md">${render(e.body)}</div></details>`).join('\n')
-  return page({title: meta.title, description: meta.description, section: 'setup', body: `<div class="su">
+  const quote = t => escape(t).replace(/(https:\/\/\S+|docs\/\S+\.md)/g, '<code>$1</code>')
+  const agent = `<section class="ag" aria-labelledby="ag-h">
+<div class="ag-main">
+<h2 id="ag-h">Set up with your agent</h2>
+<p class="ag-lede">About 30 minutes, mostly waiting. You need Claude Code or Codex on your computer; your subscription covers it.</p>
+<div class="ag-tabs" role="radiogroup" aria-label="Your agent">
+<input type="radio" name="agent" id="ag-claude" checked><label for="ag-claude">Claude Code</label>
+<input type="radio" name="agent" id="ag-codex"><label for="ag-codex">Codex</label>
+<div class="ag-prompt">
+<small>Starter prompt</small>
+<p id="ag-prompt">${quote(meta.prompt)}</p>
+<div class="ag-row"><button type="button" class="b b1" data-copy="ag-prompt">Copy prompt</button><span class="ag-where ag-for-claude">Paste it into Claude Code: in Terminal, type <code>claude</code>.</span><span class="ag-where ag-for-codex">Paste it into Codex: in Terminal, type <code>codex</code>.</span></div>
+</div>
+</div>
+<ol class="ag-how">
+<li><span><b>Open your agent</b> in Terminal and paste the prompt.</span></li>
+<li><span><b>Do what it asks.</b> It tells you when, and what to click.</span></li>
+<li><span><b>It ends with a test run:</b> a first item in your Pipeline, waiting in Decisions for you.</span></li>
+</ol>
+<div class="ag-you"><h3>What only you do</h3><ul>
+<li>Sign in to Google when the browser opens.</li>
+<li>Turn on the Apps Script API: one switch.</li>
+<li>Allow access the first time your workspace opens.</li>
+<li>Name your areas of work, and press a few buttons in the workspace.</li>
+</ul></div>
+<a class="ag-read" href="/setup/agent/"><span><b>What your agent will do</b><small>Read the steps it follows, before you start.</small></span><span aria-hidden="true">→</span></a>
+</div>
+<figure class="ag-chat" aria-label="An example of setting up with an agent">
+<div class="mk-bar" aria-hidden="true"><i></i><i></i><i></i><span>Terminal · claude</span></div>
+<div class="ag-msgs">
+<p class="ag-m is-you">Set up Horology for me. Clone https://github.com/Welladino/Horology …</p>
+<p class="ag-tool">git clone … Horology <b>✓</b><br>node -v → v22.12.0 <b>✓</b><br>npm install <b>✓ 112 packages</b></p>
+<p class="ag-m">The code is in <b>~/Horology</b>. Next I'll connect to your Google account. A browser window will open.</p>
+<p class="ag-m is-ask"><b>Your turn:</b> sign in with the Google account you want Horology in, then press <b>Allow</b>. Tell me when it says you're logged in.</p>
+<p class="ag-m is-you">done</p>
+<p class="ag-m is-ask"><b>Your turn:</b> I've opened the Apps Script settings. Turn on <b>Google Apps Script API</b>, then say go.</p>
+<p class="ag-m is-you">go</p>
+<p class="ag-tool">npm run setup <b>✓ release 1 published</b><br>ping /exec → {"ok":true,"release":1} <b>✓</b></p>
+<p class="ag-m">Your script is live. Next: open your workspace for the first time.</p>
+</div>
+<figcaption class="ag-progress"><span class="is-done">Code</span><span class="is-done">Google sign-in</span><span class="is-done">Script</span><span class="is-now">Workspace</span><span>Agents</span><span>Folders</span><span>First run</span></figcaption>
+</figure>
+</section>`
+  return page({title: meta.title, description: meta.description, section: 'setup', scripts: ['/copy.js'], body: `<div class="su">
 <header class="su-intro"><p class="k">Setup</p><h1>Set up <em>your own.</em></h1><p>${escape(meta.description)}</p></header>
+${agent}
+<section class="su-manual" aria-labelledby="su-manual-h">
+<h2 id="su-manual-h">Prefer to do it yourself?</h2>
+<p>The same setup by hand, in five steps, each with a picture of the screen. About 40 minutes.</p>
 <div class="su-steps">
 ${sections}
 </div>
+</section>
 <section class="su-after" id="after">
 <h2>When you're set up</h2>
 <div class="su-extras">
@@ -203,6 +254,22 @@ ${cards}
 </div>
 <p class="su-fine">The runbooks on GitHub cover every option and how to recover from problems: <a href="${GITHUB}/blob/main/docs/runbook/setup/setup.md">setup</a>, <a href="${GITHUB}/blob/main/docs/runbook/subscription-agents/site_bridge.md">the site bridge</a>, <a href="${GITHUB}/blob/main/docs/runbook/subscription-agents/local_runner.md">the computer runner</a> and <a href="${GITHUB}/blob/main/docs/runbook/docker/hermes_setup.md">Hermes</a>.</p>
 </section>
+</div>`})
+}
+
+// The agent guide, for people to read before they paste the prompt. Its links are relative to docs/runbook/setup/
+// in the repository, so on the site they point at GitHub; links within the page stay.
+function agentPage() {
+  const md = readFileSync(FRONT + '../' + AGENT_GUIDE, 'utf8')
+  const base = GITHUB + '/blob/main/' + AGENT_GUIDE
+  const body = md.replace(/^# .+\n/, '').replace(/\]\((?!https?:|#|\/)([^)]+)\)/g, (_, href) => '](' + new URL(href, base).href + ')')
+  return page({title: 'What your agent will do', description: 'The steps an agent follows to set up Horology for you.', section: 'setup', body: `<div class="w doc">
+<p class="crumbs"><a href="/setup/">Set up</a> · <a href="${base}">${escape(AGENT_GUIDE)}</a></p>
+<h1>What your agent will do</h1>
+<p class="lede">The starter prompt points your agent at this file in the code it downloads, so the steps always match the release you install. This is the same file, here for you to read first.</p>
+<article class="prose">
+${render(body)}
+</article>
 </div>`})
 }
 
@@ -226,6 +293,7 @@ export function generate(out = FRONT) {
   write('blog/index.html', blogIndex(posts))
   posts.forEach(p => write(`blog/${p.slug}/index.html`, postPage(p, posts)))
   write('setup/index.html', setupPage())
+  write('setup/agent/index.html', agentPage())
   write('privacy/index.html', privacyPage())
   const inputs = Object.fromEntries(Object.keys(files).map(path => [path.replace(/\/index\.html$/, '').replace(/\//g, '-'), out + path]))
   return {inputs, files}
@@ -241,10 +309,12 @@ export default function sitePages() {
       return html.replace('<!--site-top-->', topBar('home')).replace('<!--site-foot-->', footer())
     },
     configureServer(server) {
-      // Saving a post, the setup guide or the privacy page rebuilds the pages and reloads the browser.
+      // Saving a post, the setup page, the agent guide or the privacy page rebuilds the pages and reloads the browser.
       const content = FRONT + 'content'
       server.watcher.add(content)
-      server.watcher.on('change', file => { if (file.startsWith(content)) { generate(); server.ws.send({type: 'full-reload'}) } })
+      const guide = FRONT + '../' + AGENT_GUIDE
+      server.watcher.add(guide)
+      server.watcher.on('change', file => { if (file.startsWith(content) || file === guide) { generate(); server.ws.send({type: 'full-reload'}) } })
     }
   }
 }

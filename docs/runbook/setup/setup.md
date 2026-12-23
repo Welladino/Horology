@@ -22,6 +22,9 @@ flowchart TB
   s7 -.-> s9
 ```
 
+
+To have Claude Code or Codex do this for you, give it the starter prompt from the site's setup page; it follows [agent setup](agent_setup.md).
+
 ## What you need
 
 - A Google account with Drive and Sheets, and a Drive folder (a shared drive works best) to hold the workspace.

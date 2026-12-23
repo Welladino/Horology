@@ -1,10 +1,10 @@
 // Reading pages (pages.mjs): the blog and the privacy page, and the top bar every page shares.
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync, readFileSync, rmSync} from 'node:fs'
+import {existsSync, mkdtempSync, readFileSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {generate, readPosts, readSetup, render, slugify, topBar} from '../pages.mjs'
+import {AGENT_GUIDE, generate, readPosts, readSetup, render, slugify, topBar} from '../pages.mjs'
 
 const out = mkdtempSync(join(tmpdir(), 'horology-pages-')) + '/'
 const {files} = generate(out)
@@ -33,7 +33,10 @@ test('every link on the site goes to a page that exists, and to a heading that e
 
 test('the pages load no script and no inline style, which the site\'s security policy would block', () => {
   for (const [path, html] of Object.entries(all)) {
-    assert.ok(!/<script|\sstyle="|\son[a-z]+="/i.test(html), path)
+    // The setup page's copy button is the one script, from the site itself: /copy.js.
+    const scripts = (html.match(/<script[^>]*>/gi) || []).filter(tag => tag !== '<script src="/copy.js" defer>')
+    assert.deepEqual(scripts, [], path)
+    assert.ok(!/\sstyle="|\son[a-z]+="/i.test(html), path)
     assert.match(html, /<header class="top">/, path)
   }
   assert.ok(index.includes('<!--site-top-->') && index.includes('<!--site-foot-->'))
@@ -71,6 +74,16 @@ test('the setup page has five steps, each with a drawing, and shows one at a tim
     assert.match(setup, new RegExp('id="' + s.id + '"[^]*?<figure class="su-visual"'))
   }
   assert.equal((setup.match(/<nav class="su-stage"/g) || []).length, 5)
+})
+
+test('the starter prompt names the agent guide, which exists and is shown at /setup/agent/', () => {
+  const {meta} = readSetup(), setup = files['setup/index.html']
+  assert.ok(meta.prompt.includes(AGENT_GUIDE), meta.prompt)
+  assert.ok(meta.prompt.includes('https://github.com/Welladino/Horology'))
+  assert.ok(existsSync(new URL('../../' + AGENT_GUIDE, import.meta.url)))
+  assert.match(setup, /data-copy="ag-prompt"/)
+  assert.ok(files['setup/agent/index.html'].includes('npm run setup'))
+  assert.ok(existsSync(new URL('../public/copy.js', import.meta.url)))
 })
 
 test('blog posts the workspace links to exist', () => {
