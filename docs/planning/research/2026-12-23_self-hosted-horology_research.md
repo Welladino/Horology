@@ -180,6 +180,12 @@ Checked read-only on 23 Dec 2026 (`production` branch). Every table below is sti
   6. **Pydantic on the MCP tools,** with the sync job's row checks. Run the graph sync first so the Sheet copies are current.
   7. **MCP for every user:** move the Supabase tools into their own custom service, then rewrite the MCP guides for self-deployment (local Docker or Google Cloud), including the custom-service pattern.
   8. **Remove live identifiers from the public repository,** last by the author's choice: `ORIGINAL_WEB_APP_URL`, `ORIGINAL_PIPELINE_SHEET_ID` and similar constants in `pipeline-decisions/src/Config.js` and `clickup-sync/src/Config.js`. Then make a new deployment so the published address stops working, since Git history keeps the old one. In the same step, bring the Starter Pack's Pipeline up to date by running `npm run setup` against its script.
+  - **Test and security gaps,** found on 23 Dec 2026; nothing written yet:
+    - GitHub CI runs only the Python tests. The site tests run in the Cloudflare build and the Apps Script tests run before `npm run setup` and `npm run update`, but neither runs in CI.
+    - The computer runner's 45 tests (`scripts/ops/local_worker/tests`) run in no automatic check. `pytest tests/` skips them, and from the repository root they fail to import; they pass from their own folder.
+    - `frontend/test_browser.py` still tests the retired `Workspace.html`. Rewrite it for `/app/` and `/demo/`, or remove it.
+    - npm packages aren't audited in CI: run `npm audit` for `frontend/` and the Apps Script project. The Apps Script project has no `package-lock.json`, so its packages beyond clasp aren't pinned and can't be audited.
+    - The repository has no `.github/dependabot.yml`. Dependabot runs from the repository's settings, so check which folders it watches, `frontend/` included.
 - Keep out of this work: ClickUp Sync, which stays personal. Hermes keeps its profile boundaries.
 
 ## Decided on 23 Dec 2026
