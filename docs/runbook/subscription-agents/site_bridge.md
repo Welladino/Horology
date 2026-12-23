@@ -42,11 +42,13 @@ The bridge needs the web app's **Who has access** set to **Anyone**, because a b
 
    The deploy dialog writes this choice into the project's `appsscript.json`. The repository's copy already says `ANYONE_ANONYMOUS`, so later pushes go through. If `npm run clasp:push` prints only "Skipping push.", the live manifest differs from the repository's: compare them before you run `npx clasp push --force`, which overwrites the live one.
 
-3. Only when testing locally: in **Project Settings → Script properties**, add `ALLOWED_ORIGIN` with the value `http://localhost:5173`. Several addresses are separated by commas. The published site, `https://horology.pages.dev`, is allowed in the code. If your Pages project has a different address, add that address here too.
+3. In the editor, choose `checkBridgeAccount` in the function list and **Run**. Allow the access Google asks for: the owner check needs to read your email address (`userinfo.email`). Expected log: "The script runs as … Owner check passes." Without that permission every visitor, the owner included, gets "This Horology workspace belongs to another Google account".
 
-4. Open `http://localhost:5173/app/` (or `/app/` on the site). Paste the web app address and choose **Sign in with Google**. Google opens the script's page, which says **You're signed in**. Choose **Continue to Horology**.
+4. Only when testing locally: in **Project Settings → Script properties**, add `ALLOWED_ORIGIN` with the value `http://localhost:5173`. Several addresses are separated by commas. The published site, `https://horology.pages.dev`, is allowed in the code. If your Pages project has a different address, add that address here too.
 
-5. On your phone: in the workspace menu choose **Copy link for your phone**, then open that link on the phone. It carries the script address only, never the session, so the phone signs in by itself.
+5. Open `http://localhost:5173/app/` (or `/app/` on the site). Paste the web app address and choose **Sign in with Google**. Google opens the script's page, which says **You're signed in**. Choose **Continue to Horology**.
+
+6. On your phone: in the workspace menu choose **Copy link for your phone**, then open that link on the phone. It carries the script address only, never the session, so the phone signs in by itself.
 
 ## Expected result
 
@@ -61,7 +63,7 @@ The bridge needs the web app's **Who has access** set to **Anyone**, because a b
 | Message | What to do |
 | --- | --- |
 | "Couldn't reach your workspace…" | Check that the address ends in `/exec` and that **Who has access** is **Anyone**. |
-| "Unknown site address" on the sign-in page | Add the site's address to `ALLOWED_ORIGIN`, as in step 3. |
+| "Unknown site address" on the sign-in page | Add the site's address to `ALLOWED_ORIGIN`, as in step 4. |
 | "This Horology workspace belongs to another Google account" | Sign in to Google with the owner's account. A private window with only that account avoids mix-ups. |
 | "Your workspace script is older than this site" | Push and deploy the latest script, as in steps 1 and 2. |
 | "Your session ended" | Sign in again. Sessions last 12 hours. |

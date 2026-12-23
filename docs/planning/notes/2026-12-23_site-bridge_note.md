@@ -15,6 +15,8 @@
 - **Site side.** `api.js` picks `google.script.run`, the bridge or sample data. `/app/` asks for the script address on `Connect.vue`. The workspace menu has **Copy link for your phone** (the address only) and **Sign out**.
 - **`appsscript.json` says `ANYONE_ANONYMOUS`.** It was first left at `MYSELF`, but choosing *Anyone* in the deploy dialog rewrites the live manifest, and clasp then refuses to push over it without a prompt. The dialog's choice still wins at each deploy, so a new user who picks *Only myself* keeps a private web app.
 
+- **The manifest asks for `userinfo.email`.** Without it `Session.getEffectiveUser()` gives no address on an *Anyone* deployment, so the owner check refused the owner too. Found on the first live test; IronPulse's manifest has the same scope. `checkBridgeAccount` lets the owner grant it from the editor.
+
 ## Rationale
 - This is the IronPulse pattern, already working there, and it keeps a later Google sign-in layer separate: D1 would only look up the script address and hand over to the same sign-in.
 - An owner check in `doGet` is what keeps one *Anyone* deployment safe. The tests fail if it is removed, if the allowlist check becomes a plain `in`, or if the site check is skipped.

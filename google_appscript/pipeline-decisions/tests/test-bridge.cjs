@@ -50,6 +50,14 @@ for (const who of [{active: ''}, {active: 'someone@example.com'}]) {
     if (who.active) assert.match(page.body, /signed in as someone@example\.com/)
   }
 }
+// Without the userinfo.email permission the script can't read its own account: refuse, and say so in the editor check.
+{
+  const w = workspace({effective: ''})
+  assert.equal(w.ctx.doGet({parameter: {}}).kind, 'text')
+  assert.equal(w.ctx.checkBridgeAccount(), false)
+  assert.match(w.logs.at(-1), /cannot read its own account/)
+  assert.equal(workspace().ctx.checkBridgeAccount(), true)
+}
 // A pinned owner stops a deployment switched to "User accessing the web app".
 assert.equal(workspace({active: 'b@example.com', effective: 'b@example.com', props: {OWNER_EMAIL: 'owner@example.com'}})
   .ctx.doGet({parameter: {}}).kind, 'text')

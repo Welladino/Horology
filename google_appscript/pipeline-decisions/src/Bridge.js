@@ -93,6 +93,15 @@ function bridgeVisitor_() {
   return {email: active, runsAs: effective, isOwner: !problem, problem};
 }
 
+/* Run once from the Apps Script editor after deploying: it asks for the email permission the
+ * owner check needs, then logs whether the script can read its own account. Not callable from the site. */
+function checkBridgeAccount() {
+  const who = bridgeVisitor_();
+  console.log(who.runsAs ? 'The script runs as ' + who.runsAs + (who.isOwner ? '. Owner check passes.' : '. Owner check: ' + who.problem + '.')
+    : 'The script cannot read its own account. Check that appsscript.json includes userinfo.email.');
+  return who.isOwner;
+}
+
 /* Plain text on purpose: an HTML page from this script would let its visitor call the script. */
 function bridgeRefusal_(who, signingIn) {
   // The log is only visible to the script's owner, so it may name both accounts.
