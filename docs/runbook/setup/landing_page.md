@@ -11,7 +11,7 @@ Every page is built by Vite from `frontend/`:
 | `/` | `frontend/index.html` |
 | `/demo/` | `frontend/demo/index.html`, the Vue workspace. It runs on the sample data in `frontend/src/features/fixture.js` and shows **Preview mode**. Nothing a visitor does is saved. |
 | `/app/` | `frontend/app/index.html`, the same workspace connected to a visitor's own Apps Script ([site bridge runbook](../subscription-agents/site_bridge.md)). |
-| `/blog/` | `frontend/content/blog/*.md`, one file per post, written for the site |
+| `/blog/` | `frontend/content/blog/*.md`, one file per post, written for the site. The blog and each post sit in a centred column, and posts are listed as numbered rows. |
 | `/privacy/` | `frontend/content/privacy.md` |
 
 `frontend/pages.mjs` writes the blog and privacy pages as plain HTML (no script) whenever Vite starts or builds, into `frontend/blog/` and `frontend/privacy/`, which Git ignores. Every page, `index.html` included, gets the same top bar (Blog, Demo and a GitHub icon) and footer from it; `index.html` marks their places with `<!--site-top-->` and `<!--site-foot-->`. `public/_redirects` sends the first version's `/articles/` and `/guides/` addresses to `/blog/`.
@@ -23,7 +23,7 @@ The blog is written for people trying Horology. The runbooks in `docs/runbook/` 
 ## Change the blog
 
 - **A post:** edit or add `frontend/content/blog/NN-slug.md`. The number sets the order and is dropped from the address. The file starts with `title:`, `description:` and `kind:` (`Understand` or `Set up`) between `---` lines. Plain HTML is allowed for figures; use the `fig`, `steps` and `split` classes in `landing.css`, never a `style` attribute or a script, which the site's security policy blocks.
-- **The landing page:** `frontend/index.html`. Its numbered sections stack on a large screen: each sticks under the top bar and the next slides up over it (`.st` in `landing.css`). On a phone or a short window they scroll normally.
+- **The landing page:** `frontend/index.html`: the hero with **Open workspace**, **Try the demo** and **Set up your own**, then nine numbered sections (`.st` in `landing.css`) that scroll normally.
 
 With `npm run dev` running, saving a post or the privacy page rebuilds the pages and reloads the browser. `npm test` fails on a link to a missing page or heading, a post without a title, description or kind, or a page with a script or inline style.
 

@@ -98,8 +98,12 @@ export function readPosts(dir = FRONT + 'content/blog/') {
   })
 }
 
+// One post as a row: number, title, summary and an arrow (as on IronPulse's blog).
+const row = (p, n) => `<li><a class="row" href="/blog/${p.slug}/"><span class="row-n" aria-hidden="true">${String(n).padStart(2, '0')}</span><span class="row-b"><span class="k">${escape(p.kind)}</span><span class="row-t">${escape(p.title)}</span><span class="row-s">${escape(p.description)}</span></span><span class="row-go" aria-hidden="true">→</span></a></li>`
+
 function postPage(post, all) {
-  const same = all.filter(p => p.kind === post.kind), next = same[same.indexOf(post) + 1]
+  // Keep reading: the next two posts of the same kind, else the first ones of the other kind.
+  const after = [...all.slice(all.indexOf(post) + 1).filter(p => p.kind === post.kind), ...all.filter(p => p.kind !== post.kind)].slice(0, 2)
   return page({title: post.title, description: post.description, section: 'blog', body: `<div class="w doc">
 <p class="crumbs"><a href="/blog/">Blog</a> · ${escape(post.kind)}</p>
 <h1>${escape(post.title)}</h1>
@@ -107,20 +111,19 @@ function postPage(post, all) {
 <article class="prose">
 ${render(post.body)}
 </article>
-${next ? `<a class="next" href="/blog/${next.slug}/"><span class="k">Next</span><b>${escape(next.title)}</b></a>`
-    : `<a class="next" href="/blog/"><span class="k">More</span><b>All posts</b></a>`}
+<section class="more" aria-label="Keep reading"><p class="k">Keep reading</p>
+<ol class="rows">${after.map(p => row(p, all.indexOf(p) + 1)).join('')}</ol></section>
 </div>`})
 }
 
 function blogIndex(all) {
-  const card = p => `<a class="card" href="/blog/${p.slug}/"><span class="k">${escape(p.kind)}</span><b>${escape(p.title)}</b><span>${escape(p.description)}</span></a>`
   const groups = {Understand: 'How Horology works', 'Set up': 'Set up your own'}
   return page({title: 'Blog', description: 'How Horology works, and how to set up your own.', section: 'blog',
     body: `<div class="w doc">
 <h1>Blog</h1>
 <p class="lede">How Horology works, and how to set up your own copy. The full technical detail is in the runbooks on <a href="${GITHUB}/tree/main/docs/runbook">GitHub</a>.</p>
 ${KINDS.map(kind => `<h2 class="sub">${groups[kind]}</h2>
-<div class="cards">${all.filter(p => p.kind === kind).map(card).join('')}</div>`).join('\n')}
+<ol class="rows">${all.filter(p => p.kind === kind).map(p => row(p, all.indexOf(p) + 1)).join('')}</ol>`).join('\n')}
 </div>`})
 }
 

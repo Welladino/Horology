@@ -32,3 +32,4 @@
 - **Landing page:** nine numbered sections (Capture, Plan, Run, Decide, Goals, Remember, Watch, Connect, Yours), each with a drawn piece of the app. On a large screen each sticks under the top bar and the next slides up over it, with CSS only. The FAQ is two columns.
 - The MCP setup post describes today's request-access path and says self-hosting is coming in step 7. The posts say plainly that MCP data is run for the user during early testing.
 - Sizes: landing page 7.1 kB, posts about 5 kB. `npm run ci` passes 16 tests.
+- **Second review:** the hero's "New here?" line became a third button, **Set up your own**, beside Open workspace and Try the demo. The stacking sections were removed; the page scrolls normally. The blog lists posts as numbered rows, as on IronPulse, and the blog and posts sit in a centred column; each post ends with two Keep reading rows.
