@@ -12,20 +12,21 @@ Every page is built by Vite from `frontend/`:
 | `/demo/` | `frontend/demo/index.html`, the Vue workspace. It runs on the sample data in `frontend/src/features/fixture.js` and shows **Preview mode**. Nothing a visitor does is saved. |
 | `/app/` | `frontend/app/index.html`, the same workspace connected to a visitor's own Apps Script ([site bridge runbook](../subscription-agents/site_bridge.md)). |
 | `/blog/` | `frontend/content/blog/*.md`, one file per post, written for the site. The blog list spans the page; each post sits in a centred column. Posts are listed as numbered rows. |
+| `/setup/` | `frontend/content/setup.md`: setting up your own Horology on one page, from `git clone` to the first run and updates, with its parts listed beside it |
 | `/privacy/` | `frontend/content/privacy.md` |
 
-`frontend/pages.mjs` writes the blog and privacy pages as plain HTML (no script) whenever Vite starts or builds, into `frontend/blog/` and `frontend/privacy/`, which Git ignores. Every page, `index.html` included, gets the same top bar (Blog, Demo and a GitHub icon) and footer from it; `index.html` marks their places with `<!--site-top-->` and `<!--site-foot-->`. `public/_redirects` sends the first version's `/articles/` and `/guides/` addresses to `/blog/`.
+`frontend/pages.mjs` writes the blog, setup and privacy pages as plain HTML (no script) whenever Vite starts or builds, into `frontend/blog/`, `frontend/setup/` and `frontend/privacy/`, which Git ignores. Every page, `index.html` included, gets the same top bar (Blog, Demo and a GitHub icon) and footer from it; `index.html` marks their places with `<!--site-top-->` and `<!--site-foot-->`. `public/_redirects` sends earlier addresses (`/articles/`, `/guides/` and the old setup posts) to their pages now.
 
 The workspace runs only here: the Apps Script project serves no page of its own, and its **Open Horology workspace** menu links to `/app/`.
 
-The blog is written for people trying Horology. The runbooks in `docs/runbook/` stay the detailed reference on GitHub; a setup post links to its runbook and must be updated when the steps change.
+The blog and the setup page are written for people trying Horology. The runbooks in `docs/runbook/` stay the detailed reference on GitHub. **When a setup step changes, update `frontend/content/setup.md` along with its runbook.**
 
 ## Change the blog
 
-- **A post:** edit or add `frontend/content/blog/NN-slug.md`. The number sets the order and is dropped from the address. The file starts with `title:`, `description:` and `kind:` (`Understand` or `Set up`) between `---` lines. Plain HTML is allowed for figures; use the `fig`, `steps` and `split` classes in `landing.css`, never a `style` attribute or a script, which the site's security policy blocks.
+- **A post:** edit or add `frontend/content/blog/NN-slug.md`. The number sets the order and is dropped from the address. The file starts with `title:` and `description:` between `---` lines. Plain HTML is allowed for figures; use the `fig`, `steps` and `split` classes in `landing.css`, never a `style` attribute or a script, which the site's security policy blocks.
 - **The landing page:** `frontend/index.html`: the hero with **Open workspace**, **Try the demo** and **Set up your own**, then nine numbered sections (`.st` in `landing.css`) that scroll normally.
 
-With `npm run dev` running, saving a post or the privacy page rebuilds the pages and reloads the browser. `npm test` fails on a link to a missing page or heading, a post without a title, description or kind, or a page with a script or inline style.
+With `npm run dev` running, saving a post, the setup page or the privacy page rebuilds the pages and reloads the browser. `npm test` fails on a link to a missing page or heading, a post without a title or description, a redirect to a missing page, or a page with a script or inline style.
 
 ## Prerequisites
 

@@ -1,7 +1,6 @@
 ---
 title: What stays in your Google account
 description: Your queue, decisions and documents live in your own Sheets and Drive. Here is what the site, Google and your AI providers each see.
-kind: Understand
 ---
 
 Horology is built so that the records of your work belong to you. There is no Horology server holding your data, and no account to create with us.

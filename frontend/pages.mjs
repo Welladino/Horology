@@ -1,8 +1,9 @@
 // The site's reading pages, written as plain HTML when Vite starts or builds (runbook: docs/runbook/setup/landing_page.md).
-//   /blog/      content/blog/*.md: how Horology works and how to set it up, written for the site
+//   /blog/      content/blog/*.md: how Horology works, written for the site
+//   /setup/     content/setup.md: setting up your own Horology, from git clone to the first run
 //   /privacy/   content/privacy.md
-// The blog is written for people trying Horology; the detailed runbooks stay in docs/runbook/ on GitHub, and setup posts
-// link to them. The pages load no app code: only landing.css and the fonts. Generated files are ignored by Git.
+// These are written for people trying Horology; the detailed runbooks stay in docs/runbook/ on GitHub, and the setup
+// page links to them. When a setup step changes, update content/setup.md with its runbook. The pages load no app code: only landing.css and the fonts. Generated files are ignored by Git.
 // index.html gets the same top bar and footer through its <!--site-top--> and <!--site-foot--> markers.
 import {Marked} from 'marked'
 import {mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync} from 'node:fs'
@@ -10,9 +11,7 @@ import {posix} from 'node:path'
 
 const FRONT = new URL('./', import.meta.url).pathname
 export const GITHUB = 'https://github.com/Welladino/Horology'
-export const OUTPUT_DIRS = ['blog', 'privacy']
-// Post kinds, in the order the blog lists them.
-export const KINDS = ['Understand', 'Set up']
+export const OUTPUT_DIRS = ['blog', 'setup', 'privacy']
 
 export const escape = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
@@ -29,7 +28,7 @@ export function topBar(section = '') {
 export function footer() {
   return `<footer>
   <span>Horology, by Welladino.</span>
-  <nav aria-label="Footer"><a href="/blog/">Blog</a><a href="/privacy/">Privacy</a><a href="${GITHUB}">GitHub</a></nav>
+  <nav aria-label="Footer"><a href="/setup/">Set up</a><a href="/blog/">Blog</a><a href="/privacy/">Privacy</a><a href="${GITHUB}">GitHub</a></nav>
 </footer>`
 }
 
@@ -93,19 +92,18 @@ export function readPosts(dir = FRONT + 'content/blog/') {
   return readdirSync(dir).filter(f => f.endsWith('.md')).sort().map(file => {
     const {meta, body} = frontMatter(readFileSync(dir + file, 'utf8'))
     if (!meta.title || !meta.description) throw Error(file + ': a post needs a title and description at the top')
-    if (!KINDS.includes(meta.kind)) throw Error(file + ': kind must be one of ' + KINDS.join(', '))
-    return {slug: file.replace(/^\d+-/, '').replace(/\.md$/, ''), title: meta.title, description: meta.description, kind: meta.kind, body}
+    return {slug: file.replace(/^\d+-/, '').replace(/\.md$/, ''), title: meta.title, description: meta.description, body}
   })
 }
 
 // One post as a row: number, title, summary and an arrow (as on IronPulse's blog).
-const row = (p, n) => `<li><a class="row" href="/blog/${p.slug}/"><span class="row-n" aria-hidden="true">${String(n).padStart(2, '0')}</span><span class="row-b"><span class="k">${escape(p.kind)}</span><span class="row-t">${escape(p.title)}</span><span class="row-s">${escape(p.description)}</span></span><span class="row-go" aria-hidden="true">→</span></a></li>`
+const row = (p, n) => `<li><a class="row" href="/blog/${p.slug}/"><span class="row-n" aria-hidden="true">${String(n).padStart(2, '0')}</span><span class="row-b"><span class="row-t">${escape(p.title)}</span><span class="row-s">${escape(p.description)}</span></span><span class="row-go" aria-hidden="true">→</span></a></li>`
 
 function postPage(post, all) {
-  // Keep reading: the next two posts of the same kind, else the first ones of the other kind.
-  const after = [...all.slice(all.indexOf(post) + 1).filter(p => p.kind === post.kind), ...all.filter(p => p.kind !== post.kind)].slice(0, 2)
+  // Keep reading: the next two posts, wrapping round to the first.
+  const after = [...all.slice(all.indexOf(post) + 1), ...all].filter(p => p !== post).slice(0, 2)
   return page({title: post.title, description: post.description, section: 'blog', body: `<div class="w doc">
-<p class="crumbs"><a href="/blog/">Blog</a> · ${escape(post.kind)}</p>
+<p class="crumbs"><a href="/blog/">Blog</a></p>
 <h1>${escape(post.title)}</h1>
 <p class="lede">${escape(post.description)}</p>
 <article class="prose">
@@ -113,17 +111,37 @@ ${render(post.body)}
 </article>
 <section class="more" aria-label="Keep reading"><p class="k">Keep reading</p>
 <ol class="rows">${after.map(p => row(p, all.indexOf(p) + 1)).join('')}</ol></section>
+${setUpRow}
 </div>`})
 }
 
+// The way on from any post: the setup page.
+const setUpRow = `<a class="go-setup" href="/setup/"><span><span class="k">Ready?</span><b>Set up your own Horology</b></span><span class="row-go" aria-hidden="true">→</span></a>`
+
 function blogIndex(all) {
-  const groups = {Understand: 'How Horology works', 'Set up': 'Set up your own'}
-  return page({title: 'Blog', description: 'How Horology works, and how to set up your own.', section: 'blog',
+  return page({title: 'Blog', description: 'How Horology works: the Pipeline, the agents, your decisions and what stays yours.', section: 'blog',
     body: `<div class="w doc wide">
 <h1>Blog</h1>
-<p class="lede">How Horology works, and how to set up your own copy. The full technical detail is in the runbooks on <a href="${GITHUB}/tree/main/docs/runbook">GitHub</a>.</p>
-${KINDS.map(kind => `<h2 class="sub">${groups[kind]}</h2>
-<ol class="rows">${all.filter(p => p.kind === kind).map(p => row(p, all.indexOf(p) + 1)).join('')}</ol>`).join('\n')}
+<p class="lede">How Horology works: the Pipeline, the agents, your decisions and what stays yours. To set up your own, follow the <a href="/setup/">setup guide</a>.</p>
+<ol class="rows">${all.map((p, i) => row(p, i + 1)).join('')}</ol>
+${setUpRow}
+</div>`})
+}
+
+// The setup guide: one page, its parts listed beside it on a large screen.
+function setupPage() {
+  const {meta, body} = frontMatter(readFileSync(FRONT + 'content/setup.md', 'utf8'))
+  const html = render(body)
+  const parts = [...html.matchAll(/<h2 id="([^"]+)">(.*?)<\/h2>/g)].map(m => `<a href="#${m[1]}">${m[2]}</a>`).join('')
+  return page({title: meta.title, description: meta.description, section: 'setup', body: `<div class="w doc guide">
+<div class="guide-main">
+<h1>${escape(meta.title)}</h1>
+<p class="lede">${escape(meta.description)}</p>
+<article class="prose">
+${html}
+</article>
+</div>
+<nav class="toc" aria-label="Parts of the setup"><b>On this page</b>${parts}</nav>
 </div>`})
 }
 
@@ -146,6 +164,7 @@ export function generate(out = FRONT) {
   const posts = readPosts()
   write('blog/index.html', blogIndex(posts))
   posts.forEach(p => write(`blog/${p.slug}/index.html`, postPage(p, posts)))
+  write('setup/index.html', setupPage())
   write('privacy/index.html', privacyPage())
   const inputs = Object.fromEntries(Object.keys(files).map(path => [path.replace(/\/index\.html$/, '').replace(/\//g, '-'), out + path]))
   return {inputs, files}
@@ -161,7 +180,7 @@ export default function sitePages() {
       return html.replace('<!--site-top-->', topBar('home')).replace('<!--site-foot-->', footer())
     },
     configureServer(server) {
-      // Saving a post or the privacy page rebuilds the pages and reloads the browser.
+      // Saving a post, the setup guide or the privacy page rebuilds the pages and reloads the browser.
       const content = FRONT + 'content'
       server.watcher.add(content)
       server.watcher.on('change', file => { if (file.startsWith(content)) { generate(); server.ws.send({type: 'full-reload'}) } })

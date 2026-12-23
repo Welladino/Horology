@@ -1,7 +1,6 @@
 ---
 title: Why MCP is part of Horology
 description: The document graph gives agents a memory and the gateway gives them safe tools. Without them, every run starts from scratch.
-kind: Understand
 ---
 
 MCP, the Model Context Protocol, is how an AI assistant connects to outside tools. Claude, Codex and ChatGPT can all use MCP services you add to them. Horology needs two of its own.
@@ -29,4 +28,4 @@ You can run them on your own computer with Docker, which suits agents that also 
 
 The same pattern works for other tools: a small service with fixed operations, its keys kept inside, and access granted per person. A database service such as Supabase can be added this way as an optional custom MCP.
 
-The [MCP setup post](/blog/set-up-mcp/) covers setting them up.
+[Set up your own Horology](/setup/#7-connect-your-agents) covers connecting them.

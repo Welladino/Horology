@@ -1,3 +1,9 @@
 # Old addresses from the first version of the site (23 Dec 2026), before the articles and guides became the blog.
 /articles/* /blog/ 301
-/guides/* /blog/ 301
+/guides/* /setup/ 301
+# The setup posts became one page, /setup/ (23 Dec 2026).
+/blog/set-up-your-workspace/ /setup/ 301
+/blog/set-up-mcp/ /setup/#7-connect-your-agents 301
+/blog/connect-your-computer/ /setup/#8-optional-run-agents-on-your-computer 301
+/blog/add-hermes/ /setup/#9-optional-add-hermes 301
+/blog/keep-up-to-date/ /setup/#keep-it-up-to-date 301

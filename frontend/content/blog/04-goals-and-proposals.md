@@ -1,7 +1,6 @@
 ---
 title: Goals, and the work that's missing
 description: Link each piece of work to a goal, see how far each goal has come, and let an agent suggest what's missing.
-kind: Understand
 ---
 
 A list of work items tells you what's being done. It doesn't tell you whether it adds up to what you're trying to achieve. Goals close that gap.

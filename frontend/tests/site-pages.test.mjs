@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {mkdtempSync, readFileSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {KINDS, generate, readPosts, render, slugify, topBar} from '../pages.mjs'
+import {generate, readPosts, render, slugify, topBar} from '../pages.mjs'
 
 const out = mkdtempSync(join(tmpdir(), 'horology-pages-')) + '/'
 const {files} = generate(out)
@@ -48,10 +48,31 @@ test('the top bar has Blog and Demo, with GitHub as an icon last', () => {
   assert.ok(index.includes('href="/app/">Open workspace</a>'), 'Open workspace is a button in the hero')
 })
 
-test('posts have a title, description and kind, and both kinds have posts', () => {
+test('posts have a title and description and unique addresses', () => {
   const posts = readPosts()
-  for (const kind of KINDS) assert.ok(posts.some(p => p.kind === kind), kind)
+  assert.ok(posts.length >= 5)
   assert.equal(new Set(posts.map(p => p.slug)).size, posts.length)
+})
+
+test('the setup page covers the whole setup, from git clone to updating, and every way in leads to it', () => {
+  const setup = files['setup/index.html']
+  for (const step of ['git clone https://github.com/Welladino/Horology.git', 'npm run setup', 'checkBridgeAccount', 'installTriggers', 'npm run update'])
+    assert.ok(setup.includes(step), step)
+  assert.match(setup, /<nav class="toc"[^>]*>.*href="#1-get-the-code"/s)
+  assert.ok(index.includes('href="/setup/">Set up your own</a>'))
+  assert.ok(files['blog/index.html'].includes('href="/setup/"'))
+  assert.match(all['index.html'].replace('<!--site-foot-->', ''), /href="\/setup\/"/)
+})
+
+test('old addresses redirect to pages that exist', () => {
+  const lines = readFileSync(new URL('../public/_redirects', import.meta.url), 'utf8').split('\n').filter(l => l && !l.startsWith('#'))
+  for (const line of lines) {
+    const [, to] = line.split(/\s+/)
+    const [target, anchor] = to.split('#')
+    const page = files[target.replace(/^\//, '') + 'index.html']
+    assert.ok(page, to)
+    if (anchor) assert.ok(ids(page).has(anchor), to)
+  }
 })
 
 test('headings get anchors and tables scroll', () => {
