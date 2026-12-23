@@ -48,7 +48,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const dist = new URL('dist', import.meta.url).pathname
   const {pages, problems} = measure(dist)
   for (const {page, total, limit} of pages.sort((a, b) => a.page.localeCompare(b.page))) {
-    console.log(`${page.padEnd(20)} ${(total / KB).toFixed(1).padStart(6)} kB of ${limit / KB} kB compressed`)
+    console.log(`${page.padEnd(36)} ${(total / KB).toFixed(1).padStart(6)} kB of ${limit / KB} kB compressed`)
   }
   if (problems.length) {
     console.error('\nSize budget exceeded:\n  ' + problems.join('\n  '))

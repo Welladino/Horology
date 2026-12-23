@@ -53,3 +53,8 @@ node_modules/
 
 # Wrangler local cache (Cloudflare Pages deploys)
 .wrangler/
+
+# Reading pages written by frontend/pages.mjs at build time
+frontend/articles/
+frontend/guides/
+frontend/privacy/
