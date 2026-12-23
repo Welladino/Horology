@@ -1,0 +1,16 @@
+// The public site as a Cloudflare Worker with static assets only (no Worker code).
+// Workers Builds runs `npm ci && npm run ci` in frontend/ (tests, `vite build`, size budget),
+// then `npx wrangler deploy`, which uploads dist/. Headers come from public/_headers.
+// Runbook: docs/runbook/setup/landing_page.md
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "horology",
+  "compatibility_date": "2026-12-23",
+  "assets": {
+    "directory": "./dist",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "none"
+  },
+  "workers_dev": true,
+  "preview_urls": false
+}

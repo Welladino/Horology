@@ -17,7 +17,7 @@ Both pages are built by Vite from `frontend/`:
 ## Prerequisites
 
 - Node 22.12+ or 24.
-- For publishing: a Cloudflare account that can create Pages projects. Wrangler opens a browser sign-in the first time.
+- For publishing: a Cloudflare account that can create Workers, connected to the GitHub repository.
 
 ## Run locally
 
@@ -53,21 +53,45 @@ cd frontend && npm run preview:site
 
 Open the address it prints, check `/` and `/demo/`, then stop with Ctrl+C. In `/demo/`, open a few workspace pages: each one loads the first time it's opened.
 
-## Publish to Cloudflare Pages
+## Publish with Cloudflare Workers Builds
 
-The first run asks to create the project; later runs upload a new deployment to it.
+The site is a Cloudflare Worker named `horology` that serves the built `dist/` folder, with no Worker code. Cloudflare builds it from GitHub on every push to the chosen branch. If the tests, the build or the size budget fail, nothing is deployed and the live site stays as it was.
+
+| File | Purpose |
+| --- | --- |
+| `frontend/wrangler.jsonc` | Worker name, the `dist/` folder, trailing-slash handling for `/demo/` and `/app/` |
+| `frontend/public/_headers` | Content Security Policy and other security headers; long caching for `/assets/`; `no-referrer` on `/app/` |
+| `frontend/.node-version` | Node 22 for the build, as used locally |
+
+The Content Security Policy lets the pages load code and styles only from the site, fonts from Google Fonts, and call only `script.google.com` and `script.googleusercontent.com` (where Apps Script redirects its answers). Keep styles and scripts in files: an inline `<style>` or `<script>` is blocked. Change the policy only when the site must reach a new address, and say why in the commit.
+
+**First setup** (Cloudflare dashboard, once):
+
+1. **Workers & Pages → Create → Import a repository.** Connect GitHub if asked and allow the repository.
+2. **Project name:** `horology`, the `name` in `wrangler.jsonc`.
+3. **Build settings:** root directory `frontend`; build command `npm ci && npm run ci`; deploy command `npx wrangler deploy`; branch `main` (or the branch being tested).
+4. **Create and deploy**, then open **Settings → Domains & Routes** for the address, `https://horology.<account subdomain>.workers.dev`.
+
+Expected result: the build log shows the tests passing, `Size budget: within limits.` and the deployed address. `/`, `/demo/` and `/app/` open.
+
+**Check the site locally as Cloudflare serves it**, headers included:
 
 ```bash
-cd frontend && npm run ci && npx wrangler pages deploy dist --project-name horology
+cd frontend && npm run build:site && npx wrangler dev
 ```
 
-Expected result: Wrangler prints the deployment URL, for example `https://<hash>.horology-98s.pages.dev`. The production address is `https://horology-98s.pages.dev`: Cloudflare added `-98s` because `horology.pages.dev` belongs to someone else. A custom domain can be added in the Cloudflare dashboard.
+Open the address it prints. In the browser's developer tools, the console should show no Content Security Policy errors. Stop with Ctrl+C.
 
-The first deploy created the project with `feat/pages-frontend` as its production branch. Once the site is merged, set the production branch to `main` in **Workers & Pages → horology → Settings → Builds & deployments**, or deploys from `main` become previews.
+**Deploy by hand** (only if Workers Builds is unavailable; needs `npx wrangler login`):
+
+```bash
+cd frontend && npm run ci && npx wrangler deploy
+```
 
 ## Recover
 
-- **Wrong content published:** in the Cloudflare dashboard, open the Pages project, then Deployments, and roll back to an earlier deployment. Or fix, rebuild and deploy again.
+- **Wrong content published:** in the Cloudflare dashboard, open **Workers & Pages → horology → Deployments** and roll back to an earlier version. Or fix and push again.
+- **A build failed:** open the Worker's **Deployments** (or **Builds**) and read the log. A size-budget failure names the page or file; see *Build and check*.
 - **Demo shows an error:** run `npm run dev`, open `/demo/` and check the browser console; then rebuild and deploy.
 
 ## Before publishing changes

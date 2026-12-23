@@ -1,0 +1,19 @@
+# Security and cache headers for the Cloudflare Worker that serves dist/ (see wrangler.jsonc).
+# Vite copies this file into dist/; Cloudflare applies it and does not serve it.
+# The pages may load code and styles only from this site, fonts from Google Fonts, and may call
+# only the owner's Apps Script (script.google.com answers by redirecting to script.googleusercontent.com).
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; form-action 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Strict-Transport-Security: max-age=31536000
+
+# The workspace on the owner's script: never send its address in a Referer header.
+/app/*
+  ! Referrer-Policy
+  Referrer-Policy: no-referrer
+
+# Built files have a content hash in their names, so browsers can keep them.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
