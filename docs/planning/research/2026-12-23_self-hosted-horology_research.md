@@ -171,12 +171,12 @@ Checked read-only on 23 Dec 2026 (`production` branch). Every table below is sti
   Access and *Execute as* come from `appsscript.json`, which now says `ANYONE_ANONYMOUS`.
 - **clasp only handles code, never Sheets.** The user copies the Starter Pack's Pipeline first, with a one-click `…/copy` link. The copy brings its own bound script, whose Script ID setup then uses. The Set up page copies the other registers. `clasp create --type sheets` would only make a blank spreadsheet, and building every tab from code isn't worth it.
 - **Older scripts:** the site supports the current script release and the one before it. An older script gets an "update your workspace" screen with the steps instead of the workspace.
+- **No graph sync schedule for now.** The author runs it by hand.
 - **Setup starts from `git clone`.** One clone serves all four guides: the Apps Script code, the computer runner, the skills, and the MCP and Hermes deployments.
   - setup: `npm install`, `clasp login`, open the copy link, then `npm run setup`, which asks for the copy's Script ID, writes `.clasp.json`, pushes, creates the deployment and prints the `/app/` link;
   - updates: `git pull`, then `npm run update`, which runs the tests, pushes and runs `update-deployment`.
 
 ## Open Questions
-- **Graph sync schedule:** the Sheet copies and embeddings only refresh when the sync runs. Should it run on a schedule (the watcher setup can do this) rather than by hand?
 - **Pipeline copy:** after the next sync, check that `pipeline_items` reflects the current Pipeline rather than an older one.
 - **Without MCP:** does the Runs tab replace Neon's run history completely, or does the graph sync import it?
 - **Cloud agent sessions:** confirm how they would hold the device token they need for the `horology` command.
