@@ -1,6 +1,7 @@
 ---
 title: How a piece of work moves
 description: From an idea in your Pipeline to a decided, finished piece of work, one stage at a time.
+kind: Understand
 ---
 
 Every piece of work in Horology is a row in your Pipeline, and every row moves through the same numbered stages. Nothing moves on by itself: either you act, or an agent runs because you asked it to.

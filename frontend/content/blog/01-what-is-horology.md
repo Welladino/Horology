@@ -1,6 +1,7 @@
 ---
 title: What Horology is
 description: One work queue in your own Google Sheets, AI agents on the subscriptions you already pay for, and you making every decision.
+kind: Understand
 ---
 
 Most AI work today happens in a chat. You ask, the assistant answers, and when the chat ends the work is scattered: half a plan in one window, research in another, and no record of what you decided or why.

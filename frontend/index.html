@@ -15,100 +15,171 @@
 <!--site-top-->
 
 <main id="top">
-  <section class="w hero">
+  <section class="hero">
     <h1>Your AI agents, on one calm work queue.</h1>
-    <p>You decide what runs. Claude, ChatGPT and Codex do the work. Nothing moves on without your say.</p>
+    <p class="hero-lede">You decide what runs. Claude, ChatGPT and Codex do the research and planning, save it to your Drive, and wait for your decision. Everything stays in your own Google account.</p>
     <div class="btns">
-      <a class="b b1" href="/demo/">Try the demo</a>
-      <a class="b b2" href="/guides/">Set up your own</a>
+      <a class="b b1" href="/app/">Open workspace</a>
+      <a class="b b2" href="/demo/">Try the demo</a>
     </div>
-
-    <div class="shot" id="demo" role="img" aria-label="The Pipeline board with items in Inbox, In progress and Waiting for you">
-      <div class="shot-h" aria-hidden="true"><b>HOROLOGY</b><span>Sample data</span></div>
-      <div class="cols" aria-hidden="true">
-        <div class="col"><h3>Inbox</h3><div>
-          <div class="tk"><span class="id">#61 · Finance</span><strong>Weekly cost report</strong><span class="c c-mut">Inbox</span></div>
-          <div class="tk"><span class="id">#60 · Product</span><strong>Mobile review screen</strong><span class="c c-mut">Inbox</span></div>
-        </div></div>
-        <div class="col"><h3>In progress</h3><div>
-          <div class="tk"><span class="id">#52 · Operations</span><strong>Warehouse slotting options</strong><span class="c c-act">Researching</span></div>
-        </div></div>
-        <div class="col"><h3>Waiting for you</h3><div>
-          <div class="tk"><span class="id">#58 · Operations</span><strong>Compare carrier rate APIs</strong><span class="c c-wait">Awaiting decision</span></div>
-        </div></div>
-      </div>
-    </div>
+    <p class="hero-new">New here? <a href="/blog/set-up-your-workspace/">Set up your own</a> or <a href="/blog/what-is-horology/">read what Horology is</a>.</p>
   </section>
 
-  <section class="w rows" id="how" aria-label="How it works">
-    <div class="row">
+  <!-- The sections stack: on a large screen each one sticks under the top bar and the next slides up over it (landing.css). -->
+  <div class="stack" aria-label="How it works">
+
+    <section class="st">
+      <span class="n">01</span>
       <div class="txt">
         <p class="k">Capture</p>
         <h2>Write it down once.</h2>
-        <p>Add an idea or a question from your laptop or phone. It goes into your Pipeline, a Google Sheet you own, so nothing is lost when a chat ends.</p>
+        <p>Add an idea or a question from your laptop or phone. It becomes a row in your Pipeline, a Google Sheet you own, so nothing is lost when a chat ends.</p>
+        <ul class="also"><li>From the workspace, the sheet or an agent</li><li>Grouped by area of work</li><li>No duplicates</li></ul>
       </div>
       <div class="pic" aria-hidden="true">
         <span class="lab">New item</span>
         <div class="inp">Compare carrier rate APIs</div>
         <span class="lab">Question</span>
         <div class="inp">Which carrier gives live rates for our three lanes?</div>
+        <div class="row2"><span class="chip">Operations</span><span class="chip">Research</span></div>
       </div>
-    </div>
+    </section>
 
-    <div class="row">
+    <section class="st">
+      <span class="n">02</span>
+      <div class="txt">
+        <p class="k">Plan</p>
+        <h2>Vague ideas become clear questions.</h2>
+        <p>Not sure what to ask yet? Mark the item Plan. The planner rewrites it as one sharp question, or splits it into numbered steps, and hands it back for you to check.</p>
+      </div>
+      <div class="pic" aria-hidden="true">
+        <span class="lab">#64 · Steps</span>
+        <ol class="plan">
+          <li><b>1</b>List the carriers that cover all three lanes</li>
+          <li><b>2</b>Check which offer live rate APIs</li>
+          <li><b>3</b>Compare cost, limits and setup effort</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="st">
+      <span class="n">03</span>
       <div class="txt">
         <p class="k">Run</p>
-        <h2>Agents pick it up when you say so.</h2>
-        <p>Mark an item Ready and choose the agent. It runs on your computer or in the cloud, starts from what you already know, and saves its work to your Drive.</p>
+        <h2>Agents start when you say so.</h2>
+        <p>Mark an item Ready and choose the agent and where it runs: on your own computer or in the cloud. The supervisor picks the right specialist, checks the work and saves it to your Drive.</p>
+        <ul class="also"><li>Research and technical assessment</li><li>Go-to-market and marketing</li><li>Content and security review</li></ul>
       </div>
       <div class="pic" aria-hidden="true">
         <div class="tk"><span class="id">#58 · Claude Code · your laptop</span><strong>Compare carrier rate APIs</strong><span class="c c-act">Researching</span></div>
         <div class="tk"><span class="id">Saved to Drive</span><strong>Carrier rate API comparison</strong><span class="c c-ok">Report ready</span></div>
       </div>
-    </div>
+    </section>
 
-    <div class="row">
+    <section class="st">
+      <span class="n">04</span>
       <div class="txt">
         <p class="k">Decide</p>
         <h2>You keep the final say.</h2>
-        <p>Every result comes back as a proposal. Accept it, ask for rework, park it or reject it, from your desk or your phone. Each round is kept.</p>
+        <p>Every result comes back as a proposed decision. Accept it, send it back with instructions, park it or reject it, from your desk or your phone. Each round is kept, with your reasons.</p>
       </div>
       <div class="pic" aria-hidden="true">
         <span class="lab">Proposed decision · #58</span>
         <p class="big">Use the carriers' own APIs on the two busiest lanes; keep the aggregator for the third.</p>
         <div class="opts"><span>Accept</span><span>Rework</span><span>Park</span><span>Reject</span></div>
       </div>
-    </div>
+    </section>
 
-    <div class="row">
+    <section class="st">
+      <span class="n">05</span>
+      <div class="txt">
+        <p class="k">Goals</p>
+        <h2>See what your work adds up to.</h2>
+        <p>Link items to the goals you keep in ClickUp, Notion or a Doc. The Goals page shows how far each one has come, and the strategist suggests the work that's missing, for you to approve.</p>
+      </div>
+      <div class="pic" aria-hidden="true">
+        <div class="goal"><div class="goal-h"><b>Launch the shop</b><span>4 of 6</span></div><div class="bar"><i class="w4"></i></div></div>
+        <div class="goal"><div class="goal-h"><b>Cut shipping cost 10%</b><span>2 of 5</span></div><div class="bar"><i class="w2"></i></div></div>
+        <div class="tk"><span class="id">Suggested · gap</span><strong>No item covers returns</strong><div class="opts sm"><span>Approve</span><span>Reject</span></div></div>
+      </div>
+    </section>
+
+    <section class="st">
+      <span class="n">06</span>
+      <div class="txt">
+        <p class="k">Remember</p>
+        <h2>Agents start from what you already know.</h2>
+        <p>The document graph keeps a searchable memory of your research, plans and decisions. Before each run, agents look up what's been done, so they build on it instead of starting over.</p>
+        <ul class="also"><li>Search by meaning</li><li>Related documents linked</li><li>Every run recorded</li></ul>
+      </div>
+      <div class="pic" aria-hidden="true">
+        <div class="inp search">carrier pricing</div>
+        <div class="hit"><b>Carrier rate API comparison</b><span>Research · #58 · decided</span></div>
+        <div class="hit"><b>Warehouse slotting options</b><span>Research · #52 · related</span></div>
+        <div class="hit"><b>Shipping cost plan</b><span>Plan · #47 · accepted</span></div>
+      </div>
+    </section>
+
+    <section class="st">
+      <span class="n">07</span>
+      <div class="txt">
+        <p class="k">Watch</p>
+        <h2>Standing questions, answered on a schedule.</h2>
+        <p>A watcher checks something regularly, such as competitors' launches or price changes, and reports only what's new. The daily digest tells you what finished and what's waiting on you.</p>
+      </div>
+      <div class="pic" aria-hidden="true">
+        <div class="tk"><span class="id">Watcher · every Monday 9:00</span><strong>Competitor launches</strong><span class="c c-ok">2 new this week</span></div>
+        <div class="tk"><span class="id">Digest · weekdays 8:00</span><strong>3 finished · 2 waiting on you</strong><span class="c c-wait">Read today's</span></div>
+      </div>
+    </section>
+
+    <section class="st">
+      <span class="n">08</span>
+      <div class="txt">
+        <p class="k">Connect</p>
+        <h2>Your computer, your agents.</h2>
+        <p>Connect a computer once, and Request run starts Claude Code, Codex or Hermes on it. The runner only reaches out to your workspace; nothing connects in.</p>
+      </div>
+      <div class="pic" aria-hidden="true">
+        <div class="dev"><b>Studio Mac</b><span class="c c-ok">Connected</span></div>
+        <div class="agents"><span>Claude Code <em class="ok">Ready</em></span><span>Codex <em class="ok">Ready</em></span><span>Hermes <em>Not running</em></span></div>
+      </div>
+    </section>
+
+    <section class="st">
+      <span class="n">09</span>
       <div class="txt">
         <p class="k">Yours</p>
-        <h2>Kept in your Google account.</h2>
-        <p>Your queue, decisions and documents stay in your own Sheets and Drive. No servers to rent, and it runs on the AI subscriptions you already have.</p>
+        <h2>Kept in your own accounts.</h2>
+        <p>Your queue, decisions and documents stay in your own Sheets and Drive, and the script runs as you. No servers to rent: it runs on the AI subscriptions you already have.</p>
       </div>
       <div class="pic places" aria-hidden="true">
         <div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 4v16"/></svg>Pipeline and registers in Sheets</div>
         <div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>Every deliverable in your Drive</div>
         <div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg>Sign in with Google, on any device</div>
       </div>
-    </div>
-  </section>
+    </section>
+  </div>
 
-  <section class="w faq" id="questions" aria-labelledby="faq-h">
-    <h2 id="faq-h">Questions</h2>
+  <section class="faq" id="questions" aria-labelledby="faq-h">
+    <div>
+      <h2 id="faq-h">Questions</h2>
+      <p>More in the <a href="/blog/">blog</a>.</p>
+    </div>
     <div class="list">
       <details><summary>Can I use it on my phone?</summary><p>Yes. Open your workspace and sign in with Google to add items and make decisions from anywhere.</p></details>
       <details><summary>Does my computer have to be on?</summary><p>Only for work set to run on it. Ready items wait until it checks in. Cloud runs don't need it.</p></details>
+      <details><summary>Does anything run without me?</summary><p>Pipeline work starts only when you ask. Scheduled agents you set up yourself, such as the digest or a watcher, only report and suggest.</p></details>
       <details><summary>Google says the app isn't verified</summary><p>The workspace is your own copy of the script, so Google shows this the first time. Choose Advanced, then go to the project. You only see this once.</p></details>
       <details><summary>Can my team share a workspace?</summary><p>A small group that trusts each other can. It isn't built for unrelated customers sharing one installation.</p></details>
     </div>
   </section>
 
-  <section class="w end">
+  <section class="end">
     <h2>Give your agents a queue.</h2>
     <div class="btns">
-      <a class="b b1" href="/demo/">Try the demo</a>
-      <a class="b b2" href="/guides/">Set up your own</a>
+      <a class="b b1" href="/blog/set-up-your-workspace/">Set up your own</a>
+      <a class="b b2" href="/demo/">Try the demo</a>
     </div>
   </section>
 </main>

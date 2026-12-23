@@ -1,6 +1,7 @@
 ---
 title: What agents do and don't do
 description: The specialists, the rules they follow, and the lines they don't cross without you.
+kind: Understand
 ---
 
 Horology's agents are the AI assistants you already use, given a set of Horology *skills*. A skill is a written set of instructions: what to read first, which template to fill in, where to save and when to stop and ask. You talk to one agent, the supervisor, and it brings in the others.

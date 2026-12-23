@@ -1,27 +1,23 @@
-// Reading pages (pages.mjs): guides built from the runbooks, articles and the privacy page.
+// Reading pages (pages.mjs): the blog and the privacy page, and the top bar every page shares.
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {mkdtempSync, readFileSync, existsSync, rmSync} from 'node:fs'
+import {mkdtempSync, readFileSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {GUIDES, generate, readArticles, rewriteLink, render, slugify} from '../pages.mjs'
+import {KINDS, generate, readPosts, render, slugify, topBar} from '../pages.mjs'
 
-const repo = new URL('../../', import.meta.url).pathname
 const out = mkdtempSync(join(tmpdir(), 'horology-pages-')) + '/'
 const {files} = generate(out)
 test.after(() => rmSync(out, {recursive: true}))
+const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
+const all = {...files, 'index.html': index.replace('<!--site-top-->', topBar('home'))}
 
 const ROUTES = new Set(['/', '/demo/', '/app/', '/landing.css'])
 const ids = html => new Set([...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]))
 
-test('every guide is built from a runbook that exists', () => {
-  for (const g of GUIDES.filter(g => g.source)) assert.ok(existsSync(repo + g.source), g.source)
-  assert.deepEqual(GUIDES.filter(g => g.n).map(g => g.n).sort(), [1, 2, 3, 4])
-})
-
 test('every link on the site goes to a page that exists, and to a heading that exists', () => {
   const problems = []
-  for (const [path, html] of Object.entries(files)) {
+  for (const [path, html] of Object.entries(all)) {
     for (const [, href] of html.matchAll(/href="([^"]+)"/g)) {
       if (/^(https?:|mailto:)/.test(href)) continue
       const [target, anchor] = href.split('#')
@@ -36,35 +32,31 @@ test('every link on the site goes to a page that exists, and to a heading that e
 })
 
 test('the pages load no script and no inline style, which the site\'s security policy would block', () => {
-  for (const [path, html] of Object.entries(files)) {
+  for (const [path, html] of Object.entries(all)) {
     assert.ok(!/<script|\sstyle="|\son[a-z]+="/i.test(html), path)
     assert.match(html, /<header class="top">/, path)
   }
-  const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
   assert.ok(index.includes('<!--site-top-->') && index.includes('<!--site-foot-->'))
 })
 
-test('runbook links stay on the site for guides and go to GitHub for the rest', () => {
-  const src = 'docs/runbook/setup/setup.md'
-  assert.equal(rewriteLink('../subscription-agents/local_runner.md#tests', src), '/guides/local-agents/#tests')
-  assert.equal(rewriteLink('skills.md', src), 'https://github.com/Welladino/Horology/blob/main/docs/runbook/setup/skills.md')
-  assert.equal(rewriteLink('../../../RELEASES.md', src), 'https://github.com/Welladino/Horology/blob/main/RELEASES.md')
-  assert.equal(rewriteLink('../mcp/', src), 'https://github.com/Welladino/Horology/tree/main/docs/runbook/mcp/')
-  assert.equal(rewriteLink('#checklist', src), '#checklist')
-  assert.equal(rewriteLink('https://example.com', src), 'https://example.com')
+test('the top bar has Blog and Demo, with GitHub as an icon last', () => {
+  const bar = topBar('blog')
+  const links = [...bar.matchAll(/<a [^>]*href="([^"]+)"/g)].map(m => m[1])
+  assert.deepEqual(links, ['/', '/blog/', '/demo/', 'https://github.com/Welladino/Horology'])
+  assert.match(bar, /aria-label="Horology on GitHub"[^>]*><svg/)
+  assert.match(bar, /href="\/blog\/" aria-current="page"/)
+  assert.ok(index.includes('href="/app/">Open workspace</a>'), 'Open workspace is a button in the hero')
 })
 
-test('headings get GitHub\'s anchors, and diagrams become a link to GitHub', () => {
-  assert.equal(slugify('1. Copy the Pipeline and open your workspace'), '1-copy-the-pipeline-and-open-your-workspace')
-  assert.equal(slugify('Turn on <code>installTriggers</code> → done'), 'turn-on-installtriggers--done')
-  const {html, headings} = render('## A\n\n## A\n\n```mermaid\nflowchart LR\n```\n\n| x |\n|---|\n| 1 |\n', {source: 'docs/x.md'})
-  assert.deepEqual(headings.map(h => h.id), ['a', 'a-1'])
-  assert.ok(!html.includes('flowchart'))
-  assert.match(html, /See this diagram on GitHub/)
+test('posts have a title, description and kind, and both kinds have posts', () => {
+  const posts = readPosts()
+  for (const kind of KINDS) assert.ok(posts.some(p => p.kind === kind), kind)
+  assert.equal(new Set(posts.map(p => p.slug)).size, posts.length)
+})
+
+test('headings get anchors and tables scroll', () => {
+  assert.equal(slugify('1. Copy the Pipeline'), '1-copy-the-pipeline')
+  const html = render('## A\n\n## A\n\n| x |\n|---|\n| 1 |\n')
+  assert.match(html, /id="a"[\s\S]*id="a-1"/)
   assert.match(html, /<div class="table"><table>/)
-})
-
-test('every article has a title and description, and no runbook diagram is left as code', () => {
-  assert.equal(readArticles().length, 5)
-  for (const [path, html] of Object.entries(files)) assert.ok(!html.includes('language-mermaid'), path)
 })

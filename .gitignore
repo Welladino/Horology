@@ -55,6 +55,5 @@ node_modules/
 .wrangler/
 
 # Reading pages written by frontend/pages.mjs at build time
-frontend/articles/
-frontend/guides/
+frontend/blog/
 frontend/privacy/

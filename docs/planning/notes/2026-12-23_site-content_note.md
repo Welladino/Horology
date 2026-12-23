@@ -24,3 +24,11 @@
 - `npm run ci` passes 17 tests. `tests/site-pages.test.mjs` fails on a link to a missing page or heading, a missing runbook, or a script or inline style, which the site's Content Security Policy would block.
 - Not yet checked visually in a browser; the dev server serves every new page with the top bar.
 - Runbook: [landing page](../../runbook/setup/landing_page.md).
+
+## Revised the same day, after the author's review
+- **One blog replaces the articles and the guides.** The runbooks are too detailed for the site and stay on GitHub. The blog (`/blog/`) has six posts on how Horology works (adding Goals) and five setup posts written in plain language (workspace, MCP, connecting a computer, Hermes, keeping up to date), each linking to its runbook. The runbook renderer was removed.
+- **Top bar:** Blog, Demo and a GitHub icon, last. How it works and Open workspace left the bar; **Open workspace** is the first button under the hero text.
+- **Full width,** as on IronPulse: pages use the whole window with side padding that grows with it, instead of a centred column.
+- **Landing page:** nine numbered sections (Capture, Plan, Run, Decide, Goals, Remember, Watch, Connect, Yours), each with a drawn piece of the app. On a large screen each sticks under the top bar and the next slides up over it, with CSS only. The FAQ is two columns.
+- The MCP setup post describes today's request-access path and says self-hosting is coming in step 7. The posts say plainly that MCP data is run for the user during early testing.
+- Sizes: landing page 7.1 kB, posts about 5 kB. `npm run ci` passes 16 tests.

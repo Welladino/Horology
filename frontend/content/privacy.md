@@ -20,6 +20,6 @@ description: This site stores nothing about you. Your Horology data stays in you
 
 - Your Pipeline, decisions and documents are Google Sheets, Docs and folders in your own Drive, under Google's terms.
 - Agents work under your own AI subscriptions, whose providers see what the agents read and write.
-- Your MCP services keep their records in a database you run.
+- Your MCP services keep their records in a database. During early testing it is run for you, with a separate space for each workspace.
 
-More detail: [What stays in your Google account](/articles/what-stays-yours/). Questions or problems: open an issue on [GitHub](https://github.com/Welladino/Horology/issues).
+More detail: [What stays in your Google account](/blog/what-stays-yours/). Questions or problems: open an issue on [GitHub](https://github.com/Welladino/Horology/issues).

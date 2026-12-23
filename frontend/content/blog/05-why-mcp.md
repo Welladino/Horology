@@ -1,6 +1,7 @@
 ---
 title: Why MCP is part of Horology
 description: The document graph gives agents a memory and the gateway gives them safe tools. Without them, every run starts from scratch.
+kind: Understand
 ---
 
 MCP, the Model Context Protocol, is how an AI assistant connects to outside tools. Claude, Codex and ChatGPT can all use MCP services you add to them. Horology needs two of its own.
@@ -18,9 +19,9 @@ Without memory, an agent asked about warehouse slotting has no idea you research
 
 Agents often need the web: a search, a page read, a published summary. Handing them your provider keys would let them do anything those keys allow. The **gateway** offers a few fixed tools instead, such as capped web search or reading one page, with the keys kept inside the service and a limit on each.
 
-## Why every user runs their own
+## Why every user will run their own
 
-Each person runs their own MCP services, with their own database and keys, just as each person runs their own script. Your documents and run records stay in a database you control, and nobody else's agents can reach them.
+Each person is moving to their own MCP services, with their own database and keys, just as each person runs their own script. Your documents and run records will then stay in a database you control, and nobody else's agents can reach them. During early testing the services are run for you, with a separate space for each workspace.
 
 You can run them on your own computer with Docker, which suits agents that also run on that computer. To use agents in Claude's or Codex's cloud sessions, the services need an address those sessions can reach, such as your own Google Cloud project.
 
@@ -28,4 +29,4 @@ You can run them on your own computer with Docker, which suits agents that also 
 
 The same pattern works for other tools: a small service with fixed operations, its keys kept inside, and access granted per person. A database service such as Supabase can be added this way as an optional custom MCP.
 
-The [MCP guide](/guides/mcp/) covers setting them up.
+The [MCP setup post](/blog/set-up-mcp/) covers setting them up.

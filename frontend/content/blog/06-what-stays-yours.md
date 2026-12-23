@@ -1,6 +1,7 @@
 ---
 title: What stays in your Google account
 description: Your queue, decisions and documents live in your own Sheets and Drive. Here is what the site, Google and your AI providers each see.
+kind: Understand
 ---
 
 Horology is built so that the records of your work belong to you. There is no Horology server holding your data, and no account to create with us.
@@ -28,7 +29,7 @@ Anyone can reach your script's address, but it answers only you: other visitors 
 
 - **Google** stores your Sheets, Drive and script, as it does for any Google file.
 - **Your AI providers** (Anthropic, OpenAI) see what agents read and write while they work, under your own subscription's terms.
-- **Your MCP services** keep a searchable copy of the documents you mark for the document graph, and a record of each agent run, in a database you run.
+- **Your MCP services** keep a searchable copy of the documents you mark for the document graph, and a record of each agent run, in a database. During early testing that database is run for you, with a separate space for each workspace; once you run your own services, it's yours.
 
 ## Sharing with others
 

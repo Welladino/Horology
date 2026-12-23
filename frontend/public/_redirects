@@ -1,0 +1,3 @@
+# Old addresses from the first version of the site (23 Dec 2026), before the articles and guides became the blog.
+/articles/* /blog/ 301
+/guides/* /blog/ 301

@@ -176,7 +176,7 @@ Checked read-only on 23 Dec 2026 (`production` branch). Every table below is sti
      - Sheet checks for new tabs and columns.
      Done: the author's script was updated to release 1 with `npm run update`. See the [setup and updates note](../notes/2026-12-23_setup-and-updates_note.md). Bringing the Starter Pack up to date moved to step 8.
   5. **Site content:** the top bar, the articles, the four setup guides built from the runbooks, and the privacy page.
-     Done, except the MCP guide, which is a placeholder until step 7 rewrites its runbooks. See the [site content note](../notes/2026-12-23_site-content_note.md).
+     Done as one blog instead of runbook-built guides; the MCP setup post is completed in step 7. See the [site content note](../notes/2026-12-23_site-content_note.md).
   6. **Pydantic on the MCP tools,** with the sync job's row checks. Run the graph sync first so the Sheet copies are current.
   7. **MCP for every user:** move the Supabase tools into their own custom service, then rewrite the MCP guides for self-deployment (local Docker or Google Cloud), including the custom-service pattern.
   8. **Remove live identifiers from the public repository,** last by the author's choice: `ORIGINAL_WEB_APP_URL`, `ORIGINAL_PIPELINE_SHEET_ID` and similar constants in `pipeline-decisions/src/Config.js` and `clickup-sync/src/Config.js`. Then make a new deployment so the published address stops working, since Git history keeps the old one. In the same step, bring the Starter Pack's Pipeline up to date by running `npm run setup` against its script.
