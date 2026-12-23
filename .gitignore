@@ -49,3 +49,6 @@ node_modules/
 
 # macOS
 .DS_Store
+
+# Wrangler local cache (Cloudflare Pages deploys)
+.wrangler/
