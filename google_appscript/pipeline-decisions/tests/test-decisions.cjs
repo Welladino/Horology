@@ -1,5 +1,7 @@
 // Offline tests: the decision rules, and the run against in-memory sheets. No Google access.
 const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:assert/strict'), path = require('node:path');
+// The strategist last read the goals two days ago, so its weekly schedule is on time whatever today is.
+const STRATEGIST_READ_ON = (d => (d.setDate(d.getDate() - 2), String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear()))(new Date());
 const dir = path.join(__dirname, '../src');
 const source = fs.readdirSync(dir).filter(n => n.endsWith('.js')).sort().map(n => fs.readFileSync(path.join(dir, n), 'utf8')).join('\n');
 
@@ -352,7 +354,7 @@ function goalWorkbooks() {
     ['9','09/12/2026','W-4 Competitor pricing','New watcher','','Horology','','Watch competitor prices','Prices move monthly.','',
       '','','','Proposed','',''],
     ['5','01/12/2026','strategist','Gap',GOAL_A,'Horology','','Paid ads test','No budget.','','Research','Codex','','Rejected','02/12/2026','No ad budget']],
-    goals: [['Goal link','Name','Due','Status','Read on'],[GOAL_A + '?view=1','Launch onboarding','31/01/2027','in progress','08/12/2026']]});
+    goals: [['Goal link','Name','Due','Status','Read on'],[GOAL_A + '?view=1','Launch onboarding','31/01/2027','in progress',STRATEGIST_READ_ON]]});
   w.pipeline.rows[0].push('Goal link','Created','Link type','URL','GitHub branch');
   w.pipeline.rows[1].push(GOAL_A,'','','','');
   w.pipeline.rows[2].push('','','','','');
@@ -834,7 +836,7 @@ test('Activity lists scheduled agents with their reports, proposals and whether 
   assert.equal(byName['Competitor pricing'].goalName, 'Launch onboarding');
   assert.equal(byName.Planner.state, 'paused');
   // The strategist writes no report; its last run is the newest Read on date, and its proposals come from Source.
-  assert.equal(byName.Strategist.lastDate, '08/12/2026');
+  assert.equal(byName.Strategist.lastDate, STRATEGIST_READ_ON);
   assert.equal(byName.Strategist.proposals, 3);
   assert.equal(byName.Strategist.waiting, 2);
   // Only titles that name a known agent are reports, newest first; the app never opens them.
