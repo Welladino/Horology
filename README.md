@@ -77,8 +77,8 @@ It is not currently designed for unrelated customers sharing one installation. S
 | Path | Purpose |
 | --- | --- |
 | `plugins/` | Source for the workflow, specialist and MCP-access skills distributed to Claude and Codex |
+| `frontend/` | Vue workspace source, the public landing page and sample demo ([runbook](docs/runbook/setup/landing_page.md)) |
 | `google_appscript/` | Pipeline workspace, decision handling and optional ClickUp synchronization |
-| `site/` | Public landing page and sample demo ([runbook](docs/runbook/setup/landing_page.md)) |
 | `mcp-servers/` | Restricted gateway and document-graph services |
 | `document-graph-core/` | Graph, search, entity, topic and run logic shared by the service and sync job |
 | `jobs/document-graph-sync/` | On-demand Sheets/Drive-to-Neon synchronization |

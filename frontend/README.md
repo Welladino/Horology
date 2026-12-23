@@ -7,6 +7,8 @@ npm ci
 npm run dev
 ```
 
+`npm run dev` serves the public site: the landing page (`index.html`) at `/` and the workspace (`demo/index.html`) at `/demo/`, running on sample data. `npm run build:site` writes that site to `dist/` for Cloudflare Pages ([landing page runbook](../docs/runbook/setup/landing_page.md)).
+
 `npm run build` packages Vue, JavaScript and CSS into `google_appscript/pipeline-decisions/src/Workspace.html`. `npm test` verifies that rebuilding reproduces that file. Run `python test_browser.py` from `frontend/` with Python Playwright and Chromium for desktop and mobile interaction tests. Run `npm test` in both Apps Script project directories for their server tests.
 
 The unchanged web app URL opens the classic workspace. After owner review and a separate deployment, `?ui=vue` opens the Vue workspace. The spreadsheet menu offers both entries. The Vue review form passes the version returned by getDecisionReview to submitDecisionReview, including the selected outcome, wording and note. The server owns validation and application. The classic workspace also supports revising prior decisions, folder browsing and item editing.

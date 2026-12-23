@@ -9,7 +9,7 @@ Two Google Apps Script projects support the subscription-agent workflow. Neither
 
 The decisions project is bound to the Pipeline workbook, so copying the workbook (File → Make a copy) copies it too. ClickUp Sync is standalone: it's optional, and it holds a ClickUp API token that a copy of the workbook must not carry.
 
-The workspace UI source is in [`frontend/`](../../../frontend/). Its build writes the bundled Vue page to `pipeline-decisions/src/Workspace.html`; `WebApp.js` serves that page by default. The Apps Script modules provide the Sheets, Drive and local runner endpoints.
+The workspace UI source is in [`frontend/`](../../../frontend/). Its build writes the bundled Vue page to `pipeline-decisions/src/Workspace.html`; `WebApp.js` serves that page by default. The Apps Script modules provide the Sheets, Drive and local runner endpoints. The same source is also built by Vite as a static site for Cloudflare Pages: the landing page at `/` and the workspace at `/demo/`, which runs on sample data because it has no Apps Script connection ([landing page runbook](../../runbook/setup/landing_page.md)).
 
 ## Where settings live
 
