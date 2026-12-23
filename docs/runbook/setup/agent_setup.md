@@ -34,7 +34,7 @@ From the `Horology` folder, check in order, and start at the first step that isn
 | `npx clasp show-authorized-user` names an account | clasp is signed in | 3 |
 | `google_appscript/pipeline-decisions/.horology.json` exists | The script is deployed | 2 |
 | The person says the workspace opened and they signed in | The workspace works | 5 |
-| The workspace's **Set up** page shows all required steps done | Setup is complete | 6 |
+| The workspace's **Set up** page shows all required steps done, and the MCP page shows both services connected | Setup is complete | 6 |
 
 ## 1. Get the code
 
@@ -101,24 +101,44 @@ Walk them through the workspace's **Set up** page, one step at a time. The page 
    - Codex: follow [Codex setup](../subscription-agents/codex_setup.md).
    - Their turn: press **I've installed them** on the Set up page.
 4. **Share with Horology.** Their turn: press **Share for me**.
-5. **Request MCP access.** Their turn: on the **MCP** page, check the details and press **Email the request**. Access comes later; carry on meanwhile.
+5. **Set up their own MCP.** The document graph and the gateway run as the person's own services. Ask first where they want them:
+   - **On this computer** (Docker): simplest, and enough for agents that run on this computer. Cloud sessions in Claude or Codex can't reach it. Follow [running all services](../docker/running_all_services.md).
+   - **On their own Google Cloud:** reachable from cloud sessions, but needs a Google Cloud project with billing. Follow [MCP deployment](../gcp/mcp_deployment.md), and explain each step as you go; ask before anything that costs money.
+   Then add the two connector addresses on the workspace's **MCP** page and to Claude or Codex.
 
-## 7. Optional extras
+   The MCP runbooks are being rewritten for self-hosting (step 7 of the [self-hosted plan](../../planning/research/2026-12-23_self-hosted-horology_research.md)). Until then, where a runbook assumes the founder's setup, stop and say what's unclear rather than guessing.
 
-Ask whether they want each one; skip it if not.
+## 7. First run
 
-- **Run agents from the workspace:** follow the [computer runner runbook](../subscription-agents/local_runner.md). Python setup: `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt` in `~/Horology`.
-- **Hermes:** follow the [Hermes runbook](../docker/hermes_setup.md). It needs Docker Desktop.
-
-## 8. First run
-
-Once MCP access is granted and the skills are installed:
+Once the MCP services are running and the skills are installed:
 1. Their turn: on the **Pipeline** page, press **New item**, give it a small research question, and set it to **Ready**.
 2. Ask them to start a new session and say "run the Ready items", or press **Request run** if a computer is connected.
 
 **Check:** the result waits in **Decisions**.
 
-Finish with a short summary: what's done, what's still waiting (usually MCP access), and how to update.
+Finish with a short summary: what's done, what's still waiting, and how to update.
+
+## Run agents on this computer
+
+The person asks for this with a prompt naming this section. It lets **Request run** in the workspace start Claude Code, Codex or Hermes on this computer. Details and recovery: [computer runner](../subscription-agents/local_runner.md).
+
+1. In `~/Horology`: `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`. Check `npx clasp show-authorized-user` still names the workspace's owner; the runner signs in with it.
+2. **Their turn:** in the workspace, open **Computers**, enter a name for this computer and `~/Horology` as the Horology folder, and press **Create connection command**, then **Copy command**. The code in it works once, for 10 minutes.
+3. **Their turn:** paste it into a **new** Terminal window and leave that window open. Don't run it yourself: the runner must keep running after this session ends. If it prints a document-graph sign-in link, they open it.
+4. **Check:** they see `Runner connected. Waiting for runs…`, and within a minute the computer shows as **Connected**.
+5. **Their turn:** press **Use** beside each agent it found (or **Copy a prompt to find it** and give you the prompt), **Save**, then **Turn on** local runs.
+
+After a restart, the computer's card has **Command to restart the runner**.
+
+## Add Hermes
+
+The person asks for this with a prompt naming this section. Hermes runs Horology's agents in Docker as three profiles: Coordinator, Operator and Explorer, each limited to its own kind of work. Keep those boundaries; don't widen a profile's access. Details and recovery: [Hermes setup](../docker/hermes_setup.md).
+
+1. **Check:** Docker Desktop is running (`docker info`), and this computer is connected ([Run agents on this computer](#run-agents-on-this-computer)). If Docker isn't installed, say so and point to [docker.com](https://www.docker.com/products/docker-desktop/); install only if they agree.
+2. From `~/Horology`: `./scripts/ops/hermes/bootstrap.sh`. The first run creates four private settings files and stops.
+3. **Their turn:** fill in the keys each profile needs. Tell them which file and which names, from [`hermes/README.md`](../../../hermes/README.md); open the files for them. Never type or paste a key yourself, and never print one.
+4. Run `./scripts/ops/hermes/bootstrap.sh` again. It builds and starts the three profiles.
+5. **Check:** [localhost:9119](http://localhost:9119) shows the profiles, and in the workspace **Computers → Hermes checks** passes.
 
 ## Updating
 

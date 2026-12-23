@@ -15,7 +15,7 @@ export function useWorkspace() {
     try {
       const state = await call('getLocalRunStatus', id)
       if (seq === generation) {worker.value = state; statusError.value = ''}
-    } catch (_) { if (seq === generation) statusError.value = 'Could not refresh run status. Showing the last known state; try Refresh status.' }
+    } catch (_) { if (seq === generation) statusError.value = 'Could not refresh run status. Showing the last known state. Try Refresh status.' }
     finally { checking = false }
   }
   onMounted(()=>{timer = setInterval(refreshStatus,15000)})
@@ -70,7 +70,7 @@ export function useWorkspace() {
       else if (method === 'releaseLocalRun') {worker.value = result; statusError.value = ''; toast.success('Request released. You can request a run again.')}
       else if (method === 'reviseDecisionReview') {
         detail.value = {...detail.value,...recorded(input),revisable:false}
-        toast.success('Decision revised; Pipeline updated.')
+        toast.success('Decision revised and Pipeline updated.')
       } else {
         detail.value = {...detail.value,...recorded(input),editable:false}
         if (result.warning) toast.warning(result.warning)

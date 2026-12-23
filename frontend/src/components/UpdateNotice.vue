@@ -21,7 +21,7 @@ const label=computed(()=>props.release ? 'release '+props.release : 'a release b
     </main>
   </div>
   <div v-else class="notice update-banner" role="status">
-    <span>An update for your workspace script is ready: you have {{label}}, the site is release {{SITE_RELEASE}}. <a :href="RELEASE_NOTES" target="_blank" rel="noopener">What's new</a></span>
+    <span>An update for your workspace script is ready. You have {{label}}, and the site is release {{SITE_RELEASE}}. <a :href="RELEASE_NOTES" target="_blank" rel="noopener">What's new</a></span>
     <details><summary>How to update</summary><ol class="update-steps"><li v-for="command in UPDATE_COMMANDS" :key="command"><code>{{command}}</code></li><li>Reload this page.</li></ol></details>
   </div>
 </template>

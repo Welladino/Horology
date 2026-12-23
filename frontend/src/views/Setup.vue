@@ -178,7 +178,7 @@ async function markSkills(done){const result=await run('skills','setSetupSkills'
       <template v-else-if="selected==='sheets'">
         <header class="setup-head"><span class="setup-num">After an update</span><h2>Check your Sheets</h2>
           <span v-if="sheetCheck" class="setup-chip" :class="sheetCheck.missing ? 'y' : 'g'">{{sheetCheck.missing ? sheetCheck.missing+' missing' : 'Up to date'}}</span></header>
-        <p class="setup-lead">A new release can need a tab or column your Sheets don't have yet. This checks your Pipeline and your own copies of the registers. <b>Add missing</b> only adds tabs and columns at the end; it never moves, renames or deletes anything.</p>
+        <p class="setup-lead">A new release can need a tab or column your Sheets don't have yet. This checks your Pipeline and your own copies of the registers. <b>Add missing</b> only adds tabs and columns at the end. It never moves, renames or deletes anything.</p>
         <div class="setup-actions"><BaseButton :variant="sheetCheck ? 'secondary' : 'primary'" :disabled="saving==='sheets'" @click="checkSheets"><PhArrowClockwise :size="15" aria-hidden="true"/> {{saving==='sheets' && !sheetCheck ? 'Checking…' : sheetCheck ? 'Check again' : 'Check now'}}</BaseButton>
           <BaseButton v-if="sheetGaps.length" variant="primary" :disabled="saving==='sheets'" @click="addSheetParts">Add missing</BaseButton></div>
         <ul v-if="sheetCheck" class="setup-checks">
@@ -239,7 +239,7 @@ async function markSkills(done){const result=await run('skills','setSetupSkills'
             <section>
               <h3>Hermes <span class="setup-optional">Optional</span></h3>
               <ol>
-                <li>On the Mac that runs Docker, run <code>./scripts/ops/hermes/bootstrap.sh</code> in your Horology folder. It installs Hermes's Horology skills from that folder; run it again after each update.</li>
+                <li>On the Mac that runs Docker, run <code>./scripts/ops/hermes/bootstrap.sh</code> in your Horology folder. It installs Hermes's Horology skills from that folder. Run it again after each update.</li>
                 <li>Connect Composio and Modal in Hermes, then open <b>Hermes checks</b> on the Computers page and press <b>Check now</b>.</li>
               </ol>
             </section>
@@ -280,7 +280,7 @@ async function markSkills(done){const result=await run('skills','setSetupSkills'
         </template>
 
         <template v-else-if="step.key==='computer'">
-          <p class="setup-text">Create a connection command on the Computers page and paste it into Terminal on your Mac. You can skip this and start runs yourself: ask Claude Code or Codex to "run the Ready items". If Hermes runs on the same Mac, the runner checks it too.</p>
+          <p class="setup-text">Create a connection command on the Computers page and paste it into Terminal on your Mac. You can skip this and start runs yourself. Ask Claude Code or Codex to "run the Ready items". If Hermes runs on the same Mac, the runner checks it too.</p>
           <div class="setup-actions"><BaseButton variant="primary" @click="emit('navigate','Computers')">Open Computers <PhArrowRight :size="15" aria-hidden="true"/></BaseButton></div>
         </template>
 

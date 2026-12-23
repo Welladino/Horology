@@ -8,12 +8,24 @@
 import {Marked} from 'marked'
 import {mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync} from 'node:fs'
 import {posix} from 'node:path'
+import {execFileSync} from 'node:child_process'
 
 const FRONT = new URL('./', import.meta.url).pathname
 export const GITHUB = 'https://github.com/Welladino/Horology'
 export const OUTPUT_DIRS = ['blog', 'setup', 'privacy']
-// The guide the setup prompt points agents at; the site shows it at /setup/agent/.
+// The guide the setup prompts point agents at. People read it on GitHub.
 export const AGENT_GUIDE = 'docs/runbook/setup/agent_setup.md'
+// Links to files in the repository use the branch the site was built from, so a page never links to a file that
+// only exists on another branch. Cloudflare's build sets WORKERS_CI_BRANCH; locally it is the checked-out branch.
+function currentBranch() {
+  try {
+    const name = execFileSync('git', ['rev-parse', '--abbrev-ref', 'HEAD'], {cwd: new URL('.', import.meta.url), encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore']}).trim()
+    return name && name !== 'HEAD' ? name : ''
+  } catch { return '' }
+}
+export const REF = process.env.WORKERS_CI_BRANCH || currentBranch() || 'main'
+const repoFile = path => GITHUB + '/blob/' + REF + '/' + path
+const GUIDE_URL = repoFile(AGENT_GUIDE)
 
 export const escape = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
@@ -23,7 +35,7 @@ export function topBar(section = '') {
   const link = (label, href, key) => `<a href="${href}"${key === section ? ' aria-current="page"' : ''}>${label}</a>`
   return `<header class="top">
   <a class="logo" href="/">HOROLOGY</a>
-  <nav class="nav" aria-label="Main">${link('Blog', '/blog/', 'blog')}${link('Demo', '/demo/', 'demo')}<a class="gh" href="${GITHUB}" aria-label="Horology on GitHub" title="GitHub">${GITHUB_ICON}</a></nav>
+  <nav class="nav" aria-label="Main">${link('Blog', '/blog/', 'blog')}${link('Demo', '/demo/', 'demo')}${link('Set up', '/setup/', 'setup')}<a class="gh" href="${GITHUB}" aria-label="Horology on GitHub" title="GitHub">${GITHUB_ICON}</a></nav>
 </header>`
 }
 
@@ -88,7 +100,10 @@ export function render(markdown) {
       return `<h${depth} id="${id}">${inner}</h${depth}>\n`
     }
   }})
-  return marked.parse(markdown).replace(/<table>/g, '<div class="table"><table>').replace(/<\/table>/g, '</table></div>')
+  // Only Markdown tables (a bare <table>) get the scrolling wrapper; a post's own HTML table is left alone.
+  // Posts link to the repository's main branch; the built page links to the branch the site was built from.
+  return marked.parse(markdown).replace(/<table>([\s\S]*?)<\/table>/g, '<div class="table"><table>$1</table></div>')
+    .replace(/(https:\/\/github\.com\/Welladino\/Horology\/(?:blob|tree)\/)main\//g, '$1' + REF + '/')
 }
 
 export function readPosts(dir = FRONT + 'content/blog/') {
@@ -122,154 +137,91 @@ ${setUpRow}
 const setUpRow = `<a class="go-setup" href="/setup/"><span><span class="k">Ready?</span><b>Set up your own Horology</b></span><span class="row-go" aria-hidden="true">→</span></a>`
 
 function blogIndex(all) {
-  return page({title: 'Blog', description: 'How Horology works: the Pipeline, the agents, your decisions and what stays yours.', section: 'blog',
+  return page({title: 'Blog', description: 'How Horology works, why it was built, and what stays yours.', section: 'blog',
     body: `<div class="w doc wide">
 <h1>Blog</h1>
-<p class="lede">How Horology works: the Pipeline, the agents, your decisions and what stays yours. To set up your own, follow the <a href="/setup/">setup guide</a>.</p>
+<p class="lede">How Horology works, why it was built, and what stays yours. To set up your own, follow the <a href="/setup/">setup guide</a>.</p>
 <ol class="rows">${all.map((p, i) => row(p, i + 1)).join('')}</ol>
 ${setUpRow}
 </div>`})
 }
 
-// The setup guide: content/setup.md, in IronPulse's setup style. "## " starts a step, with Short:, Time: and Visual:
-// under it; "# When you're set up" starts the extras below the steps. The page shows one step at a time with CSS
-// :target alone (no script): each step carries the step row, with itself lit and the earlier ones ticked.
-const KEY = /^(Short|Time|Visual): (.*)$/
+// The setup page: content/setup.md, a stack of prompts to paste into Claude Code or Codex. Each "# " section is one
+// prompt: Lede: and Short: say what it's for, Prompt: is the text, Expect: lines are "icon | bold | rest", and
+// "- who | title | line" items (who: agent, you, both or end) say what happens, in order. The first is the setup
+// itself; the rest are layered after it. Each points the agent at a section of the agent guide.
+const WHO = {agent: 'Your agent', you: 'Your turn', both: 'Together', end: 'Done'}
 export function readSetup(file = FRONT + 'content/setup.md') {
   const {meta, body} = frontMatter(readFileSync(file, 'utf8'))
-  const parse = chunk => chunk.split(/^## /m).slice(1).map(sc => {
-    const lines = sc.split('\n'), title = lines.shift().trim(), info = {}
-    while (lines.length && KEY.test(lines[0])) { const [, k, v] = lines.shift().match(KEY); info[k.toLowerCase()] = v.trim() }
-    return {title, id: slugify(title), ...info, body: lines.join('\n').trim()}
+  const layers = body.split(/^# /m).slice(1).map(chunk => {
+    const lines = chunk.split('\n'), title = lines.shift().trim()
+    const layer = {title, id: slugify(title), expect: [], flow: []}
+    for (const line of lines) {
+      const key = line.match(/^(Lede|Short|Prompt): (.+)$/)
+      if (key) layer[key[1].toLowerCase()] = key[2].trim()
+      else if (line.startsWith('Expect: ')) layer.expect.push(line.slice(8).split(' | ').map(t => t.trim()))
+      else if (line.startsWith('- ')) {
+        const [who, step, text] = line.slice(2).split(' | ').map(t => t.trim())
+        if (!WHO[who]) throw Error('setup.md: "' + title + '": unknown who "' + who + '"')
+        layer.flow.push({who, step, text})
+      }
+    }
+    if (!layer.prompt || !layer.flow.length) throw Error('setup.md: "' + title + '" needs Prompt: and at least one step')
+    return layer
   })
-  const [main, after = ''] = body.split(/^# .*$/m)
-  const steps = parse(main), extras = parse(after)
-  for (const s of steps) if (!s.short || !s.time || !VISUALS[s.visual]) throw Error('setup.md: step "' + s.title + '" needs Short:, Time: and a known Visual:')
-  return {meta, steps, extras}
+  return {meta, layers}
 }
 
-// Drawings of the screens met during setup: only the parts to find, with numbers matching the step's instructions.
-// Plain HTML and CSS, so they don't go stale with every small change Google makes. Styles: landing.css (.mk-*).
-const pin = n => `<i class="mk-pin" aria-hidden="true">${n}</i>`
-const win = (url, body, cls = '') => `<div class="mk-win${cls ? ' ' + cls : ''}"><div class="mk-bar" aria-hidden="true"><i></i><i></i><i></i><span>${url}</span></div><div class="mk-body">${body}</div></div>`
-const term = (rows, cls = '') => win('Terminal', `<div class="mk-term">${rows.join('')}</div>`, 'is-term' + (cls ? ' ' + cls : ''))
-const cmd = (text, n) => `<p><span class="mk-ps">$</span> ${text}${n ? pin(n) : ''}</p>`
-const out = text => `<p class="mk-out">${text}</p>`
-const lines = n => `<span class="mk-lines" aria-hidden="true">${'<i></i>'.repeat(n)}</span>`
-const grid = '<div class="mk-grid" aria-hidden="true"></div>'
-const VISUALS = {
-  'terminal-clone': () => term([cmd('git clone https://github.com/Welladino/Horology.git', 2), out("Cloning into 'Horology'… done."),
-    cmd('cd Horology/google_appscript/pipeline-decisions'), cmd('npm install'), out('added 112 packages in 4s')], 'is-tall'),
-  'sheet-copy': () => win('docs.google.com/spreadsheets', `<div class="mk-menubar"><span class="is-hit">File${pin(2)}</span><span>Edit</span><span>View</span><span>Insert</span><span>Extensions</span></div>
-<div class="mk-menu"><span>New</span><span>Open</span><span class="is-hit">Make a copy</span><span>Download</span></div>${grid}`) +
-    win('docs.google.com/spreadsheets/…/copy', `<div class="mk-dialog"><b>Copy document</b><span class="mk-field"><small>Name</small>Copy of Horology — Pipeline</span><div class="mk-btns"><span class="mk-btn">Cancel</span><span class="mk-btn is-main is-hit">Make a copy</span></div></div>`, 'is-small'),
-  'script-id': () => win('script.google.com/…/settings', `<div class="mk-split"><div class="mk-side" aria-hidden="true"><span></span><span></span><span class="is-hit">⚙${pin(1)}</span></div>
-<div class="mk-main"><b class="mk-h">Project Settings</b>${lines(2)}<b class="mk-h2">IDs</b><div class="mk-id is-hit"><span><small>Script ID</small><code>1AbC…9xYz</code></span><span class="mk-btn">Copy</span></div></div></div>`) +
-    term([cmd('npx clasp login'), out('You are logged in as you@example.com.'), cmd('npm run setup'), `<p>? Script ID: <b>1AbC…9xYz</b>${pin(3)}</p>`, out('✓ Published Horology release 1')]),
-  'editor-run': () => win('script.google.com/…/edit', `<div class="mk-tools"><span class="mk-btn is-hit">▶ Run</span><span class="mk-btn">Debug</span><span class="mk-select is-hit">checkBridgeAccount ▾${pin(1)}</span></div>
-<div class="mk-code" aria-hidden="true">${lines(4)}</div><div class="mk-log"><small>Execution log</small><p>The script runs as you@example.com. Owner check passes.</p></div>`) +
-    win('docs.google.com/spreadsheets', `<div class="mk-menubar"><span>File</span><span>Edit</span><span>View</span><span class="is-hit">Extensions${pin(3)}</span></div>
-<div class="mk-menu is-right"><span>Add-ons</span><span>Apps Script</span><span class="is-hit">Horology › Open Horology workspace</span></div>`, 'is-small'),
-  'workspace-setup': () => win('…/app/#setup', `<div class="mk-app"><b>HOROLOGY</b><span class="mk-pill is-hit">Set up 2/5${pin(1)}</span></div>
-<ul class="mk-checks"><li class="is-done"><i>✓</i>Copy your registers</li><li class="is-done"><i>✓</i>Add your folders</li><li class="is-hit"><i>3</i>Install the Horology skills${pin(2)}</li><li><i>4</i>Share with Horology</li><li><i>5</i>Request MCP access${pin(3)}</li><li><i>6</i>Connect a computer <small>Optional</small></li></ul>`, 'is-tall')
+// The setup index: a card for each prompt, with how its steps split between your agent and you.
+const minutes = layer => (layer.expect.find(e => e[0] === '⏱') || [])[1] || ''
+const steps = layer => layer.flow.filter(f => f.who !== 'end')
+function setupCard(layer, i) {
+  const all = steps(layer), share = who => all.filter(f => f.who === who).length
+  const parts = [share('agent') && share('agent') + ' by your agent', share('both') && share('both') + ' together', share('you') && share('you') + ' by you'].filter(Boolean).join(' · ')
+  return `<a class="sc" href="/setup/${layer.id}/">
+<span class="sc-n">${i ? 'Then' : 'Start here'}</span>
+<b class="sc-t">${escape(layer.title)}</b>
+<span class="sc-why">${escape(layer.short || '')}</span>
+<span class="sc-viz"><span class="sc-bar" aria-hidden="true">${all.map(f => `<i class="is-${f.who}"></i>`).join('')}</span><span>${all.length} steps · ${escape(parts)}${minutes(layer) ? ' · ' + escape(minutes(layer).replace(/\.$/, '').toLowerCase()) : ''}</span></span>
+<span class="sc-go" aria-hidden="true">→</span>
+</a>`
 }
 
 function setupPage() {
-  const {meta, steps, extras} = readSetup()
-  const two = n => String(n).padStart(2, '0')
-  const stage = at => `<nav class="su-stage" aria-label="Setup steps"><ol>${steps.map((s, i) =>
-    `<li><a href="#${s.id}"${i === at ? ' class="is-on" aria-current="step"' : i < at ? ' class="is-done"' : ''}><i aria-hidden="true">${i < at ? '✓' : two(i + 1)}</i><span><b>${escape(s.title)}</b><small>${escape(s.short)}</small></span></a></li>`).join('')}</ol></nav>`
-  const sections = steps.map((s, i) => `<section class="su-step" id="${s.id}" aria-labelledby="${s.id}-h">
-${stage(i)}
-<div class="su-pane">
-<div class="su-text">
-<span class="su-label">Step ${i + 1} of ${steps.length} · ${escape(s.time)}</span>
-<h2 id="${s.id}-h">${escape(s.title)}</h2>
-<div class="su-md">
-${render(s.body)}
-</div>
-<div class="su-nav">${i ? `<a class="b b2" href="#${steps[i - 1].id}">← Back</a>` : '<span></span>'}${i < steps.length - 1 ? `<a class="b b1" href="#${steps[i + 1].id}">Next: ${escape(steps[i + 1].title)} →</a>` : `<a class="b b1" href="#after">When you're set up ↓</a>`}</div>
-</div>
-<figure class="su-visual" aria-label="What ${escape(s.title.toLowerCase())} looks like">${VISUALS[s.visual]()}</figure>
-</div>
-</section>`).join('\n')
-  const cards = extras.map(e => `<details class="su-extra" id="${e.id}"><summary><b>${escape(e.title)}</b><small>${escape(e.short || '')}</small></summary><div class="su-md">${render(e.body)}</div></details>`).join('\n')
-  const quote = t => escape(t).replace(/(https:\/\/\S+|docs\/\S+\.md)/g, '<code>$1</code>')
-  const agent = `<section class="ag" aria-labelledby="ag-h">
-<div class="ag-main">
-<h2 id="ag-h">Set up with your agent</h2>
-<p class="ag-lede">About 30 minutes, mostly waiting. You need Claude Code or Codex on your computer; your subscription covers it.</p>
-<div class="ag-tabs" role="radiogroup" aria-label="Your agent">
-<input type="radio" name="agent" id="ag-claude" checked><label for="ag-claude">Claude Code</label>
-<input type="radio" name="agent" id="ag-codex"><label for="ag-codex">Codex</label>
-<div class="ag-prompt">
-<small>Starter prompt</small>
-<p id="ag-prompt">${quote(meta.prompt)}</p>
-<div class="ag-row"><button type="button" class="b b1" data-copy="ag-prompt">Copy prompt</button><span class="ag-where ag-for-claude">Paste it into Claude Code: in Terminal, type <code>claude</code>.</span><span class="ag-where ag-for-codex">Paste it into Codex: in Terminal, type <code>codex</code>.</span></div>
-</div>
-</div>
-<ol class="ag-how">
-<li><span><b>Open your agent</b> in Terminal and paste the prompt.</span></li>
-<li><span><b>Do what it asks.</b> It tells you when, and what to click.</span></li>
-<li><span><b>It ends with a test run:</b> a first item in your Pipeline, waiting in Decisions for you.</span></li>
-</ol>
-<div class="ag-you"><h3>What only you do</h3><ul>
-<li>Sign in to Google when the browser opens.</li>
-<li>Turn on the Apps Script API: one switch.</li>
-<li>Allow access the first time your workspace opens.</li>
-<li>Name your areas of work, and press a few buttons in the workspace.</li>
-</ul></div>
-<a class="ag-read" href="/setup/agent/"><span><b>What your agent will do</b><small>Read the steps it follows, before you start.</small></span><span aria-hidden="true">→</span></a>
-</div>
-<figure class="ag-chat" aria-label="An example of setting up with an agent">
-<div class="mk-bar" aria-hidden="true"><i></i><i></i><i></i><span>Terminal · claude</span></div>
-<div class="ag-msgs">
-<p class="ag-m is-you">Set up Horology for me. Clone https://github.com/Welladino/Horology …</p>
-<p class="ag-tool">git clone … Horology <b>✓</b><br>node -v → v22.12.0 <b>✓</b><br>npm install <b>✓ 112 packages</b></p>
-<p class="ag-m">The code is in <b>~/Horology</b>. Next I'll connect to your Google account. A browser window will open.</p>
-<p class="ag-m is-ask"><b>Your turn:</b> sign in with the Google account you want Horology in, then press <b>Allow</b>. Tell me when it says you're logged in.</p>
-<p class="ag-m is-you">done</p>
-<p class="ag-m is-ask"><b>Your turn:</b> I've opened the Apps Script settings. Turn on <b>Google Apps Script API</b>, then say go.</p>
-<p class="ag-m is-you">go</p>
-<p class="ag-tool">npm run setup <b>✓ release 1 published</b><br>ping /exec → {"ok":true,"release":1} <b>✓</b></p>
-<p class="ag-m">Your script is live. Next: open your workspace for the first time.</p>
-</div>
-<figcaption class="ag-progress"><span class="is-done">Code</span><span class="is-done">Google sign-in</span><span class="is-done">Script</span><span class="is-now">Workspace</span><span>Agents</span><span>Folders</span><span>First run</span></figcaption>
-</figure>
-</section>`
-  return page({title: meta.title, description: meta.description, section: 'setup', scripts: ['/copy.js'], body: `<div class="su">
-<header class="su-intro"><p class="k">Setup</p><h1>Set up <em>your own.</em></h1><p>${escape(meta.description)}</p></header>
-${agent}
-<section class="su-manual" aria-labelledby="su-manual-h">
-<h2 id="su-manual-h">Prefer to do it yourself?</h2>
-<p>The same setup by hand, in five steps, each with a picture of the screen. About 40 minutes.</p>
-<div class="su-steps">
-${sections}
-</div>
-</section>
-<section class="su-after" id="after">
-<h2>When you're set up</h2>
-<div class="su-extras">
-${cards}
-</div>
-<p class="su-fine">The runbooks on GitHub cover every option and how to recover from problems: <a href="${GITHUB}/blob/main/docs/runbook/setup/setup.md">setup</a>, <a href="${GITHUB}/blob/main/docs/runbook/subscription-agents/site_bridge.md">the site bridge</a>, <a href="${GITHUB}/blob/main/docs/runbook/subscription-agents/local_runner.md">the computer runner</a> and <a href="${GITHUB}/blob/main/docs/runbook/docker/hermes_setup.md">Hermes</a>.</p>
-</section>
+  const {meta, layers} = readSetup()
+  return page({title: meta.title, description: meta.description, section: 'setup', body: `<div class="su">
+<header class="su-intro"><h1>Set up <em>your own.</em></h1><p>Horology is set up by your agent. Pick a card, copy its prompt into Claude Code or Codex, and it does the work, stopping each time it needs you.</p></header>
+<nav class="scs" aria-label="Setup prompts">
+${layers.map(setupCard).join('\n')}
+</nav>
+<p class="su-fine">Want to see exactly what your agent follows? <a href="${GUIDE_URL}">What your agent will do</a>. The runbooks on GitHub cover every option: <a href="${repoFile('docs/runbook/setup/setup.md')}">setup</a>, <a href="${repoFile('docs/runbook/subscription-agents/local_runner.md')}">the computer runner</a> and <a href="${repoFile('docs/runbook/docker/hermes_setup.md')}">Hermes</a>.</p>
 </div>`})
 }
 
-// The agent guide, for people to read before they paste the prompt. Its links are relative to docs/runbook/setup/
-// in the repository, so on the site they point at GitHub; links within the page stay.
-function agentPage() {
-  const md = readFileSync(FRONT + '../' + AGENT_GUIDE, 'utf8')
-  const base = GITHUB + '/blob/main/' + AGENT_GUIDE
-  const body = md.replace(/^# .+\n/, '').replace(/\]\((?!https?:|#|\/)([^)]+)\)/g, (_, href) => '](' + new URL(href, base).href + ')')
-  return page({title: 'What your agent will do', description: 'The steps an agent follows to set up Horology for you.', section: 'setup', body: `<div class="w doc">
-<p class="crumbs"><a href="/setup/">Set up</a> · <a href="${base}">${escape(AGENT_GUIDE)}</a></p>
-<h1>What your agent will do</h1>
-<p class="lede">The starter prompt points your agent at this file in the code it downloads, so the steps always match the release you install. This is the same file, here for you to read first.</p>
-<article class="prose">
-${render(body)}
-</article>
+// One prompt's page: a hero, the prompt to copy, what to expect, then what happens as rows joined by a line.
+function setupLayerPage(layer, all) {
+  const id = layer.id, section = layer.prompt.match(/"([^"]+)" section/)
+  const guide = GUIDE_URL + (section ? '#' + slugify(section[1]) : '')
+  const others = all.filter(l => l !== layer)
+  return page({title: layer.title, description: layer.short || layer.lede || layer.title, section: 'setup', scripts: ['/copy.js'], body: `<div class="w doc sp">
+<h1>${escape(layer.title)}</h1>
+<p class="lede">${escape(layer.lede || layer.short || '')}</p>
+${layer.expect.length ? `<ul class="sp-tags" aria-label="What to expect">${layer.expect.map(([icon, bold, rest]) => `<li title="${escape(rest || '')}"><i aria-hidden="true">${icon}</i>${escape(bold.replace(/\.$/, ''))}</li>`).join('')}</ul>` : ''}
+<div class="ag-box">
+<input type="checkbox" id="${id}-all" class="ag-toggle">
+<div class="ag-line"><code id="${id}-prompt">${escape(layer.prompt)}</code><button type="button" class="b b1" data-copy="${id}-prompt">Copy</button></div>
+<label for="${id}-all" class="ag-more"><span class="ag-show">Show the whole prompt</span><span class="ag-hide">Show less</span></label>
+</div>
+<section class="sp-flow" aria-labelledby="${id}-what">
+<h2 id="${id}-what">What happens</h2>
+<ol class="sp-rows">
+${layer.flow.map((f, n) => `<li class="is-${f.who}"><span class="sp-n" aria-hidden="true">${f.who === 'end' ? '✓' : String(n + 1).padStart(2, '0')}</span><span class="sp-b"><b>${escape(f.step)}</b><span>${escape(f.text)}</span></span><span class="sp-who">${WHO[f.who]}</span></li>`).join('\n')}
+</ol>
+<p class="sp-guide"><a href="${guide}">Every step your agent follows, and what it never does →</a></p>
+</section>
+</div>
+<div class="su">
+<nav class="sp-more" aria-label="Other setup prompts"><p class="k">Other prompts</p><div class="scs is-small">${others.map(l => setupCard(l, all.indexOf(l))).join('\n')}</div></nav>
 </div>`})
 }
 
@@ -293,7 +245,8 @@ export function generate(out = FRONT) {
   write('blog/index.html', blogIndex(posts))
   posts.forEach(p => write(`blog/${p.slug}/index.html`, postPage(p, posts)))
   write('setup/index.html', setupPage())
-  write('setup/agent/index.html', agentPage())
+  const {layers} = readSetup()
+  for (const layer of layers) write('setup/' + layer.id + '/index.html', setupLayerPage(layer, layers))
   write('privacy/index.html', privacyPage())
   const inputs = Object.fromEntries(Object.keys(files).map(path => [path.replace(/\/index\.html$/, '').replace(/\//g, '-'), out + path]))
   return {inputs, files}
@@ -309,12 +262,10 @@ export default function sitePages() {
       return html.replace('<!--site-top-->', topBar('home')).replace('<!--site-foot-->', footer())
     },
     configureServer(server) {
-      // Saving a post, the setup page, the agent guide or the privacy page rebuilds the pages and reloads the browser.
+      // Saving a post, the setup page or the privacy page rebuilds the pages and reloads the browser.
       const content = FRONT + 'content'
       server.watcher.add(content)
-      const guide = FRONT + '../' + AGENT_GUIDE
-      server.watcher.add(guide)
-      server.watcher.on('change', file => { if (file.startsWith(content) || file === guide) { generate(); server.ws.send({type: 'full-reload'}) } })
+      server.watcher.on('change', file => { if (file.startsWith(content)) { generate(); server.ws.send({type: 'full-reload'}) } })
     }
   }
 }

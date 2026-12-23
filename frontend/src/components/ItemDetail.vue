@@ -88,7 +88,7 @@ const workerLabel = computed(()=>!props.worker ? 'Run status unavailable' : !pro
               <span class="worker-help" tabindex="0" role="note" aria-label="Check-in shows connectivity, not whether the agent CLIs are installed. A running session may stop check-ins for a while." data-tooltip="Shows connectivity, not whether the agent CLIs are installed."><PhQuestion :size="14" aria-hidden="true"/></span></div>
             <p v-if="statusError" class="panel-hint panel-hint--attention" role="alert">{{statusError}}</p>
             <p v-if="blocked" id="run-reason" class="panel-hint">{{blocked}}</p>
-            <p v-else-if="!worker?.online" class="panel-hint">You can queue a request now; it waits until the runner connects.</p>
+            <p v-else-if="!worker?.online" class="panel-hint">You can queue a request now, and it waits until the runner connects.</p>
           </section>
           <section class="panel-section"><span class="eyebrow">LATEST RUN</span>
             <div v-if="request" class="latest-run" :class="{'latest-run--stuck':stuck}" role="status"><b>{{stuck ? 'Stuck · ' : ''}}{{runLabels[request.state] || request.state}}</b>

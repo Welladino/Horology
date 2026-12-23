@@ -45,7 +45,7 @@ function tone(n){
 </script>
 
 <template>
-  <div ref="viewport" class="trace-viewport" tabindex="0" aria-label="Goal trace; scroll sideways on a narrow screen to see every lane">
+  <div ref="viewport" class="trace-viewport" tabindex="0" aria-label="Goal trace. Scroll sideways on a narrow screen to see every lane">
     <svg :viewBox="`0 0 ${width} ${height}`" :width="width" :height="height" role="group" aria-label="The goal, its proposals, Pipeline items, decisions and documents">
       <defs><marker v-for="(color,kind) in KINDS" :id="'trace-'+kind" :key="kind" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" :style="{fill:color}"/></marker></defs>
       <g v-for="(lane,i) in lanes" :key="lane.type"><rect class="trace-band" :class="lane.type" :x="i*laneW" y="0" :width="laneW" :height="height"/><text class="trace-title" :x="PAD+i*laneW" y="34">{{lane.label}}</text><text class="trace-count" :x="(i+1)*laneW-PAD" y="34" text-anchor="end">{{lane.count||''}}</text></g>

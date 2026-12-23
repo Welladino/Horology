@@ -12,7 +12,7 @@ description: This site stores nothing about you. Your Horology data stays in you
 
 ## The workspace
 
-- Your browser keeps two things for the workspace: your script's address and a sign-in session that lasts 12 hours. Signing out, or clearing the site's data in your browser, removes them.
+- Your browser keeps two things for the workspace, your script's address and a sign-in session that lasts 12 hours. Signing out, or clearing the site's data in your browser, removes them.
 - The workspace page talks directly to your own Apps Script in your Google account. The site's server never sees those calls or your data.
 - The [demo](/demo/) runs on sample data in your browser and sends nothing anywhere.
 

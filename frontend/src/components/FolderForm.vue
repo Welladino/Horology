@@ -65,7 +65,7 @@ function entityOf(r){const v=view(r);return v.Entity==='—'?'':v.Entity}
 function entityHint(r){
   if(kindOf(r)==='domain')return 'A domain has no entity. Add its entities as folders inside it.'
   if(entityEditable(r))return r.entity.trim()?'This folder becomes the '+r.entity.trim()+' entity, and folders inside it belong to it.':'Optional. Type a business, product or client name to make this folder an entity.'
-  return entityOf(r)?'Comes from the entity folder it is inside.':'None: its parent folder has no entity.'
+  return entityOf(r)?'Comes from the entity folder it is inside.':'None, because its parent folder has no entity.'
 }
 // Where a row can go: a new domain, a listed folder that holds others, or a row above that will.
 function placesFor(r){

@@ -292,7 +292,7 @@ const proposals=[
   {id:'11',created:'10/12/2026',source:'strategist',kind:'Missing link',goalLink:GOAL_STORE,domain:'Editorial',entity:'',title:'Link #42 to the store launch goal',
     why:'#42 plans the editorial cadence for launch week, but has no Goal link.',evidence:[],type:'',agent:'',pipelineId:'42',status:'Proposed',decided:'',reason:''},
   {id:'10',created:'09/12/2026',source:'W-4 Competitor pricing',kind:'New watcher',goalLink:'',domain:'Product',entity:'',title:'Watch competitor price changes monthly',
-    why:'Two competitors changed prices in November; a monthly check would catch the next change.',evidence:[{text:'Pricing notes',url:'https://example.org/pricing'}],type:'',agent:'',pipelineId:'',status:'Proposed',decided:'',reason:''},
+    why:'Two competitors changed prices in November, so a monthly check would catch the next change.',evidence:[{text:'Pricing notes',url:'https://example.org/pricing'}],type:'',agent:'',pipelineId:'',status:'Proposed',decided:'',reason:''},
   {id:'9',created:'08/12/2026',source:'strategist',kind:'Risk',goalLink:GOAL_ONBOARD,domain:'Product',entity:'',title:'Onboarding goal has nothing in progress this week',
     why:'Both items wait on decisions.',evidence:[],type:'',agent:'',pipelineId:'',status:'Proposed',decided:'',reason:''},
   {id:'7',created:'01/12/2026',source:'strategist',kind:'Gap',goalLink:GOAL_STORE,domain:'Editorial',entity:'',title:'Paid ads test for launch',

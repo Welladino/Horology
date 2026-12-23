@@ -37,7 +37,7 @@ onMounted(load)
       </section>
 
       <section class="capture-section">
-        <header class="capture-section-head"><span class="capture-step" aria-hidden="true">2</span><div><h2>Where does it belong?</h2><p>Domain is required; type and entity help filtering and routing.</p></div></header>
+        <header class="capture-section-head"><span class="capture-step" aria-hidden="true">2</span><div><h2>Where does it belong?</h2><p>Domain is required, and type and entity help filtering and routing.</p></div></header>
         <fieldset v-if="domains.length<=PILL_LIMIT" class="pill-field"><legend>Domain <span class="required-mark" aria-hidden="true">*</span></legend><div class="pill-group">
           <label v-for="domain in domains" :key="domain" class="pill-choice" :class="{'is-selected':form.Domain===domain}"><input class="sr-only" type="radio" name="new-domain" :value="domain" :checked="form.Domain===domain" required @change="pickDomain(domain)"/>{{domain}}</label>
         </div></fieldset>

@@ -55,10 +55,9 @@ const INDEX={tabs:['Documents'],head:['Document ID','Title','Pipeline ID','Type'
 const FOLDER_TYPES=[['Hub',"A domain's own folder. Everything for that area of work goes inside it."],['Node',"Holds other folders. Agents don't read or save here."],['Agent output','Agents save their documents here.','g'],['Agent reference','Your own material. Agents read it for context and never change it.','v'],['Others','Agents leave it alone.']]
 // The longer explanations live on the site's blog; the guide keeps the quick reference for using each page.
 const READS=[
-  ['what-is-horology','What Horology is','The three parts and who it is for'],
-  ['how-work-moves','How a piece of work moves','Capture to delivery, and the two routes'],
-  ['what-agents-do',"What agents do and don't do",'The team, and where they run'],
-  ['what-stays-yours','What stays yours','Your data, your accounts, your decisions']
+  ['how-work-moves','How a piece of work moves','The stages, your decisions, and goals'],
+  ['what-agents-do',"What agents do and don't do",'The team, their memory, and the lines they keep'],
+  ['what-stays-yours','What stays yours','Your data, your accounts, your services']
 ]
 const AGENTS=[
   {group:'Running the work',list:[['Supervisor','Runs Ready items, one session each, picks the specialists, checks their work and reports back.'],['Planner','Turns a vague item set to Plan into a sharp question or numbered steps.'],['Capture and triage','Records ideas and requests as Pipeline rows, without duplicates.'],['Digest','A daily Google Doc of what finished and what is waiting on you.'],['Workspace setup','Adds domains and folders after showing you the tree.'],['Template','Writes or revises a document template.'],['Watcher setup','Sets up a scheduled agent that checks something regularly.']]},
@@ -89,7 +88,7 @@ const AGENTS=[
         <ol class="guide-loop">
           <li v-for="(s,i) in LOOP" :key="s.name"><span class="guide-loop-n">{{i+1}}</span><strong>{{s.name}}</strong><span class="guide-who">You</span><p>{{s.you}}</p><span class="guide-who v">Agents</span><p>{{s.agents}}</p></li>
         </ol>
-        <p class="guide-callout"><b>Nothing runs by itself.</b> Ready only says what should happen next. A run starts when you ask for it: from an item's page if a computer is connected, or by asking Claude Code or Codex to "run the Ready items". Agents never accept their own proposals, and accepting research doesn't approve building anything.</p>
+        <p class="guide-callout"><b>Nothing runs by itself.</b> Ready only says what should happen next. A run starts when you ask for it, either from an item's page if a computer is connected or by asking Claude Code or Codex to "run the Ready items". Agents never accept their own proposals, and accepting research doesn't approve building anything.</p>
         <h3>Read more</h3>
         <ul class="guide-reads">
           <li v-for="[slug,title,line] in READS" :key="slug"><a :href="'/blog/'+slug+'/'" target="_blank" rel="noopener"><span><b>{{title}}</b><small>{{line}}</small></span><PhArrowUpRight :size="15" aria-hidden="true"/></a></li>
@@ -97,7 +96,7 @@ const AGENTS=[
       </template>
 
       <template v-else-if="current==='daily'">
-        <p class="guide-lead">Most days take a few minutes: add what came up, choose what runs, and decide on what came back.</p>
+        <p class="guide-lead">Most days take a few minutes to add what came up, choose what runs, and decide on what came back.</p>
         <ol class="guide-steps">
           <li><b>Add work</b> with <b>New item</b> on the Pipeline page, or ask an agent to capture it.</li>
           <li><b>Mark what's next.</b> Plan for items that need scoping, Ready for items to run.</li>
@@ -140,7 +139,7 @@ const AGENTS=[
         <p class="guide-lead">Knowledge shows how your items, decisions and documents connect, so you can see what is already known before starting something new.</p>
         <p>Every document a run makes is listed in the Document Index, with the item it belongs to. The sync copies the documents you include into the document graph, so later runs can find them and build on them instead of starting over.</p>
         <GuideSheet :sheet="INDEX" caption="Document Index. Example rows." />
-        <p>Agents search the graph at the start of their work. You can too: ask an agent "what do we already know about pricing?"</p>
+        <p>Agents search the graph at the start of their work. You can too. Ask an agent "what do we already know about pricing?"</p>
       </template>
 
       <template v-else-if="current==='pages'">
@@ -160,7 +159,7 @@ const AGENTS=[
 
       <template v-else-if="current==='computers'">
         <p class="guide-lead">Connecting a computer lets you press <b>Run</b> on a Pipeline item and have it start on your Mac. It's optional.</p>
-        <p>A small runner on your Mac checks for runs you requested and starts Claude Code, Codex or Hermes for each one. You connect it once by pasting a command from the Computers page into Terminal. The page shows whether each computer is online and which agents it found. Each agent's <b>checks</b> open in the side panel; <b>Check now</b> looks at its connections and skills.</p>
+        <p>A small runner on your Mac checks for runs you requested and starts Claude Code, Codex or Hermes for each one. You connect it once by pasting a command from the Computers page into Terminal. The page shows whether each computer is online and which agents it found. Each agent's <b>checks</b> open in the side panel, and <b>Check now</b> looks at its connections and skills.</p>
         <h3>Hermes</h3>
         <p>Hermes is an optional agent runtime that runs in Docker on your Mac. A Hermes run starts by messaging <b>Coordinator</b>, which hands the item to its teammates on Hermes's own task board:</p>
         <dl class="guide-defs">
@@ -168,8 +167,8 @@ const AGENTS=[
           <dt>Operator</dt><dd>Does the item's work: research, documents, the Pipeline and register updates, and the run record.</dd>
           <dt>Explorer</dt><dd>Does code steps in an isolated sandbox (Modal), and returns a branch and test results to Operator.</dd>
         </dl>
-        <p>Hermes uses Composio for Google and Modal for its sandbox. You set both up in their own dashboards and in Hermes; the workspace only checks them.</p>
-        <p>Without a connected computer, start runs yourself: open Claude Code or Codex and ask it to "run the Ready items" or "run item 42".</p>
+        <p>Hermes uses Composio for Google and Modal for its sandbox. You set both up in their own dashboards and in Hermes. The workspace only checks them.</p>
+        <p>Without a connected computer, start runs yourself. Open Claude Code or Codex and ask it to "run the Ready items" or "run item 42".</p>
       </template>
 
       <template v-else-if="current==='mcp'">

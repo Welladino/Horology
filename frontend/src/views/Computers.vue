@@ -104,7 +104,7 @@ function fixFor(line){
   if(k.startsWith('codex.mcp.')){
     const name=k.endsWith('document-graph')?'horology-document-graph':'horology'
     return line.message==='Not added.'||line.level==='bad'
-      ?{text:'Add the Horology connection to Codex. Its address is on the MCP page; then sign in with the command below.',command:program('codex')+' mcp login '+name+' --oauth-client-registration dcr'}
+      ?{text:'Add the Horology connection to Codex. Its address is on the MCP page. Then sign in with the command below.',command:program('codex')+' mcp login '+name+' --oauth-client-registration dcr'}
       :{text:'Sign in to this connection again, then Check now.',command:program('codex')+' mcp login '+name+' --oauth-client-registration dcr'}
   }
   if(k==='claude.signin')return {text:'Open Claude Code once in Terminal and sign in.',command:program('claude')}
@@ -217,8 +217,8 @@ const ago=time=>{if(!time)return 'never';const s=Math.round((Date.now()-time)/10
           <div class="detail-panel-body">
             <section class="panel-section">
               <p class="panel-hint" role="status">
-                <template v-if="checking">Checking… {{selectedDevice.online ? 'The runner picks this up within 30 seconds; the checks take about a minute.' : selectedDevice.name+' is not connected, so the checks run when its runner starts.'}}</template>
-                <template v-else-if="selectedLines">Checked {{ago(selectedLines.checkedAt)}}. Each check only reads; nothing is changed from here.</template>
+                <template v-if="checking">Checking… {{selectedDevice.online ? 'The runner picks this up within 30 seconds, and the checks take about a minute.' : selectedDevice.name+' is not connected, so the checks run when its runner starts.'}}</template>
+                <template v-else-if="selectedLines">Checked {{ago(selectedLines.checkedAt)}}. Each check only reads, and nothing is changed from here.</template>
                 <template v-else>Not checked yet. Check now asks {{selectedDevice.name}} to look at {{selectedAgent.name}}'s connections{{selectedAgent.name==='Hermes' ? ', profiles' : ''}} and skills.</template>
               </p>
             </section>
@@ -261,12 +261,12 @@ const ago=time=>{if(!time)return 'never';const s=Math.round((Date.now()-time)/10
             <section v-if="pairing" class="panel-section" role="status">
               <span class="eyebrow">RUN ONCE IN TERMINAL</span>
               <pre class="agents-command"><code>{{pairCommand}}</code></pre>
-              <p class="panel-hint">Code {{pairing.code}} works once and expires at {{expiresAt}}. The first time, it prints a link to sign in to the document graph. Keep the window open; the computer appears here within a minute.</p>
+              <p class="panel-hint">Code {{pairing.code}} works once and expires at {{expiresAt}}. The first time, it prints a link to sign in to the document graph. Keep the window open, and the computer appears here within a minute.</p>
             </section>
             <p v-else class="panel-hint">Creates a one-time command to run in Terminal on the computer that has Claude Code, Codex or Hermes. It uses your clasp sign-in for Google (~/.clasprc.json).</p>
             <section class="panel-section">
               <span class="eyebrow">HERMES</span>
-              <p class="panel-hint">Optional. Set Hermes up on the computer first: run <code>./scripts/ops/hermes/bootstrap.sh</code> in your Horology folder, then connect Composio and Modal in Hermes. The runner on the same computer checks it; open <b>Hermes checks</b> on its row.</p>
+              <p class="panel-hint">Optional. Set Hermes up on the computer first. Run <code>./scripts/ops/hermes/bootstrap.sh</code> in your Horology folder, then connect Composio and Modal in Hermes. The runner on the same computer checks it. Open <b>Hermes checks</b> on its row to see the results.</p>
             </section>
           </div>
           <footer class="detail-panel-foot">

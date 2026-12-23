@@ -301,12 +301,12 @@ defineExpose({load})
           <button ref="closeButton" class="knowledge-drawer-close" type="button" aria-label="Close details" @click="closeDrawer"><PhX :size="20" aria-hidden="true"/></button></div>
         <div class="knowledge-drawer-body em-drawer-body">
           <template v-if="about">
-            <p class="em-about-lead">This map is built from your documents by the document graph sync. Nothing here is typed in by hand; an AI model reads each document and records what it names and how those things relate.</p>
+            <p class="em-about-lead">This map is built from your documents by the document graph sync. Nothing here is typed in by hand. An AI model reads each document and records what it names and how those things relate.</p>
             <ol class="em-steps">
               <li><b>Read.</b> When you sync, each included document on the Document Index is split into sections. A small AI model reads a few sections at a time.</li>
               <li><b>Name things.</b> For each section it lists the specific named things it mentions, such as a company, a tool, a market or an audience, and puts each in one entity type from the Entity types tab. Generic words like "customers" are skipped. Anything that fits no type goes to <i>other</i> with a suggested type.</li>
               <li><b>Link them.</b> It also lists relationships the text states or clearly implies between those things, using only the relation types on the same tab (competes with, uses, targets and so on), and keeps the passage that supports each one.</li>
-              <li><b>Match names.</b> A new name is matched to one already known: first by exact name, then by similar meaning, then a second model decides whether the two are the same real thing. "Shopify" and "Shopify Inc." become one entity with an alias; two rival tools stay separate.</li>
+              <li><b>Match names.</b> A new name is matched to one already known, first by exact name, then by similar meaning, and then a second model decides whether the two are the same real thing. "Shopify" and "Shopify Inc." become one entity with an alias, while two rival tools stay separate.</li>
               <li><b>Load.</b> <i>Load relationships</i> asks your connected computer to read the 200 entities found in the most documents, their relationships, and up to 3 documents for each.</li>
             </ol>
             <h3 class="em-lane-heading">Reading the matrix</h3>
@@ -316,13 +316,13 @@ defineExpose({load})
               <span>counts once in the row <b>product</b>, column <b>platform or tool</b></span>
             </div>
             <ul class="em-about-list">
-              <li><b>Rows</b> are the type of the entity a relationship starts from; <b>columns</b> the type it points to. "A uses B" and "B uses A" land in different cells.</li>
+              <li><b>Rows</b> are the type of the entity a relationship starts from, and <b>columns</b> are the type it points to. "A uses B" and "B uses A" land in different cells.</li>
               <li><b>The number</b> is how many relationships fall in that cell. <b>Brightness</b> is how many passages support them, so a cell backed by many documents stands out.</li>
               <li><b>The bar</b> under the number shows the mix of relations, in the colours of the legend.</li>
               <li><b>Domain</b> comes from the Domain column of the documents each entity was found in. Only 3 documents per entity are loaded, so the filter is a close guide, not exact.</li>
             </ul>
             <h3 class="em-lane-heading">When it gets something wrong</h3>
-            <p class="em-hint">The model can misread a passage, split one thing into two or put it in the wrong type. Open an entity to check the documents it came from. To correct it, use the Entities tab in the Document Index workbook: fill Rename to, or Merge into with the ID of the entity it duplicates. Add or rename types and relations on the Entity types tab. Changes apply on the next sync.</p>
+            <p class="em-hint">The model can misread a passage, split one thing into two or put it in the wrong type. Open an entity to check the documents it came from. To correct it, use the Entities tab in the Document Index workbook. Fill Rename to, or fill Merge into with the ID of the entity it duplicates. Add or rename types and relations on the Entity types tab. Changes apply on the next sync.</p>
           </template>
 
           <template v-else-if="cell">
