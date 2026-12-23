@@ -11,7 +11,7 @@ Every page is built by Vite from `frontend/`:
 | `/` | `frontend/index.html` |
 | `/demo/` | `frontend/demo/index.html`, the Vue workspace. It runs on the sample data in `frontend/src/features/fixture.js` and shows **Preview mode**. Nothing a visitor does is saved. |
 | `/app/` | `frontend/app/index.html`, the same workspace connected to a visitor's own Apps Script ([site bridge runbook](../subscription-agents/site_bridge.md)). |
-| `/blog/` | `frontend/content/blog/*.md`, one file per post, written for the site. The blog and each post sit in a centred column, and posts are listed as numbered rows. |
+| `/blog/` | `frontend/content/blog/*.md`, one file per post, written for the site. The blog list spans the page; each post sits in a centred column. Posts are listed as numbered rows. |
 | `/privacy/` | `frontend/content/privacy.md` |
 
 `frontend/pages.mjs` writes the blog and privacy pages as plain HTML (no script) whenever Vite starts or builds, into `frontend/blog/` and `frontend/privacy/`, which Git ignores. Every page, `index.html` included, gets the same top bar (Blog, Demo and a GitHub icon) and footer from it; `index.html` marks their places with `<!--site-top-->` and `<!--site-foot-->`. `public/_redirects` sends the first version's `/articles/` and `/guides/` addresses to `/blog/`.

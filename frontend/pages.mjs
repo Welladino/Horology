@@ -119,7 +119,7 @@ ${render(post.body)}
 function blogIndex(all) {
   const groups = {Understand: 'How Horology works', 'Set up': 'Set up your own'}
   return page({title: 'Blog', description: 'How Horology works, and how to set up your own.', section: 'blog',
-    body: `<div class="w doc">
+    body: `<div class="w doc wide">
 <h1>Blog</h1>
 <p class="lede">How Horology works, and how to set up your own copy. The full technical detail is in the runbooks on <a href="${GITHUB}/tree/main/docs/runbook">GitHub</a>.</p>
 ${KINDS.map(kind => `<h2 class="sub">${groups[kind]}</h2>

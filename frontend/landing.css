@@ -105,6 +105,7 @@ footer a:hover{color:#fff}
 
 /* Blog and privacy pages (pages.mjs) */
 .doc{width:min(calc(820px + 2 * var(--pad)),100%);margin:0 auto;padding-top:80px;padding-bottom:130px}
+.doc.wide{width:100%}
 .doc>h1{font-size:clamp(36px,5vw,60px);line-height:1.06;font-weight:800}
 .crumbs{font-size:14px;color:var(--muted);margin-bottom:16px}
 .crumbs a{color:var(--lav);text-decoration:none}
