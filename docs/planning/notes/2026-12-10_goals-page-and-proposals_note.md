@@ -4,7 +4,7 @@
 - goals-page-and-proposals
 
 ## Context
-- Steps 2–4 of [goals, strategy and proposals](../research/2026-12-10_goals-strategy-and-proposals_research.md), after the [Goal link](2026-12-10_goal-link_note.md). The founder chose a Goals page with landing cards like Knowledge's and two sub-pages ([mockup](../research/mockups/2026-12-10_goals-landing-cards.html)).
+- Steps 2–4 of [goals, strategy and proposals](../research/2026-12-10_goals-strategy-and-proposals_research.md), after the [Goal link](2026-12-10_goal-link_note.md). The founder chose a Goals page with landing cards like Knowledge's and two sub-pages.
 
 ## Decision
 - **Proposal IDs:** a third `reserve_id` register, `proposal`, with no Pipeline ID or run ID. `check_register_write` refuses it: proposals are only added, never overwritten. Migration `20261210_011` allows the value in `register_ids` and `register_reservations`.

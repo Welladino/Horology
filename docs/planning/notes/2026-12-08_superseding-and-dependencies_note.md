@@ -5,7 +5,7 @@
 
 ## Context
 - Research: [superseding and dependencies](../research/2026-12-08_superseding-and-dependencies_research.md). The founder agreed the recommendations on 08/12/2026: dependencies are recorded in the sheets (separate from extracted entity relations), the supervisor refuses to run a waiting item, a dependency counts as done when the item it names is **Completed**, change notes are written by the agent that supersedes a document, and search keeps old versions but marks them.
-- Mockup of the additions to the existing pages: `docs/planning/research/mockups/2026-12-08_superseding-and-dependencies.html`. The first mockup redesigned the pages; the founder asked for additions only, so the second one uses the app's own stylesheet.
+- A mockup showed the additions to the existing pages. The first mockup redesigned the pages; the founder asked for additions only, so the second one uses the app's own stylesheet. The mockups were removed on 24 Dec 2026 and remain in git history.
 
 ## Decision
 - **Pipeline Master: optional Depends on column.** It holds Pipeline IDs, comma-separated. `workflow.yaml` has a new `dependencies` section (done when Status is Completed; set by the founder, planner and capture).

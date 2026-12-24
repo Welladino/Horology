@@ -4,7 +4,7 @@
 - hermes-in-the-workspace
 
 ## Context
-- [Research brief](../research/2026-12-09_hermes-in-the-workspace_research.md) and [mockup](../research/mockups/2026-12-09_hermes-in-the-workspace.html). The founder chose a plain Hermes row on the Computers page, its checks in the right-hand panel, the same panel for Claude Code and Codex, runs started through Coordinator, Check now only, and guided fixes that never handle keys.
+- [Research brief](../research/2026-12-09_hermes-in-the-workspace_research.md) and mockup. The founder chose a plain Hermes row on the Computers page, its checks in the right-hand panel, the same panel for Claude Code and Codex, runs started through Coordinator, Check now only, and guided fixes that never handle keys. The mockups were removed on 24 Dec 2026 and remain in git history.
 
 ## Decision
 - **Composio URLs out of Git.** `hermes/coordinator/config.yaml` and `hermes/operator/config.yaml` read `${COMPOSIO_COORDINATOR_URL}` and `${COMPOSIO_OPERATOR_URL}` from the ignored profile `.env` files; the `.env.example` files have the empty names. Coordinator's Composio connection is enabled and `gateway.multiplex_profiles: true` is tracked. Both connections re-tested after the bootstrap (✓ Connected, 3 tools each).

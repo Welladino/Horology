@@ -17,7 +17,7 @@
 - Both write to one **Proposals** tab in the Pipeline workbook. The founder approves, edits or rejects each proposal in the app. Approval creates an Inbox item through the existing Add Pipeline item path.
 - ClickUp Sync stays as it is, documented as the founder's personal integration rather than something offered to other users.
 
-Mockups: [first layout](mockups/2026-12-10_goals-strategy-and-proposals.html), [placement variations](mockups/2026-12-10_proposals-placement-variations.html), [Goals page](mockups/2026-12-10_goals-page.html), [sub-pages](mockups/2026-12-10_goals-and-proposals-subpages.html), and the chosen design: [Goals landing page with cards](mockups/2026-12-10_goals-landing-cards.html).
+Mockups: first layout, placement variations, Goals page, sub-pages, and the chosen design: Goals landing page with cards. The mockups were removed on 24 Dec 2026 and remain in git history.
 
 ## Sources
 - Discussion with the founder, 09–10/12/2026: goals live in ClickUp as tasks; items are linked through the ClickUp column; positioning against Paperclip.
@@ -139,7 +139,7 @@ One row per proposal, in the Pipeline workbook (so the record stays readable in 
 
 ### Goals page, revised (chosen 10/12/2026)
 
-After the first Goals page shipped, a review of the whole app found three gaps: nothing says when a goal's work is finished, goals and proposals can't be traced to their items and documents, and what scheduled agents do is invisible ([mockup](mockups/2026-12-10_activity-and-goal-trace.html)). The founder chose:
+After the first Goals page shipped, a review of the whole app found three gaps: nothing says when a goal's work is finished, goals and proposals can't be traced to their items and documents, and what scheduled agents do is invisible. The founder chose:
 
 - **One Goals page with three cards:** Goals, Proposals and **Activity**. Activity is a sub-page, not its own menu entry.
 - **Filters** on Goals and Proposals, in the same collapsible panel as Pipeline and Decisions. Open goals is the default view, so goals done in their tool drop out.

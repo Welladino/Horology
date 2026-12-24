@@ -33,7 +33,7 @@
 - The example domains are named Software (Example), E-commerce (Example) and Newsletter (Example), so they are easy to spot and remove.
 - The folders step no longer lists registers. It is a folder tree where the user adds domains, businesses and subfolders, gets each folder's link and removes the example rows. Nothing on the page deletes a folder.
 - Drive access stays `drive.file`, chosen over full `drive`: the page can create folders only inside folders it made, starting from the folder **Copy to my Drive** made. Folders made elsewhere are linked by pasting their address.
-- Layout A from the mockups (`docs/planning/research/mockups/2026-12-08_setup-page-options.html`): steps on the left, the selected step on the right, to remove the empty space of the stacked list.
+- Layout A from the mockups: steps on the left, the selected step on the right, to remove the empty space of the stacked list. The mockups were removed on 24 Dec 2026 and remain in git history.
 - The top-bar button shows a ring and "2/5" while steps are left, and a tick with "Set up" when all are done.
 - A separate **Guide** page, in the menu and linked from Set up. Its sheet pictures are built from example data instead of screenshots, so they hold no private data and stay current.
 - Still unchecked in a live project: creating folders and listing children with `drive.file`, and appending Locations rows into the Sheets table.

@@ -8,7 +8,7 @@
   - nothing says when a goal's work is finished;
   - Goals and Proposals had no real filters;
   - you can't trace a goal to its items and documents, or see what scheduled agents do.
-- The founder chose the revised design in [goals, strategy and proposals](../research/2026-12-10_goals-strategy-and-proposals_research.md) ([mockup](../research/mockups/2026-12-10_activity-and-goal-trace.html)).
+- The founder chose the revised design in [goals, strategy and proposals](../research/2026-12-10_goals-strategy-and-proposals_research.md).
 
 ## Decision
 - **One Goals page with three cards:** Goals, Proposals and Activity. Activity is a sub-page, not its own menu entry.

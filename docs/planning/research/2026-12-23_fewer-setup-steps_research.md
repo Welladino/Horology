@@ -111,7 +111,7 @@ It also lists what the agent must never do:
 | Optionally sets up the computer runner and Hermes | Answers yes or no |
 | Adds a first Pipeline item and runs it as a test | Reviews the result in Decisions |
 
-**The setup page** then leads with **Set up with your agent**: the prompt with a copy button, the few things you'll be asked to do, and a link to the article. The five manual steps stay below for anyone who wants to do it by hand. Mockup: [agent setup page](mockups/2026-12-23_agent-setup-page.html).
+**The setup page** then leads with **Set up with your agent**: the prompt with a copy button, the few things you'll be asked to do, and a link to the article. The five manual steps stay below for anyone who wants to do it by hand. Mockup: agent setup page. The mockups were removed on 24 Dec 2026 and remain in git history.
 
 **Updates** work the same way: "Update Horology: follow `docs/runbook/setup/agent_setup.md`, Updating." The agent runs `git pull`, `npm run update` and Check Sheets.
 

@@ -13,7 +13,7 @@
 - **Request run** on a Hermes item makes the runner claim the run as today and send Coordinator one fixed message. Coordinator dispatches through Kanban as it already does. The ticket closes as soon as the Kanban task exists, and the panel shows the task.
 - Composio and Modal stay set up in their own dashboards and in Hermes. The app gives short guided fixes and links; no key passes through Apps Script or the sheets.
 
-Mockup: [Hermes in the workspace](mockups/2026-12-09_hermes-in-the-workspace.html).
+Mockup: Hermes in the workspace. The mockups were removed on 24 Dec 2026 and remain in git history.
 
 ## Sources
 - `frontend/src/views/Computers.vue`, `frontend/src/features/runState.js`, `frontend/src/components/ItemDetail.vue`
