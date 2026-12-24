@@ -8,7 +8,12 @@ import {pending,problem,statusOf} from '../features/graphSync'
 import BaseButton from './BaseButton.vue'
 import LoadingState from './LoadingState.vue'
 import EmptyState from './EmptyState.vue'
-import {PhArrowsClockwise,PhArrowUpRight,PhCaretLeft,PhCheck,PhCircleNotch,PhCopy,PhDesktop,PhFunnelSimple,PhMinus} from '@phosphor-icons/vue'
+import SheetPanel from './SheetPanel.vue'
+import MobileDock from './MobileDock.vue'
+import {isMobile,searchOpen,toggleSearch} from '../composables/useMobile'
+import PhoneGroup from './PhoneGroup.vue'
+import PhoneRow from './PhoneRow.vue'
+import {PhArrowClockwise,PhArrowUpRight,PhArrowsClockwise,PhCaretLeft,PhCheck,PhCircleNotch,PhCopy,PhDesktop,PhFunnelSimple,PhMagnifyingGlass,PhMinus} from '@phosphor-icons/vue'
 
 // Which Document Index rows go into the document graph (the Graph Inclusion column) and how each
 // fared in the last sync. Including or skipping writes the sheet; a sync then imports what changed.
@@ -24,7 +29,7 @@ const counts=computed(()=>({all:rows.value.length,included:rows.value.filter(r=>
 const FILTERS=[['all','All documents'],['included','Included'],['skipped','Skipped'],['problems','Problems']]
 // The filter side panel, like the Pipeline's: a quick filter plus the Document Index's own columns.
 const FIELDS=[['Type','type'],['Domain','domain'],['Entity','entity']]
-const filterOpen=ref(true),picks=ref({type:'',domain:'',entity:''})
+const filterOpen=ref(!isMobile.value),picks=ref({type:'',domain:'',entity:''})
 const optionsOf=field=>[...new Set(rows.value.map(r=>String(r[field]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b))
 const togglePick=(field,value)=>{picks.value={...picks.value,[field]:picks.value[field]===value?'':value}}
 function clearFilters(){filter.value='all';picks.value={type:'',domain:'',entity:''}}
@@ -71,24 +76,44 @@ const syncBusy=computed(()=>task.busy.value&&task.current.value?.kind==='sync')
 
 onMounted(load)
 defineExpose({load})
+// Phones: documents grouped by how they stand with the graph. Tapping one opens its details.
+const picked=ref('')
+const pickedRow=computed(()=>rows.value.find(r=>r.id===picked.value)||null)
+const phoneGroups=computed(()=>[['Needs a fix',problem],['Waiting for the next sync',r=>r.included&&r.status!=='synced'&&!problem(r)],['In the graph',r=>r.included&&r.status==='synced'],['Skipped',r=>!r.included]].map(([name,test])=>[name,shown.value.filter(test)]).filter(g=>g[1].length))
+function showLinks(){const id=picked.value;picked.value='';emit('open-record','document:'+id)}
+const dock=computed(()=>[
+  {label:'Filters',icon:PhFunnelSimple,count:Object.values(picks.value).filter(Boolean).length+(filter.value==='all'?0:1),run:()=>{filterOpen.value=true}},
+  {label:'Search',icon:PhMagnifyingGlass,pressed:searchOpen.value,run:toggleSearch},
+  {label:'Refresh',icon:PhArrowClockwise,disabled:loading.value,run:()=>load()},
+  {label:syncBusy.value?'Syncing…':'Sync now',icon:PhArrowsClockwise,disabled:!canRun.value||task.busy.value||task.asking.value,run:()=>task.request('sync')}])
 </script>
 
 <template>
   <div class="ks">
-    <Teleport defer to="#kn-bar-slot">
+    <Teleport v-if="!isMobile" defer to="#kn-bar-slot">
       <BaseButton variant="primary" class="button--ink" :disabled="!canRun || task.busy.value || task.asking.value" :title="taskLine" @click="task.request('sync')">
         <PhCircleNotch v-if="syncBusy" class="ks-spin" :size="15" aria-hidden="true"/><PhArrowsClockwise v-else :size="15" aria-hidden="true"/> {{syncBusy ? 'Syncing…' : 'Sync now'}}</BaseButton>
     </Teleport>
     <LoadingState v-if="loading" label="Loading the Document Index…"/>
     <div v-else-if="data" class="workspace-list-layout" :class="{'filters-collapsed':!filterOpen}">
       <button v-if="!filterOpen" class="filter-reopen" type="button" aria-label="Show filters" @click="filterOpen=true"><PhFunnelSimple :size="16" aria-hidden="true"/><span>Filters</span></button>
-      <aside class="filter-panel" :class="{'is-closed':!filterOpen}" :inert="!filterOpen" :aria-hidden="!filterOpen">
+      <SheetPanel class="filter-panel" :class="{'is-closed':!filterOpen}" :inert="!filterOpen" :aria-hidden="!filterOpen" :open="filterOpen" label="filters" title="Filters" clear @clear="clearFilters" @close="filterOpen=false">
         <div class="filter-panel-head"><h3>Filters</h3><div class="filter-panel-actions"><button type="button" @click="clearFilters">Clear</button><button type="button" aria-label="Collapse filters" title="Collapse filters" @click="filterOpen=false"><PhCaretLeft :size="16" aria-hidden="true"/></button></div></div>
         <fieldset class="filter-set"><legend>Quick filters</legend><label v-for="[key,label] in FILTERS" :key="key"><input type="radio" name="ks-quick-filter" :checked="filter===key" @change="filter=key"/><span class="ks-f-name">{{label}}</span><span class="ks-f-count">{{counts[key]}}</span></label></fieldset>
         <template v-for="[label,field] in FIELDS" :key="field"><fieldset v-if="optionsOf(field).length" class="filter-set"><legend>{{label}}</legend><label v-for="value in optionsOf(field)" :key="value"><input type="checkbox" :checked="picks[field]===value" @change="togglePick(field,value)"/><span class="ks-f-name">{{value}}</span></label></fieldset></template>
-      </aside>
+      </SheetPanel>
 
-      <div class="workspace-list-content ks-main">
+      <div v-if="isMobile" class="workspace-list-content">
+        <EmptyState v-if="!rows.length" title="No documents yet" description="Documents agents save are listed in the Document Index, and show here."/>
+        <template v-else>
+          <p class="ph-text">{{counts.synced}} of {{counts.all}} are in the graph.{{counts.problems ? ` ${counts.problems} ${counts.problems===1 ? 'needs' : 'need'} a fix.` : ''}}</p>
+          <div v-if="!canRun || task.current.value?.kind==='sync'" class="ph-note" role="status"><span>{{taskLine}}</span><BaseButton v-if="!canRun" @click="copyText(GRAPH_PROMPTS.sync,'Sync prompt')">Copy prompt</BaseButton></div>
+          <PhoneGroup v-for="[name,list] in phoneGroups" :key="name" v-slot="{item:r}" :name="name" :items="list" :force="!!searchQuery.trim()"><PhoneRow :title="r.title" :detail="problem(r) ? statusOf(r)[0] : [r.id,r.type].filter(Boolean).join(', ')" :badge="r.included ? 'Included' : 'Skipped'" :tone="r.included ? 'positive' : 'muted'" @click="picked=r.id"/></PhoneGroup>
+          <EmptyState v-if="!shown.length" title="No matching documents" description="Try another search or filter."/>
+          <a v-if="safeLink(data.sheetUrl)" class="ph-link" :href="data.sheetUrl" target="_blank" rel="noopener">Open the Document Index</a>
+        </template>
+      </div>
+      <div v-else class="workspace-list-content ks-main">
         <div class="metrics ks-metrics">
           <div><span class="metric-label">Included</span><strong>{{counts.included}}</strong><small>of {{counts.all}} documents</small></div>
           <div><span class="metric-label">In the graph</span><strong>{{counts.synced}}</strong><small>synced and searchable</small></div>
@@ -132,6 +157,11 @@ defineExpose({load})
         </div>
       </div>
     </div>
+    <SheetPanel v-if="isMobile && pickedRow" :label="pickedRow.title" open @close="picked=''">
+      <dl class="panel-facts"><dt>Document</dt><dd>{{pickedRow.id}}</dd><template v-for="[label,field] in FIELDS" :key="field"><template v-if="pickedRow[field]"><dt>{{label}}</dt><dd>{{pickedRow[field]}}</dd></template></template><dt>Graph</dt><dd>{{statusOf(pickedRow)[0]}}<template v-if="pending(pickedRow)">, {{pickedRow.included ? 'added' : 'removed'}} on the next sync</template><template v-else-if="pickedRow.status==='synced' && pickedRow.revision">, revision {{pickedRow.revision}}</template></dd></dl>
+      <div class="ph-acts"><BaseButton variant="primary" :disabled="saving" @click="setIncluded([pickedRow.id],!pickedRow.included)">{{pickedRow.included ? 'Skip this document' : 'Include this document'}}</BaseButton><a v-if="safeLink(pickedRow.url)" class="button" :href="pickedRow.url" target="_blank" rel="noopener">Open in Drive</a><BaseButton @click="showLinks">See its links</BaseButton></div>
+    </SheetPanel>
+    <MobileDock label="Documents options" :actions="dock"/>
   </div>
 </template>
 

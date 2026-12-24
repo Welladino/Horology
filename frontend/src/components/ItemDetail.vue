@@ -4,11 +4,13 @@ import BaseButton from './BaseButton.vue'
 import StatusBadge from './StatusBadge.vue'
 import MetaChip from './MetaChip.vue'
 import SheetText from './SheetText.vue'
+import SheetPanel from './SheetPanel.vue'
+import MobileDock from './MobileDock.vue'
 import {safeLink} from '../features/api'
 import {runBlockReason,runLabels,runStuck} from '../features/runState'
-import {PhArrowClockwise,PhArrowRight,PhArrowUpRight,PhCheck,PhGitBranch,PhHourglassMedium,PhLink,PhListChecks,PhQuestion,PhScales,PhTable,PhWarning} from '@phosphor-icons/vue'
+import {PhArrowClockwise,PhArrowRight,PhArrowUpRight,PhCheck,PhGitBranch,PhGraph,PhHourglassMedium,PhLink,PhListChecks,PhPencilSimple,PhQuestion,PhRobot,PhScales,PhTable,PhWarning} from '@phosphor-icons/vue'
 const props = defineProps({item:Object,worker:Object,busy:Boolean,statusError:String})
-defineEmits(['run','release','decision','refresh','item'])
+const emit = defineEmits(['run','release','decision','refresh','item','edit','trace'])
 // Stage names from workflow.yaml's stages, shortened for the tracker.
 const stages = [['Stage 0','Capture'],['Stage 1','Investigation'],['Stage 2','Decision'],['Stage 3','Deliverable'],['Stage 4','Synthesis']]
 const stageIndex = computed(() => stages.findIndex(([name]) => name === String(props.item.Stage || '').trim()))
@@ -27,6 +29,12 @@ const briefLong = computed(()=>brief.value.length > BRIEF_FOLD)
 const stepDone = step => /^(done|complete|completed)$/i.test(String(step.status || '').trim())
 const nextStep = computed(()=>(props.item.steps || []).find(step => !stepDone(step)))
 const awaiting = computed(()=>props.item.Status === 'Awaiting decision')
+// Phones: the run panel is a sheet, opened from the dock.
+const panelOpen = ref(false)
+const dock = computed(()=>[
+  {label:'Agent run',icon:PhRobot,run:()=>{panelOpen.value=true}},
+  {label:'Edit',icon:PhPencilSimple,disabled:props.busy,run:()=>emit('edit')},
+  {label:'Trace',icon:PhGraph,disabled:props.busy,run:()=>emit('trace')}])
 const workerLabel = computed(()=>!props.worker ? 'Run status unavailable' : !props.worker.enabled ? 'Local runs are off' : props.worker.online ? 'Runner connected' : request.value && ['claimed','reserved'].includes(request.value.state) ? 'No recent runner check-in' : 'Runner not connected')
 </script>
 <template>
@@ -78,7 +86,7 @@ const workerLabel = computed(()=>!props.worker ? 'Run status unavailable' : !pro
       </section>
     </div>
 
-    <aside class="detail-panel" aria-label="Agent run">
+    <SheetPanel class="detail-panel" label="Agent run" :open="panelOpen" @close="panelOpen=false">
       <div class="detail-panel-inner">
         <header class="detail-panel-head"><span class="eyebrow">AGENT EXECUTION</span><h2>Agent run</h2></header>
         <div class="detail-panel-body">
@@ -116,6 +124,7 @@ const workerLabel = computed(()=>!props.worker ? 'Run status unavailable' : !pro
         </div>
         <footer class="detail-panel-foot"><BaseButton variant="primary" :disabled="busy || !!blocked" :aria-describedby="blocked ? 'run-reason' : undefined" @click="$emit('run',item.ID)">{{busy ? 'Submitting…' : 'Request run'}}</BaseButton><button class="panel-icon-button" type="button" aria-label="Refresh status" data-tooltip="Refresh status" :disabled="busy" @click="$emit('refresh')"><PhArrowClockwise :size="17" aria-hidden="true"/></button></footer>
       </div>
-    </aside>
+    </SheetPanel>
+    <MobileDock label="Item options" :actions="dock"/>
   </div>
 </template>

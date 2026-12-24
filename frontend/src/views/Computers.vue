@@ -9,6 +9,11 @@ import IconAction from '../components/IconAction.vue'
 import LoadingState from '../components/LoadingState.vue'
 import EmptyState from '../components/EmptyState.vue'
 import {errorText,toast} from '../composables/useToasts'
+import SheetPanel from '../components/SheetPanel.vue'
+import MetaChip from '../components/MetaChip.vue'
+import PhoneRow from '../components/PhoneRow.vue'
+import MobileDock from '../components/MobileDock.vue'
+import {isMobile} from '../composables/useMobile'
 import {PhArrowClockwise,PhArrowLeft,PhArrowRight,PhArrowSquareOut,PhCheck,PhCopy,PhDesktop,PhLinkBreak,PhListChecks,PhMagnifyingGlass,PhPlugsConnected} from '@phosphor-icons/vue'
 
 // Connect a computer and tell it where each agent lives. The page never runs anything
@@ -154,6 +159,11 @@ const summary=computed(()=>{
     attentionNote:attention.length?attention.length+(attention.length===1?' agent is':' agents are')+' not ready':'Nothing to fix'}
 })
 const ago=time=>{if(!time)return 'never';const s=Math.round((Date.now()-time)/1000);return s<60?'just now':s<3600?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':new Date(time).toLocaleDateString()}
+// Phones: the side panel is a sheet, opened from the dock.
+const connectOpen=ref(false)
+const restartFor=ref(null)
+function phoneState(device,agent){const saved=device.paths?.[agent.name],check=device.checks?.[agent.name];return saved||(check?.found?'Found, not saved yet':'Add where it is installed')}
+const dock=computed(()=>[{label:'Refresh',icon:PhArrowClockwise,disabled:busy.value,run:()=>load()},{label:'Connect',icon:PhPlugsConnected,disabled:!data.value,run:()=>{connectOpen.value=true}}])
 </script>
 
 <template>
@@ -163,7 +173,7 @@ const ago=time=>{if(!time)return 'never';const s=Math.round((Date.now()-time)/10
     <EmptyState v-else-if="error && !data" title="Computers could not load" description="The notification has the details."><BaseButton @click="load()">Try again</BaseButton></EmptyState>
     <div v-else-if="data" class="detail-split">
       <div class="detail-split-main">
-        <div class="metrics agents-metrics">
+        <div v-if="!isMobile" class="metrics agents-metrics">
           <div><span class="metric-label">Computers</span><strong>{{summary.devices}}</strong><small>{{summary.online}} connected now</small></div>
           <div><span class="metric-label">Agents ready</span><strong>{{summary.ready}}</strong><small>of {{summary.checked}} checked</small></div>
           <div><span class="metric-label">Needs attention</span><strong>{{summary.attention}}</strong><small>{{summary.attentionNote}}</small></div>
@@ -171,7 +181,13 @@ const ago=time=>{if(!time)return 'never';const s=Math.round((Date.now()-time)/10
         </div>
         <p v-if="data.legacyRunner" class="agents-note">A runner set up the older way, with a shared token, is also allowed. Connect it with a code to see it here.</p>
 
-        <section v-for="device in data.devices" :key="device.id" class="agents-device" :aria-label="device.name">
+        <template v-if="isMobile"><section v-for="device in data.devices" :key="device.id" :aria-label="device.name">
+          <h2 class="ph-title">{{device.name}}</h2>
+          <div class="ph-chips"><span class="meta-chip" :class="'status-badge--'+(device.online ? 'positive' : 'muted')">{{device.online ? 'Connected' : 'Not connected'}}</span><MetaChip :value="data.enabled ? 'Local runs on' : 'Local runs off'"/><span class="meta-chip" :class="'status-badge--'+graphState(device).tone">{{graphState(device).label}}</span></div>
+          <PhoneRow v-for="agent in data.agents" :key="agent.name" :title="agent.name" :detail="phoneState(device,agent)" :badge="agentState(device,agent).label" :tone="agentState(device,agent).tone" @click="openChecks(device,agent)"/>
+          <div class="ph-acts"><BaseButton @click="restartFor=device">Restart command</BaseButton><BaseButton :disabled="saving==='drop-'+device.id" @click="disconnect(device)">Disconnect</BaseButton></div>
+        </section></template>
+        <section v-for="device in isMobile ? [] : data.devices" :key="device.id" class="agents-device" :aria-label="device.name">
           <header class="agents-device-head">
             <span class="agents-device-icon" aria-hidden="true"><PhDesktop :size="19"/></span>
             <div><h2>{{device.name}}</h2><p><span class="dot" :class="{online:device.online}"></span>{{device.online ? 'Connected' : 'Not connected'}} · last check-in {{ago(device.seen)}} · connected {{new Date(device.pairedAt).toLocaleDateString([], {day:'numeric',month:'short'})}}</p>
@@ -208,13 +224,22 @@ const ago=time=>{if(!time)return 'never';const s=Math.round((Date.now()-time)/10
         <div v-if="!data.devices.length" class="agents-empty"><PhDesktop :size="22" aria-hidden="true"/><h2>No computer connected yet</h2><p>Create a connection command in the panel and run it once in Terminal on the computer that has Claude Code, Codex or Hermes.</p></div>
       </div>
 
-      <aside v-if="selected && selectedDevice && selectedAgent" class="detail-panel" :aria-label="selectedAgent.name+' checks'">
+      <SheetPanel v-if="selected && selectedDevice && selectedAgent" key="checks" class="detail-panel" :label="selectedAgent.name+' checks'" :title="selectedAgent.name" open @close="closeChecks">
         <div class="detail-panel-inner">
           <header class="detail-panel-head">
             <button type="button" class="agents-link agents-back" @click="closeChecks"><PhArrowLeft :size="13" aria-hidden="true"/> Connect a computer</button>
             <span class="eyebrow">{{selectedDevice.name.toUpperCase()}}</span><h2>{{selectedAgent.name}} checks</h2>
           </header>
           <div class="detail-panel-body">
+            <section v-if="isMobile" class="panel-section">
+              <form class="ph-fields" @submit.prevent="savePath(selectedDevice,selectedAgent)">
+                <label class="panel-field">Where it is installed<TextInput v-model="drafts[selectedDevice.id+'|'+selectedAgent.name]" :placeholder="'/full/path/to/'+selectedAgent.command" spellcheck="false" autocomplete="off"/></label>
+                <p v-if="selectedDevice.checks?.[selectedAgent.name]?.message" class="panel-hint">{{selectedDevice.checks[selectedAgent.name].message}}</p>
+                <p v-else-if="selectedDevice.checks?.[selectedAgent.name]?.found && !selectedDevice.paths?.[selectedAgent.name]" class="panel-hint">Found at {{selectedDevice.checks[selectedAgent.name].path}}. Save it to always use this one.</p>
+                <p v-if="selectedDevice.checks?.[selectedAgent.name]?.version" class="panel-hint">Version {{selectedDevice.checks[selectedAgent.name].version}}</p>
+                <div class="ph-acts"><BaseButton variant="primary" :disabled="saving===selectedDevice.id+'|'+selectedAgent.name || (drafts[selectedDevice.id+'|'+selectedAgent.name]||'')===(selectedDevice.paths?.[selectedAgent.name]||'')">Save</BaseButton><template v-for="path in selectedDevice.detected?.[selectedAgent.name]||[]" :key="path"><BaseButton v-if="path!==selectedDevice.paths?.[selectedAgent.name]" type="button" @click="usePath(selectedDevice,selectedAgent,path)">Use {{path}}</BaseButton></template><BaseButton type="button" @click="copy(finderPrompt(selectedAgent),'Prompt')">Copy a prompt to find it</BaseButton></div>
+              </form>
+            </section>
             <section class="panel-section">
               <p class="panel-hint" role="status">
                 <template v-if="checking">Checking… {{selectedDevice.online ? 'The runner picks this up within 30 seconds, and the checks take about a minute.' : selectedDevice.name+' is not connected, so the checks run when its runner starts.'}}</template>
@@ -244,8 +269,8 @@ const ago=time=>{if(!time)return 'never';const s=Math.round((Date.now()-time)/10
             <a v-if="selectedAgent.name==='Hermes'" class="button" :href="DASHBOARD" target="_blank" rel="noopener">Hermes dashboard <PhArrowSquareOut :size="13" aria-hidden="true"/></a>
           </footer>
         </div>
-      </aside>
-      <aside v-else class="detail-panel" aria-label="Connect a computer">
+      </SheetPanel>
+      <SheetPanel v-else key="connect" class="detail-panel" label="Connect a computer" :open="connectOpen" @close="connectOpen=false">
         <div class="detail-panel-inner">
           <header class="detail-panel-head"><span class="eyebrow">LOCAL RUNS</span><h2>Connect a computer</h2></header>
           <div class="detail-panel-body">
@@ -274,9 +299,15 @@ const ago=time=>{if(!time)return 'never';const s=Math.round((Date.now()-time)/10
             <BaseButton v-else variant="primary" :disabled="saving==='pair'" @click="createCode"><PhPlugsConnected :size="15" aria-hidden="true"/> Create connection command</BaseButton>
           </footer>
         </div>
-      </aside>
+      </SheetPanel>
     </div>
   </div>
+  <SheetPanel v-if="isMobile && restartFor" label="Restart command" open @close="restartFor=null">
+    <p class="ph-text">Run this in Terminal on {{restartFor.name}}.</p>
+    <pre class="ph-code">{{startCommand}}</pre>
+    <div class="ph-acts"><BaseButton variant="primary" @click="copy(startCommand,'Command')">Copy</BaseButton></div>
+  </SheetPanel>
+  <MobileDock label="Computers options" :actions="dock"/>
 </template>
 
 <style scoped>
@@ -333,4 +364,5 @@ const ago=time=>{if(!time)return 'never';const s=Math.round((Date.now()-time)/10
 @media(max-width:1100px){.agents-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.agents-table thead{display:none}.agents-table,.agents-table tbody{display:block}.agents-table tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:14px 18px;border-bottom:1px solid #232328}.agents-table tr:last-child{border-bottom:0}.agents-table tbody tr>*{display:block;padding:0!important;border:0}.agents-table tbody td:last-child{flex-basis:100%}}
 @media(prefers-reduced-motion:reduce){.agents-toggle span{transition:none}}
+@media(max-width:600px){.agents-device-head{flex-wrap:wrap;align-items:flex-start}.agents-device-head>div{flex:1 1 calc(100% - 60px)}.agents-device-head>:last-child{margin-left:48px}.agents-device-head p:not(.agents-graph){display:block}.agents-device-head p .dot{display:inline-block;margin-right:6px;vertical-align:middle}}
 </style>

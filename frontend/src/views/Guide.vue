@@ -1,6 +1,10 @@
 <script setup>
-import {computed,nextTick,ref} from 'vue'
+import {computed,nextTick,ref,watch} from 'vue'
 import SecondaryBar from '../components/SecondaryBar.vue'
+import SheetPanel from '../components/SheetPanel.vue'
+import MobileDock from '../components/MobileDock.vue'
+import {isMobile} from '../composables/useMobile'
+import {PhListNumbers} from '@phosphor-icons/vue'
 import BaseButton from '../components/BaseButton.vue'
 import GuideSheet from '../components/GuideSheet.vue'
 import {PhArrowRight,PhArrowUpRight,PhBrowser,PhCompass,PhDesktop,PhEye,PhFolders,PhGraph,PhListChecks,PhPlugs,PhRobot,PhScales,PhSun} from '@phosphor-icons/vue'
@@ -63,12 +67,16 @@ const AGENTS=[
   {group:'Running the work',list:[['Supervisor','Runs Ready items, one session each, picks the specialists, checks their work and reports back.'],['Planner','Turns a vague item set to Plan into a sharp question or numbered steps.'],['Capture and triage','Records ideas and requests as Pipeline rows, without duplicates.'],['Digest','A daily Google Doc of what finished and what is waiting on you.'],['Workspace setup','Adds domains and folders after showing you the tree.'],['Template','Writes or revises a document template.'],['Watcher setup','Sets up a scheduled agent that checks something regularly.']]},
   {group:'Doing the work',list:[['Research','Answers a bounded question with sources, options and a recommendation.'],['Technical assessment','Whether and how to build a software change, with cost and effort.'],['Security review','A read-only review of a repository or system, with prioritised findings.'],['Go-to-market','Who the customer is, positioning and the first channels.'],['Marketing strategy','A marketing plan once the go-to-market direction is agreed.'],['Content planner','A content calendar, briefs and draft copy.'],['Synthesis','The short visual summary at the end of a run.']]}
 ]
+// Phones: the list on the left is a sheet, and picking an entry closes it.
+const railOpen=ref(false)
+watch(current,()=>{if(isMobile.value)globalThis.scrollTo({top:0})})
+const dock=computed(()=>[{label:'Topics',icon:PhListNumbers,run:()=>{railOpen.value=true}}])
 </script>
 
 <template>
   <SecondaryBar title="Guide" subtitle="How the sheets, agents and decisions fit together." />
   <div class="rail-layout">
-    <nav class="rail" aria-label="Guide topics">
+    <SheetPanel tag="nav" class="rail" label="Guide topics" title="Topics" :open="railOpen" @close="railOpen=false" @click="$event.target.closest('.rail-step,.setup-guide-link button') && (railOpen=false)">
       <template v-for="g in GROUPS" :key="g">
         <p class="rail-group">{{g}}</p>
         <button v-for="t in TOPICS.filter(t=>t.group===g)" :key="t.key" type="button" class="rail-step" :aria-current="current===t.key ? 'page' : undefined" @click="open(t.key)">
@@ -76,7 +84,7 @@ const AGENTS=[
           <span><b>{{t.title}}</b><small>{{t.line}}</small></span>
         </button>
       </template>
-    </nav>
+    </SheetPanel>
 
     <main ref="main" class="rail-main guide">
       <span class="guide-kicker">{{topic.group}}</span>
@@ -204,6 +212,7 @@ const AGENTS=[
       </footer>
     </main>
   </div>
+  <MobileDock label="Guide options" :actions="dock"/>
 </template>
 
 <style scoped>

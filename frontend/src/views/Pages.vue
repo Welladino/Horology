@@ -9,13 +9,17 @@ import SecondaryBar from '../components/SecondaryBar.vue'
 import MetaChip from '../components/MetaChip.vue'
 import {getCachedView,setCachedView} from '../features/viewCache'
 import {errorText,toast} from '../composables/useToasts'
-import {PhArrowClockwise,PhArrowUpRight,PhBrowser,PhCaretDown,PhCaretRight} from '@phosphor-icons/vue'
+import MobileDock from '../components/MobileDock.vue'
+import {isMobile,searchOpen,toggleSearch} from '../composables/useMobile'
+import PhoneGroup from '../components/PhoneGroup.vue'
+import PhoneRow from '../components/PhoneRow.vue'
+import {PhMagnifyingGlass,PhArrowClockwise,PhArrowUpRight,PhBrowser,PhCaretDown,PhCaretRight} from '@phosphor-icons/vue'
 
 // The private pages agents have published, from the Document Index's Pages tab, newest first.
 const props=defineProps({searchQuery:{type:String,default:''}})
 const data=ref(getCachedView('pages')||null),busy=ref(!getCachedView('pages')),refreshing=ref(false),error=ref('')
 const collapsed=ref({}),limits=ref({})
-const isCollapsed=group=>collapsed.value[group]!==false
+const isCollapsed=group=>collapsed.value[group]??true
 const toggleGroup=group=>{collapsed.value[group]=!isCollapsed(group)}
 
 async function load(fresh=false){
@@ -40,6 +44,7 @@ const groups=computed(()=>{
   pages.value.forEach(p=>{const key=monthOf(p);if(!out.has(key))out.set(key,[]);out.get(key).push(p)})
   return [...out.entries()]
 })
+const dock=computed(()=>[{label:'Search',icon:PhMagnifyingGlass,pressed:searchOpen.value,run:toggleSearch},{label:'Refresh',icon:PhArrowClockwise,disabled:busy.value||refreshing.value,run:()=>load(true)}])
 </script>
 
 <template>
@@ -55,7 +60,8 @@ const groups=computed(()=>{
     <template v-else-if="data">
       <p v-for="warning in data.warnings" :key="warning" class="pages-warning" role="status">{{warning}}</p>
       <EmptyState v-if="!pages.length && !data.warnings.length" :title="data.pages.length ? 'No matching pages' : 'No pages yet'" :description="data.pages.length ? 'Try another search.' : 'When an agent publishes a page for an item, it appears here.'" />
-      <section v-for="[month,items] in groups" :key="month" class="pages-group">
+      <template v-if="isMobile"><PhoneGroup v-for="[month,items] in groups" :key="month" v-slot="{item:page}" :name="month" :items="items" :open="!isCollapsed(month)" :force="!!searchQuery.trim()" @toggle="toggleGroup(month)"><PhoneRow :title="page.title || page.url || 'Untitled page'" :detail="[page.pipelineId && 'Item '+page.pipelineId,page.published].filter(Boolean).join(', ')" :href="safeLink(page.url) ? page.url : ''" :still="!safeLink(page.url)"/></PhoneGroup></template>
+      <section v-for="[month,items] in isMobile ? [] : groups" :key="month" class="pages-group">
         <button class="pages-group-heading" type="button" :aria-expanded="!isCollapsed(month)" @click="toggleGroup(month)"><span><PhCaretRight v-if="isCollapsed(month)" :size="17" aria-hidden="true"/><PhCaretDown v-else :size="17" aria-hidden="true"/>{{month}}</span><span class="secondary-count">{{items.length}}</span></button>
         <template v-if="!isCollapsed(month)">
           <article v-for="page in items.slice(0,limits[month]||10)" :key="page.row" class="pages-record">
@@ -73,6 +79,7 @@ const groups=computed(()=>{
       </section>
     </template>
   </div>
+  <MobileDock label="Pages options" :actions="dock"/>
 </div>
 </template>
 

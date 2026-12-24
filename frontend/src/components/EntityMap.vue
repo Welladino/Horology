@@ -1,13 +1,18 @@
 <script setup>
 import {computed,nextTick,onMounted,onUnmounted,ref,watch} from 'vue'
-import {call} from '../features/api'
+import {call,safeLink} from '../features/api'
 import {errorText,toast} from '../composables/useToasts'
 import {useGraphTask} from '../composables/useGraphTask'
 import BaseButton from './BaseButton.vue'
 import LoadingState from './LoadingState.vue'
 import EmptyState from './EmptyState.vue'
 import DocCard from './DocCard.vue'
-import {PhArrowsClockwise,PhCaretLeft,PhCircleNotch,PhCornersIn,PhFunnelSimple,PhQuestion,PhX} from '@phosphor-icons/vue'
+import SheetPanel from './SheetPanel.vue'
+import MobileDock from './MobileDock.vue'
+import {isMobile,searchOpen,toggleSearch} from '../composables/useMobile'
+import PhoneGroup from './PhoneGroup.vue'
+import PhoneRow from './PhoneRow.vue'
+import {PhArrowClockwise,PhArrowsClockwise,PhCaretLeft,PhCircleNotch,PhCornersIn,PhFunnelSimple,PhMagnifyingGlass,PhQuestion,PhX} from '@phosphor-icons/vue'
 
 // The named things the document graph found in your documents and how they relate: a matrix of
 // entity type against entity type (each cell split by relation) and, below it, a graph of every entity
@@ -18,7 +23,7 @@ import {PhArrowsClockwise,PhCaretLeft,PhCircleNotch,PhCornersIn,PhFunnelSimple,P
 const props=defineProps({searchQuery:{type:String,default:''}})
 const emit=defineEmits(['navigate'])
 const data=ref(null),loading=ref(true)
-const domain=ref(''),kind=ref(''),filterOpen=ref(true),focusId=ref(null),cellKey=ref(''),panel=ref('lens'),opened=ref(new Set()),drawerOpen=ref(false)
+const domain=ref(''),kind=ref(''),filterOpen=ref(!isMobile.value),focusId=ref(null),cellKey=ref(''),panel=ref('lens'),opened=ref(new Set()),drawerOpen=ref(false)
 const drawer=ref(null),closeButton=ref(null)
 const task=useGraphTask(t=>{if(t.kind==='map')load()})
 const LENS_TOP=8
@@ -211,23 +216,39 @@ const mapBusy=computed(()=>task.busy.value&&task.current.value?.kind==='map')
 onMounted(()=>{document.addEventListener('keydown',onKeydown);load()})
 onUnmounted(()=>document.removeEventListener('keydown',onKeydown))
 defineExpose({load})
+// Phones: a plain list instead of the matrix and graph. Entities are grouped by type, and tapping one
+// opens its connections.
+const picked=ref(null)
+const phoneGroups=computed(()=>{
+  const q=props.searchQuery.trim().toLowerCase()
+  return types.value.filter(t=>!kind.value||kind.value===t).map(t=>[t.charAt(0).toUpperCase()+t.slice(1),nodes.value.filter(n=>n.bucket===t&&inDomain(n)&&(!q||(n.name+' '+(n.aliases||'')).toLowerCase().includes(q)))]).filter(g=>g[1].length)
+})
+const connections=n=>{const c=links.value.filter(l=>l.source===n.id||l.target===n.id).length;return data.value.hasLinks?c+(c===1?' connection':' connections'):n.documents+(n.documents===1?' document':' documents')}
+const phoneEntity=computed(()=>byId.value[picked.value]||null)
+const phoneLinks=computed(()=>links.value.filter(l=>l.source===picked.value||l.target===picked.value).sort(byPassages).map(l=>{const text=relText(l.relation,l.source===picked.value);return {other:byId.value[l.source===picked.value?l.target:l.source],text:text.charAt(0).toUpperCase()+text.slice(1)}}))
+const phoneDocs=computed(()=>phoneEntity.value?.sources||[])
+const dock=computed(()=>[
+  {label:'Filters',icon:PhFunnelSimple,count:(domain.value?1:0)+(kind.value?1:0),run:()=>{filterOpen.value=true}},
+  {label:'Search',icon:PhMagnifyingGlass,pressed:searchOpen.value,run:toggleSearch},
+  {label:'Refresh',icon:PhArrowClockwise,disabled:loading.value,run:()=>load()},
+  {label:mapBusy.value?'Loading…':'Load links',icon:PhArrowsClockwise,disabled:!task.computer.value?.graph||task.busy.value||task.asking.value,run:()=>task.request('map')}])
 </script>
 
 <template>
   <div class="em">
-    <Teleport defer to="#kn-bar-slot">
+    <Teleport v-if="!isMobile" defer to="#kn-bar-slot">
       <BaseButton variant="primary" class="button--ink" :disabled="!task.computer.value?.graph || task.busy.value || task.asking.value" :title="mapLine" @click="task.request('map')">
         <PhCircleNotch v-if="mapBusy" class="em-spin" :size="15" aria-hidden="true"/><PhArrowsClockwise v-else :size="15" aria-hidden="true"/> {{mapBusy ? 'Loading…' : 'Load relationships'}}</BaseButton>
     </Teleport>
 
     <div class="workspace-list-layout" :class="{'filters-collapsed':!filterOpen}">
     <button v-if="!filterOpen" class="filter-reopen" type="button" aria-label="Show filters" @click="filterOpen=true"><PhFunnelSimple :size="16" aria-hidden="true"/><span>Filters</span></button>
-    <aside class="filter-panel" :class="{'is-closed':!filterOpen}" :inert="!filterOpen" :aria-hidden="!filterOpen">
+    <SheetPanel class="filter-panel" :class="{'is-closed':!filterOpen}" :inert="!filterOpen" :aria-hidden="!filterOpen" :open="filterOpen" label="filters" title="Filters" clear @clear="clearFilters" @close="filterOpen=false">
       <div class="filter-panel-head"><h3>Filters</h3><div class="filter-panel-actions"><button type="button" @click="clearFilters">Clear</button><button type="button" aria-label="Collapse filters" title="Collapse filters" @click="filterOpen=false"><PhCaretLeft :size="16" aria-hidden="true"/></button></div></div>
       <fieldset v-if="domains.length" class="filter-set"><legend>Domain</legend><label v-for="d in domains" :key="d"><input type="checkbox" :checked="domain===d" @change="toggle(domain,d)"/><span class="em-f-name">{{d}}</span><span class="em-f-count">{{domainCount(d)}}</span></label></fieldset>
       <fieldset v-if="nodes.length" class="filter-set"><legend>Entity type</legend><template v-for="t in types" :key="t"><label v-if="kindCount(t)"><input type="checkbox" :checked="kind===t" @change="toggle(kind,t)"/><i class="em-f-dot" :style="{background:typeColour(t)}"></i><span class="em-f-name">{{t}}</span><span class="em-f-count">{{kindCount(t)}}</span></label></template></fieldset>
-      <button type="button" class="em-f-help" @click="explain"><PhQuestion :size="15" aria-hidden="true"/>How this map is made</button>
-    </aside>
+      <button type="button" class="em-f-help" @click="isMobile && (filterOpen=false);explain()"><PhQuestion :size="15" aria-hidden="true"/>How this map is made</button>
+    </SheetPanel>
     <div class="workspace-list-content em-main">
       <LoadingState v-if="loading" label="Loading entities…"/>
       <EmptyState v-else-if="data && !data.nodes.length" title="No entities yet" description="Entities appear after the document graph sync reads your included documents. Include documents on the Documents page and sync them first."/>
@@ -235,6 +256,12 @@ defineExpose({load})
         <p v-if="mapBusy || !task.computer.value?.graph || task.current.value?.state==='failed'" class="em-status" role="status">
           <PhCircleNotch v-if="mapBusy" class="em-spin" :size="14" aria-hidden="true"/>{{mapLine}}
           <button v-if="!task.computer.value" type="button" class="em-link" @click="emit('navigate','Computers')">Connect a computer</button></p>
+        <template v-if="isMobile">
+          <p v-if="!data.hasLinks" class="ph-text">Relationships are not loaded yet. Load links in the dock asks your connected computer for them.</p>
+          <PhoneGroup v-for="[type,list] in phoneGroups" :key="type" v-slot="{item:n}" :name="type" :items="list" :force="!!searchQuery.trim()"><PhoneRow :title="n.name" :detail="connections(n)" @click="picked=n.id"/></PhoneGroup>
+          <EmptyState v-if="!phoneGroups.length" title="No matching entities" description="Try another search or filter."/>
+        </template>
+        <template v-else>
         <section v-if="searchQuery.trim()" class="em-matches" aria-label="Search matches">
           <span>{{matches.length}} {{matches.length===1?'entity matches':'entities match'}}</span>
           <button v-for="n in matches" :key="n.id" type="button" @click="inspect(n.id)"><i :style="{background:typeColour(n.bucket)}"></i>{{n.name}}</button>
@@ -290,9 +317,17 @@ defineExpose({load})
             <p class="em-key"><span><b>Circle colour</b> = entity type · <b>size</b> = documents · <b>line colour</b> = relation</span><span class="em-key-right">{{mapLine}}</span></p>
           </section>
         </template>
+        </template>
       </template>
     </div>
     </div>
+    <SheetPanel v-if="isMobile && phoneEntity" :label="phoneEntity.name" open @close="picked=null">
+      <dl class="panel-facts"><dt>Type</dt><dd>{{phoneEntity.bucket}}</dd><dt>Named in</dt><dd>{{phoneEntity.documents}} {{phoneEntity.documents===1 ? 'document' : 'documents'}}</dd><template v-if="phoneEntity.aliases"><dt>Also called</dt><dd>{{phoneEntity.aliases}}</dd></template></dl>
+      <h3 class="ph-h">Connections</h3>
+      <p v-if="!phoneLinks.length" class="ph-text">{{data.hasLinks ? 'None recorded.' : 'Not loaded yet.'}}</p>
+      <PhoneRow v-for="(l,k) in phoneLinks" :key="k" :title="l.other.name" :detail="l.text" @click="picked=l.other.id"/>
+      <template v-if="phoneDocs.length"><h3 class="ph-h">Documents</h3><PhoneRow v-for="(doc,k) in phoneDocs" :key="k" :title="doc.title" :detail="doc.type || ''" :href="safeLink(doc.url) ? doc.url : ''" :still="!safeLink(doc.url)"/></template>
+    </SheetPanel>
 
     <div v-if="drawerOpen && (about || cell || lens)" class="knowledge-drawer-layer">
       <button type="button" class="knowledge-drawer-backdrop" aria-label="Close details" @click="closeDrawer"></button>
@@ -378,6 +413,7 @@ defineExpose({load})
         </div>
       </aside>
     </div>
+    <MobileDock label="Entities options" :actions="dock"/>
   </div>
 </template>
 

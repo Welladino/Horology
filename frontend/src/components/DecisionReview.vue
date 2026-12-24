@@ -1,15 +1,19 @@
 <script setup>
 import {computed,ref,watch} from 'vue'
 import {safeLink} from '../features/api'
+import SheetPanel from './SheetPanel.vue'
+import MobileDock from './MobileDock.vue'
+import PhoneRow from './PhoneRow.vue'
+import {isMobile} from '../composables/useMobile'
 import BaseButton from './BaseButton.vue'
 import StatusBadge from './StatusBadge.vue'
 import MetaChip from './MetaChip.vue'
 import SheetText from './SheetText.vue'
 import DocCard from './DocCard.vue'
-import {PhArrowCounterClockwise,PhCheck,PhPause,PhPencilSimple,PhStar,PhX} from '@phosphor-icons/vue'
+import {PhArrowCounterClockwise,PhCheck,PhCheckCircle,PhGraph,PhKanban,PhPause,PhPencilSimple,PhStar,PhX} from '@phosphor-icons/vue'
 const hostname = url => new URL(url).hostname
 const props = defineProps({record:Object, busy:Boolean})
-const emit = defineEmits(['save','revise','item'])
+const emit = defineEmits(['save','revise','item','trace'])
 const action = ref(''), option = ref(''), wording = ref(''), note = ref(''), revising = ref(false)
 const outcomes = [
   {value:'accepted', label:'Accept', icon:PhCheck},
@@ -44,6 +48,15 @@ const noteLabel = computed(() => action.value === 'rework' ? 'Rework instruction
 const noteRequired = computed(() => revising.value || action.value !== 'accepted' || option.value === 'OTHER' || !!(selectedOption.value && !selectedOption.value.recommended))
 watch(option, code => { if (code) action.value = 'accepted'; wording.value = options.value.find(o => o.code === code)?.context || '' })
 watch(action, value => { if (value !== 'accepted') option.value = '' })
+// On phones the option is chosen in the review sheet, and the page only shows the options.
+const canPick = computed(() => formOpen.value && !isMobile.value)
+const panelOpen = ref(false)
+// A save reloads the record, so the sheet has done its job.
+watch(() => props.record, () => { panelOpen.value = false })
+const dock = computed(() => [
+  {label:formOpen.value ? 'Your review' : 'Decision', icon:PhCheckCircle, run:() => { panelOpen.value = true }},
+  props.record.pipelineId && {label:'Open item', icon:PhKanban, disabled:props.busy, run:() => emit('item', String(props.record.pipelineId))},
+  {label:'Trace', icon:PhGraph, disabled:props.busy, run:() => emit('trace')}])
 const payload = () => ({decisionId:props.record.id, version:props.record.version, action:action.value, optionCode:option.value, wording:wording.value, note:note.value})
 function submit() { emit(props.record.editable ? 'save' : 'revise', payload()) }
 function cancelRevision() { revising.value = false; action.value = ''; option.value = ''; note.value = '' }
@@ -58,18 +71,18 @@ function cancelRevision() { revising.value = false; action.value = ''; option.va
 
       <section class="detail-section" aria-labelledby="decision-options-heading">
         <div class="detail-section-head"><h3 id="decision-options-heading">Options considered</h3><span class="count-badge">{{options.length}}</span>
-          <small>{{formOpen ? 'Select one to accept it' : reviewed ? 'The options the decision was made between' : 'Options proposed for this decision'}}</small></div>
-        <div class="light-list" role="radiogroup" :aria-label="formOpen ? 'Option to accept' : undefined">
-          <component :is="formOpen ? 'label' : 'article'" v-for="o in options" :key="o.code" class="option-row"
-            :class="{'is-selected':formOpen && option===o.code,'is-recommended':o.recommended,'is-recorded':recordedCode===o.code,'is-selectable':formOpen}">
-            <input v-if="formOpen" v-model="option" class="sr-only" type="radio" name="decision-option" form="decision-form" :value="o.code" :disabled="busy" :required="action==='accepted'"/>
+          <small>{{canPick ? 'Select one to accept it' : reviewed ? 'The options the decision was made between' : 'Options proposed for this decision'}}</small></div>
+        <div class="light-list" :role="isMobile ? undefined : 'radiogroup'" :aria-label="canPick ? 'Option to accept' : undefined">
+          <component :is="canPick ? 'label' : 'article'" v-for="o in options" :key="o.code" class="option-row"
+            :class="{'is-selected':canPick && option===o.code,'is-recommended':o.recommended,'is-recorded':recordedCode===o.code,'is-selectable':canPick}">
+            <input v-if="canPick" v-model="option" class="sr-only" type="radio" name="decision-option" form="decision-form" :value="o.code" :disabled="busy" :required="action==='accepted'"/>
             <span class="option-radio" aria-hidden="true"><PhCheck v-if="recordedCode===o.code" :size="15"/></span>
             <span class="option-code" aria-hidden="true">{{o.code==='PROPOSAL' ? '★' : o.code}}</span>
             <span class="option-body"><b>{{optionName(o.code)}}</b><span class="option-text sheet-text">{{o.context}}</span>
               <span v-if="o.figures?.length" class="option-figures"><span v-for="figure in o.figures" :key="figure">{{figure}}</span></span></span>
-            <span class="option-tags"><span v-if="o.recommended" class="option-tag option-tag--recommended"><PhStar :size="11" weight="fill" aria-hidden="true"/> Recommended</span><span v-if="recordedCode===o.code" class="option-tag option-tag--recorded"><PhCheck :size="11" aria-hidden="true"/> Decided</span><span v-if="formOpen && option===o.code" class="option-tag option-tag--selected">Selected</span></span>
+            <span class="option-tags"><span v-if="o.recommended" class="option-tag option-tag--recommended"><PhStar :size="11" weight="fill" aria-hidden="true"/> Recommended</span><span v-if="recordedCode===o.code" class="option-tag option-tag--recorded"><PhCheck :size="11" aria-hidden="true"/> Decided</span><span v-if="canPick && option===o.code" class="option-tag option-tag--selected">Selected</span></span>
           </component>
-          <label v-if="formOpen" class="option-row option-row--other is-selectable" :class="{'is-selected':option==='OTHER'}">
+          <label v-if="canPick" class="option-row option-row--other is-selectable" :class="{'is-selected':option==='OTHER'}">
             <input v-model="option" class="sr-only" type="radio" name="decision-option" form="decision-form" value="OTHER" :disabled="busy" :required="action==='accepted'"/>
             <span class="option-radio" aria-hidden="true"></span><span class="option-code" aria-hidden="true"><PhPencilSimple :size="13"/></span>
             <span class="option-body"><b>Another option</b><span class="option-text">Write your own decision wording.</span></span>
@@ -85,10 +98,11 @@ function cancelRevision() { revising.value = false; action.value = ''; option.va
         <section v-if="record.reworkInstructions" class="light-card light-card--attention"><h3 class="light-card-title">Rework instructions</h3><SheetText :text="record.reworkInstructions"/></section>
       </div>
       <section v-if="evidence.length" class="decision-evidence" aria-label="Evidence"><h3>Evidence <small>{{evidence.length}}</small></h3>
-        <div class="decision-evidence-cards"><DocCard v-for="e in evidence" :key="e.url" :title="e.title" :type="e.type" :url="e.url"/></div></section>
+        <div v-if="isMobile"><PhoneRow v-for="e in evidence" :key="e.url" :title="e.title" :detail="e.type" :href="e.url"/></div>
+        <div v-else class="decision-evidence-cards"><DocCard v-for="e in evidence" :key="e.url" :title="e.title" :type="e.type" :url="e.url"/></div></section>
     </div>
 
-    <aside class="detail-panel" aria-label="Your review">
+    <SheetPanel class="detail-panel" :label="formOpen ? 'Your review' : 'Decision'" :open="panelOpen" @close="panelOpen=false">
       <form v-if="formOpen" id="decision-form" class="detail-panel-inner" @submit.prevent="submit">
         <header class="detail-panel-head"><span class="eyebrow">{{revising ? 'REVISE DECISION' : 'YOUR REVIEW'}}</span><h2>{{revising ? 'Choose a new outcome' : 'Make a decision'}}</h2></header>
         <fieldset class="detail-panel-body" :disabled="busy"><legend class="sr-only">Your decision</legend>
@@ -99,6 +113,9 @@ function cancelRevision() { revising.value = false; action.value = ''; option.va
           </div>
           <p class="panel-hint">{{action ? outcomeHints[action] : 'Choose an outcome, or select an option to accept it.'}}</p>
           <template v-if="action==='accepted'">
+            <div v-if="isMobile" class="sheet-options" role="radiogroup" aria-label="Option to accept">
+              <label v-for="o in [...options,{code:'OTHER',context:'Write your own decision wording.'}]" :key="o.code"><input v-model="option" type="radio" name="decision-option-sheet" :value="o.code"/><span><b>{{optionName(o.code)}}<template v-if="o.recommended"> · Recommended</template></b><span class="sheet-text">{{o.context}}</span></span></label>
+            </div>
             <p v-if="!option" class="panel-hint panel-hint--attention">Select the option you are accepting.</p>
             <label class="panel-field">Decision wording<textarea v-model="wording" required minlength="12" maxlength="4000" placeholder="What has been decided, in words the agents will follow."></textarea></label>
             <p v-if="selectedOption && !selectedOption.recommended || option==='OTHER'" class="panel-hint panel-hint--attention">{{optionName(option)}} isn't the recommendation, so add a reason.</p>
@@ -116,6 +133,7 @@ function cancelRevision() { revising.value = false; action.value = ''; option.va
         </div>
         <footer v-if="record.revisable" class="detail-panel-foot"><BaseButton @click="revising=true"><PhPencilSimple :size="15" aria-hidden="true"/> Revise decision</BaseButton></footer>
       </div>
-    </aside>
+    </SheetPanel>
+    <MobileDock label="Decision options" :actions="dock"/>
   </div>
 </template>

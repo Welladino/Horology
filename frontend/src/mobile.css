@@ -1,0 +1,274 @@
+/* Phones and narrow windows: one light header, the page's dock at the bottom, side panels as bottom
+   sheets, and every list in the same rows. The width matches composables/useMobile.js. Wider screens
+   use none of this file.
+   Sizes: 16px side margins. Text is 16px (rows, headings, fields), 14px (everything read) or 12px (chips,
+   dock, counts), with 18px for the header's title and 20px for a page's own title. */
+@media(max-width:850px){
+  :root{--dock:calc(65px + env(safe-area-inset-bottom));--ph-line:#2c2c33;--ph-sub:#a9a9b3}
+  .main-area:has(.mobile-dock){padding-bottom:var(--dock)}
+
+  /* ---------- header ---------- */
+  .app-shell.app-shell .ph-bar{height:56px;gap:4px;padding:0 8px 0 6px;flex-wrap:nowrap;background:#f5f5f5;border:0;color:#202024;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .ph-bar h1{flex:1;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:Manrope,'DM Sans',sans-serif;font-size:18px;font-weight:700;line-height:1.3;letter-spacing:-.02em;color:#202024}
+  .app-shell.app-shell .ph-bar .workspace-menu-trigger,.ph-bar-back{flex:none;width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:9px;background:none;color:#202024!important}
+  .ph-bar-link{flex:none;height:44px;padding:0 9px;border:0;border-radius:9px;background:none;color:#202024;font-size:14px;font-weight:600}
+  .ph-bar-link[aria-current=page]{background:#e2e2e6}
+  .ph-bar :focus-visible{outline:3px solid #7d6fe0;outline-offset:-3px}
+  .ph-search{padding:14px 16px 0}
+  .ph-search .text-input{width:100%;height:44px;font-size:16px}
+
+  /* ---------- workspace menu: the web's, over the whole screen ---------- */
+  .app-shell.app-shell .workspace-menu-overlay{inset:0;z-index:50}
+  .app-shell.app-shell .workspace-menu-backdrop{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .app-shell.app-shell .workspace-menu-panel{width:100%;padding:6px 16px calc(20px + env(safe-area-inset-bottom));overflow:auto;background:linear-gradient(90deg,rgba(38,35,47,.66),rgba(38,35,47,.4));backdrop-filter:blur(7px) saturate(125%);-webkit-backdrop-filter:blur(7px) saturate(125%);animation:ph-fade .18s ease}
+  .app-shell.app-shell .workspace-menu-head{margin-bottom:24px;padding-left:10px;color:#d6cedd;font-size:12px;letter-spacing:.12em}
+  .app-shell.app-shell .workspace-menu-close{width:44px;height:44px;color:#f0ecf4}
+  .app-shell.app-shell .workspace-menu-links{gap:4px}
+  .app-shell.app-shell .workspace-menu-links button{min-height:min(58px,8.4dvh);padding:0 10px;border-radius:10px;color:#f0ecf4;font-size:27px;letter-spacing:-.04em}
+  .app-shell.app-shell .workspace-menu-links button svg{display:none}
+  .app-shell.app-shell .workspace-menu-count{padding:0 8px;font-size:12px;line-height:20px;letter-spacing:0;vertical-align:4px}
+  .app-shell.app-shell .workspace-menu-foot{padding:14px 10px 0;color:#d6cedd}
+  .app-shell.app-shell .workspace-menu-actions button{min-height:44px;font-size:14px}
+
+  /* ---------- dock ---------- */
+  .mobile-dock{position:fixed;inset:auto 0 0;z-index:27;display:flex;padding:6px max(8px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:#1a1a1e;border-top:1px solid #34343c}
+  .mobile-dock button{position:relative;flex:1 1 0;min-width:0;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;border-radius:10px;background:none;color:#e6e6eb;font-size:12px;font-weight:600;line-height:1.2;white-space:nowrap;-webkit-tap-highlight-color:transparent}
+  .mobile-dock button.is-active,.mobile-dock button:active{background:#33333b}
+  .mobile-dock :focus-visible{outline:3px solid #a89cff;outline-offset:-3px}
+  .mobile-dock-count{position:absolute;top:3px;left:calc(50% + 7px);min-width:18px;padding:0 5px;border-radius:999px;background:#c0b8ff;color:#191527;font-size:12px;line-height:18px;text-align:center}
+
+  /* ---------- sheets ---------- */
+  .sheet-backdrop{position:fixed;inset:0;z-index:39;width:100%;border:0;background:#0009}
+  .sheet-backdrop-enter-active,.sheet-backdrop-leave-active{transition:opacity .2s ease}
+  .sheet-backdrop-enter-from,.sheet-backdrop-leave-to{opacity:0}
+  /* The repeated class outweighs each panel's own layout rules. */
+  .app-shell.app-shell .is-sheet.is-sheet.is-sheet.is-sheet{position:fixed;inset:auto 0 0;z-index:40;width:auto;height:auto;max-height:83dvh;margin:0;padding:0;overflow:hidden;display:flex;flex-direction:column;gap:0;border:0;border-radius:16px 16px 0 0;background:#1f1f25;color:#ededf1;font-size:14px;box-shadow:none;outline:none;opacity:1;visibility:hidden;transform:translateY(100%);transition:transform .22s ease,visibility 0s linear .22s}
+  .app-shell.app-shell .is-sheet.is-sheet.is-sheet.is-sheet.is-open{visibility:visible;pointer-events:auto;transform:none;animation:sheet-in .24s cubic-bezier(.2,.8,.3,1);transition:transform .2s ease}
+  .sheet-head{flex:none;display:flex;align-items:center;gap:4px;min-height:56px;padding:4px 6px 4px 16px;border-bottom:1px solid #34343c}
+  .app-shell.app-shell .sheet-head h2{flex:1;min-width:0;margin:0;color:#f5f5f5;font-size:16px;font-weight:700;line-height:1.35;letter-spacing:0;overflow-wrap:anywhere}
+  .sheet-clear,.sheet-close{flex:none;height:44px;border:0;border-radius:9px;background:none;color:#ededf1;font-size:14px;font-weight:600}
+  .sheet-clear{padding:0 10px}
+  .sheet-close{width:44px;display:grid;place-items:center;padding:0}
+  .app-shell.app-shell .sheet-body{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 16px calc(24px + env(safe-area-inset-bottom))}
+  /* The sheet's heading and close button replace the panel's own. */
+  .app-shell.app-shell .is-sheet :is(.filter-panel-head,.detail-panel-head h2,.detail-panel-head .eyebrow,.agents-back,.folder-detail-title,.folder-check>h2),.app-shell.app-shell .sheet-body>div>.eyebrow:first-child,.app-shell.app-shell .sheet-body .fb-head :is(.eyebrow,h2),.app-shell.app-shell .sheet-body>h2,.filter-reopen{display:none}
+
+  /* Item, review and agent panels scroll as one sheet, with their buttons at the end. */
+  .app-shell.app-shell .sheet-body :is(.detail-panel-inner,.detail-panel-body){display:block;overflow:visible;min-height:0;padding:0;background:none}
+  .app-shell.app-shell .sheet-body .detail-panel-head{padding:0 0 12px;border:0;background:none}
+  .app-shell.app-shell .sheet-body .detail-panel-head:not(:has(p)){display:none}
+  .app-shell.app-shell .sheet-body .detail-panel-body>*+*{margin-top:14px}
+  .app-shell.app-shell .sheet-body .panel-section{gap:10px;padding:0 0 16px}
+  .app-shell.app-shell .sheet-body .panel-section:last-child{border-bottom:0;padding-bottom:0}
+  .app-shell.app-shell .sheet-body .detail-panel-foot{display:flex;flex-wrap:wrap;gap:8px;padding:16px 0 0;border:0;background:none}
+  .app-shell.app-shell .sheet-body .detail-panel-foot .button--primary{flex:0 1 auto}
+  .app-shell.app-shell .sheet-body .panel-icon-button{width:44px;height:44px}
+  .app-shell.app-shell .sheet-body .eyebrow{color:var(--ph-sub);font-size:12px}
+  .app-shell.app-shell .sheet-body :is(.panel-hint,.latest-run,.latest-run b,.latest-run p,.latest-run small,.worker-row,.gl-text,.gl-prompt,.recorded-wording,.panel-h){font-size:14px;line-height:1.5}
+  .app-shell.app-shell :is(.panel-facts,.gl-fields,.detail-facts){display:grid;grid-template-columns:104px minmax(0,1fr);gap:0 16px;margin:0;font-size:14px;line-height:1.45}
+  .app-shell.app-shell :is(.panel-facts,.gl-fields,.detail-facts) :is(dt,dd){margin:0;padding:8px 0;border:0;font-size:14px;overflow-wrap:anywhere}
+  .app-shell.app-shell :is(.panel-facts,.gl-fields,.detail-facts) dt{color:var(--ph-sub);font-weight:400}
+  .app-shell.app-shell .sheet-body :is(.outcome-seg label){min-height:44px;font-size:14px}
+  .app-shell.app-shell .outcome-seg .is-selected{background:#f5f5f5;color:#17171b}
+  .sheet-options{display:grid}
+  .sheet-options label{display:flex;gap:12px;align-items:flex-start;padding:8px 0;color:#d6d6dc;font-size:14px;line-height:1.45}
+  .sheet-options input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:#f5f5f5}
+  .sheet-options b{display:block;color:#f0f0f3}
+
+  /* Filters keep the web's radio buttons and checkboxes, one to a line. */
+  .app-shell.app-shell .is-sheet .sheet-body .filter-set{display:block;margin:0;padding:4px 0 10px;border:0;min-width:0}
+  .app-shell.app-shell .is-sheet .sheet-body .filter-set legend{padding:0 0 2px;color:#f0f0f3;font-size:14px;font-weight:700}
+  .app-shell.app-shell .is-sheet .sheet-body .filter-set label{display:flex;align-items:center;gap:12px;min-height:40px;margin:0;padding:0;border:0;background:none;color:#d6d6dc;font-size:14px;font-weight:400}
+  .app-shell.app-shell .is-sheet .sheet-body .filter-set input{flex:none;width:18px;height:18px;margin:0;accent-color:#f5f5f5}
+  .app-shell.app-shell .is-sheet .filter-set :is(.gl-count,.em-f-count,.ks-f-count){margin-left:auto;color:var(--ph-sub);font-size:12px}
+  .app-shell.app-shell .is-sheet .em-f-help{min-height:44px;margin:0;padding:0;font-size:14px}
+  .app-shell.app-shell .sheet-body .gl-search{width:100%;height:44px;margin:0 0 10px}
+
+  /* Knowledge's record drawer opens from the bottom too. */
+  .app-shell.app-shell .knowledge-drawer-layer.knowledge-drawer-layer{inset:0;z-index:40}
+  .app-shell.app-shell .knowledge-drawer-layer .knowledge-drawer{top:auto;width:100%;max-height:83dvh;border:0;border-radius:16px 16px 0 0;background:#1f1f25;overscroll-behavior:contain;animation:sheet-in .24s cubic-bezier(.2,.8,.3,1)}
+  .app-shell.app-shell .knowledge-drawer .knowledge-drawer-head{align-items:center;min-height:56px;padding:4px 6px 4px 16px;background:#1f1f25;border-bottom:1px solid #34343c}
+  .app-shell.app-shell .knowledge-drawer .knowledge-drawer-head .eyebrow{display:none}
+  .app-shell.app-shell .knowledge-drawer .knowledge-drawer-title{margin:0;color:#f5f5f5;font-size:16px;font-weight:700;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
+  .app-shell.app-shell .knowledge-drawer .knowledge-drawer-close{width:44px;height:44px;border:0;background:none}
+  .app-shell.app-shell .knowledge-drawer .knowledge-drawer-body{padding:14px 16px calc(24px + env(safe-area-inset-bottom));font-size:14px}
+  .app-shell.app-shell .knowledge-drawer :is(p,p *,li,li *,a,small,.kn-graph-status){font-size:14px;line-height:1.5}
+  .app-shell.app-shell .knowledge-drawer h3{margin:18px 0 6px;font-size:16px}
+
+  /* ---------- pages ---------- */
+  .app-shell.app-shell .page-content.page-content,.app-shell.app-shell .main-area.is-split>.page-content.page-content{padding:4px 16px 28px;font-size:14px}
+  .app-shell.app-shell .page-content.page-content :is(.workspace-list-layout,.detail-split,.folder-grid),.app-shell.app-shell .rail-layout{display:block}
+  .app-shell.app-shell .page-content.page-content :is(.detail-split-main,.workspace-list-content,.folder-browser,.folder-list,.grouped-main,.grouped-layout,.list-section,.goals-landing){margin:0;padding:0;border:0;overflow:visible;max-height:none;background:none}
+  .app-shell.app-shell .folder-browser>h2{display:none}
+  .app-shell.app-shell .rail-main{padding:18px 16px 28px;font-size:14px}
+  .app-shell.app-shell .page-content .hint{margin:10px 0;font-size:14px}
+  /* Text fields never zoom the page, and controls are easy to hit. */
+  .app-shell.app-shell .main-area :is(.text-input,.panel-field textarea,.capture-field input,.capture-field textarea,.gl-edit :is(input,select,textarea),.select-field :is(select,.select-trigger),.fb-purpose,.gl-search){font-size:16px!important;font-weight:400!important;border-radius:9px}
+  .app-shell.app-shell .main-area :is(.text-input,.capture-field input,.gl-edit :is(input,select),.select-field :is(select,.select-trigger)){min-height:44px;padding:0 12px!important}
+  .app-shell.app-shell .main-area :is(.panel-field,.capture-field,.capture-field>span,.select-label,.gl-edit label,.fb-field){gap:6px;font-size:14px}
+  .app-shell.app-shell .main-area :is(.button,.toast-action){min-height:44px;padding:0 16px;border-radius:9px;font-size:14px;font-weight:700}
+  .app-shell.app-shell .main-area :is(.meta-chip,.status-badge,.setup-chip,.rail-tag,.setup-optional,.sh-pill,.option-tag){padding:1px 8px;font-size:12px;line-height:18px}
+  .status-badge .status-dot{display:none}
+  .app-shell.app-shell .count-badge{min-width:26px;padding:0 7px;border:0;background:#2a2a31;color:#dcdce2;font-size:12px;line-height:24px}
+  .app-shell.app-shell .light-list .count-badge{background:#ececf0;color:#3a3a42}
+  .app-shell.app-shell .pr-kind{font-size:12px;line-height:18px}
+
+  /* ---------- the shared list ---------- */
+  .app-shell.app-shell .ph-title{margin:0;padding:18px 0 0;font-family:Manrope,'DM Sans',sans-serif;color:#f5f5f5;font-size:20px;font-weight:700;line-height:1.3;letter-spacing:-.02em;overflow-wrap:anywhere}
+  .app-shell.app-shell .main-area>.ph-title{padding:18px 16px 0}
+  .app-shell.app-shell .ph-h{margin:0;padding:20px 0 6px;color:#ededf1;font-size:16px;font-weight:700;line-height:1.35}
+  .app-shell.app-shell .ph-text{margin:0;padding:10px 0;color:var(--ph-sub);font-size:14px;line-height:1.55}
+  .app-shell.app-shell .ph-row{width:100%;min-height:56px;margin:0;display:flex;align-items:center;gap:12px;padding:11px 0;border:0;border-bottom:1px solid var(--ph-line);border-radius:0;background:none;color:#ededf1;text-align:left;text-decoration:none!important}
+  .app-shell.app-shell .ph-row-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .app-shell.app-shell .ph-row-main b{font-size:16px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
+  .app-shell.app-shell .ph-row-detail{color:var(--ph-sub);font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+  .app-shell.app-shell :is(.ph-row-chips,.ph-chips){display:flex;flex-wrap:wrap;gap:6px}
+  .app-shell.app-shell .ph-row-chips{padding-top:3px}
+  .app-shell.app-shell .ph-chips{padding:10px 0 14px}
+  .app-shell.app-shell .ph-row>.meta-chip{flex:none;max-width:45%}
+  .app-shell.app-shell .ph-row-go{flex:none;color:#85858f}
+  .app-shell.app-shell .ph-group-head{width:100%;min-height:52px;margin:0;display:flex;align-items:center;gap:10px;padding:0;border:0;border-bottom:1px solid #3c3c44;border-radius:0;background:none;color:#ededf1;font-size:16px;font-weight:600;text-align:left}
+  .app-shell.app-shell .ph-group-head>span:first-of-type{flex:1;min-width:0;overflow-wrap:anywhere}
+  .app-shell.app-shell .ph-group-head svg{flex:none;color:var(--ph-sub);transition:transform .15s ease}
+  .app-shell.app-shell .ph-group-head svg.is-open{transform:rotate(90deg)}
+  .app-shell.app-shell .ph-count{min-width:26px;padding:0 7px;border-radius:999px;background:#2a2a31;color:#dcdce2;font-size:12px;font-weight:700;line-height:24px;text-align:center}
+  .app-shell.app-shell .ph-group-rows{padding-left:26px}
+  .app-shell.app-shell .ph-more{margin:12px 0}
+  .ph-acts{display:flex;flex-wrap:wrap;gap:8px;padding:14px 0 4px}
+  .ph-acts .button{max-width:100%;overflow-wrap:anywhere;text-align:left;text-decoration:none}
+  .ph-fields{display:grid;gap:16px}
+  .ph-note{display:flex;align-items:center;gap:12px;margin:12px 0;padding:12px 16px;border-radius:12px;background:#3a2f1c;color:#ffe2ad;font-size:14px;line-height:1.45}
+  .ph-note>span{flex:1;min-width:0}
+  .app-shell.app-shell .ph-note .button{flex:none;border-color:#8a7347;background:none;color:inherit;padding:0 12px}
+  .ph-code{margin:8px 0;padding:12px;border:1px solid #34343c;border-radius:9px;background:#0b0b0d;color:#e4e4ea;font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+  .ph-link{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;color:#cfc8ff;font-size:14px;font-weight:600}
+
+  /* Link cards on Goals and Knowledge. */
+  .app-shell.app-shell .kn-entry{display:grid;grid-template-columns:1fr;gap:12px;margin:0;padding:12px 0 0}
+  .app-shell.app-shell .kn-tile{padding:14px 16px;gap:12px}
+  .app-shell.app-shell .kn-tile-main b{font-size:16px}
+  .app-shell.app-shell .kn-tile-why{font-size:14px}
+  .app-shell.app-shell .kn-tile-viz,.app-shell.app-shell .kn-tile-viz :is(b,span){margin:0;color:#cfc8ff;font-size:14px;font-weight:600}
+  .app-shell.app-shell .kn-tile-viz .kn-alert{color:#ffa3a3}
+  .app-shell.app-shell :is(.kn-dots,.kn-prog){display:none}
+  .app-shell.app-shell :is(.knowledge-warning,.goals-note,.pages-warning){margin:12px 0 0;padding:12px 16px;border:0;border-radius:12px;background:#3a2f1c;color:#ffe2ad;font-size:14px;line-height:1.45}
+  .app-shell.app-shell .kn-older{flex-wrap:nowrap}
+  .app-shell.app-shell .kn-older .button{flex:none;border-color:#8a7347;background:none;color:inherit;padding:0 12px}
+
+  /* ---------- item and decision ---------- */
+  .app-shell.app-shell .detail-chips{padding:10px 0 4px}
+  .app-shell.app-shell .stage-track{position:static;height:auto;display:grid;grid-template-columns:repeat(5,minmax(min-content,1fr));gap:6px;margin:10px 0 4px}
+  .app-shell.app-shell .stage-track::before,.app-shell.app-shell .stage-track::after,.app-shell.app-shell .stage-track b{display:none}
+  .app-shell.app-shell .stage-track li,.app-shell.app-shell .stage-track li:is(:first-child,:last-child){position:static;transform:none;display:flex;flex-direction:column;gap:6px;padding:0;color:var(--ph-sub);font-size:12px;line-height:1.3;text-align:left;font-weight:400}
+  .app-shell.app-shell .stage-track li::before,.app-shell.app-shell .stage-track li:is(:first-child,:last-child)::before{content:'';position:static;width:auto;height:4px;margin:0;border:0;border-radius:2px;background:#3c3c44;box-shadow:none}
+  .app-shell.app-shell .stage-track li.is-done::before{background:#4ade80}
+  .app-shell.app-shell .stage-track li.is-current{color:#fff;font-weight:600}
+  .app-shell.app-shell .stage-track li.is-current::before{background:#f5f5f5}
+  .app-shell.app-shell .stage-track li span,.app-shell.app-shell .stage-track li:not(.is-current) span{display:block}
+  .app-shell.app-shell .detail-split-main :is(.light-list,.light-card){margin:12px 0 0;border:0;border-radius:12px}
+  .app-shell.app-shell .light-list .eyebrow,.app-shell.app-shell .light-card .eyebrow{font-size:12px}
+  .app-shell.app-shell .item-sections .light-section>.eyebrow{display:none}
+  .app-shell.app-shell .light-section{padding:16px}
+  .app-shell.app-shell :is(.light-section h3,.light-card-title){margin:0 0 6px;font-size:16px;font-weight:700}
+  .app-shell.app-shell .detail-split-main :is(.light-section p,.light-card p,.light-card ul,.light-card li,.sheet-rich,.brief-text,.next-revisit,.dep-note,.text-toggle,.step-body>span,.step-body small,.step-count,.option-text,.decision-banner,.decision-banner b,.decision-banner>span:nth-child(2)){font-size:14px!important;line-height:1.55}
+  .app-shell.app-shell .text-toggle{min-height:44px;margin:0}
+  .app-shell.app-shell .light-subhead{padding:12px 16px 4px}
+  .app-shell.app-shell .step-rows li{padding:12px 16px;gap:12px}
+  .app-shell.app-shell .step-number,.app-shell.app-shell .option-code{font-size:12px}
+  .app-shell.app-shell .decision-banner{gap:12px;padding:16px}
+  .app-shell.app-shell .decision-banner .button{margin:0}
+  .app-shell.app-shell .light-list-title{padding:16px 16px 6px}
+  .app-shell.app-shell .item-links :is(a,.dep-link){min-height:52px;padding:10px 16px;font-size:14px}
+  .app-shell.app-shell .item-links .link-host{font-size:12px}
+  .app-shell.app-shell .dep-note{padding:12px 16px 16px}
+  .app-shell.app-shell .detail-section{margin:0;padding-top:20px}
+  .app-shell.app-shell .detail-section-head{margin:0}
+  .app-shell.app-shell .detail-section-head small{display:none}
+  .app-shell.app-shell :is(.detail-section-head h3,.decision-evidence h3){margin:0;font-size:16px}
+  .app-shell.app-shell .detail-section .light-list{display:grid;gap:12px;background:none;overflow:visible}
+  .app-shell.app-shell .option-row{grid-template-columns:28px minmax(0,1fr);gap:12px;padding:16px;border:0;border-radius:12px;background:#fff}
+  .app-shell.app-shell .option-row .option-radio{display:none}
+  .app-shell.app-shell .option-row .option-tags{grid-column:2;justify-content:flex-start}
+  .app-shell.app-shell .option-row .option-tags:empty{display:none}
+  .app-shell.app-shell .option-body b{font-size:16px}
+  .app-shell.app-shell .option-figures span{font-size:12px}
+  .app-shell.app-shell .light-empty{background:#fff;border-radius:12px;font-size:14px}
+  .app-shell.app-shell .detail-context{display:block;margin:0}
+  .app-shell.app-shell .decision-question{margin:0;padding:12px 0 0;font-size:16px}
+  .app-shell.app-shell .decision-evidence{margin:0;padding-top:20px}
+
+  /* ---------- new item and edit ---------- */
+  .app-shell.app-shell .capture-sections{gap:16px;padding-top:14px}
+  .app-shell.app-shell .capture-section{gap:16px;padding:0;border:0;border-radius:0;background:none}
+  .app-shell.app-shell .capture-section-head{display:none}
+  .app-shell.app-shell .capture-grid{grid-template-columns:1fr;gap:16px}
+  .app-shell.app-shell .capture-note{margin:0;font-size:14px}
+  .app-shell.app-shell .pill-field legend{margin:0 0 2px;font-size:14px}
+  .app-shell.app-shell .pill-group{display:grid;gap:0}
+  .app-shell.app-shell .pill-choice,.app-shell.app-shell .pill-choice.is-selected{display:flex;align-items:center;gap:12px;min-height:40px;padding:0;border:0;border-radius:0;background:none;color:#d6d6dc;font-size:14px;font-weight:400}
+  .app-shell.app-shell .pill-choice input.sr-only{position:static;width:18px;height:18px;margin:0;clip:auto;accent-color:#f5f5f5}
+  .app-shell.app-shell .optional{font-size:12px}
+
+  /* ---------- folders, set up and guide ---------- */
+  .app-shell.app-shell .sheet-body .fb-body{font-size:14px}
+  .app-shell.app-shell .sheet-body>:is(.card-swap-enter-active,.card-swap-leave-active){transition:none;transform:none}
+  .app-shell.app-shell .sheet-body :is(.fb-hint,.fb-field small,.fb-meta,.fb-summary){font-size:14px;line-height:1.45}
+  .app-shell.app-shell .sheet-body .fb-n{font-size:12px}
+  .app-shell.app-shell .sheet-body .fb-foot{flex-wrap:wrap}
+  .app-shell.app-shell .sheet-body .fb-summary{flex:1 0 100%}
+  .app-shell.app-shell .sheet-body .fb-remove{width:36px;height:36px;top:-16px}
+  .app-shell.app-shell .sheet-body .folder-children button{min-height:52px;padding:0;font-size:16px;font-weight:600}
+  .app-shell.app-shell .sheet-body :is(h3){margin:18px 0 6px;font-size:16px}
+  .app-shell.app-shell .sheet-body .actions a{min-height:44px;font-size:14px}
+  .app-shell.app-shell .sheet-body .folder-link-form{font-size:14px}
+  .app-shell.app-shell .rail-main h2{font-family:Manrope,'DM Sans',sans-serif;font-size:20px;line-height:1.3;letter-spacing:-.02em}
+  .app-shell.app-shell .rail-main h3{font-size:16px}
+  .app-shell.app-shell .rail-main :is(p,li,li p,dt,dd,small,b,strong,label,summary,td,th,code,.setup-note,.setup-text,.setup-lead,.setup-link,.setup-field,.setup-file,.guide-lead,.guide-card,.guide-choices){font-size:14px;line-height:1.55}
+  .app-shell.app-shell .rail-main :is(.setup-num,.guide-kicker,.guide-who,.setup-mark,.guide-loop-n){font-size:12px}
+  .app-shell.app-shell .rail-main .setup-platforms section{padding:16px}
+  .app-shell.app-shell .rail-main .setup-phases{display:block;margin:0 0 12px}
+  .app-shell.app-shell .rail-main .setup-phase{padding:8px 0 0;border:0;background:none}
+  .app-shell.app-shell .rail-main .setup-phase>p{margin:2px 0 4px}
+  .app-shell.app-shell .rail-main .setup-phase ol{gap:0}
+  .app-shell.app-shell .rail-main .setup-phase li button{min-height:56px;padding:10px 0;border-bottom:1px solid var(--ph-line);border-radius:0}
+  .app-shell.app-shell .rail-main .setup-phase li b{font-size:16px;font-weight:600;line-height:1.35}
+  .app-shell.app-shell .rail-main :is(.setup-files,.setup-platforms,.guide-cards,.guide-choices,.guide-reads){grid-template-columns:1fr}
+  .app-shell.app-shell .rail-main .setup-field{width:100%;min-width:0}
+  .app-shell.app-shell .rail-main .guide-loop{grid-template-columns:1fr;gap:0}
+  .app-shell.app-shell .rail-main .guide-loop li{display:block;padding:14px 0;border:0;border-bottom:1px solid var(--ph-line);border-radius:0;background:none}
+  .app-shell.app-shell .rail-main .guide-loop strong{display:inline;margin:0 0 0 10px;font-size:16px}
+  .app-shell.app-shell .rail-main .guide-loop-n{display:inline-grid}
+  .app-shell.app-shell .rail-main .guide-loop li p{margin:0 0 4px}
+  .app-shell.app-shell .rail-main .guide-loop .guide-who{display:block;margin-top:8px}
+  .app-shell.app-shell .em-main{gap:0}
+  .app-shell.app-shell .rail-main .setup-check-list a{min-height:36px}
+  .app-shell.app-shell .rail-main .guide-defs div{grid-template-columns:1fr;gap:2px;padding:12px 16px}
+  .app-shell.app-shell .sheet-body .rail-group{margin:12px 0 2px;color:#f0f0f3;font-size:14px;letter-spacing:0;text-transform:none}
+  .app-shell.app-shell .sheet-body .rail-group:first-child{margin-top:0}
+  .app-shell.app-shell .sheet-body .rail-step{min-height:52px;padding:8px 10px;margin:0 -10px;width:calc(100% + 20px)}
+  .app-shell.app-shell .sheet-body .rail-step b{font-size:16px;font-weight:600}
+  .app-shell.app-shell .sheet-body .rail-step small{font-size:14px}
+  .app-shell.app-shell .sheet-body .setup-guide-link{padding:16px 0 0;font-size:14px}
+  .app-shell.app-shell .sheet-body .setup-guide-link b{font-size:16px}
+
+  .app-shell.app-shell .sheet-body .gl-item{min-height:52px;font-size:14px}
+  .app-shell.app-shell .sheet-body .xlink{min-height:36px;font-size:14px}
+  .app-shell.app-shell .sheet-body :is(.gl-ev,.gl-evidence,ul) :is(li,li a,li span:not(.meta-chip,.count-badge)){font-size:14px}
+  .app-shell.app-shell .sheet-body .agents-toggle-row b,.app-shell.app-shell .sheet-body :has(>.agents-toggle) b{font-size:14px}
+  .app-shell.app-shell .sheet-body .gl-edit :is(input,select),.app-shell.app-shell .sheet-body .gl-search{background:#fff;border-color:#d7d7dc;color:#202024}
+  .app-shell.app-shell .sheet-body .agents-checks :is(li,b,small){font-size:14px;line-height:1.45}
+  .app-shell.app-shell .sheet-body .agents-link{min-height:36px;font-size:14px}
+  .app-shell.app-shell .sheet-body :is(.agents-command,.panel-hint code){font-size:12px}
+  .app-shell.app-shell .trace-toggle{min-height:44px;font-size:14px}
+
+  .app-shell.app-shell .toast-host{right:12px;left:12px;bottom:calc(var(--dock) + 10px);width:auto}
+  .app-shell.app-shell .toast-message{font-size:14px}
+  .app-shell.app-shell .toast-close{width:36px;height:36px}
+}
+@keyframes sheet-in{from{transform:translateY(100%)}}
+@keyframes ph-fade{from{opacity:0}}
+@media(max-width:850px) and (prefers-reduced-motion:reduce){
+  .app-shell.app-shell .is-sheet.is-sheet.is-sheet.is-sheet,.app-shell.app-shell .is-sheet.is-sheet.is-sheet.is-sheet.is-open,.knowledge-drawer-layer .knowledge-drawer,.app-shell.app-shell .workspace-menu-panel{animation:none;transition:none}
+  .sheet-backdrop-enter-active,.sheet-backdrop-leave-active,.ph-group-head svg{transition:none}
+}
+@media(max-width:850px) and (prefers-reduced-transparency:reduce){.app-shell.app-shell .workspace-menu-panel{background:#26232f;backdrop-filter:none;-webkit-backdrop-filter:none}}

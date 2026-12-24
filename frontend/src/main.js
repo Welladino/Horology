@@ -6,6 +6,7 @@ import {mode} from './features/api'
 import {ping,saved,takeHash} from './features/bridge'
 import {releaseState,scriptRelease} from './features/release'
 import './style.css'
+import './mobile.css'
 
 // On the site's /app/ page the workspace needs a signed-in connection to the owner's script first.
 if (mode === 'bridge') {

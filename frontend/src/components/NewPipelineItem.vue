@@ -7,6 +7,10 @@ import LoadingState from './LoadingState.vue'
 import MetaChip from './MetaChip.vue'
 import StatusBadge from './StatusBadge.vue'
 import EmptyState from './EmptyState.vue'
+import SheetPanel from './SheetPanel.vue'
+import MobileDock from './MobileDock.vue'
+import {isMobile} from '../composables/useMobile'
+import {PhCheck,PhListPlus,PhX} from '@phosphor-icons/vue'
 import {errorText,toast} from '../composables/useToasts'
 const emit=defineEmits(['created','cancel'])
 const data=ref(null), loading=ref(true), saving=ref(false), loadFailed=ref(false)
@@ -24,9 +28,20 @@ async function save(){if(saving.value)return;saving.value=true;try{
 }catch(e){toast.error(errorText(e))}finally{saving.value=false}}
 function pickDomain(domain){form.value.Domain=domain;form.value.Entity=''}
 onMounted(load)
+// Phones: the main questions fill the page, the rest sits in a sheet, and the dock has the buttons.
+const formEl=ref(null),moreOpen=ref(false)
+// A field that needs fixing in the closed sheet can't show its message, so open the sheet first.
+function submit(){
+  if(![...formEl.value.elements].some(c=>c.willValidate&&!c.validity.valid&&c.closest('.is-sheet'))){formEl.value.requestSubmit();return}
+  moreOpen.value=true;setTimeout(()=>formEl.value?.reportValidity(),300)
+}
+const dock=computed(()=>[
+  {label:'Cancel',icon:PhX,disabled:saving.value,run:()=>emit('cancel')},
+  {label:'More details',icon:PhListPlus,run:()=>{moreOpen.value=true}},
+  {label:saving.value?'Adding…':'Add item',icon:PhCheck,disabled:saving.value,run:submit}])
 </script>
 <template>
-  <form v-if="data" class="detail-split capture-split" @submit.prevent="save">
+  <form v-if="data" ref="formEl" class="detail-split capture-split" @submit.prevent="save">
     <div class="detail-split-main capture-main">
       <fieldset :disabled="saving" class="capture-sections">
       <legend class="sr-only">New Pipeline item</legend>
@@ -42,20 +57,20 @@ onMounted(load)
           <label v-for="domain in domains" :key="domain" class="pill-choice" :class="{'is-selected':form.Domain===domain}"><input class="sr-only" type="radio" name="new-domain" :value="domain" :checked="form.Domain===domain" required @change="pickDomain(domain)"/>{{domain}}</label>
         </div></fieldset>
         <SelectField v-else v-model="form.Domain" label="Domain" required @change="form.Entity=''"><option value="" disabled>Choose a domain</option><option v-for="domain in domains" :key="domain" :value="domain">{{domain}}</option></SelectField>
-        <fieldset v-if="types.length<=PILL_LIMIT" class="pill-field"><legend>Work type <small class="optional">optional</small></legend><div class="pill-group">
+        <template v-if="!isMobile"><fieldset v-if="types.length<=PILL_LIMIT" class="pill-field"><legend>Work type <small class="optional">optional</small></legend><div class="pill-group">
           <label v-for="type in types" :key="type" class="pill-choice" :class="{'is-selected':form.Type===type}"><input v-model="form.Type" class="sr-only" type="radio" name="new-type" :value="type" @click="form.Type===type && (form.Type='')"/>{{type}}</label>
         </div></fieldset>
         <SelectField v-else v-model="form.Type" label="Work type"><option value="">Choose a type</option><option v-for="type in types" :key="type" :value="type">{{type}}</option></SelectField>
-        <SelectField v-if="entities.length" v-model="form.Entity" label="Entity"><option value="">No entity</option><option v-for="entity in entities" :key="entity" :value="entity">{{entity}}</option></SelectField>
+        <SelectField v-if="entities.length" v-model="form.Entity" label="Entity"><option value="">No entity</option><option v-for="entity in entities" :key="entity" :value="entity">{{entity}}</option></SelectField></template>
       </section>
 
       <section class="capture-section">
         <header class="capture-section-head"><span class="capture-step" aria-hidden="true">3</span><div><h2>What happens next?</h2><p>The question or step an agent should pick up first.</p></div></header>
         <label class="capture-field"><span>Next step / Research question <small class="optional">optional</small></span><textarea v-model="form['Next step / Research question']" maxlength="4000" rows="4" placeholder="e.g. Review the reference materials and record the strongest candidates."></textarea></label>
-        <label class="capture-field"><span>Revisit trigger <small class="optional">optional</small></span><input v-model="form['Revisit trigger']" maxlength="2000" placeholder="When should this come back up?" /></label>
+        <label v-if="!isMobile" class="capture-field"><span>Revisit trigger <small class="optional">optional</small></span><input v-model="form['Revisit trigger']" maxlength="2000" placeholder="When should this come back up?" /></label>
       </section>
 
-      <details class="capture-section capture-section--more">
+      <details v-if="!isMobile" class="capture-section capture-section--more">
         <summary class="capture-section-head"><span class="capture-step" aria-hidden="true">4</span><div><h2>Work target</h2><p>Optional link, URL or GitHub branch this work is about, and the goal it serves.</p></div></summary>
         <div class="capture-grid">
           <SelectField v-model="form['Link type']" label="Link type"><option value="">No link type</option><option v-for="type in data.options['Link type']||[]" :key="type">{{type}}</option></SelectField>
@@ -67,7 +82,18 @@ onMounted(load)
       </fieldset>
     </div>
 
-    <aside class="detail-panel" aria-label="New item summary">
+    <SheetPanel v-if="isMobile" tag="section" label="More details" :open="moreOpen" @close="moreOpen=false"><div class="ph-fields">
+      <SelectField v-model="form.Type" label="Work type"><option value="">Choose a type</option><option v-for="type in types" :key="type" :value="type">{{type}}</option></SelectField>
+      <SelectField v-if="entities.length" v-model="form.Entity" label="Entity"><option value="">No entity</option><option v-for="entity in entities" :key="entity" :value="entity">{{entity}}</option></SelectField>
+      <label class="capture-field"><span>Revisit trigger</span><input v-model="form['Revisit trigger']" maxlength="2000" placeholder="When should this come back up?"/></label>
+      <label class="capture-field"><span>Goal link</span><input v-model="form['Goal link']" type="url" placeholder="https://"/></label>
+      <SelectField v-model="form['Link type']" label="Link type"><option value="">No link type</option><option v-for="type in data.options['Link type']||[]" :key="type">{{type}}</option></SelectField>
+      <label class="capture-field"><span>URL</span><input v-model="form.URL" type="url" placeholder="https://"/></label>
+      <label class="capture-field"><span>GitHub branch</span><input v-model="form['GitHub branch']"/></label>
+      <BaseButton type="button" variant="primary" @click="moreOpen=false">Done</BaseButton>
+    </div></SheetPanel>
+    <MobileDock label="New item options" :actions="dock"/>
+    <aside v-if="!isMobile" class="detail-panel" aria-label="New item summary">
       <div class="detail-panel-inner">
         <header class="detail-panel-head"><span class="eyebrow">NEW ITEM</span><h2>Preview</h2></header>
         <div class="detail-panel-body">

@@ -9,6 +9,10 @@ import IconAction from '../components/IconAction.vue'
 import LoadingState from '../components/LoadingState.vue'
 import EmptyState from '../components/EmptyState.vue'
 import {errorText,toast} from '../composables/useToasts'
+import SheetPanel from '../components/SheetPanel.vue'
+import MobileDock from '../components/MobileDock.vue'
+import PhoneRow from '../components/PhoneRow.vue'
+import {isMobile} from '../composables/useMobile'
 import {PhArrowClockwise,PhCopy,PhEnvelopeSimple,PhGraph,PhGlobe,PhInfo,PhShareNetwork} from '@phosphor-icons/vue'
 
 const emit=defineEmits(['navigate'])
@@ -104,6 +108,10 @@ const accessState=computed(()=>{
 })
 const servicesUp=computed(()=>(data.value?.services||[]).filter(s=>reach.value[s.key]?.online).length)
 const codexLogin=key=>'codex mcp login '+(key==='gateway'?'horology':'horology-document-graph')+' --oauth-client-registration dcr'
+// Phones: the side panel is a sheet, opened from the dock.
+const panelOpen=ref(false),picked=ref('')
+const pickedService=computed(()=>(data.value?.services||[]).find(s=>s.key===picked.value)||null)
+const dock=computed(()=>[{label:'Refresh',icon:PhArrowClockwise,disabled:busy.value||checking.value,run:()=>{load();checkServices()}},{label:'Request access',icon:PhEnvelopeSimple,disabled:!data.value,run:()=>{panelOpen.value=true}}])
 </script>
 
 <template>
@@ -113,7 +121,12 @@ const codexLogin=key=>'codex mcp login '+(key==='gateway'?'horology':'horology-d
     <EmptyState v-else-if="error && !data" title="Services could not load" description="The notification has the details."><BaseButton @click="load()">Try again</BaseButton></EmptyState>
     <div v-else-if="data" class="detail-split">
       <div class="detail-split-main">
-        <div class="metrics mcp-metrics">
+        <template v-if="isMobile">
+          <p class="ph-text">Services your agents connect to. Your access is {{accessState.label.toLowerCase()}}.</p>
+          <PhoneRow v-for="service in data.services" :key="service.key" :title="service.name" :detail="service.purpose" :badge="serviceState(service)[1]" :tone="serviceState(service)[0]" @click="picked=service.key"/>
+          <div v-if="!data.shared" class="ph-note"><span>Share your sheets with Horology before you ask for access.</span><BaseButton @click="emit('navigate','Setup')">Set up</BaseButton></div>
+        </template>
+        <template v-else><div class="metrics mcp-metrics">
           <div><span class="metric-label mcp-metric-label">Services online <span class="mcp-info"><button type="button" class="mcp-info-button" aria-label="About these services" :aria-expanded="infoOpen" aria-controls="mcp-info-card" @click="infoOpen=!infoOpen"><PhInfo :size="15" aria-hidden="true"/></button><span v-if="infoOpen" id="mcp-info-card" class="mcp-info-card" role="note"><b>What Online means</b><span>Online means the service is up and answering. It doesn't tell you whether Claude or Codex is connected to it. You do that in the app itself by adding the connector and signing in with the Google account the admin approved.</span><b>Coming soon</b><span>You'll also be able to run these services on your own computer.</span></span></span></span><strong>{{checkedAt ? servicesUp : '—'}}</strong><small>{{checking ? 'Checking…' : checkedAt ? 'of '+data.services.length+' · checked '+new Date(checkedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : 'of '+data.services.length}}</small></div>
           <div><span class="metric-label">Your access</span><strong>{{accessState.label}}</strong><small>{{accessState.note}}</small></div>
         </div>
@@ -139,11 +152,11 @@ const codexLogin=key=>'codex mcp login '+(key==='gateway'?'horology':'horology-d
               <dt>Codex</dt><dd>Install the Horology plugins, then sign in from Terminal: <code>{{codexLogin(service.key)}}</code> <button type="button" class="agents-link" @click="copyText(codexLogin(service.key),'Command')"><PhCopy :size="14" aria-hidden="true"/> Copy</button></dd>
             </dl>
           </div>
-        </section>
+        </section></template>
 
       </div>
 
-      <aside class="detail-panel" aria-label="Request access">
+      <SheetPanel class="detail-panel" label="Request access" :open="panelOpen" @close="panelOpen=false">
         <div class="detail-panel-inner">
           <header class="detail-panel-head"><span class="eyebrow">ACCESS</span><h2>Request access</h2></header>
           <div class="detail-panel-body">
@@ -170,9 +183,19 @@ const codexLogin=key=>'codex mcp login '+(key==='gateway'?'horology':'horology-d
             <BaseButton v-else variant="primary" disabled :title="'Still needed: '+missing.join(', ')"><PhEnvelopeSimple :size="15" aria-hidden="true"/> Email the request</BaseButton>
           </footer>
         </div>
-      </aside>
+      </SheetPanel>
     </div>
   </div>
+  <SheetPanel v-if="isMobile && pickedService" :label="pickedService.name" open @close="picked=''">
+    <dl class="panel-facts"><dt>State</dt><dd>{{serviceState(pickedService)[1]}}</dd><dt>Needed</dt><dd>{{pickedService.required ? 'Yes, for every run' : 'Optional'}}</dd></dl>
+    <p class="ph-text">Online means the service is up and answering. You connect to it in Claude or Codex, with the Google account the admin approved.</p>
+    <h3 class="ph-h">Connector address</h3><pre class="ph-code">{{pickedService.url}}</pre>
+    <div class="ph-acts"><BaseButton variant="primary" @click="copyText(pickedService.url,'URL')">Copy address</BaseButton></div>
+    <h3 class="ph-h">In Claude</h3><p class="ph-text">Open Settings, then Connectors, add a custom connector, paste the address and sign in with Google.</p>
+    <h3 class="ph-h">In Codex</h3><p class="ph-text">Install the Horology plugins, then sign in from Terminal.</p><pre class="ph-code">{{codexLogin(pickedService.key)}}</pre>
+    <div class="ph-acts"><BaseButton @click="copyText(codexLogin(pickedService.key),'Command')">Copy command</BaseButton></div>
+  </SheetPanel>
+  <MobileDock label="MCP options" :actions="dock"/>
 </template>
 
 <style scoped>
@@ -205,4 +228,5 @@ const codexLogin=key=>'codex mcp login '+(key==='gateway'?'horology':'horology-d
 .agents-field-hint{font-weight:400}
 .detail-panel-foot a.button{display:inline-flex;align-items:center;gap:7px;text-decoration:none}
 @media(max-width:700px){.mcp-steps dl{grid-template-columns:1fr}}
+@media(max-width:600px){.mcp-card-head{flex-wrap:wrap;align-items:flex-start}.mcp-card-head>div{flex:1 1 calc(100% - 60px)}.mcp-card-head>:last-child:not(div){margin-left:48px}}
 </style>

@@ -2,6 +2,7 @@
 import {computed,onMounted,ref,watch} from 'vue'
 import {call,safeLink} from '../features/api'
 import {copyText} from '../features/clipboard'
+import {statusTone} from '../features/statusTone'
 import {toast,errorText} from '../composables/useToasts'
 import SecondaryBar from '../components/SecondaryBar.vue'
 import IconAction from '../components/IconAction.vue'
@@ -12,7 +13,12 @@ import StatusBadge from '../components/StatusBadge.vue'
 import MetaChip from '../components/MetaChip.vue'
 import GoalTrace from '../components/GoalTrace.vue'
 import DocCard from '../components/DocCard.vue'
-import {PhArrowClockwise,PhArrowRight,PhArrowUpRight,PhCheck,PhPencilSimple,PhX,PhTarget,PhSparkle,PhCopy,PhCaretLeft,PhFunnelSimple,PhWarningCircle,PhCheckCircle,PhGraph} from '@phosphor-icons/vue'
+import SheetPanel from '../components/SheetPanel.vue'
+import MobileDock from '../components/MobileDock.vue'
+import PhoneGroup from '../components/PhoneGroup.vue'
+import PhoneRow from '../components/PhoneRow.vue'
+import {isMobile} from '../composables/useMobile'
+import {PhArrowClockwise,PhArrowRight,PhArrowUpRight,PhCaretLeft,PhCheck,PhCheckCircle,PhCopy,PhFunnelSimple,PhGraph,PhLightbulb,PhPencilSimple,PhPulse,PhSparkle,PhTarget,PhWarningCircle,PhX} from '@phosphor-icons/vue'
 
 // Goals stay in the founder's own tool; a goal is Done when every item is finished or its tool says so. One page with three cards, like Knowledge: Goals (each goal's
 // work, by Goal link), Proposals (what agents suggest) and Activity (what scheduled agents did, from
@@ -24,7 +30,7 @@ const activity=ref(null),activityBusy=ref(false),activityError=ref(''),reportLim
 const trace=ref(null),traceBusy=ref(false),traceError=ref(''),showRejected=ref(false),traceSelected=ref('')
 const selectedGoal=ref(''),selectedProposal=ref(''),selectedAgent=ref(''),showPrompt=ref(false)
 const mode=ref(''),acting=ref(false),edit=ref({}),reason=ref(''),prompt=ref('')
-const filterOpen=ref(true),goalQuick=ref('Not done'),goalFilters=ref({}),proposalQuick=ref('Waiting for you'),proposalFilters=ref({}),search=ref('')
+const filterOpen=ref(!isMobile.value),goalQuick=ref('Not done'),goalFilters=ref({}),proposalQuick=ref('Waiting for you'),proposalFilters=ref({}),search=ref('')
 const ITEM_TYPES=['Idea','Research','Direction','Plan','Feature','Enhancement','Refactor','Fix']
 const AGENTS=['Unassigned','Claude Code','Codex','ChatGPT Work','Hermes','Manual']
 const ADDS_ITEM=['Gap','New item']
@@ -161,12 +167,30 @@ const pausePrompt=a=>'Use the horology-watcher-setup skill to pause the schedule
 const title=computed(()=>sub.value==='goals'?'Goals':sub.value==='proposals'?'Proposals':sub.value==='activity'?'Activity':sub.value==='trace'?(trace.value?.goal.name||'Goal trace'):'Goals')
 const subtitle=computed(()=>sub.value==='goals'?'Every goal linked from the Pipeline, with its progress and proposals.':sub.value==='proposals'?'What agents suggest. Approve to add it to the Pipeline Inbox.':sub.value==='activity'?'Your scheduled agents, what they reported and what they suggested.':sub.value==='trace'?(trace.value?[trace.value.goal.tool,trace.value.goal.due?'due '+trace.value.goal.due:'',trace.value.goal.done+' of '+trace.value.goal.total+' items done'].filter(Boolean).join(' · '):''):'Where your work is heading, what agents suggest, and what they\'ve been doing.')
 const backTo=computed(()=>sub.value==='trace'?'goals':'')
+// Phones: the dock moves between the three sub-pages. Each opens on its list, not on the last row picked.
+function goTo(page){selectedGoal.value='';selectedProposal.value='';selectedAgent.value='';emit('page',page)}
+const filtersOn=computed(()=>{const [picked,quick,first]=sub.value==='goals'?[goalFilters.value,goalQuick.value,'Not done']:[proposalFilters.value,proposalQuick.value,'Waiting for you'];return Object.values(picked).filter(Boolean).length+(quick===first?0:1)+(search.value.trim()?1:0)})
+const dock=computed(()=>[
+  {label:'Goals',icon:PhTarget,current:sub.value==='goals',run:()=>goTo('goals')},
+  {label:'Proposals',icon:PhLightbulb,current:sub.value==='proposals',count:waiting.value.length,countLabel:'waiting',run:()=>goTo('proposals')},
+  {label:'Activity',icon:PhPulse,current:sub.value==='activity',run:()=>goTo('activity')},
+  ['goals','proposals'].includes(sub.value)?{label:'Filters',icon:PhFunnelSimple,count:filtersOn.value,run:()=>{filterOpen.value=true}}
+    :{label:'Refresh',icon:PhArrowClockwise,disabled:busy.value||refreshing.value,run:refresh}])
+// Phones: one row for each goal, proposal, agent and traced record.
+const STATE_TONE={ok:'positive',late:'attention',paused:'muted'}
+const KIND_TONE={Gap:'active','New item':'active',Risk:'attention','Missing link':'positive'}
+const proposalBadge=p=>p.status==='Proposed'?[p.kind,KIND_TONE[p.kind]||'domain']:[p.status,p.status==='Approved'?'positive':'negative']
+const agentBadge=a=>AGENT_STATE[a.state][0]+(a.state==='overdue'?' '+a.overdueDays+(a.overdueDays===1?' day':' days'):'')
+const TRACE_GROUPS=[['Proposals','proposal'],['Pipeline','item'],['Decisions','decision'],['Documents','document']]
+const traceRow=n=>n.type==='proposal'?{detail:'P-'+n.recordId,badge:n.status==='Proposed'?n.kind:n.status,tone:n.status==='Proposed'?KIND_TONE[n.kind]||'domain':n.status==='Approved'?'positive':'negative'}
+  :n.type==='document'?{detail:[String(n.id).replace(/^document:/,''),n.documentType].filter(Boolean).join(', '),href:linkOf(n.url)||'',still:!linkOf(n.url)}
+  :{detail:n.type==='item'?'#'+n.pipelineId:'Decision '+n.recordId,badge:n.status,tone:statusTone(n.status)}
 const hasPanel=computed(()=>sub.value==='goals'&&!!goal.value||sub.value==='proposals'&&!!proposal.value||sub.value==='activity'&&!!agent.value)
 defineExpose({load})
 </script>
 
 <template>
-  <SecondaryBar :title="title" :subtitle="subtitle" :back="page?(backTo?'Back to Goals list':'Back to Goals'):''" @back="emit('page',backTo)"><span v-if="!page && waiting.length" class="secondary-section-label">{{waiting.length}} waiting for you</span><IconAction label="Refresh" :disabled="busy || refreshing" @click="refresh()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
+  <SecondaryBar :title="title" :phone="sub==='trace' ? 'Trace' : ''" :heading="sub==='trace'" :subtitle="subtitle" :back="page?(backTo?'Back to Goals list':'Back to Goals'):''" @back="emit('page',backTo)"><span v-if="!page && waiting.length" class="secondary-section-label">{{waiting.length}} waiting for you</span><IconAction label="Refresh" :disabled="busy || refreshing" @click="refresh()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
   <div class="page-content goals-page" :class="{'goals-sub':page}">
     <LoadingState v-if="busy" label="Loading goals…"/>
     <EmptyState v-else-if="error && !data" title="Goals could not load" description="The notification has the details."><BaseButton @click="load(true)">Try again</BaseButton></EmptyState>
@@ -194,9 +218,11 @@ defineExpose({load})
         <LoadingState v-if="traceBusy" label="Tracing the goal…"/>
         <EmptyState v-else-if="traceError" title="This goal couldn't be traced" :description="traceError"><BaseButton @click="emit('page','goals')">Back to Goals</BaseButton></EmptyState>
         <template v-else-if="trace">
-          <div class="trace-tools"><span class="pr-source">Click a card to open it where it lives.</span><label v-if="rejectedCount" class="trace-toggle"><input v-model="showRejected" type="checkbox"/>Show {{rejectedCount}} rejected {{rejectedCount===1?'proposal':'proposals'}}</label></div>
-          <GoalTrace :nodes="traceNodes" :edges="traceEdges" :selected-id="traceSelected" @select="selectTraceNode"/>
-          <div class="trace-legend"><span><i style="border-color:var(--edge-goal)"></i>Serves this goal</span><span><i style="border-color:var(--edge-proposal)"></i>Proposal became, or linked, this item</span><span><i style="border-color:var(--edge-item)"></i>Decision for this item</span><span><i style="border-color:var(--edge-document)"></i>Document for, or evidence</span></div>
+          <p v-if="isMobile" class="ph-text">{{subtitle}}</p>
+          <div v-if="!isMobile || rejectedCount" class="trace-tools"><span v-if="!isMobile" class="pr-source">Click a card to open it where it lives.</span><label v-if="rejectedCount" class="trace-toggle"><input v-model="showRejected" type="checkbox"/>Show {{rejectedCount}} rejected {{rejectedCount===1?'proposal':'proposals'}}</label></div>
+          <template v-if="isMobile"><section v-for="[name,type] in TRACE_GROUPS" :key="type"><h3 class="ph-h">{{name}}</h3><PhoneRow v-for="n in traceNodes.filter(n=>n.type===type)" :key="n.id" :title="n.label" v-bind="traceRow(n)" @click="n.type!=='document' && selectTraceNode(n)"/><p v-if="!traceNodes.some(n=>n.type===type)" class="ph-text">None yet.</p></section></template>
+          <template v-else><GoalTrace :nodes="traceNodes" :edges="traceEdges" :selected-id="traceSelected" @select="selectTraceNode"/>
+          <div class="trace-legend"><span><i style="border-color:var(--edge-goal)"></i>Serves this goal</span><span><i style="border-color:var(--edge-proposal)"></i>Proposal became, or linked, this item</span><span><i style="border-color:var(--edge-item)"></i>Decision for this item</span><span><i style="border-color:var(--edge-document)"></i>Document for, or evidence</span></div></template>
         </template>
       </div></div>
 
@@ -206,7 +232,7 @@ defineExpose({load})
           <p v-if="refreshing" class="hint" role="status">Updating goals…</p>
           <div v-if="sub!=='activity'" class="workspace-list-layout" :class="{'filters-collapsed':!filterOpen}">
             <button v-if="!filterOpen" class="filter-reopen" type="button" aria-label="Show filters" @click="filterOpen=true"><PhFunnelSimple :size="16" aria-hidden="true"/><span>Filters</span></button>
-            <aside class="filter-panel" :class="{'is-closed':!filterOpen}" :inert="!filterOpen" :aria-hidden="!filterOpen">
+            <SheetPanel class="filter-panel" :class="{'is-closed':!filterOpen}" :inert="!filterOpen" :aria-hidden="!filterOpen" :open="filterOpen" label="filters" title="Filters" clear @clear="clearFilters" @close="filterOpen=false">
               <div class="filter-panel-head"><h3>Filters</h3><div class="filter-panel-actions"><button type="button" @click="clearFilters">Clear</button><button type="button" aria-label="Collapse filters" title="Collapse filters" @click="filterOpen=false"><PhCaretLeft :size="16" aria-hidden="true"/></button></div></div>
               <input v-model="search" class="gl-search" type="search" :placeholder="sub==='goals'?'Search goals and their items':'Search proposals'" aria-label="Search"/>
               <template v-if="sub==='goals'">
@@ -217,10 +243,11 @@ defineExpose({load})
                 <fieldset class="filter-set"><legend>Quick filters</legend><label v-for="q in PROPOSAL_QUICK" :key="q"><input type="radio" name="proposals-quick" :checked="proposalQuick===q" @change="proposalQuick=q"/>{{q}}<span class="gl-count">{{quickCount(proposals,proposalQuickMatch,q)}}</span></label></fieldset>
                 <template v-for="[label] in PROPOSAL_GROUPS" :key="label"><fieldset v-if="proposalOptions(label).length" class="filter-set"><legend>{{label}}</legend><label v-for="[value,count] in proposalOptions(label)" :key="value"><input type="checkbox" :checked="proposalFilters[label]===value" @change="toggleProposal(label,value)"/>{{value}}<span class="gl-count">{{count}}</span></label></fieldset></template>
               </template>
-            </aside>
+            </SheetPanel>
             <div class="workspace-list-content">
               <template v-if="sub==='goals'">
-                <div class="metrics"><div><span class="metric-label">Not done</span><strong>{{openGoals.length}}</strong><small>Linked from Pipeline items</small></div><div><span class="metric-label">Done</span><strong>{{doneGoals.length}}</strong><small>Every item finished, or done in its tool</small></div><div><span class="metric-label">Items without a goal</span><strong>{{data.noGoal.count}}</strong><small>Open items</small></div></div>
+                <template v-if="isMobile"><PhoneRow v-for="g in shownGoals" :key="g.key" :title="g.name" :detail="(g.due ? 'Due '+g.due+', ' : '')+progressText(g)" :badge="g.state==='done' ? 'Done' : 'Not done'" :tone="g.state==='done' ? 'positive' : 'muted'" @click="selectedGoal=g.key"/><PhoneRow v-if="goalQuick!=='Done'" title="No goal" :detail="data.noGoal.count+(data.noGoal.count===1 ? ' item' : ' items')+', '+data.noGoal.waiting+(data.noGoal.waiting===1 ? ' proposal' : ' proposals')+' waiting'" :still="!data.noGoal.waiting" @click="data.noGoal.waiting && proposalsFor(null)"/></template>
+                <template v-else><div class="metrics"><div><span class="metric-label">Not done</span><strong>{{openGoals.length}}</strong><small>Linked from Pipeline items</small></div><div><span class="metric-label">Done</span><strong>{{doneGoals.length}}</strong><small>Every item finished, or done in its tool</small></div><div><span class="metric-label">Items without a goal</span><strong>{{data.noGoal.count}}</strong><small>Open items</small></div></div>
                 <div class="tb-wrap"><table class="tb">
                   <thead><tr><th>Goal</th><th>Status</th><th>Due</th><th>Progress</th><th class="num">Items</th><th>Proposals</th><th><span class="sr-only">Actions</span></th></tr></thead>
                   <tbody>
@@ -236,11 +263,12 @@ defineExpose({load})
                     <tr v-if="goalQuick!=='Done'" class="tb-nogoal"><td><b>No goal</b><span class="sub">Topic-watcher proposals and items with no Goal link</span></td><td></td><td></td><td></td><td class="num">{{data.noGoal.count}}</td>
                       <td><button v-if="data.noGoal.waiting" type="button" class="xlink" @click.stop="proposalsFor(null)">{{data.noGoal.waiting}} waiting →</button><span v-else class="sub">—</span></td><td></td></tr>
                   </tbody>
-                </table></div>
+                </table></div></template>
                 <EmptyState v-if="!shownGoals.length" :title="goals.length?'No matching goals':'No goals yet'" :description="goals.length?'Try another filter.':'Put a goal\'s link (a ClickUp task, a Notion page, a Doc) in the Goal link column of the Pipeline items that serve it.'"/>
               </template>
               <template v-else>
-                <div class="metrics"><div><span class="metric-label">Waiting for you</span><strong>{{waiting.length}}</strong><small>Proposed</small></div><div><span class="metric-label">Approved</span><strong>{{recent.approved}}</strong><small>Last 30 days</small></div><div><span class="metric-label">Rejected</span><strong>{{recent.rejected}}</strong><small>Agents read the reasons</small></div></div>
+                <template v-if="isMobile"><PhoneRow v-for="p in shownProposals" :key="p.id" :title="p.title" :detail="p.goalLink && goalByLink(p.goalLink) ? p.goalName : 'From '+(p.source || 'an agent')" :badge="proposalBadge(p)[0]" :tone="proposalBadge(p)[1]" @click="selectedProposal=p.id"/></template>
+                <template v-else><div class="metrics"><div><span class="metric-label">Waiting for you</span><strong>{{waiting.length}}</strong><small>Proposed</small></div><div><span class="metric-label">Approved</span><strong>{{recent.approved}}</strong><small>Last 30 days</small></div><div><span class="metric-label">Rejected</span><strong>{{recent.rejected}}</strong><small>Agents read the reasons</small></div></div>
                 <div class="tb-wrap"><table class="tb">
                   <thead><tr><th>Proposal</th><th>Kind</th><th>Goal</th><th>From</th><th>Created</th><th><span class="sr-only">Actions</span></th></tr></thead>
                   <tbody>
@@ -253,7 +281,7 @@ defineExpose({load})
                       <td><div v-if="p.status==='Proposed'" class="ov-acts"><button v-if="quickApprove(p)" type="button" class="is-primary" :disabled="acting" :aria-label="approveLabel(p)" @click.stop="decide(p,'approve')"><PhCheck :size="14" aria-hidden="true"/></button><button type="button" :disabled="acting" aria-label="Reject" @click.stop="selectedProposal=p.id;mode='reject'"><PhX :size="14" aria-hidden="true"/></button></div><StatusBadge v-else :value="p.status"/></td>
                     </tr>
                   </tbody>
-                </table></div>
+                </table></div></template>
                 <EmptyState v-if="!shownProposals.length" :title="proposals.length?'No matching proposals':'No proposals yet'" :description="proposals.length?'Try another filter.':'The strategist and watchers add proposals when they find work worth suggesting.'"/>
               </template>
             </div>
@@ -265,7 +293,8 @@ defineExpose({load})
             <EmptyState v-else-if="activityError && !activity" title="Activity could not load" :description="activityError"><BaseButton @click="loadActivity(true)">Try again</BaseButton></EmptyState>
             <template v-else-if="activity">
               <p v-for="w in activity.warnings" :key="w" class="goals-note">{{w}}</p>
-              <div class="metrics gl-four"><div><span class="metric-label">Scheduled agents</span><strong>{{activity.metrics.agents}}</strong><small>{{activity.metrics.active}} active · {{activity.metrics.paused}} paused</small></div><div :class="{'gl-warn':overdue.length}"><span class="metric-label">Overdue</span><strong>{{overdue.length}}</strong><small>No report when its schedule says</small></div><div><span class="metric-label">Reports this week</span><strong>{{activity.metrics.reportsWeek}}</strong><small>Watchers and the digest</small></div><div><span class="metric-label">Proposals this week</span><strong>{{activity.metrics.proposalsWeek}}</strong><small>{{activity.metrics.waiting}} still waiting for you</small></div></div>
+              <template v-if="isMobile"><PhoneRow v-for="a in agents" :key="a.id+a.name" :title="a.name" :detail="[a.schedule,a.lastDate && 'last report '+a.lastDate].filter(Boolean).join(', ') || a.type" :badge="agentBadge(a)" :tone="STATE_TONE[AGENT_STATE[a.state][1]]" @click="selectedAgent=a.id+a.name"/><PhoneGroup v-if="activity.reports.length" v-slot="{item:r}" name="Latest reports" :items="activity.reports"><PhoneRow :title="r.title" :detail="r.agent" :href="linkOf(r.url) || ''" :still="!linkOf(r.url)"/></PhoneGroup></template>
+              <template v-else><div class="metrics gl-four"><div><span class="metric-label">Scheduled agents</span><strong>{{activity.metrics.agents}}</strong><small>{{activity.metrics.active}} active · {{activity.metrics.paused}} paused</small></div><div :class="{'gl-warn':overdue.length}"><span class="metric-label">Overdue</span><strong>{{overdue.length}}</strong><small>No report when its schedule says</small></div><div><span class="metric-label">Reports this week</span><strong>{{activity.metrics.reportsWeek}}</strong><small>Watchers and the digest</small></div><div><span class="metric-label">Proposals this week</span><strong>{{activity.metrics.proposalsWeek}}</strong><small>{{activity.metrics.waiting}} still waiting for you</small></div></div>
               <h2 class="gl-h"><span>Scheduled agents</span><small>From the Agent Register's Watchers tab</small></h2>
               <div class="tb-wrap"><table class="tb">
                 <thead><tr><th>Agent</th><th>Type</th><th>Serves</th><th>Schedule</th><th>Last report</th><th>Proposals</th><th>Status</th></tr></thead>
@@ -280,18 +309,18 @@ defineExpose({load})
                     <td><span class="gl-state" :class="AGENT_STATE[a.state][1]">{{AGENT_STATE[a.state][0]}}<template v-if="a.state==='overdue'"> {{a.overdueDays}} {{a.overdueDays===1?'day':'days'}}</template></span></td>
                   </tr>
                 </tbody>
-              </table></div>
+              </table></div></template>
               <EmptyState v-if="!agents.length" title="No scheduled agents" description="Ask Claude Code or Codex to set up a watcher or schedule the strategist. Each is a row on the Agent Register's Watchers tab."/>
-              <h2 class="gl-h"><span>Latest reports</span><small>Document Index rows titled "Agent name — date"</small></h2>
+              <template v-if="!isMobile"><h2 class="gl-h"><span>Latest reports</span><small>Document Index rows titled "Agent name — date"</small></h2>
               <p v-if="!activity.reports.length" class="goals-empty">No reports yet.</p>
               <div v-else class="decision-evidence-cards"><DocCard v-for="r in activity.reports.slice(0,reportLimit)" :key="r.title+r.url" :title="r.title" :type="r.agent" :url="r.url"/></div>
               <div v-if="activity.reports.length>reportLimit" class="show-more"><BaseButton @click="reportLimit+=12">Show more · {{activity.reports.length-reportLimit}} remaining</BaseButton></div>
-              <p class="gl-out">Run history, failures and cloud run status live in the document graph's database, which this app can't read, so they aren't shown. Overdue compares the Schedule with the agent's newest report.</p>
+              <p class="gl-out">Run history, failures and cloud run status live in the document graph's database, which this app can't read, so they aren't shown. Overdue compares the Schedule with the agent's newest report.</p></template>
             </template>
           </template>
         </div>
 
-        <aside v-if="sub==='goals' && goal" class="detail-panel" :aria-label="goal.name">
+        <SheetPanel v-if="sub==='goals' && goal" class="detail-panel" :label="goal.name" open @close="selectedGoal=''">
           <div class="detail-panel-inner">
             <header class="detail-panel-head"><span class="eyebrow">GOAL · {{goal.tool.toUpperCase()}}</span><h2>{{goal.name}}</h2><p class="panel-hint"><template v-if="goal.due">Due {{goal.due}}</template><template v-if="goal.state==='done'"> · Done</template><template v-else> · Not done</template><template v-if="goal.status"> · {{goal.status}} in its tool</template><template v-if="goal.readOn"> · read {{goal.readOn}}</template><template v-if="!goal.named">The strategist hasn't read this goal yet, so its name comes from its first item.</template></p></header>
             <div class="detail-panel-body">
@@ -303,9 +332,9 @@ defineExpose({load})
             </div>
             <footer class="detail-panel-foot"><BaseButton variant="primary" @click="openTrace(goal)"><PhGraph :size="15" aria-hidden="true"/>Trace</BaseButton><a v-if="linkOf(goal.link)" class="button" :href="linkOf(goal.link)" target="_blank" rel="noopener noreferrer">Open in {{toolName(goal)}}<PhArrowUpRight :size="15" aria-hidden="true"/></a></footer>
           </div>
-        </aside>
+        </SheetPanel>
 
-        <aside v-if="sub==='activity' && agent" class="detail-panel" :aria-label="agent.name">
+        <SheetPanel v-if="sub==='activity' && agent" class="detail-panel" :label="agent.name" open @close="selectedAgent=''">
           <div class="detail-panel-inner">
             <header class="detail-panel-head"><span class="eyebrow">{{agent.type.toUpperCase()}}<template v-if="agent.id"> · W-{{agent.id}}</template></span><h2>{{agent.name}}</h2><p class="panel-hint"><template v-if="agent.state==='overdue'">Expected a report by now, but the newest is from {{agent.lastDate}}. The task may be paused or failing on {{agent.platform||'its platform'}}.</template><template v-else-if="agent.state==='none'">No report found yet. Reports are Document Index rows titled "{{agent.name}} — date".</template><template v-else>{{AGENT_STATE[agent.state][0]}}<template v-if="agent.lastDate"> · newest report {{agent.lastDate}}</template></template></p></header>
             <div class="detail-panel-body">
@@ -318,9 +347,9 @@ defineExpose({load})
             </div>
             <footer class="detail-panel-foot"><a v-if="linkOf(agent.scheduleLink)" class="button button--primary" :href="linkOf(agent.scheduleLink)" target="_blank" rel="noopener noreferrer">Open schedule<PhArrowUpRight :size="15" aria-hidden="true"/></a><BaseButton v-if="agent.state!=='paused'" @click="copyText(pausePrompt(agent),'Pause prompt')"><PhCopy :size="15" aria-hidden="true"/>Copy pause prompt</BaseButton><BaseButton @click="showPrompt=!showPrompt">{{showPrompt?'Hide':'Show'}} prompt</BaseButton></footer>
           </div>
-        </aside>
+        </SheetPanel>
 
-        <aside v-if="sub==='proposals' && proposal" class="detail-panel" :aria-label="proposal.title">
+        <SheetPanel v-if="sub==='proposals' && proposal" class="detail-panel" :label="proposal.title" open @close="selectedProposal=''">
           <div class="detail-panel-inner">
             <header class="detail-panel-head"><span class="eyebrow">PROPOSAL {{proposal.label}} · {{proposal.kind.toUpperCase()}}</span><h2>{{proposal.title}}</h2>
               <p class="panel-hint">From {{proposal.source||'an agent'}}<template v-if="proposal.created">, {{proposal.created}}</template><template v-if="proposal.goalLink"> · for <button v-if="proposalGoal" type="button" class="xlink" @click="openGoal(proposalGoal)">{{proposalGoal.name}}</button><a v-else-if="linkOf(proposal.goalLink)" class="xlink" :href="linkOf(proposal.goalLink)" target="_blank" rel="noopener noreferrer">{{proposal.goalTool}} ↗</a></template></p></header>
@@ -352,10 +381,11 @@ defineExpose({load})
               <template v-else><BaseButton variant="primary" :disabled="acting" @click="decide(proposal,'approve')"><PhCheck :size="15" aria-hidden="true"/>{{approveLabel(proposal)}}</BaseButton><BaseButton v-if="ADDS_ITEM.includes(proposal.kind)" :disabled="acting" @click="startEdit"><PhPencilSimple :size="15" aria-hidden="true"/>Edit, then approve</BaseButton><BaseButton :disabled="acting" @click="mode='reject'"><PhX :size="15" aria-hidden="true"/>Reject</BaseButton></template>
             </footer>
           </div>
-        </aside>
+        </SheetPanel>
       </div>
     </template>
   </div>
+  <MobileDock label="Goals options" :actions="dock"/>
 </template>
 
 <style scoped>
@@ -394,7 +424,7 @@ defineExpose({load})
 .detail-split-main{padding:24px 30px 56px}
 .gl-search{width:100%;height:32px;margin-top:12px;padding:0 10px;border:1px solid #41414a;border-radius:8px;background:#141417;color:#ececf0;font:inherit;font-size:12.5px}
 .gl-count{margin-left:auto;color:#8e8e98;font-size:11.5px}
-.tb-wrap{overflow:auto;border:1px solid #2e2e35;border-radius:10px}
+.tb-wrap{position:relative;overflow:auto;border:1px solid #2e2e35;border-radius:10px}
 .tb{width:100%;border-collapse:collapse}
 .tb th{text-align:left;font-size:11.5px;font-weight:600;color:#8e8e98;padding:9px 12px;border-bottom:1px solid #2e2e35;background:#141417;white-space:nowrap}
 .tb td{padding:11px 12px;border-bottom:1px solid #222227;font-size:12.5px;color:#e4e4e7;vertical-align:middle}

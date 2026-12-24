@@ -5,6 +5,10 @@ import {copyText} from '../features/clipboard'
 import BaseButton from '../components/BaseButton.vue'
 import TextInput from '../components/TextInput.vue'
 import SecondaryBar from '../components/SecondaryBar.vue'
+import SheetPanel from '../components/SheetPanel.vue'
+import MobileDock from '../components/MobileDock.vue'
+import {isMobile} from '../composables/useMobile'
+import {PhListNumbers} from '@phosphor-icons/vue'
 import IconAction from '../components/IconAction.vue'
 import LoadingState from '../components/LoadingState.vue'
 import EmptyState from '../components/EmptyState.vue'
@@ -128,6 +132,10 @@ async function shareFiles(){
   warn(result.failed)
 }
 async function markSkills(done){const result=await run('skills','setSetupSkills',done);if(result)show(result)}
+// Phones: the list on the left is a sheet, and picking an entry closes it.
+const railOpen=ref(false)
+watch(selected,()=>{if(isMobile.value)globalThis.scrollTo({top:0})})
+const dock=computed(()=>[{label:'Steps',icon:PhListNumbers,run:()=>{railOpen.value=true}},{label:'Check again',icon:PhArrowClockwise,disabled:busy.value||!!saving.value,run:()=>load()}])
 </script>
 
 <template>
@@ -138,7 +146,7 @@ async function markSkills(done){const result=await run('skills','setSetupSkills'
   <LoadingState v-if="busy && !data" label="Checking your workspace…" />
   <EmptyState v-else-if="error && !data" title="Setup could not load" description="The notification has the details."><BaseButton @click="load">Try again</BaseButton></EmptyState>
   <div v-else-if="data" class="rail-layout">
-    <nav class="rail" aria-label="Setup steps">
+    <SheetPanel tag="nav" class="rail" label="Setup steps" title="Steps" :open="railOpen" @close="railOpen=false" @click="$event.target.closest('.rail-step,.setup-guide-link button') && (railOpen=false)">
       <button type="button" class="rail-step" :aria-current="selected==='start' ? 'step' : undefined" @click="selected='start'">
         <span class="rail-icon" aria-hidden="true"><PhFlagBanner :size="16"/></span>
         <span><b>Overview</b><small>What you'll set up and why</small></span>
@@ -158,7 +166,7 @@ async function markSkills(done){const result=await run('skills','setSetupSkills'
         <b>New to Horology?</b><span>How the sheets, agents and decisions fit together.</span>
         <BaseButton @click="emit('navigate','Guide')"><PhBookOpen :size="15" aria-hidden="true"/> Read the guide</BaseButton>
       </div>
-    </nav>
+    </SheetPanel>
 
     <main class="rail-main">
       <template v-if="selected==='start'">
@@ -291,6 +299,7 @@ async function markSkills(done){const result=await run('skills','setSetupSkills'
       </template>
     </main>
   </div>
+  <MobileDock label="Set up options" :actions="dock"/>
 </template>
 
 <style scoped>
