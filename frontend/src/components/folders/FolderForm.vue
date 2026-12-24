@@ -1,10 +1,10 @@
 <script setup>
 import {computed,nextTick,onMounted,ref} from 'vue'
-import {call} from '../features/api'
-import {errorText,toast} from '../composables/useToasts'
-import BaseButton from './BaseButton.vue'
-import TextInput from './TextInput.vue'
-import SelectField from './SelectField.vue'
+import {call} from '../../features/api'
+import {errorText,toast} from '../../composables/useToasts'
+import BaseButton from '../ui/BaseButton.vue'
+import TextInput from '../ui/TextInput.vue'
+import SelectField from '../ui/SelectField.vue'
 import {PhArrowUpRight,PhCheckCircle,PhCircleNotch,PhMinusCircle,PhPlus,PhTrash,PhWarningCircle} from '@phosphor-icons/vue'
 
 // The add-folders table in the Folders page's Selected folder card. Each row is one Locations row: a

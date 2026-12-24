@@ -1,6 +1,6 @@
 <script setup>
 import {computed} from 'vue'
-import {statusTone} from '../features/statusTone'
+import {statusTone} from '../../features/statusTone'
 // Tones: status (traffic-light colour from the value), id (white), domain (one colour for
 // every domain) and label (outlined grey for type, stage, entity, agent and similar).
 const props=defineProps({value:{type:[String,Number],required:true},tone:{type:String,default:'label'}})

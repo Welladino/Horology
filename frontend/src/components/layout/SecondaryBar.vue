@@ -4,7 +4,7 @@
 // dock has the actions. `heading` also puts the full title at the top of the page.
 import {onBeforeUnmount,watchEffect} from 'vue'
 import {PhArrowLeft} from '@phosphor-icons/vue'
-import {isMobile,pageBar} from '../composables/useMobile'
+import {isMobile,pageBar} from '../../composables/useMobile'
 const props=defineProps({title:{type:String,required:true},subtitle:{type:String,default:''},back:{type:String,default:''},backDisabled:Boolean,phone:{type:String,default:''},heading:Boolean})
 const emit=defineEmits(['back'])
 let mine=null

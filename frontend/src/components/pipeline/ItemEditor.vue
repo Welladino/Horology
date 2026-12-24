@@ -1,17 +1,17 @@
 <script setup>
 import {computed,onMounted,ref} from 'vue'
-import {call} from '../features/api'
-import BaseButton from './BaseButton.vue'
-import SelectField from './SelectField.vue'
-import LoadingState from './LoadingState.vue'
-import MetaChip from './MetaChip.vue'
-import StatusBadge from './StatusBadge.vue'
-import EmptyState from './EmptyState.vue'
-import SheetPanel from './SheetPanel.vue'
-import MobileDock from './MobileDock.vue'
-import {isMobile} from '../composables/useMobile'
+import {call} from '../../features/api'
+import BaseButton from '../ui/BaseButton.vue'
+import SelectField from '../ui/SelectField.vue'
+import LoadingState from '../ui/LoadingState.vue'
+import MetaChip from '../ui/MetaChip.vue'
+import StatusBadge from '../ui/StatusBadge.vue'
+import EmptyState from '../ui/EmptyState.vue'
+import SheetPanel from '../layout/SheetPanel.vue'
+import MobileDock from '../mobile/MobileDock.vue'
+import {isMobile} from '../../composables/useMobile'
 import {PhCheck,PhListPlus,PhX} from '@phosphor-icons/vue'
-import {errorText,toast} from '../composables/useToasts'
+import {errorText,toast} from '../../composables/useToasts'
 const props=defineProps({item:Object})
 const emit=defineEmits(['saved','cancel'])
 const KEYS=['Title','Type','Summary / Why','Next step / Research question','Revisit trigger','Agent status','Agent type','Run location','Domain','Entity','Goal link']

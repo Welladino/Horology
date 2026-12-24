@@ -33,4 +33,16 @@ The Vue workspace has a Knowledge page with searchable Pipeline, decision, and d
 
 The Pages page (`#pages`, `src/views/Pages.vue`) lists the private pages agents have published, newest first and grouped by month, with a link to each page and to its Pipeline item. `getPublishedPages` in `google_appscript/pipeline-decisions/src/Pages.js` reads the Document Index's **Pages** tab by column name ([workspace records](../docs/architecture/subscription-agents/workspace-records.md)). Only `https` addresses are shown as links.
 
-Shared buttons, text inputs, status badges, cards, and empty states live in `src/components/`. Page actions such as Refresh, New item and Edit item sit in the secondary bar as black icon buttons (`IconAction.vue`), with their label as a tooltip. The classic URL remains available; the new interface uses `?ui=vue`.
+Where code goes in `src/`:
+
+| Folder | Holds |
+| --- | --- |
+| `views/` | One file per page |
+| `components/ui/` | Small shared pieces: buttons, inputs, chips, badges, cards, empty and loading states |
+| `components/layout/` | The frame around pages: title bar, menu, panels, toasts, update notice |
+| `components/mobile/` | The phone dock and the phone list's groups and rows |
+| `components/<page>/` | Parts used by one page: `pipeline/` (items and decisions), `knowledge/`, `folders/`, `goals/`, `guide/` |
+| `composables/` | Shared Vue state and behaviour, such as `useWorkspace` and `useToasts` |
+| `features/` | Plain functions and data: server calls, sample data, status rules and colours |
+
+Page actions such as Refresh, New item and Edit item sit in the secondary bar as black icon buttons (`IconAction.vue`), with their label as a tooltip. The classic URL remains available; the new interface uses `?ui=vue`.

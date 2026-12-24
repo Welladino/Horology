@@ -1,10 +1,10 @@
 <script setup>
 import {nextTick,onUnmounted,ref,watch} from 'vue'
 import {PhArrowUpRight,PhList,PhX} from '@phosphor-icons/vue'
-import {mode,preview} from '../features/api'
-import {phoneLink,signOut} from '../features/bridge'
-import {copyText} from '../features/clipboard'
-import {isMobile} from '../composables/useMobile'
+import {mode,preview} from '../../features/api'
+import {phoneLink,signOut} from '../../features/bridge'
+import {copyText} from '../../features/clipboard'
+import {isMobile} from '../../composables/useMobile'
 
 const props=defineProps({activeSection:{type:String,required:true},disabled:{type:Boolean,default:false},counts:{type:Object,default:()=>({})}})
 const emit=defineEmits(['navigate'])

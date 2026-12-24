@@ -1,17 +1,17 @@
 <script setup>
 import {computed,nextTick,onMounted,onUnmounted,ref,watch} from 'vue'
-import {call,safeLink} from '../features/api'
-import {errorText,toast} from '../composables/useToasts'
-import {useGraphTask} from '../composables/useGraphTask'
-import BaseButton from './BaseButton.vue'
-import LoadingState from './LoadingState.vue'
-import EmptyState from './EmptyState.vue'
-import DocCard from './DocCard.vue'
-import SheetPanel from './SheetPanel.vue'
-import MobileDock from './MobileDock.vue'
-import {isMobile,searchOpen,toggleSearch} from '../composables/useMobile'
-import PhoneGroup from './PhoneGroup.vue'
-import PhoneRow from './PhoneRow.vue'
+import {call,safeLink} from '../../features/api'
+import {errorText,toast} from '../../composables/useToasts'
+import {useGraphTask} from '../../composables/useGraphTask'
+import BaseButton from '../ui/BaseButton.vue'
+import LoadingState from '../ui/LoadingState.vue'
+import EmptyState from '../ui/EmptyState.vue'
+import DocCard from '../ui/DocCard.vue'
+import SheetPanel from '../layout/SheetPanel.vue'
+import MobileDock from '../mobile/MobileDock.vue'
+import {isMobile,searchOpen,toggleSearch} from '../../composables/useMobile'
+import PhoneGroup from '../mobile/PhoneGroup.vue'
+import PhoneRow from '../mobile/PhoneRow.vue'
 import {PhArrowClockwise,PhArrowsClockwise,PhCaretLeft,PhCircleNotch,PhCornersIn,PhFunnelSimple,PhMagnifyingGlass,PhQuestion,PhX} from '@phosphor-icons/vue'
 
 // The named things the document graph found in your documents and how they relate: a matrix of
@@ -28,7 +28,7 @@ const drawer=ref(null),closeButton=ref(null)
 const task=useGraphTask(t=>{if(t.kind==='map')load()})
 const LENS_TOP=8
 
-import {REL_COLOURS,SPARE,TYPE_COLOURS} from '../features/entityTypes'
+import {REL_COLOURS,SPARE,TYPE_COLOURS} from '../../features/entityTypes'
 const PASSIVE={uses:'used by',targets:'targeted by',supplies:'supplied by','part of':'has part',replaces:'replaced by',owns:'owned by'}
 const LENS=[['Up against',['competes with','replaces']],['Works with',['uses','integrates with','part of','supplies']],['Reaches and owns',['targets','owns']]]
 const groupOf=r=>LENS.find(g=>g[1].includes(r))?.[0]||'Other links'

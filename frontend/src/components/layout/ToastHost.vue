@@ -1,6 +1,6 @@
 <script setup>
 import {PhCheckCircle,PhInfo,PhWarning,PhWarningCircle,PhX} from '@phosphor-icons/vue'
-import {useToasts} from '../composables/useToasts'
+import {useToasts} from '../../composables/useToasts'
 // besidePanel keeps toasts clear of the full-height panel's buttons on split pages.
 defineProps({besidePanel:Boolean})
 const {toasts, dismiss, pause, resume} = useToasts()

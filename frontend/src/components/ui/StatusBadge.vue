@@ -1,6 +1,6 @@
 <script setup>
 import {computed} from 'vue'
-import {statusTone} from '../features/statusTone'
+import {statusTone} from '../../features/statusTone'
 const props=defineProps({value:{type:String,default:'Not set'}})
 const tone=computed(()=>statusTone(props.value))
 </script>

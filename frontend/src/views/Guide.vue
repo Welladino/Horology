@@ -1,12 +1,12 @@
 <script setup>
 import {computed,nextTick,ref,watch} from 'vue'
-import SecondaryBar from '../components/SecondaryBar.vue'
-import SheetPanel from '../components/SheetPanel.vue'
-import MobileDock from '../components/MobileDock.vue'
+import SecondaryBar from '../components/layout/SecondaryBar.vue'
+import SheetPanel from '../components/layout/SheetPanel.vue'
+import MobileDock from '../components/mobile/MobileDock.vue'
 import {isMobile} from '../composables/useMobile'
 import {PhListNumbers} from '@phosphor-icons/vue'
-import BaseButton from '../components/BaseButton.vue'
-import GuideSheet from '../components/GuideSheet.vue'
+import BaseButton from '../components/ui/BaseButton.vue'
+import GuideSheet from '../components/guide/GuideSheet.vue'
 import {PhArrowRight,PhArrowUpRight,PhBrowser,PhCompass,PhDesktop,PhEye,PhFolders,PhGraph,PhListChecks,PhPlugs,PhRobot,PhScales,PhSun} from '@phosphor-icons/vue'
 
 // How Horology works, for people new to it: a fixed panel of topics on the left, one page each on the right.

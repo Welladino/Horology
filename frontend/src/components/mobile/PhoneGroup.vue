@@ -3,7 +3,7 @@
 // on. A page that remembers its groups passes `open` and handles `toggle`; otherwise the group does.
 import {computed,ref} from 'vue'
 import {PhCaretRight} from '@phosphor-icons/vue'
-import BaseButton from './BaseButton.vue'
+import BaseButton from '../ui/BaseButton.vue'
 const props=defineProps({name:{type:String,required:true},items:{type:Array,required:true},open:{type:Boolean,default:undefined},force:Boolean,step:{type:Number,default:20}})
 const emit=defineEmits(['toggle'])
 const own=ref(false),limit=ref(props.step)

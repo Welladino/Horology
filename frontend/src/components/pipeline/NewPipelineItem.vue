@@ -1,17 +1,17 @@
 <script setup>
 import {computed,onMounted,ref} from 'vue'
-import {call} from '../features/api'
-import SelectField from './SelectField.vue'
-import BaseButton from './BaseButton.vue'
-import LoadingState from './LoadingState.vue'
-import MetaChip from './MetaChip.vue'
-import StatusBadge from './StatusBadge.vue'
-import EmptyState from './EmptyState.vue'
-import SheetPanel from './SheetPanel.vue'
-import MobileDock from './MobileDock.vue'
-import {isMobile} from '../composables/useMobile'
+import {call} from '../../features/api'
+import SelectField from '../ui/SelectField.vue'
+import BaseButton from '../ui/BaseButton.vue'
+import LoadingState from '../ui/LoadingState.vue'
+import MetaChip from '../ui/MetaChip.vue'
+import StatusBadge from '../ui/StatusBadge.vue'
+import EmptyState from '../ui/EmptyState.vue'
+import SheetPanel from '../layout/SheetPanel.vue'
+import MobileDock from '../mobile/MobileDock.vue'
+import {isMobile} from '../../composables/useMobile'
 import {PhCheck,PhListPlus,PhX} from '@phosphor-icons/vue'
-import {errorText,toast} from '../composables/useToasts'
+import {errorText,toast} from '../../composables/useToasts'
 const emit=defineEmits(['created','cancel'])
 const data=ref(null), loading=ref(true), saving=ref(false), loadFailed=ref(false)
 const form=ref({Title:'',Domain:'',Entity:'',Type:'','Summary / Why':'','Next step / Research question':'','Revisit trigger':'','Link type':'',URL:'','GitHub branch':'','Goal link':''})

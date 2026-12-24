@@ -1,6 +1,6 @@
 <script setup>
 import {computed} from 'vue'
-import {safeLink} from '../features/api'
+import {safeLink} from '../../features/api'
 import {PhArrowUpRight,PhFileText} from '@phosphor-icons/vue'
 // A document as a white card: icon, title (two lines at most), type, and a link to open it.
 // Used for the documents behind an entity and the evidence behind a decision.

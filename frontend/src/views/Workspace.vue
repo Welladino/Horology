@@ -5,13 +5,13 @@ import {call} from '../features/api'
 import {useWorkspace} from '../composables/useWorkspace'
 // Pages other than Pipeline and Decisions load when first opened, which keeps the first download small.
 const lazy = loader => defineAsyncComponent({loader, loadingComponent: LoadingState, delay: 150})
-import ItemDetail from '../components/ItemDetail.vue'
-import DecisionReview from '../components/DecisionReview.vue'
+import ItemDetail from '../components/pipeline/ItemDetail.vue'
+import DecisionReview from '../components/pipeline/DecisionReview.vue'
 const KnowledgeGraph = lazy(() => import('./KnowledgeGraph.vue'))
-import BaseButton from '../components/BaseButton.vue'
-import TextInput from '../components/TextInput.vue'
-const NewPipelineItem = lazy(() => import('../components/NewPipelineItem.vue'))
-const ItemEditor = lazy(() => import('../components/ItemEditor.vue'))
+import BaseButton from '../components/ui/BaseButton.vue'
+import TextInput from '../components/ui/TextInput.vue'
+const NewPipelineItem = lazy(() => import('../components/pipeline/NewPipelineItem.vue'))
+const ItemEditor = lazy(() => import('../components/pipeline/ItemEditor.vue'))
 const Folders = lazy(() => import('./Folders.vue'))
 const Computers = lazy(() => import('./Computers.vue'))
 const Mcp = lazy(() => import('./Mcp.vue'))
@@ -19,20 +19,20 @@ const Setup = lazy(() => import('./Setup.vue'))
 const Guide = lazy(() => import('./Guide.vue'))
 const Pages = lazy(() => import('./Pages.vue'))
 const Goals = lazy(() => import('./Goals.vue'))
-import IconAction from '../components/IconAction.vue'
-import StatusBadge from '../components/StatusBadge.vue'
-import MetaChip from '../components/MetaChip.vue'
-import EmptyState from '../components/EmptyState.vue'
-import LoadingState from '../components/LoadingState.vue'
-import WorkspaceMenu from '../components/WorkspaceMenu.vue'
-import SecondaryBar from '../components/SecondaryBar.vue'
-import ToastHost from '../components/ToastHost.vue'
-import UpdateNotice from '../components/UpdateNotice.vue'
-import SheetPanel from '../components/SheetPanel.vue'
-import MobileDock from '../components/MobileDock.vue'
+import IconAction from '../components/ui/IconAction.vue'
+import StatusBadge from '../components/ui/StatusBadge.vue'
+import MetaChip from '../components/ui/MetaChip.vue'
+import EmptyState from '../components/ui/EmptyState.vue'
+import LoadingState from '../components/ui/LoadingState.vue'
+import WorkspaceMenu from '../components/layout/WorkspaceMenu.vue'
+import SecondaryBar from '../components/layout/SecondaryBar.vue'
+import ToastHost from '../components/layout/ToastHost.vue'
+import UpdateNotice from '../components/layout/UpdateNotice.vue'
+import SheetPanel from '../components/layout/SheetPanel.vue'
+import MobileDock from '../components/mobile/MobileDock.vue'
 import {activeSheet,isMobile,pageBar,searchOpen,toggleSearch} from '../composables/useMobile'
-import PhoneGroup from '../components/PhoneGroup.vue'
-import PhoneRow from '../components/PhoneRow.vue'
+import PhoneGroup from '../components/mobile/PhoneGroup.vue'
+import PhoneRow from '../components/mobile/PhoneRow.vue'
 import {releaseState,scriptRelease} from '../features/release'
 import {toast} from '../composables/useToasts'
 import {PhArrowClockwise,PhArrowLeft,PhArrowUpRight,PhCaretDown,PhCaretLeft,PhCaretRight,PhFileText,PhFunnelSimple,PhPencilSimple,PhCheck,PhPlus,PhBookOpen,PhMagnifyingGlass,PhGraph,PhKanban} from '@phosphor-icons/vue'

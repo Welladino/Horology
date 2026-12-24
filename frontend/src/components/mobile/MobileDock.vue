@@ -3,7 +3,7 @@
 // Moving between pages stays in the workspace menu. Falsy entries in `actions` are skipped.
 // `current` marks the page you are on; `pressed` marks a button that is switched on, like Search.
 import {computed} from 'vue'
-import {isMobile} from '../composables/useMobile'
+import {isMobile} from '../../composables/useMobile'
 const props=defineProps({label:{type:String,required:true},actions:{type:Array,required:true}})
 const shown=computed(()=>props.actions.filter(Boolean))
 </script>

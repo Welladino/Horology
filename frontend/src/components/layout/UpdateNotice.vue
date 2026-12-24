@@ -2,7 +2,7 @@
 // Tells the owner their workspace script is behind the site, and how to update it.
 // banner: one release behind, the workspace still works. full: too old, shown instead of the workspace.
 import {computed} from 'vue'
-import {RELEASE_NOTES,SITE_RELEASE,UPDATE_COMMANDS} from '../features/release'
+import {RELEASE_NOTES,SITE_RELEASE,UPDATE_COMMANDS} from '../../features/release'
 
 const props=defineProps({release:{type:Number,default:0},full:{type:Boolean,default:false}})
 const label=computed(()=>props.release ? 'release '+props.release : 'a release before 1')

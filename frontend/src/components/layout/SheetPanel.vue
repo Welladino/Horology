@@ -4,7 +4,7 @@
 // the sheet has its own heading, with Clear when `clear` is set, and hides the panel's.
 import {nextTick,onBeforeUnmount,ref,computed,watch} from 'vue'
 import {PhX} from '@phosphor-icons/vue'
-import {activeSheet,isMobile} from '../composables/useMobile'
+import {activeSheet,isMobile} from '../../composables/useMobile'
 
 const props=defineProps({open:Boolean,label:{type:String,required:true},title:{type:String,default:''},clear:Boolean,tag:{type:String,default:'aside'}})
 const emit=defineEmits(['close','clear'])
