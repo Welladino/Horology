@@ -12,7 +12,7 @@ test.after(() => rmSync(out, {recursive: true}))
 const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
 const all = {...files, 'index.html': index.replace('<!--site-top-->', topBar('home'))}
 
-const ROUTES = new Set(['/', '/demo/', '/app/', '/landing.css'])
+const ROUTES = new Set(['/', '/demo/', '/app/', '/landing.css', '/home.css'])
 const ids = html => new Set([...html.matchAll(/ id="([^"]+)"/g)].map(m => m[1]))
 
 test('every link on the site goes to a page that exists, and to a heading that exists', () => {
@@ -31,15 +31,25 @@ test('every link on the site goes to a page that exists, and to a heading that e
   assert.deepEqual(problems, [])
 })
 
-test('the pages load no script and no inline style, which the site\'s security policy would block', () => {
+test('the pages load only the site\'s own scripts and no inline style, which the site\'s security policy would block', () => {
   for (const [path, html] of Object.entries(all)) {
-    // The setup page's copy button is the one script, from the site itself: /copy.js.
-    const scripts = (html.match(/<script[^>]*>/gi) || []).filter(tag => tag !== '<script src="/copy.js" defer>')
+    // Two small scripts from the site itself: the setup pages' copy button and the landing page's movement.
+    const own = path === 'index.html' ? '<script src="/home.js" defer>' : '<script src="/copy.js" defer>'
+    const scripts = (html.match(/<script[^>]*>/gi) || []).filter(tag => tag !== own)
     assert.deepEqual(scripts, [], path)
     assert.ok(!/\sstyle="|\son[a-z]+="/i.test(html), path)
     assert.match(html, /<header class="top">/, path)
   }
   assert.ok(index.includes('<!--site-top-->') && index.includes('<!--site-foot-->'))
+})
+
+test('the landing page has every part its script moves', () => {
+  const script = readFileSync(new URL('../public/home.js', import.meta.url), 'utf8')
+  const parts = [...new Set([...script.matchAll(/\[(data-[a-z]+)\]/g)].map(m => m[1]))]
+  assert.ok(parts.length >= 6)
+  for (const part of parts) assert.match(index, new RegExp(' ' + part + '[ =>]'), part)
+  assert.deepEqual([...index.matchAll(/class="sheet" data-slot="(\d)"/g)].map(m => m[1]).sort().join(''), '01234567', 'one card for each place in the moving row')
+  assert.equal((index.match(/ data-line="/g) || []).length, 2)
 })
 
 test('the top bar has Blog and Demo, with GitHub as an icon last', () => {
@@ -48,7 +58,7 @@ test('the top bar has Blog and Demo, with GitHub as an icon last', () => {
   assert.deepEqual(links, ['/', '/blog/', '/demo/', '/setup/', 'https://github.com/Welladino/Horology'])
   assert.match(bar, /aria-label="Horology on GitHub"[^>]*><svg/)
   assert.match(bar, /href="\/blog\/" aria-current="page"/)
-  assert.ok(index.includes('href="/app/">Open workspace</a>'), 'Open workspace is a button in the hero')
+  assert.ok(index.includes('href="/app/">Open workspace</a>'), 'Open workspace is a link in the hero')
 })
 
 test('posts have a title and description, unique addresses, and a diagram each', () => {

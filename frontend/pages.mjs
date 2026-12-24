@@ -42,7 +42,7 @@ export function topBar(section = '') {
 export function footer() {
   return `<footer>
   <span>Horology, by Welladino.</span>
-  <nav aria-label="Footer"><a href="/setup/">Set up</a><a href="/blog/">Blog</a><a href="/privacy/">Privacy</a><a href="${GITHUB}">GitHub</a></nav>
+  <nav aria-label="Footer"><a href="/setup/">Set up</a><a href="/demo/">Demo</a><a href="/blog/">Blog</a><a href="/privacy/">Privacy</a><a href="${GITHUB}">GitHub</a></nav>
 </footer>`
 }
 

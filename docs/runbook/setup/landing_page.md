@@ -8,7 +8,7 @@ Every page is built by Vite from `frontend/`:
 
 | Served path | Source |
 | --- | --- |
-| `/` | `frontend/index.html` |
+| `/` | `frontend/index.html`, `frontend/home.css` and `frontend/public/home.js` |
 | `/demo/` | `frontend/demo/index.html`, the Vue workspace. It runs on the sample data in `frontend/src/features/fixture.js` and shows **Preview mode**. Nothing a visitor does is saved. |
 | `/app/` | `frontend/app/index.html`, the same workspace connected to a visitor's own Apps Script ([site bridge runbook](../subscription-agents/site_bridge.md)). |
 | `/blog/` | `frontend/content/blog/*.md`, four posts. Three explain how work moves, what agents do and what stays yours, and one covers how Horology is built. Each explainer is built around a diagram drawn in HTML and CSS; reuse the classes in `landing.css` rather than inline styles, which the CSP blocks. A test checks that every GitHub link in a post points at a file that exists. Posts link to `main`, and the built pages link to the branch the site was built from (`WORKERS_CI_BRANCH` on Cloudflare, the checked-out branch locally). The blog list spans the page; each post sits in a centred column. Posts are listed as numbered rows. |
@@ -24,9 +24,9 @@ The blog and the setup page are written for people trying Horology. The runbooks
 ## Change the blog
 
 - **A post:** edit or add `frontend/content/blog/NN-slug.md`. The number sets the order and is dropped from the address. The file starts with `title:` and `description:` between `---` lines. Plain HTML is allowed for figures; use the `fig`, `steps` and `split` classes in `landing.css`, never a `style` attribute or a script, which the site's security policy blocks.
-- **The landing page:** `frontend/index.html`: the hero with **Open workspace**, **Try the demo** and **Set up your own**, then nine numbered sections (`.st` in `landing.css`) that scroll normally.
+- **The landing page:** `frontend/index.html`: the opening with **Set up your own**, **Try the demo** and the **Open workspace** link, the workspace window, the moving row of saved work, six tiles on what Horology does, a short chat, what stays yours, and the questions. Its styles are in `frontend/home.css`. `frontend/public/home.js` moves it all on one tick every 1.6 seconds by changing text, transforms and `data-*` attributes; `home.css` decides how each state looks. It stops when the visitor's system asks for reduced motion, and the page is complete without it, so write the first state of anything that changes in `index.html`. The items and results shown are examples.
 
-With `npm run dev` running, saving a post, the setup page or the privacy page rebuilds the pages and reloads the browser. `npm test` fails on a link to a missing page or heading, a post without a title or description, a redirect to a missing page, or a page with a script or inline style.
+With `npm run dev` running, saving a post, the setup page or the privacy page rebuilds the pages and reloads the browser. `npm test` fails on a link to a missing page or heading, a post without a title or description, a redirect to a missing page, or a page with an inline style or a script other than the site's own two.
 
 ## Prerequisites
 
