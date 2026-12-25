@@ -1,6 +1,15 @@
 # Domains, folders and templates
 
-Three tabs of the [Pipeline workbook](https://docs.google.com/spreadsheets/d/1aL678ACs97YpLIGrGU5LbpXHc7jQBxl64ED-sLyehvI/edit) say which domains exist and where work lives. The founder maintains them; agents only read them. Map columns by header name.
+## Find the workspace
+
+Every person has their own Pipeline workbook, so no skill carries a link to one.
+
+- Use the Pipeline link in the request, the watcher prompt or the project's instructions.
+- Without one, search the connected Google Drive for the spreadsheet named `Horology — Pipeline`. Skip starter files (named "(starter)") and files in the trash.
+- If none or more than one fits, ask the founder for the link. Never pick one yourself, and never use a workbook from another person's account.
+- Reach the Decision Register, Document Index and Agent Register through the links on the Pipeline's **Registers** tab.
+
+Three tabs of the Pipeline workbook say which domains exist and where work lives. The founder maintains them; agents only read them. Map columns by header name.
 
 ## Domains
 

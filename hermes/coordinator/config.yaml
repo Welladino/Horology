@@ -37,7 +37,7 @@ platform_toolsets:
     - todo
 mcp_servers:
   document-graph-https:
-    url: https://document-graph-366292507424.us-central1.run.app/mcp
+    url: ${HOROLOGY_GRAPH_URL}
     auth: oauth
     enabled: true
     tools:

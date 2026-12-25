@@ -292,6 +292,7 @@ function localDoPost_(e) {
         const states = Object.entries(props.getProperties())
           .filter(([key]) => key.startsWith('local.request.')).map(([,value]) => JSON.parse(value).state);
         return {enabled:props.getProperty('LOCAL_RUN_ENABLED') === 'true', name: device.name || '',
+          graphUrl: mcpAddresses_(props)['document-graph'] || '',
           queued:states.filter(state => state === 'queued').length,
           active:states.filter(state => ['reserved','claimed'].includes(state)).length};
       }

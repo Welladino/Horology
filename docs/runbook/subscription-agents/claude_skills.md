@@ -4,12 +4,14 @@ Claude gets Horology from your claude.ai account: two custom connectors for the 
 
 ## Connectors
 
+This section is for services in your own cloud. For services on your computer, use the Claude Code command on the workspace's MCP page; claude.ai can't reach them.
+
 claude.ai → Settings → Connectors → **Add custom connector**, once per server:
 
 | Server | URL |
 | --- | --- |
-| Gateway | `https://mcp-gateway-366292507424.us-central1.run.app/mcp` |
-| Document graph | `https://document-graph-366292507424.us-central1.run.app/mcp` |
+| Gateway | `https://YOUR_GATEWAY_HOST/mcp` |
+| Document graph | `https://YOUR_DOCUMENT_GRAPH_HOST/mcp` |
 
 Sign in with Google when asked, as someone on the Audience test-user list and in the [users tables](../mcp/access.md) with a grant for that server (and, for the document graph, a workspace). In a cloud session or routine, switch on the connectors it needs.
 

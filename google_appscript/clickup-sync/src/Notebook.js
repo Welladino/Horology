@@ -80,5 +80,5 @@ function notebookComment(c,pt,row,lines) {
   const pipeline='https://docs.google.com/spreadsheets/d/'+c.PIPELINE_SHEET_ID+
     '/edit#gid='+pt.sheet.getSheetId()+'&range=A'+row.row;
   return 'Pipeline '+row.data.ID+' · '+compact(row.data.Title||'Untitled',120)+'\n\n'+lines.join('\n\n')+
-    '\n\nHorology workspace: '+c.WORKSPACE_URL+'\nPipeline sheet: '+pipeline;
+    '\n\n'+(c.WORKSPACE_URL?'Horology workspace: '+c.WORKSPACE_URL+'\n':'')+'Pipeline sheet: '+pipeline;
 }

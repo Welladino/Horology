@@ -1,6 +1,6 @@
 {
   "supabase": {
-    "project": "pyywbjossvjngoxocdxk",
+    "project": "YOUR_SUPABASE_PROJECT_REF",
     "schemas": [
       "public"
     ]

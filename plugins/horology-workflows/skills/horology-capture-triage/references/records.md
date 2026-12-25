@@ -1,8 +1,8 @@
 # Pipeline records
 
-Read live Master headers and resolve fields by name; never assume column offsets. Use the Master table's filters to view one domain.
+Find the Pipeline as in [find the workspace](locations.md#find-the-workspace). Read live Master headers and resolve fields by name; never assume column offsets. Use the Master table's filters to view one domain.
 
-[Pipeline](https://docs.google.com/spreadsheets/d/1aL678ACs97YpLIGrGU5LbpXHc7jQBxl64ED-sLyehvI/edit) owns work selection, scope, stage and status. Its permanent numeric ID is independent of External ID, which can contain an optional historical ClickUp identifier. Goal link points to the goal the item serves, in whatever tool the founder keeps goals (a ClickUp task, a Notion page, a Doc); several items can share one, and it may be blank. Document count is derived from Document Index, not a list of links. Current decision ID identifies the active Decision Register record.
+Pipeline owns work selection, scope, stage and status. Its permanent numeric ID is independent of External ID, which can contain an optional historical ClickUp identifier. Goal link points to the goal the item serves, in whatever tool the founder keeps goals (a ClickUp task, a Notion page, a Doc); several items can share one, and it may be blank. Document count is derived from Document Index, not a list of links. Current decision ID identifies the active Decision Register record.
 
 Use Title, Domain, Entity, Type, Summary / Why, Next step / Research question, and Revisit trigger for capture. Domain and Entity must be values from the Domains tab; Entity is set only for a domain that lists entities ([domains, folders and templates](locations.md)). Preserve Created; update Updated for substantive edits with the actual date.
 

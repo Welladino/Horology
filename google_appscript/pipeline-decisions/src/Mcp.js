@@ -1,98 +1,63 @@
-/* MCP page. Agents reach Horology's hosted services, the document graph and the gateway,
- * through MCP connectors. Access is approved by the Horology admin, so this page describes
- * the services, checks they are online and records an access request.
+/* MCP page. Agents reach the document graph and the gateway through MCP connectors. Each person runs
+ * their own copies, on their computer or in their own cloud, so this page keeps the addresses of
+ * theirs and checks the ones in the cloud answer. No address is written in the code.
  */
 const MCP_SERVICES = [
-  {key: 'document-graph', name: 'Document graph', required: true,
-    url: 'https://document-graph-366292507424.us-central1.run.app/mcp',
+  {key: 'document-graph', name: 'Document graph', required: true, localUrl: 'http://127.0.0.1:8765/mcp',
     purpose: "Horology's memory. It keeps a searchable record of your workspace's documents and decisions, so agents find what has already been researched before they start. It also records every agent run: an agent claims an item before working on it and records the outcome when it finishes, so two agents never work on the same item. Agents can't run Pipeline items without it."},
-  {key: 'gateway', name: 'Gateway', required: false,
-    url: 'https://mcp-gateway-366292507424.us-central1.run.app/mcp',
-    purpose: "Outside tools for specialist agents, with usage limits: web search and page extraction, reading a single web page, and publishing private result pages. Agents still run without it, but they can't search the web or publish pages through Horology."}
+  {key: 'gateway', name: 'Gateway', required: false, localUrl: 'http://127.0.0.1:8767/mcp',
+    purpose: "Outside tools for specialist agents, with usage limits: web search and page extraction, reading a single web page, and publishing private result pages. Agents still run without it, but they can't search the web or publish pages through Horology. You can add it later."}
 ];
-/* The document graph's sync reads each workspace's sheets and document folders as this account.
- * A user shares their sheets and folders with it; it is not a secret. */
-const MCP_SYNC_ACCOUNT = 'document-graph-sync@horology-dev.iam.gserviceaccount.com';
-const MCP_SHEETS = ['pipeline', 'decisions', 'documents', 'agents'];
-/* Horology's admin mailbox, where access requests go. */
-const MCP_ADMIN_EMAIL = 'updates_horology@welladino.com';
+const MCP_LOCAL = /^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?\/mcp$/;
+const MCP_CLOUD = /^https:\/\/[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d{1,5})?\/mcp$/i;
 
-function mcpEmail_(value) {
-  const email = String(value || '').trim();
-  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw Error('Enter a valid email address.');
-  return email.slice(0, 200);
+function mcpAddresses_(props) {
+  return JSON.parse(props.getProperty('mcp.addresses') || '{}');
 }
 
-function mcpWorkspaceName_(value) {
-  const name = String(value || '').trim().toLowerCase();
-  if (name && !/^[a-z0-9][a-z0-9-]{0,39}$/.test(name)) throw Error('Use lowercase letters, digits and hyphens for the workspace name.');
-  return name;
+/* Where a service runs, from its address: 'local', 'cloud' or '' when there is none. */
+function mcpPlace_(url) {
+  return !url ? '' : MCP_LOCAL.test(url) ? 'local' : 'cloud';
 }
 
-function mcpRegisters_() {
-  try {
-    const ids = knowledgeRegisterIds();
-    return {pipeline: ids.PIPELINE_ID || '', decisions: ids.DECISIONS_ID || '', documents: ids.DOCUMENTS_ID || '',
-      agents: ids.AGENTS_ID || ''};
-  } catch (err) {
-    return {pipeline: '', decisions: '', documents: '', agents: '', error: err.message};
+function mcpUrl_(value) {
+  const url = String(value || '').trim().replace(/\/+$/, '');
+  if (url && (url.length > 300 || !(MCP_LOCAL.test(url) || MCP_CLOUD.test(url)))) {
+    throw Error('Enter an address that ends in /mcp. It starts with https://, or http://127.0.0.1 for a service on your computer.');
   }
-}
-
-/* A sheet ID, or a sheet link from which the ID is taken. */
-function mcpSheetId_(value) {
-  const text = String(value || '').trim(), link = text.match(/\/spreadsheets\/d\/([\w-]+)/);
-  const id = link ? link[1] : text;
-  if (id && !/^[\w-]{20,100}$/.test(id)) throw Error('A sheet ID looks wrong. Paste the sheet link or the long part between /d/ and /edit.');
-  return id;
+  return url;
 }
 
 function getMcpSetup() {
-  const props = PropertiesService.getScriptProperties();
+  const props = PropertiesService.getScriptProperties(), saved = mcpAddresses_(props);
   return {
-    services: MCP_SERVICES.map(s => Object.assign({}, s)),
-    syncAccount: MCP_SYNC_ACCOUNT,
-    operatorEmail: MCP_ADMIN_EMAIL,
-    request: JSON.parse(props.getProperty('mcp.request') || 'null'),
-    shared: setupShared_(props).done === true,
-    registers: mcpRegisters_(),
+    services: MCP_SERVICES.map(s => Object.assign({}, s, {url: saved[s.key] || '', place: mcpPlace_(saved[s.key])})),
     computers: localDevices_(props).map(d => ({name: d.name || 'Computer', graph: d.graph || null,
       online: Date.now() - Number(d.seen || 0) < LOCAL_ONLINE_MS}))
   };
 }
 
-/* Whether each service answers. It reads the service's public sign-in metadata, which needs
- * no sign-in. A service with no recent traffic starts from cold, so this can take a few seconds. */
+/* Saves the address of one of the owner's services; an empty address removes it. */
+function saveMcpAddress(key, value) {
+  if (!MCP_SERVICES.some(s => s.key === key)) throw Error('Unknown service.');
+  const url = mcpUrl_(value), props = PropertiesService.getScriptProperties(), saved = mcpAddresses_(props);
+  if (url) saved[key] = url; else delete saved[key];
+  props.setProperty('mcp.addresses', JSON.stringify(saved));
+  return getMcpSetup();
+}
+
+/* Whether each cloud service answers. It reads the service's public sign-in metadata, which needs
+ * no sign-in. A service with no recent traffic starts from cold, so this can take a few seconds.
+ * Google can't reach a service on the owner's computer, so those are not in the result. */
 function checkMcpServices() {
-  const started = Date.now();
-  const responses = UrlFetchApp.fetchAll(MCP_SERVICES.map(s => ({
-    url: s.url.replace(/\/mcp$/, '') + '/.well-known/oauth-protected-resource/mcp', muteHttpExceptions: true})));
+  const started = Date.now(), saved = mcpAddresses_(PropertiesService.getScriptProperties());
+  const cloud = MCP_SERVICES.filter(s => mcpPlace_(saved[s.key]) === 'cloud');
+  const responses = cloud.length ? UrlFetchApp.fetchAll(cloud.map(s => ({
+    url: saved[s.key].replace(/\/mcp$/, '') + '/.well-known/oauth-protected-resource/mcp', muteHttpExceptions: true}))) : [];
   const result = {};
-  MCP_SERVICES.forEach((s, i) => {
+  cloud.forEach((s, i) => {
     const code = responses[i].getResponseCode();
     result[s.key] = {online: code >= 200 && code < 300, code: code};
   });
   return {services: result, checkedAt: Date.now(), seconds: Math.round((Date.now() - started) / 1000)};
-}
-
-/* The request itself goes by the founder's own email client; this only remembers that it was sent. */
-function recordMcpAccessRequest(request) {
-  request = request || {};
-  const sheets = {};
-  MCP_SHEETS.forEach(key => { sheets[key] = mcpSheetId_((request.sheets || {})[key]); });
-  const saved = {email: mcpEmail_(request.email), workspace: mcpWorkspaceName_(request.workspace),
-    sheets: sheets, shared: request.shared === true || setupShared_(PropertiesService.getScriptProperties()).done === true, requestedAt: Date.now(), status: 'requested'};
-  if (!saved.email || !saved.workspace) throw Error('Enter your Google account email and a workspace name.');
-  if (!sheets.pipeline || !sheets.decisions || !sheets.documents) throw Error('Enter your Pipeline, Decision Register and Document Index IDs.');
-  PropertiesService.getScriptProperties().setProperty('mcp.request', JSON.stringify(saved));
-  return getMcpSetup();
-}
-
-function setMcpAccessStatus(status) {
-  if (!['requested', 'granted'].includes(status)) throw Error('Unknown access status.');
-  const props = PropertiesService.getScriptProperties();
-  const saved = JSON.parse(props.getProperty('mcp.request') || 'null') || {requestedAt: 0};
-  saved.status = status;
-  props.setProperty('mcp.request', JSON.stringify(saved));
-  return getMcpSetup();
 }

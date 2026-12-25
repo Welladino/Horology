@@ -12,7 +12,7 @@ function fixture(rows) {
   const tasks={abc:{id:'abc',status:{status:'backlogs'},name:'Personal plan',description:'My own notes'},
     def:{id:'def',status:{status:'backlogs'},name:'Second plan',description:'Private checklist'}};
   const c={PIPELINE_SHEET_ID:'pipe',DECISIONS_SHEET_ID:'dec',DOCUMENT_INDEX_SHEET_ID:'docs',
-    WORKSPACE_URL:'https://script.google.com/a/macros/welladino.com/s/workspace/exec',
+    WORKSPACE_URL:'https://script.google.com/a/macros/example.com/s/workspace/exec',
     CLICKUP_TOKEN:'token',ids:[],max:50};
   const ctx=vm.createContext({Date,JSON,Object,Array,String,Number,Set,Error,
     console:{log:value=>logs.push(value)},
@@ -115,7 +115,7 @@ test('changed status and decision produce one concise comment, once',()=>{
   assert.match(posts[0].payload.comment_text,/Pipeline: Stage 3 · Approved/);
   assert.match(posts[0].payload.comment_text,/Decision 4 · accepted/);
   assert.match(posts[0].payload.comment_text,/^Pipeline 1 · Pipeline 1\n\nPipeline: Stage 3/);
-  assert.match(posts[0].payload.comment_text,/Horology workspace: https:\/\/script\.google\.com\/a\/macros\/welladino\.com\/s\/workspace\/exec/);
+  assert.match(posts[0].payload.comment_text,/Horology workspace: https:\/\/script\.google\.com\/a\/macros\/example\.com\/s\/workspace\/exec/);
   assert.equal(f.tasks.abc.status.status,'open');
   assert.equal(f.tasks.abc.description,'My own notes');
 });
@@ -293,7 +293,9 @@ test('configuration uses token and register links without domain list properties
     ['Register','Location'],['Decision Register','https://docs.google.com/spreadsheets/d/dec/edit'],
     ['Document Index','https://docs.google.com/spreadsheets/d/docs/edit']]})})})};
   const cfg=f.originalConfig();
-  assert.deepEqual(requested,['CLICKUP_TOKEN','PIPELINE_SHEET_ID']);
+  assert.deepEqual(requested,['CLICKUP_TOKEN','WORKSPACE_URL','PIPELINE_SHEET_ID']);
+  assert.equal(cfg.WORKSPACE_URL,''); // Optional; comments leave the line out.
+  assert.doesNotMatch(f.ctx.notebookComment(cfg,{sheet:{getSheetId:()=>7}},{row:2,data:{ID:'1',Title:'A'}},['x']),/Horology workspace/);
   assert.equal(cfg.max,50);assert.equal(cfg.DECISIONS_SHEET_ID,'dec');
 });
 test('Document Index accepts Drive links and skips a bad row instead of stopping',()=>{

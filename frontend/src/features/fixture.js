@@ -29,7 +29,7 @@ const decision = {id:'7', title:items.find(item=>item.ID==='42').Title, question
     {code:'C',context:'Publish monthly as a longer feature.',recommended:false,figures:[]}], links:['https://example.org/editorial']}
 const requests = {}
 // Preview data for the MCP page.
-const mcp = {operatorEmail:'admin@example.com', request:null}
+const mcp = {'document-graph':'', gateway:''}
 
 // Preview data for the Set up page: a fresh copy of the starter Pipeline.
 const sheetLink = id => 'https://docs.google.com/spreadsheets/d/'+id+'/edit'
@@ -46,8 +46,8 @@ const setup = {
   dropdowns:[{key:'pipeline',label:'Pipeline',domain:{current:['Software (Example)','E-commerce (Example)','Newsletter (Example)'],missing:[],extra:[]},entity:{current:['My app (Example)','My shop (Example)'],missing:[],extra:[]},matches:true},
     {key:'decisions',label:'Decision Register',error:'Copy the Decision Register to your Drive first.'},
     {key:'documents',label:'Document Index',error:'Copy the Document Index to your Drive first.'}],
-  account:'document-graph-sync@example.iam.gserviceaccount.com', sharedWith:[], skills:{done:false},
-  mcp:{status:''},computers:{connected:1,online:1},folder:null}
+  skills:{done:false},
+  computers:{connected:1,online:1},folder:null}
 // Locations rows: the starter's three example domains, which have no folder links.
 const example = (row,domain,entity,kind,parent,name,type,purpose) => ({row,domain,entity,kind,parent,name,type,url:'',purpose,example:true,canAdd:false})
 const locations = [
@@ -72,29 +72,18 @@ function setupProgress(status){
   const steps = {files:!status.pipeline.starter && !open(status.registers) && !open(status.templates),
     folders:loc.domains.length > 0 && !loc.examples && !loc.missingLinks && !status.dropdowns.some(d => !d.matches),
     skills:status.skills.done === true,
-    share:status.shared.done === true,
-    mcp:status.mcp.status==='granted' ? true : status.mcp.status==='requested' ? 'partly' : false,
+    mcp:!!status.mcp.url,
     computer:status.computers.connected > 0}
   const required = Object.keys(steps).filter(k => k !== 'computer')
   return {steps, done:required.filter(k => steps[k]===true).length, total:required.length}
-}
-// What the sync account needs, as the script checks it: three registers and each linked domain folder.
-const SHARE = [['documents','Document Index','writer',"The sync writes each document's sync status back to it."],
-  ['pipeline','Pipeline','reader','Read to link documents and decisions to items.'],
-  ['decisions','Decision Register','reader','Read to link decisions to items and documents.']]
-function shareTargets(){
-  const copied = key => key==='pipeline' || setup.registers.find(r => r.key===key)?.state==='yours'
-  const list = SHARE.map(([key,name,role,why]) => ({key,name,role,why,url:copied(key) ? sheetLink('1Preview'+key) : '',waiting:!copied(key),shared:copied(key) && setup.sharedWith.includes(key)}))
-  locations.filter(f => f.kind==='Root folder' && !f.example && f.url).forEach(f => list.push({key:'folder:'+f.row,name:f.name+' ('+f.domain+')',url:f.url,role:'reader',why:'Read so its documents can be searched. Everything inside it is shared too.',waiting:false,shared:setup.sharedWith.includes('folder:'+f.row)}))
-  return list
 }
 function syncDropdowns(){
   const loc = locationSummary()
   setup.dropdowns.forEach(d => { if (!d.error) { d.domain = {current:loc.domains,missing:[],extra:[]}; d.entity = {current:loc.entities,missing:[],extra:[]}; d.matches = true } })
 }
+const mcpPlace = url => !url ? '' : /^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?\/mcp$/.test(url) ? 'local' : 'cloud'
 const setupView = () => {
-  const {account,sharedWith,...rest} = JSON.parse(JSON.stringify(setup)), targets = shareTargets()
-  const status = {...rest, shared:{account,targets,done:targets.every(t => t.shared===true)}, locations:JSON.parse(JSON.stringify(locationSummary())), mcp:{status:mcp.request?.status||''}}
+  const status = {...JSON.parse(JSON.stringify(setup)), locations:JSON.parse(JSON.stringify(locationSummary())), mcp:{url:mcp['document-graph'],place:mcpPlace(mcp['document-graph'])}}
   status.progress = setupProgress(status); return status }
 const builderView = () => ({ready:!!setup.folder, folders:JSON.parse(JSON.stringify(locations))})
 // The folder tree the Folders page shows, built from the same rows as the script's buildTree.
@@ -153,11 +142,9 @@ function addPreviewFolder(request){
   locations.push(created); syncDropdowns()
   return {created:{name,url:created.url,row:created.row},warnings:[],status:builderView()}
 }
-const mcpView = () => ({...mcp, shared:setupView().shared.done,
-  services:[{key:'document-graph',name:'Document graph',required:true,url:'https://document-graph.example.com/mcp',purpose:'Claims and records runs, and finds what has already been researched and decided.'},
-    {key:'gateway',name:'Gateway',required:false,url:'https://gateway.example.com/mcp',purpose:'Capped web search and extraction, page scraping and private page publishing.'}],
-  syncAccount:setup.account,
-  registers:{pipeline:'1PreviewPipelineSheetId0000000000',decisions:'1PreviewDecisionSheetId0000000000',documents:'1PreviewDocumentSheetId0000000000',agents:''},
+const mcpView = () => ({
+  services:[{key:'document-graph',name:'Document graph',required:true,localUrl:'http://127.0.0.1:8765/mcp',purpose:'Claims and records runs, and finds what has already been researched and decided.'},
+    {key:'gateway',name:'Gateway',required:false,localUrl:'http://127.0.0.1:8767/mcp',purpose:'Capped web search and extraction, page scraping and private page publishing.'}].map(s => ({...s,url:mcp[s.key],place:mcpPlace(mcp[s.key])})),
   computers:[{name:'My Mac',online:true,graph:{connected:false,message:'Sign-in needed: restart the runner in Terminal and open the sign-in link it prints.',checkedAt:Date.now()-120000}}]})
 
 // Preview data for the Computers page: one connected Mac with Claude Code ready, Codex missing and
@@ -354,15 +341,6 @@ export const fixture = {
     setup.dropdowns.forEach(d => { if (d.error) delete d.error }); syncDropdowns()
     return {copied,failed:[],folder:setup.folder,status:setupView()}},
   updateSetupDropdowns:() => ({updated:['Pipeline','Decision Register','Document Index'],skipped:[],status:setupView()}),
-  // Share for me: the preview shares what Set up made (copied registers) and refuses the rest, like drive.file.
-  shareSetupFiles:() => {
-    const shared = [], failed = []
-    shareTargets().filter(t => !t.shared).forEach(t => {
-      if (t.waiting) failed.push(t.name+': copy it to your Drive first.')
-      else if (t.key==='pipeline' || t.key.startsWith('folder:') && !locations.find(f => 'folder:'+f.row===t.key)?.canAdd) failed.push(t.name+': Horology can only share files it made. Share this one from Drive.')
-      else { setup.sharedWith.push(t.key); shared.push(t.name) }
-    })
-    return {shared,failed,status:setupView()}},
   setSetupSkills:done => {setup.skills = {done:done === true}; return setupView()},
   getSetupProgress:() => setupView().progress,
   // Sheet check: in the preview the Decision Register lacks the Options tab until Add missing.
@@ -374,9 +352,11 @@ export const fixture = {
   setSetupFolderLink:request => { const f = locations.find(x => x.row===request.row); if (!/^https:\/\/drive\.google\.com\/drive\/folders\//.test(request.url||'')) throw new Error('Paste a Drive folder link. It contains /folders/.'); f.url = request.url; syncDropdowns(); return builderView() },
   removeSetupExamples:() => { const before = locations.length; for (let i = locations.length-1; i >= 0; i--) if (locations[i].example && !locations[i].url) locations.splice(i,1); syncDropdowns(); return {removed:before-locations.length,warnings:[],status:setupView()} },
   getMcpSetup:() => mcpView(),
-  checkMcpServices:() => ({services:{'document-graph':{online:true,code:200},gateway:{online:true,code:200}},checkedAt:Date.now(),seconds:1}),
-  recordMcpAccessRequest:request => {mcp.request={...request,requestedAt:Date.now(),status:'requested'}; return mcpView()},
-  setMcpAccessStatus:status => {mcp.request={...(mcp.request||{requestedAt:0}),status}; return mcpView()},
+  checkMcpServices:() => ({services:Object.fromEntries(Object.keys(mcp).filter(k => mcpPlace(mcp[k])==='cloud').map(k => [k,{online:true,code:200}])),checkedAt:Date.now(),seconds:1}),
+  saveMcpAddress:(key,value) => {
+    const url = String(value||'').trim().replace(/\/+$/,'')
+    if (url && mcpPlace(url)!=='local' && !/^https:\/\/[^\s/]+\/mcp$/i.test(url)) throw new Error('Enter an address that ends in /mcp. It starts with https://, or http://127.0.0.1 for a service on your computer.')
+    mcp[key] = url; return mcpView()},
   setLocalRunsEnabled:enabled => {local.enabled = enabled === true; return localView()},
   createLocalPairingCode:name => {local.pairingExpires = Date.now()+600000; return {code:'7F3A-91C2',expires:local.pairingExpires,name:name||'My Mac',webUrl:local.webUrl}},
   saveLocalAgentPath:(deviceId,agent,path) => {

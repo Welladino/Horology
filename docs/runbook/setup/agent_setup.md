@@ -6,7 +6,7 @@ These are instructions for an AI coding agent (Claude Code or Codex) that someon
 
 People can read the same steps on the site's setup page, under **What your agent will do**. The [setup runbook](setup.md) has every detail and recovery path; use it when a step here doesn't go as described.
 
-**Status:** first draft, 23 Dec 2026. Not yet tried end to end on a fresh account.
+**Status:** not yet tried end to end on a fresh account.
 
 ## How to work
 
@@ -100,11 +100,10 @@ Walk them through the workspace's **Set up** page, one step at a time. The page 
    - Claude: from `~/Horology`, run `python3 scripts/ops/claude/build_skill_zips.py`, then open `plugins/dist/claude/`. Their turn: upload each zip under **Customize → Skills**, and connect Google Drive and Sheets in the app.
    - Codex: follow [Codex setup](../subscription-agents/codex_setup.md).
    - Their turn: press **I've installed them** on the Set up page.
-4. **Share with Horology.** Their turn: press **Share for me**.
-5. **Set up their own MCP.** The document graph and the gateway run as the person's own services. Ask first where they want them:
-   - **On this computer** (Docker): simplest, and enough for agents that run on this computer. Cloud sessions in Claude or Codex can't reach it. Follow [running all services](../docker/running_all_services.md).
+4. **Set up their own document graph.** Start on this computer unless they ask for the cloud. The gateway is optional; leave it for later unless they want web search now.
+   - **On this computer** (Docker): simplest, and enough for agents that run on this computer. Cloud sessions in Claude or Codex can't reach it. Follow [document graph server](../mcp/document_graph_server.md).
    - **On their own Google Cloud:** reachable from cloud sessions, but needs a Google Cloud project with billing. Follow [MCP deployment](../gcp/mcp_deployment.md), and explain each step as you go; ask before anything that costs money.
-   Then add the two connector addresses on the workspace's **MCP** page and to Claude or Codex.
+   Then save the address on the workspace's **MCP** page and run the Claude Code or Codex command it shows. Steps: [run your MCP services](setup.md#5-run-your-mcp-services).
 
    The MCP runbooks are being rewritten for self-hosting (step 7 of the [self-hosted plan](../../planning/research/2026-12-23_self-hosted-horology_research.md)). Until then, where a runbook assumes the founder's setup, stop and say what's unclear rather than guessing.
 

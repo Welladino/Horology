@@ -40,7 +40,7 @@ def test_global_scope_cannot_be_widened(tmp_path, policy):
 def test_supabase_wrong_project_and_role_never_connect(policy, monkeypatch):
     config = policy['access']
     with patch.object(supabase, 'pool_for') as connect:
-        for dsn in ['host=db.other.supabase.co user=horology_agents', 'host=db.pyywbjossvjngoxocdxk.supabase.co user=postgres', 'host=db.pyywbjossvjngoxocdxk.supabase.co user=welladino_metadata']:
+        for dsn in ['host=db.other.supabase.co user=horology_agents', f'host=db.{policy["supabase"]["project"]}.supabase.co user=postgres', f'host=db.{policy["supabase"]["project"]}.supabase.co user=welladino_metadata']:
             monkeypatch.setenv('SUPABASE_METADATA_DSN', dsn)
             with pytest.raises(Denied):
                 supabase.schema_query(policy, config, 'public')
@@ -72,7 +72,7 @@ def test_firecrawl_private_urls_are_denied(policy):
 
 def test_fixed_schema_queries_parameterize_table_and_omit_sensitive_data(policy, monkeypatch):
     from unittest.mock import MagicMock
-    monkeypatch.setenv('SUPABASE_METADATA_DSN', 'host=db.pyywbjossvjngoxocdxk.supabase.co user=horology_agents')
+    monkeypatch.setenv('SUPABASE_METADATA_DSN', f'host=db.{policy["supabase"]["project"]}.supabase.co user=horology_agents')
     connection = MagicMock()
     connection.__enter__.return_value = connection
     cursor = connection.cursor.return_value.__enter__.return_value

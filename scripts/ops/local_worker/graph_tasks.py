@@ -80,6 +80,6 @@ async def run_graph_task(queue, graph_session, task):
         try:
             await queue("graph-report", ticket=ticket, state="failed",
                         message="This computer could not finish it: " + (str(error) or type(error).__name__)[:300])
-        except Exception:
+        except Exception:  # nosec B110: the workspace is unreachable; the task is already failed here
             pass
         return "failed"

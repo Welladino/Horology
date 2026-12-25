@@ -147,6 +147,11 @@ EOF
   exit 2
 fi
 
+for env_file in "${HERMES_DIR}/.env" "${HERMES_DIR}/operator/.env"; do
+  grep -Eq '^HOROLOGY_GRAPH_URL=.+' "${env_file}" \
+    || die "add HOROLOGY_GRAPH_URL (your document graph's address) to ${env_file#"${REPO_ROOT}/"}"
+done
+
 note "Building and starting Hermes..."
 if ! docker network inspect horology_default >/dev/null 2>&1; then
   note "Creating the shared horology_default Docker network..."

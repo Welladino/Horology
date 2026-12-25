@@ -29,7 +29,7 @@ To have Claude Code or Codex do this for you, give it the starter prompt from th
 
 - A Google account with Drive and Sheets, and a Drive folder (a shared drive works best) to hold the workspace.
 - A Claude subscription (Claude Code or claude.ai), a Codex subscription, or both.
-- The Horology operator, who adds you to the MCP services ([access runbook](../mcp/access.md)).
+- Docker, to run the document graph on your computer.
 - Node.js 22 and Git on your computer, to install and update your workspace's script. The commands below install clasp 3.4.1 inside the repository; you don't install it separately.
 
 ## 1. Copy the Pipeline and open your workspace
@@ -63,7 +63,7 @@ The registers start empty. Decision and Document IDs start at 1, and the Pipelin
 5. Setup prints your web app address and the editor link. In the editor, choose `checkBridgeAccount` in the function list and **Run**, and allow the access Google asks for. Then run `installTriggers` (step 4 below explains what it does).
 6. Reload the Pipeline and choose **Extensions → Horology → Open Horology workspace**. This records which workbook the script belongs to. Its button opens the workspace on the Horology site, where you sign in once with Google.
 
-**Expected result:** the workspace opens on the Pipeline page. **Set up**, at the top right of every page, opens an overview of the remaining steps and shows how many of the five required ones are done. **Guide**, beside it, explains each page.
+**Expected result:** the workspace opens on the Pipeline page. **Set up**, at the top right of every page, opens an overview of the remaining steps and shows how many of the four required ones are done. **Guide**, beside it, explains each page.
 
 **If setup stops:**
 
@@ -162,7 +162,7 @@ The starter Pipeline comes with three example domains in **Locations**: Software
 4. To use a folder you already have in Drive, paste its link in that row's **Drive link**. Nothing is created; the row is added with the folder's Drive name. Horology can't create folders inside a folder it didn't make, so rows inside a linked folder need links too.
 5. Select **Add folders**. Rows are added one at a time, parents first: new domains go inside the Horology folder that **Copy to my Drive** made, each Locations row is added, and the Domain and Entity dropdowns of the Pipeline, Decision Register and Document Index tables are updated. Each row shows **Added** with an Open link, **Failed** with the reason, or **Skipped** when the row it goes inside wasn't added. Fix any failed rows and select **Try again**; added rows are not repeated. Up to 25 rows at a time.
 6. On step 2 of the **Set up** page, select **Remove them** to delete the example rows once your own domains are in. It deletes only example rows that have no folder link.
-7. In the Document Index, set the **Workspace** dropdown to the workspace name the admin gives you (step 5) by hand.
+7. In the Document Index, set the **Workspace** dropdown to your workspace's name (the `DOCUMENT_GRAPH_WORKSPACE` value you choose in step 5) by hand.
 
 Horology can only create folders inside folders it made itself, because the script's Drive access (`drive.file`) is limited to its own files. For a folder made elsewhere, create the subfolder in Drive and add it with **Use a folder I already have**. Nothing here deletes or moves a folder. You can also add a row to **Locations** by hand:
 
@@ -189,30 +189,26 @@ Red rows are duplicates, orange rows break the folder structure (a missing paren
 2. Open **Folders** in the workspace to browse Locations. Press **Check Drive & update Locations** when you want to reconcile Name and Parent cells with Drive.
 3. Use **New item** on the Pipeline page to capture new work.
 
-## 5. Get access to the MCP services
+## 5. Run your MCP services
 
-Agents reach the document graph (what's been researched and decided) and the gateway (capped web and data tools) through two MCP services. Agents can't run Pipeline items without the document graph.
+Agents reach two MCP services, and you run your own copies:
 
-Your sheets stay in your own Google account. The document graph reads them as Horology's sync account, so share them with it first. Step 4 of the **Set up** page checks each file's sharing and shows this table with a status for each. Select **Share for me** to share every file Horology made (your copied registers and the domain folders it created) with the right access and no email. Share the rest yourself (your Pipeline, and folders you linked from Drive): **Share**, paste the address, choose the access, untick *Notify people*. Then select **Check again**.
-
-| What | Access | Why |
+| Service | Needed | What it does |
 | --- | --- | --- |
-| Document Index | Editor | The sync writes each document's sync status back |
-| Pipeline | Viewer | Links documents and decisions to items |
-| Decision Register | Viewer | Links decisions to items and documents |
-| Each domain's root folder | Viewer | Lets documents be searched; everything inside is shared too |
+| Document graph | Yes, for Pipeline runs | Claims and records each run, and finds what has been researched and decided |
+| Gateway | No, add it when you want it | Capped web search and page reading, and publishing private pages |
 
-If your Google account belongs to a company, its admin may block sharing outside the company and must allow the address.
+Start on your own computer. Agents on that computer (Claude Code, Codex and Hermes) can use the services straight away. Agents in the cloud can't reach your computer; move the services to [your own Google Cloud](../gcp/mcp_deployment.md) if you need that later.
 
-Then open the workspace's **MCP** page (menu → MCP). The request button stays off until the Set up page finds every file shared.
-1. Enter your Google account and a short workspace name (for example `acme`).
-2. Check the sheet IDs. They are filled in from your Pipeline's Registers tab: Pipeline, Decision Register and Document Index are required, Agent Register is optional. Paste a sheet's link or ID to change one.
-3. Select **Email the request**. It opens an email to the Horology admin in your own mail app, with these details and a line confirming the sharing. Send it.
-4. When the admin confirms, select **I've been given access**.
+1. Start the document graph: [document graph server](../mcp/document_graph_server.md). It listens on `http://127.0.0.1:8765/mcp`, only on your computer, and has no sign-in. Never open the port to your network.
+2. Open the workspace's **MCP** page. On Document graph, select **Use http://127.0.0.1:8765/mcp**. For a service in your cloud, paste its `https://…/mcp` address and select **Save**.
+3. Copy the Claude Code or Codex command the page shows and run it in Terminal.
+4. Run the sync once: [running the sync job locally](../mcp/document_graph_server.md#running-the-sync-job-locally). On your computer it reads your sheets with your own Google sign-in, so you share nothing. In your cloud it uses your own service account, and you share the files with that: [add a workspace](../gcp/mcp_deployment.md#add-a-workspace).
+5. Optional: [the gateway](../mcp/gateway_server.md), at `http://127.0.0.1:8767/mcp`.
 
-Without the page, send the operator the same things yourself: your Google account, a workspace name, the sheet IDs (the long part of each link, between `/d/` and `/edit`), and confirmation that you've shared them.
+Expected result: the MCP page shows the document graph as **On your computer**, and step 4 of the Set up page is done. A service in your cloud shows **Online** or **Offline**. Google can't reach your computer, so the page can't check a local service itself; a connected computer reports whether it reaches the document graph.
 
-The operator adds you as a test user, creates the workspace with those IDs and grants you both services ([access runbook](../mcp/access.md)). The MCP page also shows whether each service is online, with the connector URLs and the steps for Claude and Codex. The Computers page shows whether each connected computer is signed in to the document graph. In your Document Index, the **Workspace** column takes that workspace name.
+To stop a service, run `docker compose … down` with the same files. To remove an address, clear it on the MCP page and select **Save**.
 
 ## 6. Install the skills and connectors
 
@@ -222,7 +218,7 @@ Step 3 of the **Set up** page lists these steps for Claude and Codex. Horology c
 - **Codex:** install the four plugins: [Codex plugins and connections](../subscription-agents/codex_setup.md).
 - Both: connect Google Drive and Sheets in the platform's own connector settings.
 
-Some current skill sources still contain operator-workspace register references, while other paths resolve the signed-in workspace through the document graph. Before sharing a package with another workspace, replace those references with the clean copied registers or complete workspace discovery and rebuild the package. Never distribute a person's live workbook links in a public skill package.
+The skills carry no workbook links. An agent uses the Pipeline link you give it, or finds `Horology — Pipeline` in your connected Drive, and follows its Registers tab from there.
 
 ## 7. Run your first item
 
@@ -251,12 +247,12 @@ ClickUp Sync, which posts status and milestone comments back to linked ClickUp t
 ## Checklist
 
 - [ ] Pipeline copied, `npm run setup` finished, `checkBridgeAccount` and `installTriggers` run, workspace opens
-- [ ] Set up page: registers and templates copied and linked (the top-bar button shows how many of the five required steps are done)
+- [ ] Set up page: registers and templates copied and linked (the top-bar button shows how many of the four required steps are done)
 - [ ] Folders page: your domains and folders added; Set up page: example rows removed, every folder linked
-- [ ] Set up page: skills marked installed, every file shown as shared
+- [ ] Set up page: skills marked installed
 - [ ] Locations has no red or orange rows
 - [ ] Decision triggers installed; folder check runs clean
-- [ ] Operator has added you, your workspace and your register IDs
+- [ ] Document graph running, its address saved on the MCP page and its sync run once
 - [ ] Skills and connectors installed; Drive and Sheets connected
 - [ ] First item run and decided
 - [ ] Optional: a first watcher, or the digest, scheduled and its first run checked

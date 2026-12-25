@@ -22,7 +22,7 @@ async def heartbeat(queue, seconds=HEARTBEAT_SECONDS):
         await asyncio.sleep(seconds)
         try:
             await queue("ping")
-        except Exception:  # A missed check-in must not stop the run.
+        except Exception:  # nosec B110: a missed check-in must not stop the run
             pass
 
 
@@ -61,7 +61,7 @@ async def process_one(queue, graph, launchers, request=None, programs=None, on_c
                 if step:
                     try:
                         await step()
-                    except Exception:
+                    except Exception:  # nosec B110: the original error is raised below
                         pass
         raise
 

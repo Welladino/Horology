@@ -8,8 +8,23 @@ from urllib.parse import parse_qs, urlsplit
 from mcp.client.auth import OAuthClientProvider
 from mcp.shared.auth import AuthorizationCodeResult, OAuthClientInformationFull, OAuthClientMetadata, OAuthToken
 
-GRAPH = "https://document-graph-366292507424.us-central1.run.app/mcp"
+LOCAL_GRAPH = "http://127.0.0.1:8765/mcp"
 STORE = Path(__file__).resolve().parents[3] / ".auth" / "local-worker-graph.json"
+
+
+def address():
+    """The owner's document graph: set by the runner from the workspace's MCP page, else this computer's."""
+    url = os.environ.get("HOROLOGY_GRAPH_URL", "").strip() or LOCAL_GRAPH
+    parsed = urlsplit(url)
+    if not (parsed.scheme == "https" or is_local(url)) or not parsed.hostname:
+        raise ValueError("The document graph address must start with https://, or http://127.0.0.1 on this computer")
+    return url
+
+
+def is_local(url):
+    """A service on this computer has no sign-in."""
+    parsed = urlsplit(url)
+    return parsed.scheme == "http" and parsed.hostname in ("127.0.0.1", "localhost")
 
 
 class Storage:
@@ -18,13 +33,16 @@ class Storage:
 
     def _read(self):
         try:
-            return json.loads(self.path.read_text())
+            data = json.loads(self.path.read_text())
         except FileNotFoundError:
             return {}
+        # A sign-in belongs to one address, so it is never sent to another service.
+        return data if data.get("url") == address() else {}
 
     def _write(self, key, value):
         self.path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         data = self._read()
+        data["url"] = address()
         data[key] = value.model_dump(mode="json", exclude_none=True)
         # Atomic replacement avoids corrupting the refresh token on interruption.
         tmp = self.path.with_name(self.path.name + ".tmp")
@@ -57,6 +75,10 @@ async def login(fresh=False):
     `fresh` drops saved credentials first: an expired or revoked sign-in, or a client
     registered for an earlier loopback port, would otherwise be reused.
     """
+    graph = address()
+    if is_local(graph):
+        print("The document graph runs on this computer, so it needs no sign-in.", flush=True)
+        return
     if fresh:
         STORE.unlink(missing_ok=True)
     import httpx2
@@ -90,9 +112,9 @@ async def login(fresh=False):
     async def wait_callback():
         return await asyncio.wait_for(callback, 600)
 
-    provider = OAuthClientProvider(GRAPH, OAuthClientMetadata(redirect_uris=[redirect], client_name="Horology local worker", token_endpoint_auth_method="none"), Storage(), open_url, wait_callback)
+    provider = OAuthClientProvider(graph, OAuthClientMetadata(redirect_uris=[redirect], client_name="Horology local worker", token_endpoint_auth_method="none"), Storage(), open_url, wait_callback)  # nosec B106: not a password
     try:
-        async with server, httpx2.AsyncClient(auth=provider, timeout=60) as http, streamable_http_client(GRAPH, http_client=http) as (read, write), ClientSession(read, write) as mcp:
+        async with server, httpx2.AsyncClient(auth=provider, timeout=60) as http, streamable_http_client(graph, http_client=http) as (read, write), ClientSession(read, write) as mcp:
             await mcp.initialize()
             print("Graph authorization verified.", flush=True)
     finally:
@@ -102,4 +124,4 @@ async def login(fresh=False):
 
 def provider():
     # Existing credentials can refresh automatically; a new login must use --graph-login.
-    return OAuthClientProvider(GRAPH, OAuthClientMetadata(redirect_uris=["http://127.0.0.1:1/callback"], client_name="Horology local worker", token_endpoint_auth_method="none"), Storage())
+    return OAuthClientProvider(address(), OAuthClientMetadata(redirect_uris=["http://127.0.0.1:1/callback"], client_name="Horology local worker", token_endpoint_auth_method="none"), Storage())  # nosec B106: not a password

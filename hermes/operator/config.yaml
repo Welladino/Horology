@@ -219,12 +219,12 @@ known_builtin_toolsets:
     - yuanbao
 mcp_servers:
   document-graph-https:
-    url: https://document-graph-366292507424.us-central1.run.app/mcp
+    url: ${HOROLOGY_GRAPH_URL}
     auth: oauth
     enabled: true
 
   mcp-gateway-https:
-    url: https://mcp-gateway-366292507424.us-central1.run.app/mcp
+    url: ${HOROLOGY_GATEWAY_URL}
     auth: oauth
     enabled: true
     tools:

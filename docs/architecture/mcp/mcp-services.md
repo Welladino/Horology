@@ -1,15 +1,15 @@
 # MCP services
 
-Two MCP services connect agents to anything outside them. Each exposes a fixed set of narrow tools; neither accepts SQL, an arbitrary API endpoint or provider credentials from a caller.
+Two MCP services connect agents to anything outside them. Each exposes a fixed set of narrow tools; neither accepts SQL, an arbitrary API endpoint or provider credentials from a caller. Each owner runs their own copies and saves the addresses on the workspace's MCP page. The gateway is optional.
 
 | Service | Purpose | Cloud URL |
 |---|---|---|
-| [Gateway](gateway.md) | Capped reads from Supabase metadata, Tavily and Firecrawl | `https://mcp-gateway-366292507424.us-central1.run.app/mcp` |
-| [Document graph](document-graph.md) | What has been researched, planned and decided | `https://document-graph-366292507424.us-central1.run.app/mcp` |
+| [Gateway](gateway.md) | Capped reads from Supabase metadata, Tavily and Firecrawl | `https://YOUR_GATEWAY_HOST/mcp` |
+| [Document graph](document-graph.md) | What has been researched, planned and decided | `https://YOUR_DOCUMENT_GRAPH_HOST/mcp` |
 
 ## Local and cloud copies
 
-The same image runs in two places:
+The same images run in two places:
 
 - **Cloud Run** for subscription agents. Public HTTPS; every MCP tool needs Google sign-in. See [Cloud](../cloud/cloud-infrastructure.md).
 - **Local Docker** for Hermes. Bound to localhost and the Hermes network. The gateway uses a local bearer credential; the document graph has no sign-in and serves the configured local workspace. See [Hermes runtime connections](../hermes/hermes-agents.md#runtime-connections).

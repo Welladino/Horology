@@ -148,6 +148,7 @@ Standalone. In the project's **Project Settings → Script Properties**:
 | Property | Value |
 |---|---|
 | `CLICKUP_TOKEN` | Your personal ClickUp API token (ClickUp settings → Apps). Type it here only. |
+| `WORKSPACE_URL` | Optional. Your Horology workspace link, added to each comment |
 | `PIPELINE_SHEET_ID` | The user's Pipeline workbook ID, found between `/d/` and `/edit` in its URL |
 
 ClickUp Sync is the founder's personal integration, not part of the standard setup. Map an existing task by placing its full `https://app.clickup.com/t/...` URL in that Pipeline row's **Goal link** cell. Goal links to other tools are skipped. AI can suggest a match, but confirm the task before saving its URL. Unlinked rows are ignored; this script does not create tasks. Several Pipeline items can share one task: each posts its own comment headed `Pipeline <ID> · <title>`, and the sync leaves a shared task's ClickUp status alone.

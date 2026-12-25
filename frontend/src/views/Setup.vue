@@ -1,7 +1,6 @@
 <script setup>
 import {computed,onMounted,ref,watch} from 'vue'
 import {call,safeLink} from '../features/api'
-import {copyText} from '../features/clipboard'
 import BaseButton from '../components/ui/BaseButton.vue'
 import TextInput from '../components/ui/TextInput.vue'
 import SecondaryBar from '../components/layout/SecondaryBar.vue'
@@ -14,7 +13,7 @@ import LoadingState from '../components/ui/LoadingState.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import {getCachedView,setCachedView} from '../features/viewCache'
 import {errorText,toast} from '../composables/useToasts'
-import {PhArrowClockwise,PhArrowRight,PhArrowUpRight,PhBookOpen,PhCheck,PhCopy,PhFlagBanner,PhShareNetwork,PhX} from '@phosphor-icons/vue'
+import {PhArrowClockwise,PhArrowRight,PhArrowUpRight,PhBookOpen,PhCheck,PhFlagBanner,PhX} from '@phosphor-icons/vue'
 
 // Getting a new workspace ready. The Pipeline copy and its deployment happen before this page can open;
 // here the workspace checks each remaining step and does what it can. Two phases: the workspace in
@@ -59,9 +58,6 @@ const ownFolders=computed(()=>(loc.value.folders||[]).filter(f=>!f.example))
 const ownDomains=computed(()=>[...new Set(ownFolders.value.filter(f=>f.kind==='Root folder').map(f=>f.domain))])
 const unlinked=computed(()=>ownFolders.value.filter(f=>!f.url).length)
 const dropdownsOff=computed(()=>(data.value?.dropdowns||[]).filter(d=>!d.matches&&!d.error))
-const targets=computed(()=>data.value?.shared?.targets||[])
-const unshared=computed(()=>targets.value.filter(t=>t.shared!==true))
-const ACCESS={writer:'Editor',reader:'Viewer'}
 
 // Each step: what it is, why it matters, roughly how long, and how the page knows it's done.
 const STEPS={
@@ -74,25 +70,21 @@ const STEPS={
   skills:{n:3,phase:'agents',title:'Install the Horology skills',time:'About 10 minutes',
     why:'The agents are skills you add to Claude or Codex. Without them, nothing can work on your Pipeline items.',
     when:'You mark it here. Horology can\'t see inside Claude or Codex, so this is the one step you confirm yourself.'},
-  share:{n:4,phase:'agents',title:'Share with Horology',time:'About a minute',
-    why:'Your sheets stay in your own Google account. The document graph reads them as its sync account, so it needs access to a few files.',
-    when:'Horology checks each file\'s sharing and finds the sync account on all of them.'},
-  mcp:{n:5,phase:'agents',title:'Request MCP access',time:'A few minutes, then wait for the admin',
+  mcp:{n:4,phase:'agents',title:'Connect your document graph',time:'About 15 minutes',
     why:'The document graph records each run and keeps track of what has been researched and decided. Agents can answer questions without it, but runs aren\'t recorded and they can\'t follow the Pipeline stages.',
-    when:'The admin has granted your access and you have marked it granted on the MCP page.'},
-  computer:{n:6,phase:'agents',title:'Connect a computer',time:'About 5 minutes',optional:true,
+    when:'The MCP page has the address of your document graph. The gateway is optional and can wait.'},
+  computer:{n:5,phase:'agents',title:'Connect a computer',time:'About 5 minutes',optional:true,
     why:'A small runner on your Mac starts Claude Code, Codex or Hermes when you press Run on a Pipeline item. Without it, you start runs yourself by asking Claude Code or Codex.',
     when:'A computer has connected at least once.'}
 }
 const steps=computed(()=>{
   const d=data.value;if(!d)return []
-  const done=d.progress.steps,computers=d.computers||{},mcp=d.mcp?.status
+  const done=d.progress.steps,computers=d.computers||{},graph=d.mcp||{}
   const summary={
     files:toCopy.value?toCopy.value+' still to copy':broken.value.length?broken.value.length+' need a link':'All '+files.value.length+' are your copies',
     folders:!ownDomains.value.length?'No domains of your own yet':loc.value.examples?'Example rows still there':unlinked.value?unlinked.value+(unlinked.value===1?' folder needs':' folders need')+' a link':dropdownsOff.value.length?'Dropdowns need updating':ownDomains.value.length+(ownDomains.value.length===1?' domain, ':' domains, ')+ownFolders.value.length+' folders',
     skills:done.skills?'Marked as installed':'Not installed yet',
-    share:done.share?'All '+targets.value.length+' shared':unshared.value.length+' of '+targets.value.length+' still to share',
-    mcp:mcp==='granted'?'Access granted':mcp==='requested'?'Requested, waiting for the admin':'Not requested yet',
+    mcp:graph.url?(graph.place==='local'?'On your computer':'In your cloud'):'No address yet',
     computer:computers.connected?computers.online+' of '+computers.connected+' online now':'Optional · none connected'
   }
   return Object.keys(STEPS).map(key=>({key,...STEPS[key],done:done[key],summary:summary[key]}))
@@ -101,7 +93,7 @@ const phase=key=>steps.value.filter(s=>s.phase===key)
 // A new workspace opens on the overview; one that has started opens on the first step not done.
 watch(steps,list=>{if(!selected.value&&list.length){const progress=data.value.progress;selected.value=progress.done?(list.find(s=>s.done!==true&&!s.optional)||list[0]).key:'start'}},{immediate:true})
 const step=computed(()=>steps.value.find(s=>s.key===selected.value)||null)
-const progress=computed(()=>data.value?.progress||{done:0,total:5})
+const progress=computed(()=>data.value?.progress||{done:0,total:4})
 const nextStep=computed(()=>{const list=steps.value,at=list.findIndex(s=>s.key===selected.value);return list.slice(at+1).find(s=>s.done!==true)||null})
 
 async function copyFiles(){
@@ -123,13 +115,6 @@ async function updateDropdowns(){
   show(result.status)
   if(result.updated.length)toast.success('Updated the dropdowns in '+result.updated.join(', ')+'.')
   warn(result.skipped)
-}
-async function shareFiles(){
-  const result=await run('share','shareSetupFiles')
-  if(!result)return
-  show(result.status)
-  if(result.shared.length)toast.success('Shared '+result.shared.join(', ')+'.')
-  warn(result.failed)
 }
 async function markSkills(done){const result=await run('skills','setSetupSkills',done);if(result)show(result)}
 // Phones: the list on the left is a sheet, and picking an entry closes it.
@@ -232,16 +217,16 @@ const dock=computed(()=>[{label:'Steps',icon:PhListNumbers,run:()=>{railOpen.val
             <section>
               <h3>Claude</h3>
               <ol>
-                <li>Download the Horology skills. <a v-if="safeLink(data.skills?.url)" :href="data.skills.url" target="_blank" rel="noopener">Download <PhArrowUpRight :size="12" aria-hidden="true"/></a><template v-else>Your Horology admin sends you the download link.</template> Each skill is one .zip file.</li>
+                <li>Download the Horology skills. <a v-if="safeLink(data.skills?.url)" :href="data.skills.url" target="_blank" rel="noopener">Download <PhArrowUpRight :size="12" aria-hidden="true"/></a><template v-else>In your Horology folder, run <code>python3 scripts/ops/claude/build_skill_zips.py</code>. The files are in <b>plugins/dist/claude</b>.</template> Each skill is one .zip file.</li>
                 <li>In Claude, open <b>Customize</b>, then <b>Skills</b>, and upload each file. Keep every Horology skill switched on.</li>
-                <li>Add the two Horology connectors. Their addresses are on the MCP page, in step 5.</li>
+                <li>Add the document graph connector in step 4. The MCP page shows how.</li>
               </ol>
             </section>
             <section>
               <h3>Codex</h3>
               <ol>
-                <li>Install the four Horology plugins your admin shares with you: <b>horology-workflows</b>, <b>horology-specialists</b>, <b>horology-document-graph</b> and <b>horology-tools</b>.</li>
-                <li>Sign in with Google when Codex asks, for each of the two Horology connections.</li>
+                <li>Install the four Horology plugins from your Horology folder: <b>horology-workflows</b>, <b>horology-specialists</b>, <b>horology-document-graph</b> and <b>horology-tools</b>.</li>
+                <li>Add the document graph connection in step 4. The MCP page has the command.</li>
               </ol>
             </section>
             <section>
@@ -259,31 +244,9 @@ const dock=computed(()=>[{label:'Steps',icon:PhListNumbers,run:()=>{railOpen.val
           </div>
         </template>
 
-        <template v-else-if="step.key==='share'">
-          <div class="setup-url"><span>Sync account</span><code>{{data.shared.account}}</code><button type="button" class="setup-link" @click="copyText(data.shared.account,'Address')"><PhCopy :size="14" aria-hidden="true"/> Copy</button></div>
-          <div v-if="unshared.length" class="setup-actions"><BaseButton variant="primary" :disabled="saving==='share'" @click="shareFiles"><PhShareNetwork :size="15" aria-hidden="true"/> {{saving==='share' ? 'Sharing…' : 'Share for me'}}</BaseButton><span class="setup-note">Shares each file with the access it needs and sends no email.</span></div>
-          <table class="setup-table">
-            <thead><tr><th scope="col">File</th><th scope="col">Access</th><th scope="col">Why</th><th scope="col">Status</th></tr></thead>
-            <tbody>
-              <tr v-for="t in targets" :key="t.key">
-                <td><a v-if="safeLink(t.url)" :href="t.url" target="_blank" rel="noopener">{{t.name}}</a><template v-else>{{t.name}}</template></td>
-                <td><b v-if="t.role==='writer'">{{ACCESS[t.role]}}</b><template v-else>{{ACCESS[t.role]}}</template></td>
-                <td>{{t.why}}</td>
-                <td><span class="setup-chip" :class="t.shared===true ? 'g' : t.waiting ? '' : t.shared===null ? 'r' : 'y'">{{t.shared===true ? 'Shared' : t.waiting ? 'Copy it first' : t.shared===null ? "Can't check" : 'Not shared'}}</span></td>
-              </tr>
-            </tbody>
-          </table>
-          <p v-if="!targets.some(t=>t.key.startsWith('folder:'))" class="setup-note">Your domain folders appear here once you add them in step 2.</p>
-          <details class="setup-details">
-            <summary>Sharing a file by hand</summary>
-            <p>Horology can only share files it made, so your Pipeline and any folders you linked from Drive may need sharing yourself. Open the file, choose <b>Share</b>, paste the sync account address, choose the access shown above and untick <b>Notify people</b>, because nobody reads that email. Then choose <b>Check again</b> at the top of this page.</p>
-            <p>If your Google account belongs to a company, its admin may block sharing outside the company. Ask them to allow this address.</p>
-          </details>
-        </template>
-
         <template v-else-if="step.key==='mcp'">
-          <p class="setup-text">The Horology admin approves each person. Send your request from the MCP page, then mark it granted there when the admin replies. The MCP page also has the connector addresses you add to Claude or Codex.</p>
-          <p v-if="!data.shared.done" class="setup-note">Share with Horology first. The request tells the admin you have.</p>
+          <p class="setup-text">You run your own document graph, so your data stays with you. Start it on this computer with Docker. That is enough for Claude Code, Codex and Hermes on the same computer. You can move it to your own Google Cloud later, if you want agents in the cloud to reach it.</p>
+          <p class="setup-text">Ask Claude Code or Codex to follow <a href="https://github.com/Welladino/Horology/blob/main/docs/runbook/setup/setup.md#5-run-your-mcp-services" target="_blank" rel="noopener">Run your MCP services <PhArrowUpRight :size="12" aria-hidden="true"/></a>, then save the address on the MCP page. The gateway adds web search and private pages. It is optional.</p>
           <div class="setup-actions"><BaseButton variant="primary" @click="emit('navigate','MCP')">Open MCP <PhArrowRight :size="15" aria-hidden="true"/></BaseButton></div>
         </template>
 
@@ -338,14 +301,5 @@ const dock=computed(()=>[{label:'Steps',icon:PhListNumbers,run:()=>{railOpen.val
 .setup-platforms{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;max-width:900px;margin:0 0 14px}
 .setup-platforms section{border:1px solid #34343c;border-radius:12px;background:#1a1a1e;padding:16px}
 .setup-platforms h3{margin:0 0 8px;font-size:14px;color:#f2f2f5}.setup-optional{margin-left:6px;padding:1px 7px;border:1px solid #3b3b42;border-radius:999px;color:#aaaab4;font-size:10px;font-weight:700;vertical-align:middle}.setup-platforms ol{margin:0;padding-left:20px;display:grid;gap:8px;line-height:1.55}
-.setup-url{display:flex;align-items:center;gap:10px;font-size:12px;color:#8e8e98;margin:4px 0 8px;max-width:760px;padding:10px 12px;border:1px solid #34343c;border-radius:9px;background:#1a1a1e}
-.setup-url code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#e4e4e7}
-.setup-link{display:inline-flex;align-items:center;gap:5px;border:0;background:none;padding:0;color:#c9bfff;font-size:12px;font-weight:600}
-.setup-table{width:100%;max-width:900px;margin:10px 0;border-collapse:collapse;font-size:12px}
-.setup-table th{color:#8e8e98;font-weight:700;text-align:left;padding:6px 8px;border-bottom:1px solid #2c2c33}
-.setup-table td{padding:8px;border-bottom:1px solid #232328;vertical-align:top;line-height:1.45}.setup-table td:first-child{color:#e4e4e7}
-.setup-details{max-width:760px;margin-top:10px;border:1px solid #2c2c33;border-radius:10px;padding:10px 14px;background:#1a1a1e}
-.setup-details summary{cursor:pointer;font-weight:600;color:#ededf1}.setup-details p{margin:10px 0 0;line-height:1.6;color:#aaaab4}
 .setup-foot{margin-top:28px;padding-top:16px;border-top:1px solid #2c2c33;max-width:900px}
-@media(max-width:700px){.setup-table thead{display:none}.setup-table tr{display:grid;grid-template-columns:1fr auto;padding:8px 0;border-bottom:1px solid #232328}.setup-table td{border:0;padding:2px 0}.setup-table td:nth-child(3){grid-column:1/-1;color:#8e8e98}}
 </style>

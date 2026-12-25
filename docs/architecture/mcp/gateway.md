@@ -7,7 +7,7 @@ The gateway (`mcp-servers/mcp-gateway/`) gives agents a few external capabilitie
 | Provider | Tools | Boundary | Credits |
 |---|---|---|---|
 | — | `gateway_status` | Shows the policy's permissions; no credentials | free |
-| Supabase | `supabase_list_schema`, `supabase_describe_table` | Fixed catalog queries on project `pyywbjossvjngoxocdxk`, schema `public`: columns, keys and indexes; no row data, defaults or function bodies | free |
+| Supabase | `supabase_list_schema`, `supabase_describe_table` | Fixed catalog queries on the project named in the policy, schema `public`: columns, keys and indexes; no row data, defaults or function bodies | free |
 | Supabase | `supabase_performance_summary` | Database counters and public-table statistics; no auth tables or query text | free |
 | Tavily | `tavily_search` | Five results. `advanced: true` needs the `tavily_advanced_search` permission and is never applied automatically | 1, or 2 advanced |
 | Tavily | `tavily_extract_pages` | 1–5 public HTTPS URLs, basic depth, bounded content | 1 |

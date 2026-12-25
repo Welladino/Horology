@@ -8,7 +8,7 @@ import json
 import os
 import re
 import shutil
-import subprocess
+import subprocess  # nosec B404: agent commands as argument lists, never a shell
 from pathlib import Path
 
 COMMANDS = {"Claude Code": "claude", "Codex": "codex", "Hermes": "docker"}
@@ -51,7 +51,7 @@ def detect(agent):
 
 
 def run(args, timeout=15):
-    return subprocess.run(args, capture_output=True, text=True, timeout=timeout, check=False,
+    return subprocess.run(args, capture_output=True, text=True, timeout=timeout, check=False,  # nosec B603: argument list, no shell
                           stdin=subprocess.DEVNULL)
 
 

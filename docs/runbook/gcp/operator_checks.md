@@ -17,7 +17,7 @@ gcloud config configurations describe horology
 Sign in the routine configuration (daily account, impersonating `horology-deployer`):
 
 ```bash
-gcloud --configuration=horology auth login saravanaraj.subramaniam@welladino.com
+gcloud --configuration=horology auth login DAILY_ACCOUNT
 ```
 
 ```bash
@@ -43,19 +43,19 @@ The gcloud MCP sets `CLOUDSDK_ACTIVE_CONFIG_NAME=horology`, so changing the term
 These make no paid provider calls. Expected: OAuth discovery `200` for both services, anonymous MCP `401` for both.
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' https://mcp-gateway-366292507424.us-central1.run.app/.well-known/oauth-authorization-server
+curl -s -o /dev/null -w '%{http_code}\n' https://YOUR_GATEWAY_HOST/.well-known/oauth-authorization-server
 ```
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' -X POST https://mcp-gateway-366292507424.us-central1.run.app/mcp -H 'Content-Type: application/json' -d '{}'
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://YOUR_GATEWAY_HOST/mcp -H 'Content-Type: application/json' -d '{}'
 ```
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' https://document-graph-366292507424.us-central1.run.app/.well-known/oauth-authorization-server
+curl -s -o /dev/null -w '%{http_code}\n' https://YOUR_DOCUMENT_GRAPH_HOST/.well-known/oauth-authorization-server
 ```
 
 ```bash
-curl -s -o /dev/null -w '%{http_code}\n' -X POST https://document-graph-366292507424.us-central1.run.app/mcp -H 'Content-Type: application/json' -d '{}'
+curl -s -o /dev/null -w '%{http_code}\n' -X POST https://YOUR_DOCUMENT_GRAPH_HOST/mcp -H 'Content-Type: application/json' -d '{}'
 ```
 
 Then call `gateway_status` and `list_documents` from a connected client.

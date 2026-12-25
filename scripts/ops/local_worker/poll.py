@@ -13,9 +13,6 @@ from urllib.parse import urlparse
 
 from worker import LOCAL_LAUNCHERS, process_one
 
-GRAPH = "https://document-graph-366292507424.us-central1.run.app/mcp"
-
-
 CONFIG = Path(__file__).resolve().parents[3] / ".auth" / "local-worker.json"
 # The run in progress, so a runner that stops mid-run can close it when it starts again.
 CURRENT = CONFIG.with_name("local-worker-run.json")
@@ -126,11 +123,38 @@ async def recover_run(path, queue, graph_session, quiet=False):
     try:
         await queue("report", id=current["id"], ticket=current["ticket"], state="released", message=message,
                     **({"runId": run_id} if run_id else {}))
-    except Exception:
+    except Exception:  # nosec B110: the request no longer needs closing
         pass  # Already closed, replaced by a newer request, or local runs are off.
     path.unlink(missing_ok=True)
     if not quiet:
         say("Closed the unfinished run for Pipeline item " + str(current["id"]) + " from last time.")
+
+
+async def use_saved_graph(queue):
+    """Use the document graph address saved on the workspace's MCP page, unless one is set on this computer."""
+    if os.environ.get("HOROLOGY_GRAPH_URL", "").strip():
+        return
+    saved = (await queue("health")).get("graphUrl")
+    if saved:
+        os.environ["HOROLOGY_GRAPH_URL"] = saved
+    else:
+        say("No document graph address is saved on the workspace's MCP page, so this computer's own is used.")
+
+
+async def graph_login(google_clasp_auth):
+    """Sign in to the graph the workspace uses."""
+    import httpx
+    from graph_auth import login
+    if os.environ.get("HOROLOGY_WORKER_WEB_URL") and os.environ.get("HOROLOGY_WORKER_TOKEN"):
+        url = os.environ["HOROLOGY_WORKER_WEB_URL"]
+        if not URL.fullmatch(url):
+            raise ValueError("Expected an Apps Script execution URL")
+        google_auth = google_auth_for(google_clasp_auth)
+        async with httpx.AsyncClient(timeout=45) as web:
+            async def queue(action):
+                return await post(web, url, google_auth, {"action": action, "token": os.environ["HOROLOGY_WORKER_TOKEN"]})
+            await use_saved_graph(queue)
+    await login(fresh=True)
 
 
 def set_graph(connected):
@@ -164,13 +188,16 @@ async def main(google_clasp_auth=None, probe=False):
     @asynccontextmanager
     async def graph_session():
         # The graph runs with no warm instances, so its first reply can take a while.
+        from graph_auth import address, is_local, provider
+        graph_url = address()
         graph_token = os.getenv("HOROLOGY_WORKER_GRAPH_OAUTH")
-        if graph_token:
+        if is_local(graph_url):
+            http = httpx2.AsyncClient(timeout=GRAPH_TIMEOUT)
+        elif graph_token:
             http = httpx2.AsyncClient(headers={"Authorization": "Bearer " + graph_token}, timeout=GRAPH_TIMEOUT)
         else:
-            from graph_auth import provider
             http = httpx2.AsyncClient(auth=provider(), timeout=GRAPH_TIMEOUT)
-        async with http, streamable_http_client(GRAPH, http_client=http) as (read, write), ClientSession(read, write) as mcp:
+        async with http, streamable_http_client(graph_url, http_client=http) as (read, write), ClientSession(read, write) as mcp:
             await mcp.initialize()
 
             async def graph(name, **args):
@@ -188,6 +215,7 @@ async def main(google_clasp_auth=None, probe=False):
         async def queue(action, **args):
             return await post(web, url, google_auth, {**args, "action": action, "token": os.environ["HOROLOGY_WORKER_TOKEN"]})
 
+        await use_saved_graph(queue)
         if probe:
             result = await queue("health")
             print("Queue health:", json.dumps({key: result.get(key) for key in ("enabled", "queued", "active")}))
@@ -314,8 +342,7 @@ if __name__ == "__main__":
         from check import main as check
         raise SystemExit(check(args.google_clasp_auth))
     if args.graph_login:
-        from graph_auth import login
-        asyncio.run(login(fresh=True))
+        asyncio.run(graph_login(args.google_clasp_auth))
     else:
         try:
             asyncio.run(main(args.google_clasp_auth, probe=args.probe))

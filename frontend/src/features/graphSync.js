@@ -2,7 +2,7 @@
 // Records drawer so both say the same thing.
 const STATUS={
   synced:['In the graph','ok'],
-  not_shared:["Not shared with Horology's sync account",'warn'],
+  not_shared:['The sync can\'t open it','warn'],
   too_long:['Too long (over about 20 pages)','warn'],
   error:['Failed in the last sync','bad'],
   not_applicable:['Left out','mute']

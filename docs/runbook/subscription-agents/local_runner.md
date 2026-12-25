@@ -16,7 +16,7 @@ On the computer that will run agents:
 - A Horology checkout with its `.venv` set up (`python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`, or as in [setup](../setup/)).
 - clasp signed in to the Google account that owns the workspace (`npx @google/clasp login`). The runner uses `~/.clasprc.json` to call the owner-only web app.
 - Claude Code or Codex installed and signed in, or Hermes set up in Docker ([Hermes setup](../docker/hermes_setup.md)).
-- Access to the document graph; the first run prints a sign-in link.
+- Your document graph's address saved on the workspace's **MCP** page (or in `HOROLOGY_GRAPH_URL` on this computer). A graph on this computer has no sign-in; for one in your cloud, the first run prints a sign-in link, and a new address needs a new sign-in.
 
 ## Connect a computer
 

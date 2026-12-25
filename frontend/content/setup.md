@@ -16,7 +16,7 @@ Expect: 🛡 | Nothing is approved for you. | Your agent never types passwords o
 - you | Sign in to Google | In the browser it opens. Then turn on one switch, the Apps Script API.
 - agent | Deploys your script | Sends the code to your Pipeline's script, publishes it and checks it answers.
 - you | Allow access and open the workspace | Approve Google's permission screens, then open Horology from your Pipeline Sheet's Extensions menu.
-- both | Finish in the workspace | Copy your registers, add a Drive folder for each thing you work on, and share. Your agent tells you which button to press.
+- both | Finish in the workspace | Copy your registers, and add a Drive folder for each thing you work on. Your agent tells you which button to press.
 - both | Set up your MCP | It asks where to run it, on your computer or your own Google Cloud, then sets it up with you.
 - agent | Connects your agents | Installs Horology's skills and connects them to your MCP.
 - end | A first result | A test item runs and waits in Decisions for you.

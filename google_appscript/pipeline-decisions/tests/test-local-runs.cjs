@@ -8,7 +8,7 @@ const ctx = vm.createContext({ PropertiesService:{getScriptProperties:()=>props}
   LockService:{getScriptLock:()=>({waitLock(){assert(!locked);locked=true},releaseLock(){locked=false}})},
   Utilities:{getUuid:()=>String(++number)},getPipelineItem:()=>item,
   ContentService:{MimeType:{JSON:'json'},createTextOutput:s=>({setMimeType:()=>JSON.parse(s)})}})
-vm.runInContext(fs.readFileSync(__dirname+'/../src/LocalRuns.js','utf8')+fs.readFileSync(__dirname+'/../src/Graph.js','utf8'),ctx)
+vm.runInContext(fs.readFileSync(__dirname+'/../src/LocalRuns.js','utf8')+fs.readFileSync(__dirname+'/../src/Graph.js','utf8')+fs.readFileSync(__dirname+'/../src/Mcp.js','utf8'),ctx)
 const post = body => ctx.localDoPost_({postData:{contents:JSON.stringify(body)}})
 assert.throws(()=>ctx.requestLocalRun('1'),/runs are off/)
 Object.assign(data,{LOCAL_RUN_ENABLED:'true',LOCAL_WORKER_TOKEN:'fixture'})
@@ -64,6 +64,10 @@ assert.equal(worker({action:'health'}).ok,true)
 assert.equal(JSON.stringify(data),beforeHealth)
 data.LOCAL_RUN_ENABLED='false'
 assert.equal(worker({action:'health'}).result.enabled,false)
+// The runner takes the owner's document graph address from the MCP page.
+assert.equal(worker({action:'health'}).result.graphUrl,'')
+ctx.saveMcpAddress('document-graph','https://graph.example.com/mcp')
+assert.equal(worker({action:'health'}).result.graphUrl,'https://graph.example.com/mcp')
 assert.equal(worker({action:'poll'}).ok,false)
 assert.equal(post({action:'health',token:'wrong'}).ok,false)
 

@@ -2,12 +2,12 @@
 
 Horology has four plugins, matching the source folders under `plugins/`. Skills are maintained only in those folders; account releases are distributions.
 
-| Source folder | Skills | Account plugin |
-| --- | ---: | --- |
-| `horology-tools` | 1 | [horology-tools](https://chatgpt.com/plugins/plugin_asdk_app_6ad311aa3a5881919a224275ae1b87b3) |
-| `horology-document-graph` | 1 | [horology-document-graph](https://chatgpt.com/plugins/plugin_asdk_app_6ad31252859c8191b5e7fb52b2dd57ab) |
-| `horology-workflows` | 7 | [horology-workflows](https://chatgpt.com/plugins/plugins_6ac8febac3148191a4f7292de35012fe) |
-| `horology-specialists` | 7 | [horology-specialists](https://chatgpt.com/plugins/plugins_6ad30da5a8c88191a5e5972ba7ae6a66) |
+| Source folder and plugin | Skills |
+| --- | ---: |
+| `horology-tools` | 1 |
+| `horology-document-graph` | 1 |
+| `horology-workflows` | 7 |
+| `horology-specialists` | 7 |
 
 The workflow plugin contains capture-triage, digest, planner, supervisor, template, watcher-setup and workspace-setup. The specialist plugin includes Stage 4 synthesis alongside research, technical, security, GTM, marketing and content skills. The obsolete `welladino-*` skill copies were removed from the workflow release. Platform-generated internal package names may differ from visible names; preserve backend identities on updates.
 

@@ -2,8 +2,6 @@
  * - copies the starter registers and templates the Pipeline still points at into the owner's Drive,
  *   and relinks the Registers and Templates tabs to the copies;
  * - sets the Domain and Entity dropdowns of the three register tables from Locations;
- * - checks that the registers and domain folders are shared with the document graph's sync account,
- *   and shares the ones it can (files this script made) on request;
  * - records that the Horology skills are installed, the one step it cannot see for itself.
  * A file needs copying when its name says "(starter)" or someone else owns it outside a shared drive.
  */
@@ -134,56 +132,8 @@ function setupIds_(registers, ownId) {
   return ids;
 }
 
-/* The last sharing check, kept for the MCP access request. */
-function setupShared_(props) {
-  return JSON.parse(props.getProperty('setup.shared') || 'null') || {done: false};
-}
-
-/* What the sync account needs: the three registers it reads or writes, and each domain's own folder,
- * which shares everything inside it. The Agent Register is not needed. */
-const SETUP_SHARE = [
-  {key: 'documents', role: 'writer', why: 'The sync writes each document\'s sync status back to it.'},
-  {key: 'pipeline', role: 'reader', why: 'Read to link documents and decisions to items.'},
-  {key: 'decisions', role: 'reader', why: 'Read to link decisions to items and documents.'}
-];
-const SETUP_RANK = {reader: 1, commenter: 1, writer: 2, fileOrganizer: 2, organizer: 2, owner: 3};
-/* Where people download the Claude skill zips once they are published. Empty: the page says the admin sends it. */
+/* Where people download the Claude skill zips once they are published. Empty: the page says how to build them. */
 const SETUP_SKILLS_URL = '';
-
-function setupShareTargets_(registers, ownId, locations) {
-  const targets = SETUP_SHARE.map(t => {
-    const row = registers.find(r => r.key === t.key);
-    const label = SETUP_REGISTERS.find(r => r.key === t.key).label;
-    const id = t.key === 'pipeline' ? ownId : row && row.state === 'yours' ? setupFileId_(row.url) : '';
-    return {key: t.key, name: label, id: id, url: id ? setupFileUrl_(id, 'application/vnd.google-apps.spreadsheet') : '', role: t.role, why: t.why};
-  });
-  (locations.folders || []).filter(f => f.kind === 'Root folder' && !f.example && f.url).forEach(f => targets.push({
-    key: 'folder:' + f.row, name: f.name + ' (' + f.domain + ')', id: folderId(f.url), url: f.url, role: 'reader',
-    why: 'Read so its documents can be searched. Everything inside it is shared too.'}));
-  return targets;
-}
-
-/* The sync account's permission on a file, or null when the list can't be read. */
-function setupGrant_(id, api) {
-  let list;
-  try { list = (api || Drive).Permissions.list(id, {fields: 'permissions(id,emailAddress,role,type)', supportsAllDrives: true}).permissions || []; }
-  catch (err) { return null; }
-  return list.find(p => p.type === 'user' && String(p.emailAddress || '').toLowerCase() === MCP_SYNC_ACCOUNT.toLowerCase()) || {};
-}
-
-/* shared: true, false, or null when it couldn't be checked; a register that isn't copied yet has no id. */
-function setupShareCheck_(targets, api) {
-  return targets.map(t => {
-    if (!t.id) return Object.assign({}, t, {shared: false, grant: null, waiting: true});
-    const grant = setupGrant_(t.id, api);
-    const shared = grant === null ? null : (SETUP_RANK[grant.role] || 0) >= SETUP_RANK[t.role];
-    return Object.assign({}, t, {shared: shared, grant: grant});
-  });
-}
-
-function setupShareView_(checked) {
-  return checked.map(t => ({key: t.key, name: t.name, url: t.url, role: t.role, why: t.why, shared: t.shared, waiting: !!t.waiting}));
-}
 
 function getSetupStatus() {
   const props = PropertiesService.getScriptProperties();
@@ -197,21 +147,16 @@ function getSetupStatus() {
   const registers = setupLinkRows_(book, 'Registers', 'Register').rows.map(r => describe(r, setupRegisterKey_(r.name)));
   const templates = setupLinkRows_(book, 'Templates', 'Template').rows.map(r => describe(r, ''));
   const locations = setupLocations_(setupMade_(props));
-  const request = JSON.parse(props.getProperty('mcp.request') || 'null');
   const devices = localDevices_(props);
-  const shareTargets = setupShareView_(setupShareCheck_(setupShareTargets_(registers, ownId, locations)));
-  if (setupShared_(props).done !== shareTargets.every(t => t.shared === true)) {
-    props.setProperty('setup.shared', JSON.stringify({done: shareTargets.every(t => t.shared === true), at: Date.now()}));
-  }
+  const graphUrl = mcpAddresses_(props)['document-graph'] || '';
   const status = {
     pipeline: {name: book.getName(), url: book.getUrl(), starter: setupCleanName_(book.getName()) !== book.getName()},
     registers: registers,
     templates: templates,
     locations: locations,
     dropdowns: locations.domains.length ? setupDropdowns_(setupIds_(registers, ownId), locations) : [],
-    shared: {account: MCP_SYNC_ACCOUNT, targets: shareTargets, done: shareTargets.length > 0 && shareTargets.every(t => t.shared === true)},
     skills: Object.assign({url: SETUP_SKILLS_URL}, JSON.parse(props.getProperty('setup.skills') || 'null') || {done: false}),
-    mcp: {status: request ? request.status : ''},
+    mcp: {url: graphUrl, place: mcpPlace_(graphUrl)},
     computers: {connected: devices.length, online: devices.filter(d => Date.now() - Number(d.seen || 0) < LOCAL_ONLINE_MS).length},
     folder: JSON.parse(props.getProperty('setup.folders') || 'null')
   };
@@ -220,8 +165,8 @@ function getSetupStatus() {
   return status;
 }
 
-/* Whether each step is done: true, false, or 'partly' for access that was requested.
- * Connecting a computer is optional, so the count covers the other five. */
+/* Whether each step is done. The MCP step needs the document graph's address; the gateway is optional.
+ * Connecting a computer is optional, so the count covers the other four. */
 const SETUP_OPTIONAL = ['computer'];
 
 function setupProgress_(status) {
@@ -231,8 +176,7 @@ function setupProgress_(status) {
     files: !status.pipeline.starter && !open(status.registers) && !open(status.templates),
     folders: loc.domains.length > 0 && !loc.examples && !loc.missingLinks && !status.dropdowns.some(d => !d.matches),
     skills: status.skills.done === true,
-    share: status.shared.done === true,
-    mcp: status.mcp.status === 'granted' ? true : status.mcp.status === 'requested' ? 'partly' : false,
+    mcp: !!status.mcp.url,
     computer: status.computers.connected > 0
   };
   const keys = Object.keys(steps).filter(k => !SETUP_OPTIONAL.includes(k));
@@ -347,32 +291,6 @@ function setupDropdownColumns_(columns, locations) {
     if (!values || !values.length || c.columnType !== 'DROPDOWN') return c;
     return Object.assign({}, c, {dataValidationRule: {condition: {type: 'ONE_OF_LIST', values: values.map(v => ({userEnteredValue: v}))}}});
   });
-}
-
-/* Shares each file the sync account still needs, with the access it needs and no email.
- * The script can only share files it made (drive.file); the rest are reported to share by hand. */
-function shareSetupFiles(driveApi) {
-  const api = driveApi || Drive, props = PropertiesService.getScriptProperties();
-  const book = openBook(DECISIONS_CONFIG.WEB_PIPELINE_SHEET_ID), ownId = book.getId();
-  const registers = setupLinkRows_(book, 'Registers', 'Register').rows.map(r => {
-    const key = setupRegisterKey_(r.name);
-    return {key: key, url: r.url, state: key === 'pipeline' ? '' : setupLinkState_(r, setupDriveInfo_(setupFileId_(r.url), api), '')};
-  });
-  const checked = setupShareCheck_(setupShareTargets_(registers, ownId, setupLocations_(setupMade_(props))), api);
-  const shared = [], failed = [];
-  checked.forEach(t => {
-    if (t.shared === true) return;
-    if (!t.id) return failed.push(t.name + ': copy it to your Drive first.');
-    try {
-      if (t.grant && t.grant.id) api.Permissions.update({role: t.role}, t.id, t.grant.id, {supportsAllDrives: true});
-      else api.Permissions.create({type: 'user', role: t.role, emailAddress: MCP_SYNC_ACCOUNT}, t.id, {sendNotificationEmail: false, supportsAllDrives: true});
-      shared.push(t.name);
-    } catch (err) {
-      failed.push(t.name + ': ' + (/insufficient|not found|permission/i.test(err.message)
-        ? 'Horology can only share files it made. Share this one from Drive.' : err.message));
-    }
-  });
-  return {shared: shared, failed: failed, status: getSetupStatus()};
 }
 
 /* The skills live in Claude or Codex, out of the script's sight, so the owner marks this step. */

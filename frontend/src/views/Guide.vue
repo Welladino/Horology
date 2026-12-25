@@ -21,7 +21,7 @@ const TOPICS=[
   {group:'Pages',key:'pages',title:'Pages',line:'Visual summaries, published',icon:PhBrowser,page:'Pages'},
   {group:'Pages',key:'folders',title:'Folders',line:'Where agents read and save',icon:PhFolders,page:'Folders'},
   {group:'Pages',key:'computers',title:'Computers',line:'Start runs from the workspace',icon:PhDesktop,page:'Computers'},
-  {group:'Pages',key:'mcp',title:'MCP',line:'Access to the shared services',icon:PhPlugs,page:'MCP'},
+  {group:'Pages',key:'mcp',title:'MCP',line:'Your document graph and gateway',icon:PhPlugs,page:'MCP'},
   {group:'Agents',key:'agents',title:'What the agents do',line:'Who does what',icon:PhRobot},
   {group:'Agents',key:'watchers',title:'Watchers',line:'Questions answered on a schedule',icon:PhEye}
 ]
@@ -180,12 +180,12 @@ const dock=computed(()=>[{label:'Topics',icon:PhListNumbers,run:()=>{railOpen.va
       </template>
 
       <template v-else-if="current==='mcp'">
-        <p class="guide-lead">MCP is how agents reach Horology's shared services. The admin approves each person.</p>
+        <p class="guide-lead">MCP is how agents reach the document graph and the gateway. You run your own copies, on your computer or in your own cloud.</p>
         <dl class="guide-defs">
           <div><dt>Document graph</dt><dd>Required. Claims and records each run, and finds what has already been researched and decided.</dd></div>
           <div><dt>Gateway</dt><dd>Optional. Capped web search and page reading, and publishing private pages.</dd></div>
         </dl>
-        <p>Send your access request from the MCP page and mark it granted when the admin replies. The page also lists the connector addresses to add to Claude or Codex, and checks that both services are online.</p>
+        <p>Start with the document graph on your computer. Agents on that computer can use it straight away. Agents in the cloud can only reach a service in your cloud. Save each address on the MCP page. It shows how to add the service to Claude or Codex, and checks that services in your cloud are online.</p>
       </template>
 
       <template v-else-if="current==='agents'">

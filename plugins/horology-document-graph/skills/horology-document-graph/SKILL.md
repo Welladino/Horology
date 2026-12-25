@@ -79,7 +79,7 @@ Leave a column alone if the sheet doesn't have it. The app flags documents, deci
 Results appear in the sheet, not in the tool response. Graph Sync Status values:
 
 - `synced`: imported; Graph Document ID is the graph id.
-- `not_shared`: the file's folder isn't shared with `document-graph-sync@horology-dev.iam.gserviceaccount.com`. Ask the operator to share it as Viewer, then sync again.
+- `not_shared`: the file's folder isn't shared with the Google account the sync runs as (the owner's own account on their computer, or their own service account in their cloud). Ask the operator to share it as Viewer, then sync again.
 - `too_long`: the file has more than 30 sections (about 20 pages), so nothing of it was imported. Ask the operator to split it; a shortened file is imported on the next sync. A row that was imported before keeps its previous graph copy.
 - `error`: anything else, such as a file type that can't be indexed (only Markdown, plain text and Google Docs are) or a failed embedding. A row that errors keeps its previous graph copy.
 - `not_applicable`: Graph Inclusion is FALSE.

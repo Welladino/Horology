@@ -16,6 +16,14 @@ cd google_appscript/pipeline-decisions && npm install && npm run update
 
 `npm run update` runs the tests, pushes the code and moves your existing web app deployment to the new version, so its address stays the same. Then open **Set up → Check Sheets** in the workspace: if a release added tabs or columns, it lists them with **Add missing**. Full steps: [setup runbook](docs/runbook/setup/setup.md).
 
+## Release 2 — 25 December 2026
+
+- **Your own MCP services:** the MCP page now keeps the addresses of the document graph and gateway you run, on your computer or in your own cloud. Nobody asks anyone else for access. After updating, open **MCP** and save your addresses.
+- **Set up has four required steps.** Sharing files with Horology is gone. The gateway is optional.
+- **No built-in workspace:** the script no longer contains anyone's Pipeline or web app address. If the workspace says it doesn't know its Pipeline, open the Pipeline and choose **Extensions → Horology → Open Horology workspace** once.
+- **Computer runner:** it uses the document graph address saved on the MCP page. Sign in once more if that service is in the cloud.
+- **Hermes:** set `HOROLOGY_GRAPH_URL` in `hermes/.env` and `hermes/operator/.env`, and `HOROLOGY_GATEWAY_URL` in `hermes/operator/.env` if you use the gateway, before running the bootstrap again.
+
 ## Release 1 — 23 December 2026
 
 - **The workspace runs on the Horology site** at `/app/`, connected to your own Apps Script. The script's own web address and the Sheets menu now show an **Open Horology** link instead of a workspace page. The web app's access must be **Anyone**; the script still only answers its owner.

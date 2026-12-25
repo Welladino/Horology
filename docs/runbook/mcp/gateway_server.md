@@ -18,7 +18,7 @@ The initializer creates ignored files and refuses to overwrite them:
 - `mcp-servers/mcp-gateway/config/policy.local.json`;
 - `tests/manual/gateway/fixtures/private/client.local.json`.
 
-Fill the runtime values in `.env.local`. Use the dedicated `horology_gateway` Neon pooled connection for `GATEWAY_DATABASE_URL`; provider keys belong here, not in policy JSON or the root `.env`. Cloudflare tokens are needed only for `publish_synthesis`.
+To use the Supabase tools, set your own project reference in `supabase.project` in `policy.local.json`. Fill the runtime values in `.env.local`. Use the dedicated `horology_gateway` Neon pooled connection for `GATEWAY_DATABASE_URL`; provider keys belong here, not in policy JSON or the root `.env`. Cloudflare tokens are needed only for `publish_synthesis`.
 
 Apply database migrations with the owner `DATABASE_URL`, not the gateway runtime login:
 

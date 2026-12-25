@@ -19,7 +19,7 @@
  */
 const BRIDGE_VERSION = 1;
 // Horology release (release.json at the repository root; tests/test-bridge.cjs checks they match).
-const HOROLOGY_RELEASE = 1;
+const HOROLOGY_RELEASE = 2;
 const BRIDGE_SITE = 'https://horology.horology-1e6.workers.dev'; // the public site (Cloudflare Worker); docs/runbook/setup/landing_page.md
 const BRIDGE = {sessionHours: 12, callsPerHour: 3000, signInsPerHour: 30, maxBody: 200000};
 
@@ -31,10 +31,10 @@ const BRIDGE_FUNCTIONS = () => ({
   getEntityMap, getFolderBuilder, getFolderOverview, getGoalTrace, getGoalsActivity, getGoalsOverview,
   getGraphSync, getGraphTask, getLocalAgents, getLocalCheckDetails, getLocalRunStatus, getMcpSetup,
   getPipelineFormData, getPipelineItem, getPipelineOverview, getPublishedPages, getReviewDashboard,
-  getSetupProgress, getSetupStatus, getSheetCheck, addMissingSheetParts, getWorkspaceKnowledge, recordMcpAccessRequest, releaseLocalRun,
+  getSetupProgress, getSetupStatus, getSheetCheck, addMissingSheetParts, getWorkspaceKnowledge, releaseLocalRun,
   removeSetupExamples, requestGraphTask, requestLocalCheck, requestLocalRun, reviseDecisionReview,
-  saveLocalAgentPath, searchPipelineItems, setGraphInclusion, setLocalRunsEnabled, setMcpAccessStatus,
-  setSetupFolderLink, setSetupSkills, shareSetupFiles, submitDecisionReview, updatePipelineItemFromWeb,
+  saveLocalAgentPath, searchPipelineItems, setGraphInclusion, setLocalRunsEnabled, saveMcpAddress,
+  setSetupFolderLink, setSetupSkills, submitDecisionReview, updatePipelineItemFromWeb,
   updateSetupDropdowns
 });
 

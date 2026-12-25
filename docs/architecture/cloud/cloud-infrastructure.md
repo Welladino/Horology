@@ -77,9 +77,9 @@ flowchart TB
 
 | Who | gcloud configuration | Can |
 |---|---|---|
-| Daily account `saravanaraj.subramaniam@welladino.com` | `horology` (impersonates `horology-deployer`) | Upload source, submit builds, update the two existing services, tag images |
-| Daily account through `developers@welladino.com` | `horology-view`, or the Console | View resources, builds, logs and metrics |
-| Protected administrator `gcp-deployment@welladino.com` | `horology-admin` | IAM, custom roles, new services, accounts and buckets, APIs, Secret Manager, the sync job |
+| Daily account `DAILY_ACCOUNT` | `horology` (impersonates `horology-deployer`) | Upload source, submit builds, update the two existing services, tag images |
+| Daily account through `VIEW_GROUP` | `horology-view`, or the Console | View resources, builds, logs and metrics |
+| Protected administrator `ADMIN_ACCOUNT` | `horology-admin` | IAM, custom roles, new services, accounts and buckets, APIs, Secret Manager, the sync job |
 
 `horology-deployer`'s permissions come from the custom roles in `ops/gcp/iam/`, each bound only where needed:
 

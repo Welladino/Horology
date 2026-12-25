@@ -4,7 +4,7 @@ import json
 import os
 import re
 import shutil
-import subprocess
+import subprocess  # nosec B404: fixed sign-in checks only
 
 NAMES = ("HOROLOGY_WORKER_WEB_URL", "HOROLOGY_WORKER_GOOGLE_OAUTH",
          "HOROLOGY_WORKER_GRAPH_OAUTH", "HOROLOGY_WORKER_TOKEN")
@@ -29,7 +29,10 @@ def main(google_clasp_auth=None):
                 value = False
         if name == "HOROLOGY_WORKER_GRAPH_OAUTH" and not value:
             try:
-                from graph_auth import STORE
+                from graph_auth import STORE, address, is_local
+                if is_local(address()) and not STORE.exists():
+                    print(name + ": not needed for a document graph on this computer")
+                    continue
                 with STORE.open() as file:
                     graph = json.load(file)
                 value = bool(graph.get("client") and graph.get("tokens"))
@@ -48,7 +51,7 @@ def main(google_clasp_auth=None):
             continue
         try:
             command = [path, "login", "status"] if cli == "codex" else [path, "auth", "status"]
-            result = subprocess.run(command, capture_output=True, text=True, timeout=15, check=False)
+            result = subprocess.run(command, capture_output=True, text=True, timeout=15, check=False)  # nosec B603: fixed arguments, no shell
             if cli == "claude":
                 ok = result.returncode == 0 and json.loads(result.stdout).get("loggedIn") is True
             else:

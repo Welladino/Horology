@@ -15,8 +15,7 @@
   "version": "0.6.19",
   "description": "Capture and triage Pipeline ideas; run Ready items with a supervisor that invokes visual Stage 4 synthesis after Stage 3; plan items marked Plan; write a daily digest; set up domains, folders, templates and scheduled watchers.",
   "author": {
-    "name": "Saravanaraj",
-    "email": "saravanaraj.subramaniam@welladino.com"
+    "name": "Horology"
   },
   "keywords": [],
   "skills": "./skills"

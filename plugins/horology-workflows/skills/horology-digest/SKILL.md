@@ -14,7 +14,7 @@ A scheduled daily run, or when the founder asks "what happened?", "give me the d
 - Read [domains, folders and templates](../horology-capture-triage/references/locations.md) before choosing a domain or entity, reading context or saving anything.
 - Follow the [presentation rules](references/presentation.md) when creating or filling documents.
 - Read [what to check](references/checks.md) for the data each section needs.
-- Sources: [Pipeline](https://docs.google.com/spreadsheets/d/1aL678ACs97YpLIGrGU5LbpXHc7jQBxl64ED-sLyehvI/edit) (Master), [Document Index](https://docs.google.com/spreadsheets/d/1kObhQNjsFhziS-wRzjaEIzr9j8jjbfvd-ZgvzuwQ-Jc/edit) and [Decision Register](https://docs.google.com/spreadsheets/d/1_megp_hD4gwRuF4wmk4g2vQGAWbLl4uNUpho-oLoygE/edit). Map columns by header name.
+- Sources: the Pipeline (Master), and the Document Index and Decision Register linked on its Registers tab. Map columns by header name.
 - Runs and item history come from the document-graph connector (`list_runs`, `get_item_history`); use the `horology-document-graph` skill for the graph checks. Say which checks were skipped when the connector isn't available.
 
 ## Workflow

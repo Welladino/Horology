@@ -38,13 +38,7 @@ const Drive = {Files:{
   get:fid=>{ if (!files[fid]) throw Error('not found'); return files[fid] },
   list:q=>({files:Object.values(files).filter(f=>f.parent && q.q.includes("'"+f.parent+"'")).map(f=>({name:f.name}))}),
   create:r=>{ const fid='folder'+(++made)+'-'.repeat(20); files[fid]={id:fid,name:r.name,mimeType:r.mimeType,ownedByMe:true,parent:(r.parents||[])[0]}; return {id:fid} },
-  copy:(r,src)=>{ const fid=id('c'+copies.length).slice(0,30); files[fid]={id:fid,name:r.name,mimeType:files[src].mimeType,ownedByMe:true}; copies.push({name:r.name,parent:r.parents[0]}); return {id:fid} }},
-  // Sharing: the script may share only files it made or copied (ownedByMe here); others refuse like drive.file does.
-  Permissions:{
-    list:fid=>({permissions:(perms[fid]||[]).slice()}),
-    create:(p,fid,opts)=>{ if (!files[fid]||!files[fid].ownedByMe||fid===id('P')) throw Error('Insufficient permissions for this file'); shareCalls.push({fid,role:p.role,notify:opts.sendNotificationEmail}); (perms[fid]||=[]).push({id:'p'+shareCalls.length,type:'user',emailAddress:p.emailAddress,role:p.role}) },
-    update:(p,fid,pid)=>{ shareCalls.push({fid,role:p.role,update:true}); perms[fid].find(x=>x.id===pid).role=p.role }}}
-const perms = {}, shareCalls = []
+  copy:(r,src)=>{ const fid=id('c'+copies.length).slice(0,30); files[fid]={id:fid,name:r.name,mimeType:files[src].mimeType,ownedByMe:true}; copies.push({name:r.name,parent:r.parents[0]}); return {id:fid} }}}
 const tables = {}
 const tableFor = () => ({sheets:[{properties:{title:'Master'},tables:[{tableId:'t1',name:'Master',columnProperties:[
   {columnName:'ID',columnType:'TEXT'},
@@ -59,10 +53,10 @@ const props = {getProperty:k=>data[k]??null, setProperty:(k,v)=>{data[k]=v}}
 const ctx = vm.createContext({JSON,Object,Array,String,Error,Date,Drive,Sheets,
   PropertiesService:{getScriptProperties:()=>props}, LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})},
   SpreadsheetApp:{flush(){}}, openBook:()=>book, DECISIONS_CONFIG:{WEB_PIPELINE_SHEET_ID:id('P')},
-  clearListCache(){}, localDevices_:()=>[], LOCAL_ONLINE_MS:90000, MCP_SYNC_ACCOUNT:'sync@example.iam.gserviceaccount.com',
+  clearListCache(){}, localDevices_:()=>[], LOCAL_ONLINE_MS:90000,
   clearCachedList(){},
   readFolderLocations:()=>{ const v=locations.values, h=v[0]; return {sheet:locations, headers:h, rows:v.slice(1).map((r,i)=>({row:i+2,data:Object.fromEntries(h.map((k,j)=>[k,r[j]]))})).filter(r=>r.data.Domain)} }})
-vm.runInContext(fs.readFileSync(__dirname+'/../src/FolderRules.js','utf8')+fs.readFileSync(__dirname+'/../src/Setup.js','utf8'),ctx)
+vm.runInContext(fs.readFileSync(__dirname+'/../src/FolderRules.js','utf8')+fs.readFileSync(__dirname+'/../src/Mcp.js','utf8')+fs.readFileSync(__dirname+'/../src/Setup.js','utf8'),ctx)
 
 assert.equal(ctx.setupCleanName_('Copy of Horology — Pipeline (starter)'),'Horology — Pipeline')
 assert.equal(ctx.setupNeedsCopy_({name:'X (starter)',ownedByMe:true}),true)
@@ -108,44 +102,27 @@ assert.ok(dropped.status.dropdowns.every(d=>d.matches))
 
 assert.throws(()=>ctx.copySetupFiles({folderName:'a/b'}),/without slashes/)
 
-// Sharing is checked, not ticked: the three registers and each linked domain folder.
-let shared = JSON.parse(JSON.stringify(ctx.getSetupStatus().shared))
-assert.deepEqual(shared.targets.map(t=>t.key+':'+t.role+':'+t.shared),['documents:writer:false','pipeline:reader:false','decisions:reader:false','folder:2:reader:false'])
-assert.equal(shared.done,false)
-// The Decision Register already has view access, but the Document Index needs edit access.
-const docId = Object.keys(files).find(k=>files[k].name==='Horology — Document Index')
-const decId = Object.keys(files).find(k=>files[k].name==='Horology — Decision Register')
-perms[decId] = [{id:'x1',type:'user',emailAddress:'Sync@example.iam.gserviceaccount.com',role:'reader'}]
-perms[docId] = [{id:'x2',type:'user',emailAddress:'sync@example.iam.gserviceaccount.com',role:'reader'}]
-assert.deepEqual(JSON.parse(JSON.stringify(ctx.getSetupStatus().shared.targets.map(t=>t.shared))),[false,false,true,false])
-// Share for me: upgrades the Document Index, and reports what it can't share (files it didn't make).
-const shareResult = JSON.parse(JSON.stringify(ctx.shareSetupFiles()))
-assert.deepEqual(shareResult.shared,['Document Index'])
-assert.deepEqual(shareCalls,[{fid:docId,role:'writer',update:true}])
-assert.equal(shareResult.failed.length,2)
-assert.match(shareResult.failed[0],/^Pipeline: Horology can only share files it made/)
-assert.equal(shareResult.status.shared.targets[0].shared,true)
-assert.equal(ctx.setupShared_(props).done,false)
-// Shared by hand: the check sees it and remembers it for the MCP request.
-perms[id('P')] = [{id:'x3',type:'user',emailAddress:'sync@example.iam.gserviceaccount.com',role:'reader'}]
-perms.x = [{id:'x4',type:'user',emailAddress:'sync@example.iam.gserviceaccount.com',role:'reader'}]
-assert.equal(ctx.getSetupStatus().shared.done,true)
-assert.equal(JSON.parse(data['setup.shared']).done,true)
-
 // The skills step is the one the owner marks.
 assert.equal(ctx.setSetupSkills(true).skills.done,true)
 assert.equal(ctx.setSetupSkills(false).skills.done,false)
 
-// Progress: five steps, saved for the top bar; connecting a computer is optional and not counted.
+// Progress: four steps, saved for the top bar; connecting a computer is optional and not counted.
 let progress = JSON.parse(JSON.stringify(ctx.getSetupStatus().progress))
-assert.equal(progress.total,5)
+assert.equal(progress.total,4)
 assert.equal(progress.steps.files,false) // the Broken template still has no link
 assert.equal(progress.steps.folders,false)
-assert.equal(progress.steps.share,true)
+assert.equal(progress.steps.mcp,false)
 assert.equal(progress.steps.skills,false)
-assert.equal(progress.done,1)
+assert.equal(progress.done,0)
 assert.equal('computer' in progress.steps,true)
-assert.deepEqual(JSON.parse(data['setup.progress']),{done:progress.done,total:5})
+assert.deepEqual(JSON.parse(data['setup.progress']),{done:progress.done,total:4})
+// The MCP step is done once the document graph has an address.
+data['mcp.addresses'] = JSON.stringify({gateway:'https://gateway.example.com/mcp'})
+assert.equal(ctx.getSetupStatus().progress.steps.mcp,false)
+data['mcp.addresses'] = JSON.stringify({'document-graph':'http://127.0.0.1:8765/mcp'})
+assert.equal(ctx.getSetupStatus().progress.steps.mcp,true)
+assert.equal(ctx.getSetupStatus().mcp.place,'local')
+delete data['mcp.addresses']
 
 // Folder builder: a domain goes into the workspace folder, numbered after what's already there.
 let added = JSON.parse(JSON.stringify(ctx.addSetupFolder({kind:'domain',label:'Software'})))

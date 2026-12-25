@@ -12,7 +12,7 @@ The founder wants to change where work lives: "add a domain for our new product"
 ## Required context and locations
 
 - Read [domains, folders and templates](../horology-capture-triage/references/locations.md): the Domains, Locations, Templates and Registers tabs, and what each Type means.
-- The Pipeline workbook is the one this workspace uses ([Pipeline](https://docs.google.com/spreadsheets/d/1aL678ACs97YpLIGrGU5LbpXHc7jQBxl64ED-sLyehvI/edit)). Read its Locations, Domains, Templates and Registers tabs by header name before proposing anything.
+- The Pipeline workbook is the one this workspace uses. Read its Locations, Domains, Templates and Registers tabs by header name before proposing anything.
 - Locations columns: Domain, Entity, Kind (Root folder, Entity folder, Subfolder), Parent (the parent folder's Name), Name, Type, Location (Drive folder link), Purpose. Type is one of:
   - **Hub:** a domain's root folder
   - **Node:** a folder that only holds other folders, including an entity folder

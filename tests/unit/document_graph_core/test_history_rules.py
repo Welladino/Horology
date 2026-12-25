@@ -124,7 +124,7 @@ DOC = "https://docs.google.com/document/d/1m3YseqUX30ddXAc7mvAvB-qUSkaDRxvSIkBTD
 
 @pytest.mark.parametrize("link, drive", [
     (DOC, True),
-    ("https://docs.google.com/spreadsheets/d/1Il7NvidmZ5n4s3kzaCjEHT0tcE-2KcS5IYvffOtNIqY/edit#gid=0", True),
+    ("https://docs.google.com/spreadsheets/d/1ExampleSpreadsheetId000000000000000000000000/edit#gid=0", True),
     ("https://docs.google.com/presentation/d/1AbCdEfGhIjKlMnOp/edit?usp=sharing", True),
     ("https://drive.google.com/file/d/1aHCLHWuFYV2KVf75wclJM-uZQ3c7fyNx/view", True),  # e.g. an HTML file
     ("https://drive.google.com/open?id=1aHCLHWuFYV2KVf75", True),
