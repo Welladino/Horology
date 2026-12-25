@@ -4,6 +4,8 @@ Running, testing and connecting the local document-graph container. What it does
 
 The local copy has **no sign-in** and serves one workspace (`DOCUMENT_GRAPH_WORKSPACE`, default `welladino`). Its tools write documents and make paid embedding calls, so it must stay bound to `127.0.0.1`.
 
+**Setting up for the first time?** Use `./horology setup`, which runs the graph with its own local database: [local install](../setup/local_install.md). This page covers the older container, which uses a database you provide and can join the Hermes network. Both use port 8765, so run one at a time or give one another port.
+
 ## Running it
 
 It's its own Compose project, `horology-document-graph-mcp`, configured by the private `mcp-servers/document-graph/.env` (`DATABASE_URL_POOLED` with the `horology_graph` login, `OPENROUTER_API_KEY`). With Hermes connectivity (start Hermes first):
@@ -26,16 +28,16 @@ docker compose -f mcp-servers/document-graph/compose.yaml logs document-graph-mc
 
 ## Checking it's reachable only where intended
 
-From the laptop (a 400 or 406 means it's up; it rejects a bare request without MCP headers):
+From the laptop (400 means it's up; it rejects an empty request. Keep `-d '{}'`, because a plain GET can wait forever):
 
 ```bash
-curl -sS -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8765/mcp
+curl -sS -m 5 -H "Content-Type: application/json" -d "{}" -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8765/mcp
 ```
 
 From inside Hermes:
 
 ```bash
-docker exec horology-hermes curl -sS -o /dev/null -w "%{http_code}\n" http://document-graph-mcp:8765/mcp
+docker exec horology-hermes curl -sS -m 5 -H "Content-Type: application/json" -d "{}" -o /dev/null -w "%{http_code}\n" http://document-graph-mcp:8765/mcp
 ```
 
 The system tests check the exact `127.0.0.1` binding: [running tests](../testing/running_tests_and_audits.md).

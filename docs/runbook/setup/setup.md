@@ -25,11 +25,34 @@ flowchart TB
 
 To have Claude Code or Codex do this for you, give it the starter prompt from the site's setup page; it follows [agent setup](agent_setup.md).
 
+## Quick route: one command
+
+With Docker running, Python 3 installed, and the Pipeline copied (items 1 to 3 of [step 1](#1-copy-the-pipeline-and-open-your-workspace)):
+
+```bash
+git clone https://github.com/Welladino/Horology.git
+cd Horology
+./horology setup
+```
+
+It starts your database and document graph on this computer, connects Claude Code and Codex, installs the skills and deploys your workspace script. It asks when you need to sign in or choose something. Run it again at any time to carry on. Start a new Claude Code or Codex session afterwards to use the skills.
+
+**Expected result:** each step shows as done, or as waiting with what to do next. `./horology status` shows it again.
+
+It replaces the terminal work in step 1, and most of steps 5 and 6. You still do these yourself: allow access and open the workspace (items 5 and 6 of step 1), steps 2 to 4, save the address on the MCP page, and connect Google Drive and Sheets in your AI tool. The document sync also needs its own Google sign-in, which the command doesn't set up yet.
+
+Options, updates, backups and removal: [install and run Horology on your computer](local_install.md).
+
+## Manual route
+
+The rest of this page does each part by hand. Use it for the steps above, for services in your own cloud, or when the command can't do something.
+
 ## What you need
 
 - A Google account with Drive and Sheets, and a Drive folder (a shared drive works best) to hold the workspace.
 - A Claude subscription (Claude Code or claude.ai), a Codex subscription, or both.
 - Docker, to run the document graph on your computer.
+- Python 3, for the command's skills step.
 - Node.js 22 and Git on your computer, to install and update your workspace's script. The commands below install clasp 3.4.1 inside the repository; you don't install it separately.
 
 ## 1. Copy the Pipeline and open your workspace
@@ -200,7 +223,7 @@ Agents reach two MCP services, and you run your own copies:
 
 Start on your own computer. Agents on that computer (Claude Code, Codex and Hermes) can use the services straight away. Agents in the cloud can't reach your computer; move the services to [your own Google Cloud](../gcp/mcp_deployment.md) if you need that later.
 
-1. Start the document graph: [document graph server](../mcp/document_graph_server.md). It listens on `http://127.0.0.1:8765/mcp`, only on your computer, and has no sign-in. Never open the port to your network.
+1. Start the document graph with `./horology setup --only check,env,services` ([details](local_install.md)), or by hand with your own database: [document graph server](../mcp/document_graph_server.md). It listens on `http://127.0.0.1:8765/mcp`, only on your computer, and has no sign-in. Never open the port to your network.
 2. Open the workspace's **MCP** page. On Document graph, select **Use http://127.0.0.1:8765/mcp**. For a service in your cloud, paste its `https://…/mcp` address and select **Save**.
 3. Copy the Claude Code or Codex command the page shows and run it in Terminal.
 4. Run the sync once: [running the sync job locally](../mcp/document_graph_server.md#running-the-sync-job-locally). On your computer it reads your sheets with your own Google sign-in, so you share nothing. In your cloud it uses your own service account, and you share the files with that: [add a workspace](../gcp/mcp_deployment.md#add-a-workspace).
@@ -208,7 +231,7 @@ Start on your own computer. Agents on that computer (Claude Code, Codex and Herm
 
 Expected result: the MCP page shows the document graph as **On your computer**, and step 4 of the Set up page is done. A service in your cloud shows **Online** or **Offline**. Google can't reach your computer, so the page can't check a local service itself; a connected computer reports whether it reaches the document graph.
 
-To stop a service, run `docker compose … down` with the same files. To remove an address, clear it on the MCP page and select **Save**.
+To stop the services, run `./horology stop`. If you started one by hand, run `docker compose … down` with the same files. To remove an address, clear it on the MCP page and select **Save**.
 
 ## 6. Install the skills and connectors
 

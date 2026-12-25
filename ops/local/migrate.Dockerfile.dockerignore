@@ -1,0 +1,8 @@
+# Used instead of the root .dockerignore for this Dockerfile only. Allow-list: no secrets reach the build.
+*
+!alembic.ini
+!alembic/env.py
+!alembic/script.py.mako
+!alembic/versions/*.py
+!ops/local/migrate.py
+**/__pycache__/

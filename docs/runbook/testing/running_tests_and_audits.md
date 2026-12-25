@@ -145,3 +145,13 @@ Run all three whenever a dependency is added or bumped, and periodically (e.g. b
 Note: `pip-audit` only checks Python dependencies here — Hermes's own bundled dependency vulnerabilities (found via `hermes doctor` / `hermes security audit` inside the container, not this tool) are tracked separately, see [`docs/planning/notes/2026-08-05_hermes-hardening_note.md`](https://github.com/Welladino/Horology/blob/main/docs/planning/notes/2026-08-05_hermes-hardening_note.md).
 
 Docker images install the shared runtime and `document-graph-core` from the shared build context automatically.
+
+## Check a real install
+
+GitHub Actions runs this on Intel/AMD and Arm Linux. It needs Docker, Node.js 20 or later, Python 3 and, for `--agents`, Claude Code:
+
+```bash
+bash scripts/ci/check_install.sh --agents
+```
+
+It runs `./horology setup` on a throwaway Docker project with temporary settings, records a run, stops, starts, backs up, reinstalls and restores. **Expected result:** the last line starts with `Install check passed`. It deletes only the Docker project and backup it made. Without `--agents` it tests only the services.

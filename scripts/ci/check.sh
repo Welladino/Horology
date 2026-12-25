@@ -29,8 +29,11 @@ mkdir -p "$REPORTS"
 python -m pytest tests/ -q -p no:cacheprovider --junitxml="$REPORTS/tests.xml"
 REPORTS="$REPORTS" python - <<'CHECK_SKIPS'
 import os
+import shutil
 import xml.etree.ElementTree as ET
 for case in ET.parse(os.environ['REPORTS'] + '/tests.xml').iter('testcase'):
+    if not shutil.which('node') and 'test_skill_install' in case.attrib.get('classname', ''):
+        continue  # Cloud Build's Python image has no Node; GitHub Actions has it and runs these.
     if case.find('skipped') is not None and not case.attrib.get('classname', '').startswith(('system.', 'tests.system.')):  # Docker isn't available in CI
         raise SystemExit('Unexpected skipped test: ' + case.attrib.get('classname', '') + '.' + case.attrib.get('name', ''))
 CHECK_SKIPS

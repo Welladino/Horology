@@ -12,13 +12,13 @@ Expect: 💻 | On a computer | with Claude Code or Codex. Your subscription cove
 Expect: 👤 | One Google account. | Use a browser signed in to only the account you want Horology in.
 Expect: 🛡 | Nothing is approved for you. | Your agent never types passwords or clicks Google's permission screens.
 
-- agent | Gets the code | Clones Horology and checks your computer has Git and Node.js.
+- agent | Gets the code | Clones Horology and checks your computer has Git, Node.js, Python and Docker.
+- you | Copy the Pipeline | Make your own copy of the starter Sheet and give your agent its Script ID.
+- agent | Runs one command | ./horology setup starts your document graph on this computer, connects your agents and installs their skills.
 - you | Sign in to Google | In the browser it opens. Then turn on one switch, the Apps Script API.
 - agent | Deploys your script | Sends the code to your Pipeline's script, publishes it and checks it answers.
 - you | Allow access and open the workspace | Approve Google's permission screens, then open Horology from your Pipeline Sheet's Extensions menu.
-- both | Finish in the workspace | Copy your registers, and add a Drive folder for each thing you work on. Your agent tells you which button to press.
-- both | Set up your MCP | It asks where to run it, on your computer or your own Google Cloud, then sets it up with you.
-- agent | Connects your agents | Installs Horology's skills and connects them to your MCP.
+- both | Finish in the workspace | Copy your registers, add a Drive folder for each thing you work on, and save your document graph's address. Your agent tells you which button to press.
 - end | A first result | A test item runs and waits in Decisions for you.
 
 # Run agents on your computer

@@ -18,6 +18,7 @@ cd google_appscript/pipeline-decisions && npm install && npm run update
 
 ## Release 2 — 25 December 2026
 
+- **One setup command:** `./horology setup` runs your database and document graph on your computer, connects Claude Code and Codex, installs the skills and deploys your script. The images aren't published yet, so the first run builds them. Steps: [local install](docs/runbook/setup/local_install.md).
 - **Your own MCP services:** the MCP page now keeps the addresses of the document graph and gateway you run, on your computer or in your own cloud. Nobody asks anyone else for access. After updating, open **MCP** and save your addresses.
 - **Set up has four required steps.** Sharing files with Horology is gone. The gateway is optional.
 - **No built-in workspace:** the script no longer contains anyone's Pipeline or web app address. If the workspace says it doesn't know its Pipeline, open the Pipeline and choose **Extensions → Horology → Open Horology workspace** once.

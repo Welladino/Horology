@@ -58,3 +58,7 @@ node_modules/
 frontend/blog/
 frontend/privacy/
 frontend/setup/
+
+# Local install (./horology setup): progress and database backups; .env is ignored above
+ops/local/.state.json
+ops/local/backups/

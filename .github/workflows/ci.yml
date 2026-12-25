@@ -40,6 +40,8 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7.0.0
         with:
           python-version: "3.12"  # as Cloud Build's python:3.12-slim
+      - name: Tests of the ./horology setup command
+        run: node --test scripts/setup/tests/*.test.mjs
       - name: Run scripts/ci/check.sh (migrations, all tests, skip check, Bandit, pip-audit)
         run: bash scripts/ci/check.sh
         env:
@@ -47,6 +49,23 @@ jobs:
           GATEWAY_TEST_DATABASE_URL: postgresql://postgres:ci-admin-only@127.0.0.1:5432/postgres
           GATEWAY_TEST_RUNTIME_URL: postgresql://horology_gateway:ci-runtime-only@127.0.0.1:5432/postgres
           GRAPH_TEST_RUNTIME_URL: postgresql://horology_graph:ci-graph-only@127.0.0.1:5432/postgres
+
+  install:
+    name: Real ./horology setup (${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]  # Intel/AMD and Arm
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Claude Code, to test the connector and skills (no sign-in needed)
+        run: npm install -g @anthropic-ai/claude-code@2.1.267
+      - name: Install, record a run, restart, back up and restore
+        run: bash scripts/ci/check_install.sh --agents
 
   source-security:
     name: Source and Git history secrets
