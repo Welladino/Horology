@@ -9,17 +9,18 @@ Lede: Copy this into Claude Code or Codex. It sets everything up and stops each 
 Prompt: Set up Horology for me. Clone https://github.com/Welladino/Horology into my home folder, then follow docs/runbook/setup/agent_setup.md in it, one step at a time. Stop and tell me whenever I need to sign in, approve something or make a choice.
 Expect: ⏱ | About 30 minutes. | Most of it is your agent working, so keep its window open.
 Expect: 💻 | On a computer | with Claude Code or Codex. Your subscription covers it.
-Expect: 👤 | One Google account. | Use a browser signed in to only the account you want Horology in.
+Expect: 👤 | A Google account and a free Neon account. | Use a browser signed in to only the account you want Horology in.
 Expect: 🛡 | Nothing is approved for you. | Your agent never types passwords or clicks Google's permission screens.
 
 - agent | Gets the code | Clones Horology and checks your computer has Git, Node.js, Python and Docker.
 - you | Copy the Pipeline | Make your own copy of the starter Sheet and give your agent its Script ID.
-- agent | Runs one command | ./horology setup starts your document graph on this computer, connects your agents and installs their skills.
+- you | Create a free Neon database | It keeps your records. Paste its connection string into the file your agent opens, not into the chat.
+- agent | Runs one command | ./horology setup starts your document graph on this computer and installs the skills. Your agent asks before connecting itself.
 - you | Sign in to Google | In the browser it opens. Then turn on one switch, the Apps Script API.
 - agent | Deploys your script | Sends the code to your Pipeline's script, publishes it and checks it answers.
 - you | Allow access and open the workspace | Approve Google's permission screens, then open Horology from your Pipeline Sheet's Extensions menu.
 - both | Finish in the workspace | Copy your registers, add a Drive folder for each thing you work on, and save your document graph's address. Your agent tells you which button to press.
-- end | A first result | A test item runs and waits in Decisions for you.
+- end | A first result | A test item runs and waits in Decisions for you. Searching your Drive documents needs your own Google Cloud, which you can add later.
 
 # Run agents on your computer
 Short: Optional. Press Request run in the workspace, and this computer starts the agent.
@@ -52,5 +53,5 @@ Expect: ⏱ | About 5 minutes. | Same address and sign-in as before.
 
 - agent | Gets the new code | Pulls the release and installs what it needs.
 - agent | Publishes it | Sends the new code to your script, at the same address.
-- you | Check your Sheets | In the workspace, Set up, then Check Sheets. Add missing adds any new tab or column.
+- you | Check your Sheets | In the workspace, open Set up and press Check now. Add missing adds any new tab or column.
 - end | Up to date | The release banner is gone. The release notes say what changed.

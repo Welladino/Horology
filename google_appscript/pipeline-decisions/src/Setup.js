@@ -1,8 +1,7 @@
 /* Setup page. Checks that a new workspace is ready and fixes what it can:
  * - copies the starter registers and templates the Pipeline still points at into the owner's Drive,
  *   and relinks the Registers and Templates tabs to the copies;
- * - sets the Domain and Entity dropdowns of the three register tables from Locations;
- * - records that the Horology skills are installed, the one step it cannot see for itself.
+ * - sets the Domain and Entity dropdowns of the three register tables from Locations.
  * A file needs copying when its name says "(starter)" or someone else owns it outside a shared drive.
  */
 const SETUP_REGISTERS = [
@@ -132,9 +131,6 @@ function setupIds_(registers, ownId) {
   return ids;
 }
 
-/* Where people download the Claude skill zips once they are published. Empty: the page says how to build them. */
-const SETUP_SKILLS_URL = '';
-
 function getSetupStatus() {
   const props = PropertiesService.getScriptProperties();
   const book = openBook(DECISIONS_CONFIG.WEB_PIPELINE_SHEET_ID), ownId = book.getId();
@@ -147,17 +143,13 @@ function getSetupStatus() {
   const registers = setupLinkRows_(book, 'Registers', 'Register').rows.map(r => describe(r, setupRegisterKey_(r.name)));
   const templates = setupLinkRows_(book, 'Templates', 'Template').rows.map(r => describe(r, ''));
   const locations = setupLocations_(setupMade_(props));
-  const devices = localDevices_(props);
-  const graphUrl = mcpAddresses_(props)['document-graph'] || '';
   const status = {
     pipeline: {name: book.getName(), url: book.getUrl(), starter: setupCleanName_(book.getName()) !== book.getName()},
     registers: registers,
     templates: templates,
     locations: locations,
     dropdowns: locations.domains.length ? setupDropdowns_(setupIds_(registers, ownId), locations) : [],
-    skills: Object.assign({url: SETUP_SKILLS_URL}, JSON.parse(props.getProperty('setup.skills') || 'null') || {done: false}),
-    mcp: {url: graphUrl, place: mcpPlace_(graphUrl)},
-    computers: {connected: devices.length, online: devices.filter(d => Date.now() - Number(d.seen || 0) < LOCAL_ONLINE_MS).length},
+    mcp: {url: mcpAddresses_(props)['document-graph'] || ''},
     folder: JSON.parse(props.getProperty('setup.folders') || 'null')
   };
   status.progress = setupProgress_(status);
@@ -165,21 +157,16 @@ function getSetupStatus() {
   return status;
 }
 
-/* Whether each step is done. The MCP step needs the document graph's address; the gateway is optional.
- * Connecting a computer is optional, so the count covers the other four. */
-const SETUP_OPTIONAL = ['computer'];
-
+/* Whether each step is done. The MCP step needs the document graph's address; the gateway is optional. */
 function setupProgress_(status) {
   const open = list => list.some(f => f.state !== 'yours');
   const loc = status.locations;
   const steps = {
     files: !status.pipeline.starter && !open(status.registers) && !open(status.templates),
     folders: loc.domains.length > 0 && !loc.examples && !loc.missingLinks && !status.dropdowns.some(d => !d.matches),
-    skills: status.skills.done === true,
-    mcp: !!status.mcp.url,
-    computer: status.computers.connected > 0
+    mcp: !!status.mcp.url
   };
-  const keys = Object.keys(steps).filter(k => !SETUP_OPTIONAL.includes(k));
+  const keys = Object.keys(steps);
   return {steps: steps, done: keys.filter(k => steps[k] === true).length, total: keys.length};
 }
 
@@ -291,12 +278,6 @@ function setupDropdownColumns_(columns, locations) {
     if (!values || !values.length || c.columnType !== 'DROPDOWN') return c;
     return Object.assign({}, c, {dataValidationRule: {condition: {type: 'ONE_OF_LIST', values: values.map(v => ({userEnteredValue: v}))}}});
   });
-}
-
-/* The skills live in Claude or Codex, out of the script's sight, so the owner marks this step. */
-function setSetupSkills(done) {
-  PropertiesService.getScriptProperties().setProperty('setup.skills', JSON.stringify(done ? {done: true, at: Date.now()} : {done: false}));
-  return getSetupStatus();
 }
 
 /* Folder builder, used by the Folders page. The script may only create folders inside folders it made, because its Drive

@@ -36,6 +36,11 @@ async def request(workspace, mode):
         return {"started": False, "reason": "cooldown", "retry_after_seconds": refused[1]}
     try:
         operation = await cloud_run.start(workspace, mode, 1, token)
+    except cloud_run.NotConfigured:
+        await repository.cancel_request(workspace, mode)
+        return {"started": False, "reason": "needs_cloud",
+                "next_step": "This document graph runs on your computer. Importing the Document Index and building "
+                             "topics need the Google Cloud setup. Recording runs works without it."}
     except Exception:
         await repository.cancel_request(workspace, mode)
         raise

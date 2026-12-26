@@ -22,8 +22,8 @@ People can read the same steps on the site's setup page, under **What your agent
 - share a file or folder with anyone the person hasn't named;
 - change, clear or overwrite an existing Pipeline or register without asking;
 - install software on the computer without asking first;
-- open, print or copy `ops/local/.env`. It holds passwords;
-- delete a Docker volume. It holds the person's database.
+- print, read or copy `ops/local/.env`. It holds passwords. Opening it in an editor for the person is fine;
+- delete a Neon project. It holds the person's records.
 
 ## Where are we?
 
@@ -36,36 +36,24 @@ From the `Horology` folder, check in order, and start at the first step that isn
 | `npx clasp show-authorized-user` names an account | clasp is signed in | 3 |
 | `google_appscript/pipeline-decisions/.horology.json` exists | The script is deployed | 2 |
 | The person says the workspace opened and they signed in | The workspace works | 5 |
-| The workspace's **Set up** page shows all required steps done, and the MCP page shows both services connected | Setup is complete | 6 |
+| The workspace's **Set up** page shows all its steps done | Setup is complete | 6 |
 
 ## Main route: the setup command
 
 Do [step 1](#1-get-the-code) and [step 2](#2-copy-the-pipeline) first, and check Docker is running with `docker info`. Then, from `~/Horology`:
 
 ```bash
-./horology setup --yes --json
+./horology setup
 ```
 
-It asks nothing, and prints one JSON object on stdout. Progress for people goes to stderr.
+1. The first run creates `ops/local/.env` and exits with code 2. **Their turn:** create a project at [console.neon.tech](https://console.neon.tech), choose **Connect**, copy the connection string, and paste it after `NEON_DATABASE_URL=` in that file. Open the file for them. Never ask for the connection string in the chat, and never read the file.
+2. Run `./horology setup` again. It creates the tables, builds and starts the document graph, and installs the skills in Claude Code and Codex. The first build can take a few minutes.
+3. It prints a command to connect each program. Ask before running it, because it changes that program's settings. If a connection with that name already exists, ask whether to replace it.
+4. If it exits with code 1, explain the reason it printed and try the matching fix in [local install troubleshooting](local_install.md#troubleshooting) once. If an older Horology container uses the port, don't stop it yourself.
 
-```json
-{"ok": false, "steps": [{"name": "script", "status": "waiting", "detail": "…", "next": "…"}]}
-```
+Skills load in a new session, so tell the person to start one at the end. Rerunning turns any Horology plugin they disabled back on.
 
-1. Read every step's `status`. `done` and `skipped` need nothing.
-2. For `waiting`, tell the person what `next` says, in plain words, and wait. Google sign-in, permission screens and keys are always **their turn**.
-   - `script` always waits with `--yes`. Do [step 3](#3-sign-clasp-in-and-turn-on-the-api) and [step 4](#4-deploy-the-script) below.
-   - `connect` waits if a program already has the graph at another address. Ask before switching it. For the gateway, the person adds the connection themselves, because it uses a private token.
-3. For `failed`, explain `detail` in a sentence and try the matching fix in [local install troubleshooting](local_install.md#troubleshooting) once.
-4. Run the same command again. It carries on from what is already done.
-
-Python 3 is needed for the skills step. Skills load in a new session, so tell the person to start one at the end. Rerunning turns any Horology plugin they disabled back on.
-
-The exit code is 0 when all is done, 2 when something waits for the person, and 1 when a step failed.
-
-Add `--with-gateway` only if the person wants web search now. If a port is taken by an older Horology install, don't stop it yourself; show them [the two choices](local_install.md#move-from-an-older-manual-install).
-
-**Then** go to [step 5](#5-open-the-workspace), and in [step 6](#6-finish-on-the-set-up-page) skip what the command already did. The steps below also work by hand if the command can't finish one.
+**Then** go to [step 3](#3-sign-clasp-in-and-turn-on-the-api).
 
 ## 1. Get the code
 
@@ -130,17 +118,11 @@ Walk them through the workspace's **Set up** page, one step at a time. The page 
 3. **Install the Horology skills.** The setup command already did this for Claude Code and Codex on this computer. By hand, or for the Claude app:
    - Claude: from `~/Horology`, run `python3 scripts/ops/claude/build_skill_zips.py`, then open `plugins/dist/claude/`. Their turn: upload each zip under **Customize → Skills**, and connect Google Drive and Sheets in the app.
    - Codex: follow [Codex setup](../subscription-agents/codex_setup.md).
-   - Their turn: press **I've installed them** on the Set up page.
-4. **Set up their own document graph.** Start on this computer unless they ask for the cloud. The gateway is optional; leave it for later unless they want web search now.
-   - **On this computer** (Docker): simplest, and enough for agents that run on this computer. Cloud sessions in Claude or Codex can't reach it. The setup command does this. On its own: `./horology setup --yes --json --only check,env,services,connect`. Details: [local install](local_install.md).
-   - **On their own Google Cloud:** reachable from cloud sessions, but needs a Google Cloud project with billing. Follow [MCP deployment](../gcp/mcp_deployment.md), and explain each step as you go; ask before anything that costs money.
-   Then save the address on the workspace's **MCP** page and run the Claude Code or Codex command it shows. Steps: [run your MCP services](setup.md#5-run-your-mcp-services).
-
-   The MCP runbooks are being rewritten for self-hosting (step 7 of the [self-hosted plan](../../planning/research/2026-12-23_self-hosted-horology_research.md)). Until then, where a runbook assumes the founder's setup, stop and say what's unclear rather than guessing.
+4. **Save the document graph's address.** Their turn: on the **MCP** page, select **Use http://127.0.0.1:8765/mcp**. The setup command already started it. Cloud sessions can't reach it, and it doesn't search Drive documents. Both need [their own Google Cloud](../gcp/mcp_deployment.md), with billing. Offer it only if they ask, and ask before anything that costs money.
 
 ## 7. First run
 
-Once the MCP services are running and the skills are installed:
+Once the document graph is running and the skills are installed:
 1. Their turn: on the **Pipeline** page, press **New item**, give it a small research question, and set it to **Ready**.
 2. Ask them to start a new session and say "run the Ready items", or press **Request run** if a computer is connected.
 
@@ -175,8 +157,8 @@ The person asks for this with a prompt naming this section. Hermes runs Horology
 When the workspace shows a new release, the person can ask: "Update Horology: follow `docs/runbook/setup/agent_setup.md`, Updating."
 
 1. `git -C ~/Horology pull`
-2. If they use the services on this computer: `cd ~/Horology && ./horology backup && ./horology update && ./horology setup --yes --only skills`
+2. If they use the document graph on this computer: `cd ~/Horology && ./horology setup`
 3. `cd ~/Horology/google_appscript/pipeline-decisions && npm install && npm run update`
-4. Their turn: in the workspace, **Set up → Check Sheets → Check now**, then **Add missing** if it lists anything.
+4. Their turn: in the workspace, **Set up → Check your Sheets → Check now**, then **Add missing** if it lists anything.
 
 If `npm run update` says clasp didn't push, run `npm run update -- --force`. If it lists several deployments, ask which one is theirs and run `npm run update -- --deployment` followed by its ID.

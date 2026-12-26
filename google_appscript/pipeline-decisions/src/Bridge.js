@@ -34,7 +34,7 @@ const BRIDGE_FUNCTIONS = () => ({
   getSetupProgress, getSetupStatus, getSheetCheck, addMissingSheetParts, getWorkspaceKnowledge, releaseLocalRun,
   removeSetupExamples, requestGraphTask, requestLocalCheck, requestLocalRun, reviseDecisionReview,
   saveLocalAgentPath, searchPipelineItems, setGraphInclusion, setLocalRunsEnabled, saveMcpAddress,
-  setSetupFolderLink, setSetupSkills, submitDecisionReview, updatePipelineItemFromWeb,
+  setSetupFolderLink, submitDecisionReview, updatePipelineItemFromWeb,
   updateSetupDropdowns
 });
 

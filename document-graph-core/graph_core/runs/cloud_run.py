@@ -24,6 +24,10 @@ async def _token():
     return _credentials.token
 
 
+class NotConfigured(Exception):
+    """This server has no sync job: it runs on the owner's computer, not in Google Cloud."""
+
+
 MODES = ("sync", "entities", "topics", "records")
 
 
@@ -34,6 +38,8 @@ async def start(workspace, mode="sync", chain=1, token=""):
     if mode not in MODES:
         raise ValueError(f"mode must be one of {MODES}")
     job = os.environ.get("GRAPH_SYNC_JOB", "")
+    if not job:
+        raise NotConfigured()
     if not JOB_NAME.fullmatch(job):
         raise ValueError("The sheet sync job is not configured for this server")
     env = [{"name": "GRAPH_SYNC_WORKSPACE", "value": workspace}, {"name": "GRAPH_SYNC_MODE", "value": mode},

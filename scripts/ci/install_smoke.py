@@ -28,6 +28,8 @@ async def main(action):
         runs = await call("list_runs", pipeline_id=ITEM, since_hours=1)
         if "R-" not in json.dumps(runs):
             raise SystemExit("The run is not in the history")
+        if (await call("sync_graph")).get("reason") != "needs_cloud":
+            raise SystemExit("sync_graph should say it needs the cloud setup")
         print("The run is recorded")
 
 

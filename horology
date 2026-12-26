@@ -1,16 +1,9 @@
 #!/bin/sh
-# ./horology setup|status|stop|update|backup|help (runbook: docs/runbook/setup/). The work is in scripts/setup/.
+# ./horology setup|stop|help (runbook: docs/runbook/setup/local_install.md). The work is in scripts/setup/setup.mjs.
 set -eu
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
 if ! command -v node >/dev/null 2>&1; then
-  echo "Horology needs Node.js 20 or newer. Install it from https://nodejs.org, then run this again." >&2
+  echo "Horology needs Node.js 22 or newer. Install it from https://nodejs.org, then run this again." >&2
   exit 1
 fi
-major=$(node -p 'process.versions.node.split(".")[0]' 2>/dev/null || echo 0)
-case $major in ''|*[!0-9]*) major=0 ;; esac
-if [ "$major" -lt 20 ]; then
-  echo "Horology needs Node.js 20 or newer, and this computer has $(node -v 2>/dev/null || echo 'an unknown version'). Update it from https://nodejs.org, then run this again." >&2
-  exit 1
-fi
-# The -- keeps Node from taking our --env-file as its own option.
-exec node -- "$here/scripts/setup/cli.mjs" "$@"
+exec node "$here/scripts/setup/setup.mjs" "$@"

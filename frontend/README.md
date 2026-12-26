@@ -21,9 +21,7 @@ An explicit request creates one queued ticket per item in Script Properties unde
 
 ## Set up
 
-The Set up page (`#setup`, `src/views/Setup.vue`) opens from the **Set up** button at the right of the top bar on every page, not from the menu. The button shows a progress ring and the count of steps done, such as 2/5, and a tick with "Set up" when all five are done. The page lists the steps on the left (copy the files, domains and folders, sharing, MCP access, a connected computer) and shows the selected one on the right. The folders step uses `src/components/SetupFolders.vue`, a tree of Locations where you add domains, businesses and folders, copy their links and remove the example rows. It calls `getSetupStatus`, `copySetupFiles`, `addSetupFolder`, `setSetupFolderLink`, `removeSetupExamples`, `updateSetupDropdowns` and `setSetupShared` in `Setup.js`, and the top bar calls `getSetupProgress`. The MCP page reads the sharing tick from it and links back to it.
-
-The Guide page (`#guide`, `src/views/Guide.vue`) explains how Horology works. It is in the menu and linked from Set up. Its sheet pictures are drawn from example data.
+The Set up page (`#setup`, `src/views/Setup.vue`) opens from the **Set up** button in the top bar, which shows a progress ring and the count of steps done. It is one checklist of what the Sheets still need, with a button for each fix. It calls `getSetupStatus`, `copySetupFiles`, `removeSetupExamples`, `updateSetupDropdowns`, `getSheetCheck` and `addMissingSheetParts`; the top bar calls `getSetupProgress`. Install steps are on the site's `/setup/` page (`content/setup.md`), and explanations are in the blog.
 
 ## Knowledge and shared UI
 
@@ -41,7 +39,7 @@ Where code goes in `src/`:
 | `components/ui/` | Small shared pieces: buttons, inputs, chips, badges, cards, empty and loading states |
 | `components/layout/` | The frame around pages: title bar, menu, panels, toasts, update notice |
 | `components/mobile/` | The phone dock and the phone list's groups and rows |
-| `components/<page>/` | Parts used by one page: `pipeline/` (items and decisions), `knowledge/`, `folders/`, `goals/`, `guide/` |
+| `components/<page>/` | Parts used by one page: `pipeline/` (items and decisions), `knowledge/`, `folders/`, `goals/` |
 | `composables/` | Shared Vue state and behaviour, such as `useWorkspace` and `useToasts` |
 | `features/` | Plain functions and data: server calls, sample data, status rules and colours |
 

@@ -148,10 +148,10 @@ Docker images install the shared runtime and `document-graph-core` from the shar
 
 ## Check a real install
 
-GitHub Actions runs this on Intel/AMD and Arm Linux. It needs Docker, Node.js 20 or later, Python 3 and, for `--agents`, Claude Code:
+GitHub Actions runs this on Intel/AMD and Arm Linux. It needs Docker, Node.js 22 or later, Python 3 and, for `--agents`, Claude Code:
 
 ```bash
 bash scripts/ci/check_install.sh --agents
 ```
 
-It runs `./horology setup` on a throwaway Docker project with temporary settings, records a run, stops, starts, backs up, reinstalls and restores. **Expected result:** the last line starts with `Install check passed`. It deletes only the Docker project and backup it made. Without `--agents` it tests only the services.
+It runs `./horology setup` on a throwaway Docker project with temporary settings, with a disposable Postgres standing in for Neon. It records a run, sets up again, stops, starts and finds the run. **Expected result:** the last line starts with `Install check passed`. It deletes only the containers it made. Without `--agents` it tests only the services.

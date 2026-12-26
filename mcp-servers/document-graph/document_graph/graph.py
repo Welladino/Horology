@@ -163,7 +163,9 @@ async def sync_graph() -> dict:
     results. A run handles up to 30 changed documents and starts the next
     run itself for the rest. Not started (started: false) when a run is
     already in progress, or the same request was made in the last 5
-    minutes (retry_after_seconds says when to ask again).
+    minutes (retry_after_seconds says when to ask again). A document graph
+    on someone's own computer has no sync job (reason: needs_cloud); don't
+    retry there.
     """
     workspace = current_workspace()
     return {"workspace": workspace, **await runs.request(workspace, "sync")}

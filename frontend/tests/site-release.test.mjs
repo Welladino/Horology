@@ -22,5 +22,5 @@ test('the script and the site carry the release in release.json', () => {
   assert.ok(Number.isInteger(current) && current >= 1)
   const bridge = readFileSync(new URL('../../google_appscript/pipeline-decisions/src/Bridge.js', import.meta.url), 'utf8')
   assert.match(bridge, new RegExp('const HOROLOGY_RELEASE = ' + current + ';'))
-  assert.match(readFileSync(new URL('../../RELEASES.md', import.meta.url), 'utf8'), new RegExp('## Release ' + current + ' '))
+  assert.match(readFileSync(new URL('../../docs/RELEASES.md', import.meta.url), 'utf8'), new RegExp('## Release ' + current + ' '))
 })

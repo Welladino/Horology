@@ -46,8 +46,7 @@ const setup = {
   dropdowns:[{key:'pipeline',label:'Pipeline',domain:{current:['Software (Example)','E-commerce (Example)','Newsletter (Example)'],missing:[],extra:[]},entity:{current:['My app (Example)','My shop (Example)'],missing:[],extra:[]},matches:true},
     {key:'decisions',label:'Decision Register',error:'Copy the Decision Register to your Drive first.'},
     {key:'documents',label:'Document Index',error:'Copy the Document Index to your Drive first.'}],
-  skills:{done:false},
-  computers:{connected:1,online:1},folder:null}
+  folder:null}
 // Locations rows: the starter's three example domains, which have no folder links.
 const example = (row,domain,entity,kind,parent,name,type,purpose) => ({row,domain,entity,kind,parent,name,type,url:'',purpose,example:true,canAdd:false})
 const locations = [
@@ -71,11 +70,9 @@ function setupProgress(status){
   const open = list => list.some(f => f.state !== 'yours'), loc = status.locations
   const steps = {files:!status.pipeline.starter && !open(status.registers) && !open(status.templates),
     folders:loc.domains.length > 0 && !loc.examples && !loc.missingLinks && !status.dropdowns.some(d => !d.matches),
-    skills:status.skills.done === true,
-    mcp:!!status.mcp.url,
-    computer:status.computers.connected > 0}
-  const required = Object.keys(steps).filter(k => k !== 'computer')
-  return {steps, done:required.filter(k => steps[k]===true).length, total:required.length}
+    mcp:!!status.mcp.url}
+  const keys = Object.keys(steps)
+  return {steps, done:keys.filter(k => steps[k]===true).length, total:keys.length}
 }
 function syncDropdowns(){
   const loc = locationSummary()
@@ -83,7 +80,7 @@ function syncDropdowns(){
 }
 const mcpPlace = url => !url ? '' : /^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?\/mcp$/.test(url) ? 'local' : 'cloud'
 const setupView = () => {
-  const status = {...JSON.parse(JSON.stringify(setup)), locations:JSON.parse(JSON.stringify(locationSummary())), mcp:{url:mcp['document-graph'],place:mcpPlace(mcp['document-graph'])}}
+  const status = {...JSON.parse(JSON.stringify(setup)), locations:JSON.parse(JSON.stringify(locationSummary())), mcp:{url:mcp['document-graph']}}
   status.progress = setupProgress(status); return status }
 const builderView = () => ({ready:!!setup.folder, folders:JSON.parse(JSON.stringify(locations))})
 // The folder tree the Folders page shows, built from the same rows as the script's buildTree.
@@ -341,7 +338,6 @@ export const fixture = {
     setup.dropdowns.forEach(d => { if (d.error) delete d.error }); syncDropdowns()
     return {copied,failed:[],folder:setup.folder,status:setupView()}},
   updateSetupDropdowns:() => ({updated:['Pipeline','Decision Register','Document Index'],skipped:[],status:setupView()}),
-  setSetupSkills:done => {setup.skills = {done:done === true}; return setupView()},
   getSetupProgress:() => setupView().progress,
   // Sheet check: in the preview the Decision Register lacks the Options tab until Add missing.
   getSheetCheck:() => sheetCheckView(),

@@ -58,6 +58,8 @@ class GraphTaskTests(unittest.IsolatedAsyncioTestCase):
         outcome, sent, _ = await self.run_task("sync", sync={"started": False, "retry_after_seconds": 200})
         self.assertEqual(sent[0][1]["state"], "failed")
         self.assertIn("4 min", sent[0][1]["message"])
+        _, sent, _ = await self.run_task("sync", sync={"started": False, "reason": "needs_cloud", "next_step": "Needs the cloud."})
+        self.assertEqual((sent[0][1]["state"], sent[0][1]["message"]), ("failed", "Needs the cloud."))
 
     async def test_map_sends_snapshot(self):
         outcome, sent, _ = await self.run_task("map")

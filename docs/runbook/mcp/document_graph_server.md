@@ -4,7 +4,7 @@ Running, testing and connecting the local document-graph container. What it does
 
 The local copy has **no sign-in** and serves one workspace (`DOCUMENT_GRAPH_WORKSPACE`, default `welladino`). Its tools write documents and make paid embedding calls, so it must stay bound to `127.0.0.1`.
 
-**Setting up for the first time?** Use `./horology setup`, which runs the graph with its own local database: [local install](../setup/local_install.md). This page covers the older container, which uses a database you provide and can join the Hermes network. Both use port 8765, so run one at a time or give one another port.
+**Setting up for the first time?** Use `./horology setup`: [local install](../setup/local_install.md). This page covers the container that can join the Hermes network. Both use port 8765, so run one at a time or give one another port.
 
 ## Running it
 
@@ -55,25 +55,6 @@ docker exec horology-hermes hermes mcp list
 ```
 
 A laptop client such as Codex uses `http://127.0.0.1:8765/mcp`.
-
-## Running the sync job locally
-
-Complete an Application Default Credentials login with Sheets and read-only Drive scopes:
-
-```bash
-gcloud auth application-default login --scopes=openid,https://www.googleapis.com/auth/userinfo.email,https://www.googleapis.com/auth/cloud-platform,https://www.googleapis.com/auth/spreadsheets,https://www.googleapis.com/auth/drive.readonly
-gcloud auth application-default set-quota-project YOUR_GCP_PROJECT
-```
-
-The normal path reads workbook IDs from the active workspace row in Neon:
-
-```bash
-PYTHONPATH=mcp-servers/document-graph:jobs/document-graph-sync .venv/bin/dotenv -f mcp-servers/document-graph/.env run -- .venv/bin/python -m graph_sync
-```
-
-For a one-off local workspace, set `GRAPH_SYNC_WORKBOOKS` to a JSON map containing its `index`, `pipeline` and `decisions` spreadsheet IDs. Keep that value in the shell or another private configuration source; do not add live workbook IDs to documentation or Git.
-
-Only Document Index rows with Graph Inclusion TRUE are imported. The job writes sync state back to the Sheet and embeds only new or changed revisions.
 
 ## Dependency pinning
 

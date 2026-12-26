@@ -1,41 +1,22 @@
-# Horology on one computer: Postgres, the document graph and, optionally, the gateway.
+# Horology's document graph on one computer, with its data in your Neon database.
 # Run through `./horology setup`, or directly from the repository root:
-#   docker compose -p horology-local --env-file ops/local/.env -f ops/local/compose.yaml up -d --wait document-graph
-# `down` keeps the data. `down -v` DELETES the database.
+#   docker compose -p horology-local --env-file ops/local/.env -f ops/local/compose.yaml up -d --build --wait document-graph
+# Images are built from this checkout. No data is kept in Docker.
 
 services:
-  postgres:
-    image: pgvector/pgvector:0.8.0-pg16
-    environment:
-      POSTGRES_USER: horology_owner
-      POSTGRES_DB: horology
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ./horology setup first}
-    volumes:
-      - postgres-data:/var/lib/postgresql/data
-    # Over TCP, so the temporary first-start server (socket only) doesn't count as ready.
-    healthcheck:
-      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "horology_owner", "-d", "horology"]
-      interval: 2s
-      timeout: 3s
-      retries: 45
-    security_opt: [no-new-privileges:true]
-    restart: unless-stopped
-
-  # One-shot: the only service besides postgres that holds the owner password.
+  # One-shot: creates or updates the tables. The only service that holds the owner's connection string.
   migrate:
-    image: ${HOROLOGY_IMAGE_PREFIX:-ghcr.io/welladino}/horology-migrate:${HOROLOGY_IMAGE_TAG:-latest}
+    image: horology-migrate:local
     build:
       context: ../..
       dockerfile: ops/local/migrate.Dockerfile
     environment:
-      DATABASE_URL: postgresql://horology_owner:${POSTGRES_PASSWORD:?run ./horology setup first}@postgres:5432/horology
+      NEON_DATABASE_URL: ${NEON_DATABASE_URL:?run ./horology setup first}
+      GRAPH_DATABASE_URL: ${GRAPH_DATABASE_URL:?run ./horology setup first}
       GRAPH_DB_PASSWORD: ${GRAPH_DB_PASSWORD:?run ./horology setup first}
       GATEWAY_DB_PASSWORD: ${GATEWAY_DB_PASSWORD:?run ./horology setup first}
       CRON_SWEEP_RO_PASSWORD: ${CRON_SWEEP_RO_PASSWORD:?run ./horology setup first}
       HOROLOGY_WORKSPACE: ${HOROLOGY_WORKSPACE:-my-workspace}
-    depends_on:
-      postgres:
-        condition: service_healthy
     read_only: true
     tmpfs:
       - /tmp:size=16m,mode=1777
@@ -44,15 +25,15 @@ services:
     restart: "no"
 
   document-graph:
-    image: ${HOROLOGY_IMAGE_PREFIX:-ghcr.io/welladino}/horology-document-graph:${HOROLOGY_IMAGE_TAG:-latest}
+    image: horology-document-graph:local
     build:
       context: ../..
       dockerfile: mcp-servers/document-graph/Dockerfile
     environment:
-      DATABASE_URL_POOLED: postgresql://horology_graph:${GRAPH_DB_PASSWORD:?run ./horology setup first}@postgres:5432/horology
+      DATABASE_URL_POOLED: ${GRAPH_DATABASE_URL:?run ./horology setup first}
       DOCUMENT_GRAPH_BIND: 0.0.0.0
       DOCUMENT_GRAPH_WORKSPACE: ${HOROLOGY_WORKSPACE:-my-workspace}
-      # Optional: only search and embeddings need it.
+      # Optional: only searching and embedding agents' notes need it.
       OPENROUTER_API_KEY: ${OPENROUTER_API_KEY:-}
       EMBED_MODEL: google/gemini-embedding-001
       PYTHONDONTWRITEBYTECODE: "1"
@@ -60,8 +41,6 @@ services:
     ports:
       - "127.0.0.1:${HOROLOGY_GRAPH_PORT:-8765}:8765"
     depends_on:
-      postgres:
-        condition: service_healthy
       migrate:
         condition: service_completed_successfully
     healthcheck:
@@ -76,42 +55,3 @@ services:
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     restart: unless-stopped
-
-  gateway:
-    profiles: [gateway]
-    image: ${HOROLOGY_IMAGE_PREFIX:-ghcr.io/welladino}/horology-gateway:${HOROLOGY_IMAGE_TAG:-latest}
-    build:
-      context: ../..
-      dockerfile: mcp-servers/mcp-gateway/Dockerfile
-    environment:
-      GATEWAY_DATABASE_URL: postgresql://horology_gateway:${GATEWAY_DB_PASSWORD:?run ./horology setup first}@postgres:5432/horology
-      GATEWAY_TOKEN_HASHES: ${GATEWAY_TOKEN_HASHES:-[]}
-      SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
-      # Optional provider keys: a tool without its key says so when called.
-      SUPABASE_METADATA_DSN: ${SUPABASE_METADATA_DSN:-}
-      TAVILY_API_KEY: ${TAVILY_API_KEY:-}
-      FIRECRAWL_API_KEY: ${FIRECRAWL_API_KEY:-}
-    ports:
-      - "127.0.0.1:${HOROLOGY_GATEWAY_PORT:-8767}:8767"
-    volumes:
-      - ../../mcp-servers/mcp-gateway/config/policy.example.json:/config/policy.json:ro
-    depends_on:
-      postgres:
-        condition: service_healthy
-      migrate:
-        condition: service_completed_successfully
-    healthcheck:
-      test: ["CMD", "python", "-c", "import socket; socket.create_connection(('127.0.0.1', 8767), 2).close()"]
-      interval: 5s
-      timeout: 5s
-      retries: 12
-      start_period: 5s
-    read_only: true
-    tmpfs:
-      - /tmp:size=16m,mode=1777
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
-    restart: unless-stopped
-
-volumes:
-  postgres-data:

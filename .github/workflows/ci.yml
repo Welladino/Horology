@@ -64,7 +64,7 @@ jobs:
           persist-credentials: false
       - name: Claude Code, to test the connector and skills (no sign-in needed)
         run: npm install -g @anthropic-ai/claude-code@2.1.267
-      - name: Install, record a run, restart, back up and restore
+      - name: Install, record a run, restart and find it again
         run: bash scripts/ci/check_install.sh --agents
 
   source-security:

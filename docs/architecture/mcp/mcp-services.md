@@ -12,7 +12,7 @@ Two MCP services connect agents to anything outside them. Each exposes a fixed s
 The same images run in three places:
 
 - **Cloud Run** for subscription agents. Public HTTPS; every MCP tool needs Google sign-in. See [Cloud](../cloud/cloud-infrastructure.md).
-- **Local install** for agents on the owner's computer, started by `./horology setup`. One Compose project (`ops/local/compose.yaml`) holds Postgres 16 with pgvector, a one-shot migration, the document graph and, if asked for, the gateway. Postgres has no published port; the services listen on `127.0.0.1` and use the restricted `horology_graph` and `horology_gateway` logins. Passwords are made on the computer and kept only in `ops/local/.env`. See [local install](../../runbook/setup/local_install.md).
+- **Local install** for agents on the owner's computer, started by `./horology setup`. One Compose project (`ops/local/compose.yaml`) holds a one-shot migration and the document graph, built from the repository. Data is in the owner's Neon database. Only the migration holds the owner's connection string; the document graph uses the restricted `horology_graph` login and listens on `127.0.0.1`. Secrets are kept only in `ops/local/.env`. It has no sync job, so `sync_graph` and `rebuild_topics` answer `needs_cloud`. See [local install](../../runbook/setup/local_install.md).
 - **Local Docker** for Hermes. Bound to localhost and the Hermes network. The gateway uses a local bearer credential; the document graph has no sign-in and serves the configured local workspace. See [Hermes runtime connections](../hermes/hermes-agents.md#runtime-connections).
 
 ## Sign-in

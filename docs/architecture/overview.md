@@ -48,7 +48,7 @@ The diagram intentionally shows the major path rather than every connection. The
 | Skills | Reusable instructions that tell a subscription agent how to plan, supervise, research and produce a deliverable. |
 | Gateway | Fixed external tools, shared budgets, URL/output limits and protected Pages publishing. |
 | Document graph | Workspace discovery, run claims/history and searchable retained knowledge. |
-| Postgres | Protected machine-facing persistence; it is not the everyday UI or the canonical Drive file store. A [local install](../runbook/setup/local_install.md) runs it in Docker on the owner's computer; cloud services use Neon. |
+| Postgres | Protected machine-facing persistence; it is not the everyday UI or the canonical Drive file store. It is the owner's Neon database, for a [local install](../runbook/setup/local_install.md) and for cloud services. |
 | Hermes | Optional local Pipeline harness. Coordinator dispatches and reports status, Operator owns item-mode records and non-code work, and Explorer performs repository steps through dependent Kanban tasks. |
 
 Agents never receive general database or provider credentials. Sheets and Drive access comes from native platform connectors; those connector permissions are separate from gateway policy. See [Security and trust boundaries](security.md).

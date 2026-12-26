@@ -53,7 +53,7 @@ const props = {getProperty:k=>data[k]??null, setProperty:(k,v)=>{data[k]=v}}
 const ctx = vm.createContext({JSON,Object,Array,String,Error,Date,Drive,Sheets,
   PropertiesService:{getScriptProperties:()=>props}, LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})},
   SpreadsheetApp:{flush(){}}, openBook:()=>book, DECISIONS_CONFIG:{WEB_PIPELINE_SHEET_ID:id('P')},
-  clearListCache(){}, localDevices_:()=>[], LOCAL_ONLINE_MS:90000,
+  clearListCache(){},
   clearCachedList(){},
   readFolderLocations:()=>{ const v=locations.values, h=v[0]; return {sheet:locations, headers:h, rows:v.slice(1).map((r,i)=>({row:i+2,data:Object.fromEntries(h.map((k,j)=>[k,r[j]]))})).filter(r=>r.data.Domain)} }})
 vm.runInContext(fs.readFileSync(__dirname+'/../src/FolderRules.js','utf8')+fs.readFileSync(__dirname+'/../src/Mcp.js','utf8')+fs.readFileSync(__dirname+'/../src/Setup.js','utf8'),ctx)
@@ -102,26 +102,19 @@ assert.ok(dropped.status.dropdowns.every(d=>d.matches))
 
 assert.throws(()=>ctx.copySetupFiles({folderName:'a/b'}),/without slashes/)
 
-// The skills step is the one the owner marks.
-assert.equal(ctx.setSetupSkills(true).skills.done,true)
-assert.equal(ctx.setSetupSkills(false).skills.done,false)
-
-// Progress: four steps, saved for the top bar; connecting a computer is optional and not counted.
+// Progress: three steps, saved for the top bar.
 let progress = JSON.parse(JSON.stringify(ctx.getSetupStatus().progress))
-assert.equal(progress.total,4)
+assert.equal(progress.total,3)
 assert.equal(progress.steps.files,false) // the Broken template still has no link
 assert.equal(progress.steps.folders,false)
 assert.equal(progress.steps.mcp,false)
-assert.equal(progress.steps.skills,false)
 assert.equal(progress.done,0)
-assert.equal('computer' in progress.steps,true)
-assert.deepEqual(JSON.parse(data['setup.progress']),{done:progress.done,total:4})
+assert.deepEqual(JSON.parse(data['setup.progress']),{done:progress.done,total:3})
 // The MCP step is done once the document graph has an address.
 data['mcp.addresses'] = JSON.stringify({gateway:'https://gateway.example.com/mcp'})
 assert.equal(ctx.getSetupStatus().progress.steps.mcp,false)
 data['mcp.addresses'] = JSON.stringify({'document-graph':'http://127.0.0.1:8765/mcp'})
 assert.equal(ctx.getSetupStatus().progress.steps.mcp,true)
-assert.equal(ctx.getSetupStatus().mcp.place,'local')
 delete data['mcp.addresses']
 
 // Folder builder: a domain goes into the workspace folder, numbered after what's already there.
@@ -184,4 +177,4 @@ locations.values.splice(1,0,['Retail (Example)','','Root folder','','02_Retail_E
 const removed = ctx.removeSetupExamples()
 assert.equal(removed.removed,1)
 assert.ok(!locations.values.some(r=>/Example/.test(r[0])))
-console.log('Setup status, starter copy, dropdowns, sharing check, skills, folder builder and folder links passed')
+console.log('Setup status, starter copy, dropdowns, folder builder and folder links passed')

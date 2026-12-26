@@ -97,17 +97,16 @@
 
   /* ---------- pages ---------- */
   .app-shell.app-shell .page-content.page-content,.app-shell.app-shell .main-area.is-split>.page-content.page-content{padding:4px 16px 28px;font-size:14px}
-  .app-shell.app-shell .page-content.page-content :is(.workspace-list-layout,.detail-split,.folder-grid),.app-shell.app-shell .rail-layout{display:block}
+  .app-shell.app-shell .page-content.page-content :is(.workspace-list-layout,.detail-split,.folder-grid){display:block}
   .app-shell.app-shell .page-content.page-content :is(.detail-split-main,.workspace-list-content,.folder-browser,.folder-list,.grouped-main,.grouped-layout,.list-section,.goals-landing){margin:0;padding:0;border:0;overflow:visible;max-height:none;background:none}
   .app-shell.app-shell .folder-browser>h2{display:none}
-  .app-shell.app-shell .rail-main{padding:18px 16px 28px;font-size:14px}
   .app-shell.app-shell .page-content .hint{margin:10px 0;font-size:14px}
   /* Text fields never zoom the page, and controls are easy to hit. */
   .app-shell.app-shell .main-area :is(.text-input,.panel-field textarea,.capture-field input,.capture-field textarea,.gl-edit :is(input,select,textarea),.select-field :is(select,.select-trigger),.fb-purpose,.gl-search){font-size:16px!important;font-weight:400!important;border-radius:9px}
   .app-shell.app-shell .main-area :is(.text-input,.capture-field input,.gl-edit :is(input,select),.select-field :is(select,.select-trigger)){min-height:44px;padding:0 12px!important}
   .app-shell.app-shell .main-area :is(.panel-field,.capture-field,.capture-field>span,.select-label,.gl-edit label,.fb-field){gap:6px;font-size:14px}
   .app-shell.app-shell .main-area :is(.button,.toast-action){min-height:44px;padding:0 16px;border-radius:9px;font-size:14px;font-weight:700}
-  .app-shell.app-shell .main-area :is(.meta-chip,.status-badge,.setup-chip,.rail-tag,.setup-optional,.sh-pill,.option-tag){padding:1px 8px;font-size:12px;line-height:18px}
+  .app-shell.app-shell .main-area :is(.meta-chip,.status-badge,.option-tag){padding:1px 8px;font-size:12px;line-height:18px}
   .status-badge .status-dot{display:none}
   .app-shell.app-shell .count-badge{min-width:26px;padding:0 7px;border:0;background:#2a2a31;color:#dcdce2;font-size:12px;line-height:24px}
   .app-shell.app-shell .light-list .count-badge{background:#ececf0;color:#3a3a42}
@@ -209,7 +208,7 @@
   .app-shell.app-shell .pill-choice input.sr-only{position:static;width:18px;height:18px;margin:0;clip:auto;accent-color:#f5f5f5}
   .app-shell.app-shell .optional{font-size:12px}
 
-  /* ---------- folders, set up and guide ---------- */
+  /* ---------- folders and set up ---------- */
   .app-shell.app-shell .sheet-body .fb-body{font-size:14px}
   .app-shell.app-shell .sheet-body>:is(.card-swap-enter-active,.card-swap-leave-active){transition:none;transform:none}
   .app-shell.app-shell .sheet-body :is(.fb-hint,.fb-field small,.fb-meta,.fb-summary){font-size:14px;line-height:1.45}
@@ -221,35 +220,10 @@
   .app-shell.app-shell .sheet-body :is(h3){margin:18px 0 6px;font-size:16px}
   .app-shell.app-shell .sheet-body .actions a{min-height:44px;font-size:14px}
   .app-shell.app-shell .sheet-body .folder-link-form{font-size:14px}
-  .app-shell.app-shell .rail-main h2{font-family:Manrope,'DM Sans',sans-serif;font-size:20px;line-height:1.3;letter-spacing:-.02em}
-  .app-shell.app-shell .rail-main h3{font-size:16px}
-  .app-shell.app-shell .rail-main :is(p,li,li p,dt,dd,small,b,strong,label,summary,td,th,code,.setup-note,.setup-text,.setup-lead,.setup-link,.setup-field,.setup-file,.guide-lead,.guide-card,.guide-choices){font-size:14px;line-height:1.55}
-  .app-shell.app-shell .rail-main :is(.setup-num,.guide-kicker,.guide-who,.setup-mark,.guide-loop-n){font-size:12px}
-  .app-shell.app-shell .rail-main .setup-platforms section{padding:16px}
-  .app-shell.app-shell .rail-main .setup-phases{display:block;margin:0 0 12px}
-  .app-shell.app-shell .rail-main .setup-phase{padding:8px 0 0;border:0;background:none}
-  .app-shell.app-shell .rail-main .setup-phase>p{margin:2px 0 4px}
-  .app-shell.app-shell .rail-main .setup-phase ol{gap:0}
-  .app-shell.app-shell .rail-main .setup-phase li button{min-height:56px;padding:10px 0;border-bottom:1px solid var(--ph-line);border-radius:0}
-  .app-shell.app-shell .rail-main .setup-phase li b{font-size:16px;font-weight:600;line-height:1.35}
-  .app-shell.app-shell .rail-main :is(.setup-files,.setup-platforms,.guide-cards,.guide-choices,.guide-reads){grid-template-columns:1fr}
-  .app-shell.app-shell .rail-main .setup-field{width:100%;min-width:0}
-  .app-shell.app-shell .rail-main .guide-loop{grid-template-columns:1fr;gap:0}
-  .app-shell.app-shell .rail-main .guide-loop li{display:block;padding:14px 0;border:0;border-bottom:1px solid var(--ph-line);border-radius:0;background:none}
-  .app-shell.app-shell .rail-main .guide-loop strong{display:inline;margin:0 0 0 10px;font-size:16px}
-  .app-shell.app-shell .rail-main .guide-loop-n{display:inline-grid}
-  .app-shell.app-shell .rail-main .guide-loop li p{margin:0 0 4px}
-  .app-shell.app-shell .rail-main .guide-loop .guide-who{display:block;margin-top:8px}
+  .app-shell.app-shell .setup{padding:18px 16px 28px}
+  .app-shell.app-shell .setup :is(b,small,p){font-size:14px;line-height:1.5}
+  .app-shell.app-shell .setup-checks li{flex-wrap:wrap}
   .app-shell.app-shell .em-main{gap:0}
-  .app-shell.app-shell .rail-main .setup-check-list a{min-height:36px}
-  .app-shell.app-shell .rail-main .guide-defs div{grid-template-columns:1fr;gap:2px;padding:12px 16px}
-  .app-shell.app-shell .sheet-body .rail-group{margin:12px 0 2px;color:#f0f0f3;font-size:14px;letter-spacing:0;text-transform:none}
-  .app-shell.app-shell .sheet-body .rail-group:first-child{margin-top:0}
-  .app-shell.app-shell .sheet-body .rail-step{min-height:52px;padding:8px 10px;margin:0 -10px;width:calc(100% + 20px)}
-  .app-shell.app-shell .sheet-body .rail-step b{font-size:16px;font-weight:600}
-  .app-shell.app-shell .sheet-body .rail-step small{font-size:14px}
-  .app-shell.app-shell .sheet-body .setup-guide-link{padding:16px 0 0;font-size:14px}
-  .app-shell.app-shell .sheet-body .setup-guide-link b{font-size:16px}
 
   .app-shell.app-shell .sheet-body .gl-item{min-height:52px;font-size:14px}
   .app-shell.app-shell .sheet-body .xlink{min-height:36px;font-size:14px}

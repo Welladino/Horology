@@ -69,7 +69,7 @@ Leave a column alone if the sheet doesn't have it. The app flags documents, deci
 
 ## Document Index sync
 
-`sync_graph` starts a background job for your workspace and returns immediately. It isn't started (`started: false`) when a run is already in progress for the workspace (`already_running`), or when it was asked for in the last 5 minutes (`cooldown`, with `retry_after_seconds`); don't retry sooner. The same applies to `rebuild_topics`. Each run handles up to 30 changed documents and starts the next run itself for the rest. The job:
+`sync_graph` starts a background job for your workspace and returns immediately. It isn't started (`started: false`) when a run is already in progress for the workspace (`already_running`), or when it was asked for in the last 5 minutes (`cooldown`, with `retry_after_seconds`); don't retry sooner. The same applies to `rebuild_topics`. A document graph running on the owner's own computer has no sync job and answers `needs_cloud`: say that importing Drive documents needs the Google Cloud setup, and don't retry. Each run handles up to 30 changed documents and starts the next run itself for the rest. The job:
 
 - imports or refreshes Document Index rows with Graph Inclusion TRUE, embedding only files whose Drive revision changed;
 - removes previously imported rows that are now FALSE or gone from the sheet;

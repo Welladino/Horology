@@ -1,51 +1,65 @@
 #!/usr/bin/env bash
-# A real `./horology setup` from this checkout, on a throwaway project: install, record a run, stop,
-# start, back up, reinstall, restore. Run by GitHub Actions on Intel/AMD and Arm Linux, and by hand:
+# A real `./horology setup` from this checkout, on a throwaway project: install, record a run, set up again,
+# stop, start, and find the run. A disposable Postgres stands in for Neon. Run by GitHub Actions on
+# Intel/AMD and Arm Linux, and by hand:
 #   bash scripts/ci/check_install.sh            services only
-#   bash scripts/ci/check_install.sh --agents   also connects Claude Code and installs the skills, with
-#                                               temporary settings (needs `claude` and python3)
-# It deletes only the Docker project it made.
+#   bash scripts/ci/check_install.sh --agents   also installs the skills in Claude Code, with temporary
+#                                               settings (needs `claude` and python3)
+# It deletes only the containers it made.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-project="horology-check-$$"
 work="$(mktemp -d)"
-skip=connect,skills,script
-if [[ "${1:-}" == --agents ]]; then
-  skip=script
-  export DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}" HOROLOGY_NO_APP_CODEX=1
-  mkdir "$work/home" "$work/claude" "$work/codex"
-  export HOME="$work/home" CLAUDE_CONFIG_DIR="$work/claude" CODEX_HOME="$work/codex"
-fi
-env="$work/env"
-# A tag nobody publishes, so this checkout is built and tested, never a downloaded image.
-(umask 077; echo "HOROLOGY_IMAGE_TAG=check-local" > "$env")
-horology() { local command="$1"; shift; ./horology "$command" --project "$project" --env-file "$env" --state-file "$work/state.json" "$@"; }
-compose() { docker compose -p "$project" --env-file "$env" -f ops/local/compose.yaml --profile gateway "$@"; }
-setup() { horology setup --yes --graph-port 18865 --gateway-port 18867 --skip "$skip"; }
+db="horology-check-db-$$"
+export HOROLOGY_PROJECT="horology-check-$$" HOROLOGY_ENV_FILE="$work/env" HOROLOGY_NO_APP_CODEX=1
+export DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}"
+compose() { docker compose -p "$HOROLOGY_PROJECT" --env-file "$HOROLOGY_ENV_FILE" -f ops/local/compose.yaml "$@"; }
 smoke() { compose exec -T document-graph python - "$1" < scripts/ci/install_smoke.py; }
-backup=""
 cleanup() {
   code=$?
-  [[ $code -eq 0 ]] || compose logs --no-color --tail 40 migrate document-graph || true
   compose down -v >/dev/null 2>&1 || true
-  [[ -z "$backup" ]] || rm -f "$backup"
+  docker rm -f "$db" >/dev/null 2>&1 || true
   rm -rf "$work"
   [[ $code -ne 0 ]] || echo "Install check passed on $(uname -s) $(uname -m)."
   exit "$code"
 }
 trap cleanup EXIT
+if [[ "${1:-}" == --agents ]]; then
+  mkdir "$work/home" "$work/claude"
+  export HOME="$work/home" CLAUDE_CONFIG_DIR="$work/claude"
+else  # no agents on PATH, so nothing is installed into the real ones
+  mkdir "$work/bin"
+  for name in node docker git docker-credential-desktop docker-credential-osxkeychain; do
+    if path="$(command -v "$name")"; then ln -s "$path" "$work/bin/$name"; fi
+  done
+  export PATH="$work/bin:/usr/bin:/bin"
+fi
 
-echo "== Install"; setup
+echo "== Without a connection string, setup asks for one"
+code=0; ./horology setup || code=$?; [[ $code -eq 2 ]]
+
+echo "== Install"
+# Containers reach this Postgres through the computer. Docker Desktop has a name for that. On Linux it runs on the
+# host's own network, because Docker keeps containers on different networks apart.
+image=pgvector/pgvector:0.8.0-pg16
+login=(-e POSTGRES_USER=owner -e POSTGRES_PASSWORD=check-only -e POSTGRES_DB=horology)
+if [[ "$(uname -s)" == Darwin ]]; then
+  host=host.docker.internal
+  docker run -d --name "$db" "${login[@]}" -p 127.0.0.1:18866:18866 "$image" -c port=18866 >/dev/null
+else
+  host="$(docker network inspect bridge -f '{{(index .IPAM.Config 0).Gateway}}')"
+  docker run -d --name "$db" "${login[@]}" --network host "$image" -c port=18866 -c "listen_addresses=127.0.0.1,$host" >/dev/null
+fi
+for _ in $(seq 45); do docker exec "$db" pg_isready -q -h 127.0.0.1 -p 18866 -U owner -d horology && break; sleep 1; done
+set_line() { sed "s|^$1=.*|$1=$2|" "$work/env" > "$work/env.tmp" && cat "$work/env.tmp" > "$work/env" && rm "$work/env.tmp"; }
+set_line NEON_DATABASE_URL "postgresql://owner:check-only@$host:18866/horology"
+set_line HOROLOGY_GRAPH_PORT 18865
+./horology setup
 smoke claim
-echo "== Install again changes nothing"; before="$(cksum < "$env")"; setup; [[ "$(cksum < "$env")" == "$before" ]]
-echo "== Stop and start"; horology stop; setup; smoke find
-echo "== Back up"; saved="$(horology backup)"; echo "$saved"
-backup="$(grep -oE '/[^ ]+\.sql' <<< "$saved")"; [[ -s "$backup" ]]
-echo "== Restore on a fresh install with new passwords"
-compose down -v
-(umask 077; echo "HOROLOGY_IMAGE_TAG=check-local" > "$env"); rm -f "$work/state.json"
-setup
-compose stop document-graph gateway
-compose exec -T postgres psql -q -U horology_owner -d horology -v ON_ERROR_STOP=1 --single-transaction < "$backup" > /dev/null
-horology setup --yes --only services
-smoke find
+echo "== Install again changes nothing"
+before="$(cksum < "$work/env")"; ./horology setup; [[ "$(cksum < "$work/env")" == "$before" ]]
+echo "== Stop and start"
+./horology stop; ./horology setup; smoke find
+echo "== A wrong graph password is explained, not reset"
+set_line GRAPH_DB_PASSWORD wrong-password
+code=0; ./horology setup > "$work/out" 2>&1 || code=$?
+[[ $code -eq 1 ]]; grep -q "another password" "$work/out"

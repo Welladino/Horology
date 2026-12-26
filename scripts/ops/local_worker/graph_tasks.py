@@ -64,6 +64,8 @@ async def run_graph_task(queue, graph_session, task):
                 if result.get("started") is False:
                     wait = result.get("retry_after_seconds")
                     message = "A sync is already running" + (f"; try again in {int(wait) // 60 + 1} min" if wait else "") + "."
+                    if result.get("reason") == "needs_cloud":
+                        message = result.get("next_step") or "Syncing documents needs the Google Cloud setup."
                     await queue("graph-report", ticket=ticket, state="failed", message=message)
                 else:
                     await queue("graph-report", ticket=ticket, state="done",

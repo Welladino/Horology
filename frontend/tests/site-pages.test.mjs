@@ -116,11 +116,10 @@ test('the starter prompt names the agent guide, which exists, and the setup page
   assert.ok(existsSync(new URL('../public/copy.js', import.meta.url)))
 })
 
-test('blog posts the workspace links to exist', () => {
-  for (const view of ['Guide.vue', 'Setup.vue']) {
+test('the site pages the workspace links to exist', () => {
+  for (const view of ['Workspace.vue', 'Setup.vue']) {
     const text = readFileSync(new URL('../src/views/' + view, import.meta.url), 'utf8')
-    const slugs = [...text.matchAll(/\['([a-z-]+)','[^']+',/g)].map(m => m[1]).concat([...text.matchAll(/\/blog\/([a-z-]+)\//g)].map(m => m[1]))
-    for (const slug of slugs.filter(x => x.includes('-'))) assert.ok(files['blog/' + slug + '/index.html'], view + ': ' + slug)
+    for (const [, path] of text.matchAll(/href="\/((?:blog|setup)\/[a-z/-]*)"/g)) assert.ok(files[path + 'index.html'], view + ': /' + path)
   }
 })
 

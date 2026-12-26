@@ -119,7 +119,7 @@ Bound to the Pipeline workbook. **Extensions → Horology — Pipeline decisions
 
 1. From `google_appscript/pipeline-decisions`, run `npm run update`. It runs the tests, pushes, and runs `clasp update-deployment` on the deployment saved in `.horology.json` (or the script's only versioned deployment), with the description "Horology release N" from `release.json`. The same deployment keeps the workspace URL and the Extensions menu link valid; a *new* deployment would get a new URL.
 2. If the push is skipped because the live `appsscript.json` differs, compare it with the repository's before running `npm run update -- --force`, which overwrites the live one.
-3. In the workspace, open **Set up → Check Sheets**. It lists tabs and columns the release reads that a workbook lacks (for example the Decision Register's **Options** tab or the Pipeline's **Steps** tab); **Add missing** adds them at the end.
+3. In the workspace, open **Set up → Check your Sheets**. It lists tabs and columns the release reads that a workbook lacks (for example the Decision Register's **Options** tab or the Pipeline's **Steps** tab); **Add missing** adds them at the end.
 4. Expected result: open the workspace from **Extensions → Horology — Pipeline decisions → Open Horology workspace**. A proposed decision with Options rows shows one card per row with the recommended one marked; an item with Steps rows shows **Planned steps**; a decided current decision on an Approved, Parked, Rejected, Rework or Completed item shows **Revise this decision**.
    Then check the loading behaviour:
    - The Decisions list appears with the page, with no separate "Loading decisions…" step.

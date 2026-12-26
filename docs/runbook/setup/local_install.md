@@ -1,187 +1,110 @@
 # Install and run Horology on your computer
 
-`./horology setup` starts Horology's services on your computer, connects Claude Code and Codex to them, installs the skills and guides you through deploying the workspace script. Everything runs in Docker and listens only on `127.0.0.1`. You don't need a Neon or Google Cloud account.
+`./horology setup` starts Horology's document graph on your computer, keeps its records in your own Neon database, and installs the skills in Claude Code and Codex. The service listens only on `127.0.0.1`.
 
-It sets up:
+## What you get, and what needs the cloud
 
-| Part | What it is |
-| --- | --- |
-| Postgres 16 with pgvector | Your database, in a Docker volume. It has no port on your computer |
-| Migrate | Creates or updates the tables, then exits |
-| Document graph | Records runs, and finds what has been researched and decided. `http://127.0.0.1:8765/mcp` |
-| Gateway, optional | Capped web search, page reading and private pages. `http://127.0.0.1:8767/mcp` |
+| | On your computer | [Your own Google Cloud](../gcp/mcp_deployment.md) |
+| --- | --- | --- |
+| Record runs, reserve IDs, check register changes, look back on past runs | Yes | Yes |
+| Save and search notes agents write | Yes, with an OpenRouter key | Yes |
+| Search your Drive documents, topics and entities | No | Yes |
+| Agents in the cloud can reach it | No | Yes |
 
-**Tested so far:** macOS on Apple silicon only: the migrations, recording a run, keeping data across a restart, backup, restore, update, the gateway and the skills installer. The `script` step signed in to Google and deployed to a fresh copy of the Pipeline. Linux, Intel and AMD computers, downloading published images, the document sync and topics are untested.
-
-Agents in the cloud can't reach your computer. For those, use [your own Google Cloud](../gcp/mcp_deployment.md).
+Start on your computer. The cloud setup can use the same Neon database later, so your records stay.
 
 ## Prerequisites
 
-- Git, and Node.js 22 or later. The command itself runs on Node.js 20, but the workspace script needs 22.
+- Git, and [Node.js](https://nodejs.org) 22 or later.
 - [Docker Desktop](https://www.docker.com/products/docker-desktop/), or Docker with Compose v2, running.
-- Python 3, for the skills step.
+- A free [Neon](https://console.neon.tech) account.
+- Python 3, for the skills.
 - Claude Code, Codex, or both.
-- A copy of the starter Pipeline and its Script ID, for the workspace script: steps 1 to 3 of [Copy the Pipeline](setup.md#1-copy-the-pipeline-and-open-your-workspace).
 
 ## Install
 
-```bash
-git clone https://github.com/Welladino/Horology.git
-cd Horology
-./horology setup
-```
+1. In the Neon Console, create a project. Choose **Connect** and copy the connection string.
+2. Get the code and run setup:
 
-To include the gateway, run `./horology setup --with-gateway`.
+   ```bash
+   git clone https://github.com/Welladino/Horology.git
+   cd Horology
+   ./horology setup
+   ```
 
-| Step | What it does |
-| --- | --- |
-| `check` | Checks Node.js, Docker, Compose and the ports |
-| `env` | Creates `ops/local/.env` with new random passwords, and asks for a workspace name. The name starts with a letter and uses lowercase letters, digits and hyphens. Existing passwords are never changed or printed |
-| `services` | Downloads the images, or builds them if it can't, then starts the services |
-| `connect` | Adds the document graph to Claude Code and Codex. If one already has it at another address, it's left alone and you get the commands to switch. You add the gateway yourself, because its command holds a private token |
-| `skills` | Installs four Horology plugins in each program you have |
-| `script` | Asks for your Script ID, then deploys the workspace script. You sign in to Google. With `--yes` it only prints the commands to run |
-| `finish` | Says what to do on the workspace's MCP and Set up pages |
+   It creates `ops/local/.env` and stops, because it needs the connection string.
+3. Open `ops/local/.env`, paste the connection string after `NEON_DATABASE_URL=`, and save.
+4. Run `./horology setup` again. It creates the tables, builds and starts the document graph, and installs the skills. The first build can take a few minutes.
+5. Run the connection command it prints for Claude Code or Codex. You do this once.
+6. Start a new Claude Code or Codex session.
 
-The images aren't published yet, so the first install builds them on your computer. That takes longer than a download.
-
-**Expected result:** every step is done or waiting on you, with what to do next. Run `./horology setup` again after a waiting step. It checks what is already done and carries on from there.
+**Expected result:** setup ends with `The document graph is running at http://127.0.0.1:8765/mcp`. Save that address on the workspace's **MCP** page once your [workspace script](setup.md#1-copy-the-pipeline-and-open-your-workspace) is deployed.
 
 | Exit code | Meaning |
 | --- | --- |
-| 0 | Everything is done |
-| 2 | A step is waiting for you |
-| 1 | A step failed |
+| 0 | Done |
+| 2 | Waiting for your connection string |
+| 1 | Something failed. The reason is on the screen |
 
-### Options
+## Settings
 
-| Option | Use |
+Everything is in `ops/local/.env`, which only your user account can read and Git ignores. Don't share it or paste it into a chat. Run `./horology setup` after changing it.
+
+| Setting | Use |
 | --- | --- |
-| `--yes` | Ask nothing. Steps that need a person are reported as waiting |
-| `--json` | Print one JSON object on stdout, for an agent or script |
-| `--with-gateway` | Start the gateway too |
-| `--skip a,b` and `--only a,b` | Leave out, or run only, the named steps |
-| `--graph-port N` and `--gateway-port N` | Use other ports |
-| `--project NAME` | Use another Docker project name. The default is `horology-local` |
-| `--env-file PATH` and `--state-file PATH` | Keep the settings or progress file elsewhere |
-
-### Skills
-
-The plugins are built into `plugins/dist/local/` and installed from there, as a local marketplace named `horology-local`. They can't be installed straight from GitHub, because the supervisor's dispatch file is added when they are built.
-
-- Start a new Claude Code or Codex session after installing.
-- After `git pull`, refresh them with `./horology setup --only skills`.
-- Rerunning turns a Horology plugin you had disabled back on.
-- Skills you also uploaded to claude.ai or ChatGPT may appear twice.
-
-### Passwords and keys
-
-All passwords are in `ops/local/.env`, which only your user account can read and Git ignores. Don't share it or paste it into a chat. Keep a copy with your backups: if this file is lost, new passwords won't open the existing database.
-
-`OPENROUTER_API_KEY` is optional. Without it, agents can still claim and finish runs, but searching the graph returns an error. To add it, type it into `ops/local/.env` yourself and run `./horology setup --only services`.
+| `NEON_DATABASE_URL` | Your connection string. Only the step that creates the tables uses it |
+| `OPENROUTER_API_KEY` | Optional. Lets agents save and search notes |
+| `HOROLOGY_WORKSPACE` | Your workspace's name. Choose it before the first setup |
+| `HOROLOGY_GRAPH_PORT` | Change it if another program uses 8765 |
+| The rest | Made by setup. Keep them, because your database knows these passwords |
 
 ## Check it
-
-```bash
-./horology status
-```
 
 ```bash
 curl -s -m 5 -o /dev/null -w '%{http_code}\n' -H 'Content-Type: application/json' -d '{}' http://127.0.0.1:8765/mcp
 ```
 
-`400` means the document graph is up; it refuses a request that isn't from an MCP client. Don't leave out `-d '{}'`: a plain request can wait forever.
+`400` means the document graph is up. It refuses a request that isn't from an MCP client. Don't leave out `-d '{}'`: a plain request can wait forever.
 
-## Sync your documents
-
-The command doesn't set up the sync that reads your Document Index and Drive documents into the graph. It needs a separate Google sign-in, and is the next piece to build. The [existing sync steps](../mcp/document_graph_server.md#running-the-sync-job-locally) are written for the older manual setup and haven't been tried with this database.
-
-## Stop and start
+## Stop, start and update
 
 ```bash
 ./horology stop
 ```
 
-This stops the services and keeps your data. Start them again with `./horology setup`.
-
-## Update
+Start it again with `./horology setup`. To update:
 
 ```bash
-./horology backup
 git pull
-./horology update
-./horology setup --only skills
+./horology setup
 ```
-
-`update` gets the newest images, or builds them, then updates the database and restarts. The backup needs the services running.
 
 Then update the workspace script: [updating to a new release](setup.md#updating-to-a-new-release).
 
-## Back up and restore
-
-```bash
-./horology backup
-```
-
-It saves a `.sql` file in `ops/local/backups/`, which Git ignores, and prints its name. The services must be running. The file holds your private data. Copy it somewhere safe outside this folder, with a copy of `ops/local/.env`.
-
-There is no restore command. These steps were tested on macOS, on a running install and on a fresh one.
-
-On a new computer, run `./horology setup` first. The backup needs the database logins setup makes. New passwords are fine here, because the backup doesn't hold them.
-
-> **Warning: restoring replaces the data in your database** with the backup. Make a new backup first.
-
-With your own file name in place of `FILE`:
-
-```bash
-docker compose -p horology-local --env-file ops/local/.env -f ops/local/compose.yaml --profile gateway stop document-graph gateway
-docker compose -p horology-local --env-file ops/local/.env -f ops/local/compose.yaml exec -T postgres psql -U horology_owner -d horology -v ON_ERROR_STOP=1 --single-transaction < ops/local/backups/FILE.sql
-./horology setup --only services
-```
-
-The restore is one transaction, so an error leaves the database as it was.
+Your records are in Neon, so there is nothing to back up on this computer except `ops/local/.env`. Neon keeps a history you can restore from; how far back it goes depends on your plan.
 
 ## Uninstall
 
-`./horology stop` is enough if you may come back. To remove the services but keep the data:
-
 ```bash
-docker compose -p horology-local --env-file ops/local/.env -f ops/local/compose.yaml --profile gateway down
+docker compose -p horology-local --env-file ops/local/.env -f ops/local/compose.yaml down
 ```
 
-> **Warning: this permanently deletes your database**, including run history and saved documents. Make a backup first and check the file exists. It can't be undone.
+This removes the containers and leaves the data in Neon. Remove the connections with `claude mcp remove horology-document-graph` and `codex mcp remove horology-document-graph`.
 
-```bash
-docker compose -p horology-local --env-file ops/local/.env -f ops/local/compose.yaml --profile gateway down --volumes
-```
-
-Only delete `ops/local/.env` after deleting the volume. Then remove the connections with `claude mcp remove horology-document-graph` and `codex mcp remove horology-document-graph`, and the same for `horology` if you added the gateway. Your Google Sheets, Drive files and workspace script are not touched.
-
-## Move from an older manual install
-
-An older install uses the Compose projects `horology-document-graph-mcp` and `horology-mcp-gateway` on the same ports, 8765 and 8767. The command doesn't stop them or copy their data.
-
-- **Try the new one beside it:** `./horology setup --graph-port 18765 --gateway-port 18767`. Claude Code and Codex stay connected to the old install, and setup prints the commands to switch them.
-- **Replace it:** stop the old containers with the same Compose files you started them with, without `--volumes`, then run `./horology setup`:
-
-  ```bash
-  docker compose -f mcp-servers/document-graph/compose.yaml down
-  docker compose -f mcp-servers/mcp-gateway/compose.yaml down
-  ```
-
-The new database starts empty. If your old install uses Neon, its data stays in Neon. Hermes joins the older containers' network, so keep the older install if you use Hermes.
+> **Warning: deleting the Neon project permanently deletes your run history and saved notes.**
 
 ## Troubleshooting
 
 | Problem | What to do |
 | --- | --- |
-| Docker isn't running | Open Docker Desktop, wait until it's ready, and run setup again |
-| A port is in use | Stop the program using it, or choose another with `--graph-port` or `--gateway-port` |
-| Images can't be downloaded | Expected until they are published. Setup builds them instead |
-| The settings file is missing but a database exists, or password authentication failed | Put back the original `ops/local/.env`. If it's lost, `--project NAME` starts a separate, empty install |
-| Python 3 is missing | Install it, then run `./horology setup --only skills` |
-| The graph doesn't answer | Read its log with the command below |
-| Google sign-in or script problems | [If setup stops](setup.md#1-copy-the-pipeline-and-open-your-workspace) |
+| Docker is not running | Open Docker Desktop, wait until it's ready, and run setup again |
+| Could not sign in to the database | Copy the connection string from Neon again. It must include the password |
+| The database already has a `horology_graph` login with another password | You used this Neon project before. Put the old `GRAPH_DB_PASSWORD` in `ops/local/.env`, or create a new Neon project |
+| The port is in use | Stop the other program, such as an older Horology container, or change `HOROLOGY_GRAPH_PORT` |
+| An agent says `needs_cloud` | Importing Drive documents and building topics need [your own Google Cloud](../gcp/mcp_deployment.md) |
+| The skills were not installed | Install Python 3 and run setup again |
+
+To read the log:
 
 ```bash
 docker compose -p horology-local --env-file ops/local/.env -f ops/local/compose.yaml logs --tail 50 migrate document-graph

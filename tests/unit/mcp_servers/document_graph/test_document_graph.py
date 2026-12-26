@@ -277,11 +277,13 @@ class TestSyncGraph:
         with patch.object(repository, "AsyncClientCursor", lambda conn: FakeCursor(db)):
             yield
 
-    def test_refuses_without_a_configured_job(self, db, monkeypatch):
+    @pytest.mark.parametrize("tool", [graph.sync_graph, graph.rebuild_topics])
+    def test_a_local_install_says_it_needs_the_cloud(self, db, monkeypatch, tool):
         db.one.append((None, None, 1))  # (running mode, cooldown seconds, claimed)
         monkeypatch.delenv("GRAPH_SYNC_JOB", raising=False)
-        with pytest.raises(ValueError, match="not configured"):
-            run(graph.sync_graph())
+        result = run(tool())
+        assert result["started"] is False and result["reason"] == "needs_cloud"
+        assert "running_since = NULL" in db.executed[-1][0]  # nothing is left claimed
 
     def test_starts_the_job_for_the_callers_workspace_only(self, db, monkeypatch):
         from graph_core.runs import cloud_run
@@ -336,7 +338,7 @@ class TestSyncGraph:
         start.assert_not_awaited()
 
     def test_a_failed_start_clears_the_request_so_the_agent_can_retry(self, db, monkeypatch):
-        monkeypatch.delenv("GRAPH_SYNC_JOB", raising=False)
+        monkeypatch.setenv("GRAPH_SYNC_JOB", "not-a-job")
         db.one.append((None, None, 1))
         with pytest.raises(ValueError):
             run(graph.sync_graph())
