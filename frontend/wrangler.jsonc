@@ -12,5 +12,7 @@
     "not_found_handling": "none"
   },
   "workers_dev": true,
-  "preview_urls": true
+  // Branch previews: `npx wrangler preview` needs this block, even empty.
+  "preview_urls": true,
+  "previews": {}
 }
