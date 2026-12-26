@@ -53,7 +53,7 @@ function load(books, owned) {
     LockService:{getScriptLock:()=>({waitLock(){}, releaseLock(){}})},
     openBook:bid=>{ if (!books[bid]) throw Error('no access'); return books[bid] },
     DECISIONS_CONFIG:{WEB_PIPELINE_SHEET_ID:id('P')}})
-  const src = ['FolderRules.js','Pages.js','Graph.js','Goals.js','ItemRules.js','WebItems.js','Setup.js','SheetCheck.js']
+  const src = ['FolderRules.js','Rows.js','Graph.js','Goals.js','ItemRules.js','WebItems.js','Setup.js','SheetCheck.js']
   // Only the constants and helpers are needed; each file's top-level functions are harmless to define.
   vm.runInContext(src.map(f=>fs.readFileSync(__dirname+'/../src/'+f,'utf8')).join('\n'), ctx)
   return ctx

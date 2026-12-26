@@ -8,6 +8,7 @@ import EmptyState from '../components/ui/EmptyState.vue'
 import SecondaryBar from '../components/layout/SecondaryBar.vue'
 import MetaChip from '../components/ui/MetaChip.vue'
 import {getCachedView,setCachedView} from '../features/viewCache'
+import {loadPages} from '../features/lists'
 import {errorText,toast} from '../composables/useToasts'
 import MobileDock from '../components/mobile/MobileDock.vue'
 import {isMobile,searchOpen,toggleSearch} from '../composables/useMobile'
@@ -24,7 +25,7 @@ const toggleGroup=group=>{collapsed.value[group]=!isCollapsed(group)}
 
 async function load(fresh=false){
   const cached=getCachedView('pages');busy.value=!cached;refreshing.value=!!cached;error.value=''
-  try{data.value=await call('getPublishedPages',{fresh});setCachedView('pages',data.value)}
+  try{data.value=await loadPages(call,fresh);setCachedView('pages',data.value)}
   catch(e){error.value=errorText(e);toast.error(error.value,{action:{label:'Try again',run:()=>load(true)}})}
   finally{busy.value=false;refreshing.value=false}
 }

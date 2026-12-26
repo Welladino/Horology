@@ -1,7 +1,5 @@
-/* The Goals page. Goals stay in the founder's own tool (ClickUp, Notion, a Doc): a goal here is a
- * distinct Goal link on Pipeline Master, with the items that point to it. Names and due dates come
- * from the Pipeline's Goals tab, a read-only snapshot the strategist writes when it reads each goal;
- * this script never contacts the goals tool.
+/* Deciding a proposal on the Goals page. The page itself (goals, proposals, activity) is worked out on the
+ * site from Sheet rows (frontend/src/features/goals.js); this file holds the tabs' columns and the one write.
  * Proposals: rows on the Pipeline's Proposals tab, added by the strategist and watchers with an ID
  * from the document graph's reserve_id. Agents only add rows; only this script changes Status,
  * Decided, Reason and Pipeline ID. Approving a Gap or New item adds an Inbox item. */
@@ -12,37 +10,14 @@ const PROPOSAL_FIELDS = ['Proposal ID', 'Created', 'Source', 'Kind', 'Goal link'
 const GOAL_FIELDS = ['Goal link', 'Name', 'Due', 'Status', 'Read on'];
 const PROPOSAL_KINDS = ['Gap', 'New item', 'Risk', 'Missing link', 'New watcher', 'Pause watcher'];
 const ADDS_ITEM = ['Gap', 'New item'], WATCHER_KINDS = ['New watcher', 'Pause watcher'];
-const ITEM_DONE = ['Completed'], ITEM_WAITING = ['Awaiting decision'], ITEM_CLOSED = ['Completed', 'Rejected'];
-
-// Where a goal lives, from its address only.
-function goalTool(link) {
-  const url = String(link || '').toLowerCase();
-  const tools = [[/(^|\.)clickup\.com\//, 'ClickUp task'], [/(^|\.)notion\.(so|site)\//, 'Notion page'],
-    [/docs\.google\.com\/document\//, 'Google Doc'], [/docs\.google\.com\/spreadsheets\//, 'Google Sheet'],
-    [/(^|\.)trello\.com\//, 'Trello card'], [/(^|\.)asana\.com\//, 'Asana task'], [/(^|\.)linear\.app\//, 'Linear issue'],
-    [/(^|\.)github\.com\//, 'GitHub']];
-  const host = url.replace(/^https?:\/\//, '');
-  const hit = tools.find(([pattern]) => pattern.test(host));
-  return hit ? hit[1] : 'Link';
-}
 
 // One key per goal: the link without its fragment, query or trailing slash, so small copy
-// differences of the same task still group together.
+// differences of the same task still match. The site groups goals by the same key (goalKey in rows.js).
 function goalKey(link) {
   return String(link || '').trim().replace(/[?#].*$/, '').replace(/\/+$/, '').toLowerCase();
 }
 
 function proposalLabel(id) { return 'P-' + String(id || '').trim(); }
-
-// A short, stable ID for a goal, for addresses like #goals/trace-g1x2y3 (a link can't go in the address).
-function goalId(key) {
-  let hash = 5381;
-  for (const ch of String(key || '')) hash = ((hash * 33) ^ ch.charCodeAt(0)) >>> 0;
-  return 'g' + hash.toString(36);
-}
-
-// The goal's own tool says it's finished: the Goals tab Status the strategist copied.
-const GOAL_DONE = /\b(done|complete|completed|closed|achieved|archived|cancel+ed|resolved)\b/i;
 
 function readProposalRows() {
   const sheet = openBook(DECISIONS_CONFIG.WEB_PIPELINE_SHEET_ID).getSheetByName(PROPOSALS_TAB);
@@ -57,99 +32,13 @@ function readProposalRows() {
   return {sheet, headers, rows, key: 'Proposal ID'};
 }
 
-// Evidence cell: one link or note per line (commas also split links).
-function evidenceList(text) {
-  return String(text || '').split(/\n+/).map(part => part.trim()).filter(Boolean).slice(0, 12).map(part => {
-    const url = (part.match(/https:\/\/\S+/) || [''])[0].replace(/[),.;]+$/, '');
-    return {text: snippet(url ? part.replace(url, '').replace(/[\s:–—-]+$/, '').trim() || url : part, 200), url};
-  });
-}
-
-function proposalSummary(row, goalNames) {
-  const d = row.data, link = String(d['Goal link'] || '').trim();
-  return {id: String(d['Proposal ID']).trim(), label: proposalLabel(d['Proposal ID']), created: String(d.Created || ''),
-    source: snippet(d.Source, 120), kind: String(d.Kind || '').trim(), goalLink: link,
-    goalName: link ? (goalNames[goalKey(link)] || '') : '', goalTool: link ? goalTool(link) : '',
-    domain: String(d.Domain || ''), entity: String(d.Entity || ''), title: snippet(d.Title, 240),
-    why: String(d.Why || '').slice(0, 4000), evidence: evidenceList(d.Evidence),
-    type: String(d['Suggested type'] || ''), agent: String(d['Suggested agent'] || ''),
-    pipelineId: String(d['Pipeline ID'] || '').trim(), status: String(d.Status || '').trim() || 'Proposed',
-    decided: String(d.Decided || ''), reason: snippet(d.Reason, 500)};
-}
-
-function itemState(status) {
-  if (ITEM_DONE.includes(status)) return 'done';
-  if (ITEM_WAITING.includes(status)) return 'waiting';
-  if (['Researching', 'In progress', 'Approved', 'Rework'].includes(status)) return 'active';
-  return 'todo';
-}
-
-// Goals, the work behind each, and every proposal. Read-only and cached like the other lists.
-function getGoalsOverview(request) {
-  return cachedList('goalsOverview', !!(request && request.fresh), () => {
-    const sheetId = DECISIONS_CONFIG.WEB_PIPELINE_SHEET_ID;
-    const master = readPipelineMaster().rows;
-    const snapshot = Object.create(null);
-    readTab(sheetId, GOALS_TAB, ['Goal link']).forEach(row => {
-      const key = goalKey(row['Goal link']);
-      if (key) snapshot[key] = {name: snippet(row.Name, 200), due: String(row.Due || ''),
-        status: snippet(row.Status, 80), readOn: String(row['Read on'] || '')};
-    });
-    const goals = Object.create(null), noGoal = {items: [], waiting: 0};
-    master.forEach(row => {
-      const d = row.data, status = String(d.Status || '').trim();
-      if (status === 'Rejected') return;
-      const item = {id: String(d.ID).trim(), title: snippet(d.Title, 200), status, domain: String(d.Domain || ''),
-        state: itemState(status)};
-      const link = goalLink(d), key = goalKey(link);
-      if (!key) { if (!ITEM_CLOSED.includes(status)) noGoal.items.push(item); return; }
-      const goal = goals[key] || (goals[key] = {key, id: goalId(key), link, tool: goalTool(link), items: [],
-        counts: {done: 0, active: 0, waiting: 0, todo: 0}, proposals: 0});
-      goal.items.push(item);
-      goal.counts[item.state]++;
-    });
-    const names = Object.create(null);
-    Object.keys(goals).forEach(key => {
-      const goal = goals[key], snap = snapshot[key];
-      Object.assign(goal, snap || {name: '', due: '', status: '', readOn: ''});
-      goal.named = !!(snap && snap.name);
-      if (!goal.named) goal.name = goal.items[0] ? goal.items[0].title : goal.link;
-      names[key] = goal.name;
-    });
-    const proposalTable = readProposalRows();
-    const proposals = proposalTable.rows.map(row => proposalSummary(row, names));
-    proposals.forEach(p => {
-      if (p.status !== 'Proposed') return;
-      const goal = p.goalLink && goals[goalKey(p.goalLink)];
-      if (goal) goal.proposals++; else noGoal.waiting++;
-    });
-    const list = Object.keys(goals).map(key => goals[key]);
-    list.forEach(goal => {
-      const open = goal.counts.active + goal.counts.waiting + goal.counts.todo;
-      // Done once every item is finished (Completed or Rejected) or its own tool says so; open otherwise.
-      goal.state = GOAL_DONE.test(goal.status) || (goal.items.length && !open) ? 'done' : 'open';
-      goal.domains = [...new Set(goal.items.map(i => i.domain).filter(Boolean))].sort();
-      goal.attention = goal.state === 'done' ? '' :
-        goal.counts.waiting ? goal.counts.waiting + (goal.counts.waiting === 1 ? ' item waits' : ' items wait') +
-          ' on your decision' : !goal.counts.active ? 'Nothing in progress' : '';
-    });
-    const STATE_ORDER = {open: 0, done: 1};
-    list.sort((a, b) => STATE_ORDER[a.state] - STATE_ORDER[b.state] || (b.proposals > 0) - (a.proposals > 0) ||
-      dueOrder(a.due) - dueOrder(b.due) || a.name.localeCompare(b.name));
-    proposals.sort((a, b) => (a.status !== 'Proposed') - (b.status !== 'Proposed') || Number(b.id) - Number(a.id));
-    noGoal.count = noGoal.items.length;
-    noGoal.items = noGoal.items.slice(0, 50);
-    return {goals: list, noGoal, proposals, hasProposalsTab: !!proposalTable.sheet};
-  });
-}
-
-// Sort key for a due date written dd/mm/yyyy or yyyy-mm-dd; unknown dates last.
-function dueOrder(value) {
-  const text = String(value || '').trim();
-  let m = text.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
-  if (m) return Number(m[3]) * 10000 + Number(m[2]) * 100 + Number(m[1]);
-  m = text.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return m ? Number(m[1]) * 10000 + Number(m[2]) * 100 + Number(m[3]) : 99999999;
+// The cells of a proposal that deciding it needs.
+function proposalFields(row) {
+  const d = row.data, text = key => String(d[key] || '');
+  return {label: proposalLabel(d['Proposal ID']), source: snippet(d.Source, 120), kind: text('Kind').trim(),
+    goalLink: text('Goal link').trim(), domain: text('Domain'), entity: text('Entity'), title: snippet(d.Title, 240),
+    why: text('Why').slice(0, 4000), type: text('Suggested type'), agent: text('Suggested agent'),
+    pipelineId: text('Pipeline ID').trim(), status: text('Status').trim() || 'Proposed'};
 }
 
 // The prompt the founder pastes into Claude or Codex for an approved watcher proposal: the app
@@ -181,7 +70,7 @@ function decideProposal(request) {
     const missing = ['Pipeline ID', 'Decided', 'Reason'].filter(h => !table.headers.includes(h));
     if (missing.length) throw Error('Missing column ' + missing.join(', ') + ' in the Proposals tab.');
     const row = uniqueRow(table, 'Proposal ID', id);
-    const p = proposalSummary(row, {});
+    const p = proposalFields(row);
     if (p.status !== 'Proposed') throw Error(p.label + ' is already ' + p.status.toLowerCase() + '.');
     if (!PROPOSAL_KINDS.includes(p.kind)) throw Error(p.label + ' has an unknown kind: ' + p.kind + '.');
     const result = {id, label: p.label, action, kind: p.kind};
@@ -219,58 +108,4 @@ function decideProposal(request) {
     clearListCache();
     lock.releaseLock();
   }
-}
-
-/* One goal traced through its work, for the trace page's five lanes: the goal, its proposals, the
- * Pipeline items linked to it (or made from its proposals), their decisions, and their documents.
- * Built from the Goals overview and the Knowledge records, both cached. */
-const TRACE_LIMIT = 40;
-function getGoalTrace(request) {
-  const id = String(request && request.id || '').trim();
-  if (!/^g[0-9a-z]{1,12}$/.test(id)) throw Error('Choose a goal.');
-  const overview = getGoalsOverview({}), goal = overview.goals.find(g => g.id === id);
-  if (!goal) throw Error('That goal is no longer linked from any Pipeline item. Refresh the Goals page.');
-  const knowledge = getWorkspaceKnowledge({});
-  const byId = Object.create(null);
-  knowledge.nodes.forEach(n => { byId[n.id] = n; });
-  const edges = [], add = (source, target, kind, label) => edges.push({source, target, kind, label});
-  const goalNode = 'goal:' + goal.id, itemIds = new Set();
-  goal.items.forEach(i => { itemIds.add('item:' + i.id); add(goalNode, 'item:' + i.id, 'goal', 'serves this goal'); });
-  const proposals = overview.proposals.filter(p => p.goalLink && goalKey(p.goalLink) === goal.key).slice(0, TRACE_LIMIT)
-    .map(p => {
-      const node = {id: 'proposal:' + p.id, type: 'proposal', recordId: p.id, label: p.title,
-        status: p.status, kind: p.kind, pipelineId: p.pipelineId};
-      add(goalNode, node.id, 'goal', 'proposed for this goal');
-      if (p.pipelineId && byId['item:' + p.pipelineId]) {
-        itemIds.add('item:' + p.pipelineId);
-        add(node.id, 'item:' + p.pipelineId, 'proposal', p.kind === 'Missing link' ? 'linked this item' : 'became this item');
-      }
-      return node;
-    });
-  const items = [...itemIds].map(i => byId[i]).filter(Boolean).slice(0, TRACE_LIMIT);
-  const decisions = [], documents = [], seenDocs = new Set();
-  knowledge.edges.forEach(e => {
-    if (e.label.indexOf('decision') >= 0 && itemIds.has(e.source) && byId[e.target] && decisions.length < TRACE_LIMIT) {
-      decisions.push(byId[e.target]); add(e.source, e.target, 'item', e.label);
-    }
-  });
-  const decisionIds = new Set(decisions.map(d => d.id));
-  knowledge.edges.forEach(e => {
-    const fromItem = e.label === 'document for' && itemIds.has(e.target);
-    const evidence = e.label === 'evidence' && decisionIds.has(e.source);
-    if (!fromItem && !evidence) return;
-    const docId = fromItem ? e.source : e.target;
-    if (!byId[docId]) return;
-    if (!seenDocs.has(docId) && documents.length < TRACE_LIMIT) { seenDocs.add(docId); documents.push(byId[docId]); }
-    if (seenDocs.has(docId)) add(fromItem ? e.target : e.source, docId, 'doc', fromItem ? 'document for' : 'evidence');
-  });
-  const pick = n => ({id: n.id, type: n.type, recordId: n.recordId || n.pipelineId || '', label: n.label, status: n.status || '',
-    documentType: n.documentType || '', url: n.url || '', pipelineId: n.pipelineId || ''});
-  const nodes = [{id: goalNode, type: 'goal', label: goal.name, status: goal.state, tool: goal.tool, link: goal.link,
-    due: goal.due, done: goal.counts.done, total: goal.items.length}]
-    .concat(proposals, items.map(pick), decisions.map(pick), documents.map(pick));
-  const present = new Set(nodes.map(n => n.id));
-  return {goal: {id: goal.id, name: goal.name, tool: goal.tool, link: goal.link, due: goal.due, state: goal.state,
-    done: goal.counts.done, total: goal.items.length},
-    nodes, edges: edges.filter(e => present.has(e.source) && present.has(e.target))};
 }

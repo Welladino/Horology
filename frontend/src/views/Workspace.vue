@@ -2,6 +2,8 @@
 import {computed,defineAsyncComponent,nextTick,onMounted,ref,watch} from 'vue'
 import {preview} from '../features/api'
 import {call} from '../features/api'
+import {matchesSearch} from '../features/lists'
+import {loadGoals} from '../features/goals'
 import {useWorkspace} from '../composables/useWorkspace'
 // Pages other than Pipeline and Decisions load when first opened, which keeps the first download small.
 const lazy = loader => defineAsyncComponent({loader, loadingComponent: LoadingState, delay: 150})
@@ -53,8 +55,9 @@ const isCollapsed=name=>collapsed.value[name]??true
 const toggleGroup=name=>{collapsed.value[name]=!isCollapsed(name)}
 watch(area,()=>{collapsed.value={};filters.value=emptyFilters();filter.value='All items'})
 watch([search,filter,activeSection,()=>JSON.stringify(filters.value)],()=>{groupLimits.value={}})
+// Pipeline rows carry the long text search looks in. An older script sends short rows, so it searches for us.
 let searchTimer=0,searchVersion=0
-watch([search,activeSection],()=>{clearTimeout(searchTimer);const version=++searchVersion;fullTextIds.value=[];if(activeSection.value!=='Pipeline'||!search.value.trim())return;searchTimer=setTimeout(async()=>{try{const ids=await call('searchPipelineItems',search.value);if(version===searchVersion)fullTextIds.value=ids}catch(_){}},250)})
+watch([search,activeSection],()=>{clearTimeout(searchTimer);const version=++searchVersion;fullTextIds.value=[];if(activeSection.value!=='Pipeline'||!search.value.trim()||rows.value[0]?.searchText)return;searchTimer=setTimeout(async()=>{try{const ids=await call('searchPipelineItems',search.value);if(version===searchVersion)fullTextIds.value=ids}catch(_){}},250)})
 // The filters follow each register's own columns: the Pipeline's Master, and the Decision Register's.
 const pipelineFilters=[['Domain','Domain'],['Type','Type'],['Status','Status'],['Entity','Entity'],['Agent status','Agent status'],['Agent type','Agent type'],['Run location','Run location'],['Stage','Stage']]
 const decisionFilters=[['Domain','domain'],['Entity','entity'],['Review stage','stage'],['Status','status']]
@@ -72,7 +75,7 @@ const proposedDecisions = computed(()=>rows.value.filter(r=>String(r.status||'')
 const visible = computed(()=>rows.value.filter(row=> {
   const matches = [row.ID || row.id,row.Title || row.title,row.Status || row.status,row.Domain || row.domain,row['Agent type'],row.summary]
     .join(' ').toLowerCase().includes(search.value.toLowerCase())
-  const fullText=area.value==='Pipeline'&&fullTextIds.value.includes(row.ID)
+  const fullText=area.value==='Pipeline'&&(row.searchText?matchesSearch(row,search.value):fullTextIds.value.includes(row.ID))
   return (matches||fullText) && quickMatch(row) && filterDefs.value.every(([label,field])=>!filters.value[label]||String(row[field]||'').trim()===filters.value[label])
 }))
 const decisionStatuses=computed(()=>[...new Set(rows.value.map(row=>String(row.status||'').trim()).filter(Boolean))].sort((a,b)=>a.toLowerCase()==='proposed'?-1:b.toLowerCase()==='proposed'?1:a.localeCompare(b)))
@@ -84,7 +87,7 @@ const knowledgeFocus=ref('')
 const KNOWLEDGE_PAGES=['entities','documents'],knowledgePage=ref('')
 // Goals opens on its landing page; Goals and Proposals are pages under it (#goals/goals, #goals/proposals).
 const GOALS_PAGES=['goals','proposals','activity'],goalsPageOk=id=>GOALS_PAGES.includes(id)||/^trace-g[0-9a-z]{1,12}$/.test(id||''),goalsPage=ref(''),goalsWaiting=ref(0)
-async function loadGoalsWaiting(){try{const g=await call('getGoalsOverview',{});goalsWaiting.value=(g.proposals||[]).filter(p=>p.status==='Proposed').length}catch(_){}}
+async function loadGoalsWaiting(){try{const g=await loadGoals(call);goalsWaiting.value=(g.proposals||[]).filter(p=>p.status==='Proposed').length}catch(_){}}
 const traceId=computed(()=>!detail.value||creating.value||editing.value?'':area.value==='Pipeline'?(detail.value.ID?'item:'+detail.value.ID:''):(detail.value.id||requestedId.value?'decision:'+(detail.value.id||requestedId.value):''))
 function trace(){const id=traceId.value;navigate('Knowledge');knowledgeFocus.value=id}
 function navigate(section,id,push=true) {searchOpen.value=false;activeSheet.value?.close();knowledgeFocus.value='';if(section==='Knowledge'){id=KNOWLEDGE_PAGES.includes(id)?id:'';knowledgePage.value=id}if(section==='Goals'){id=goalsPageOk(id)?id:'';goalsPage.value=id}creating.value=false;editing.value=false;search.value='';filter.value='All items';activeSection.value=section;auxiliarySearch.value='';if(push&&globalThis.history&&globalThis.location?.hash!=='#'+routeHash(section,id))history.pushState(null,'','#'+routeHash(section,id));if(!OTHER_PAGES.includes(section)) load(section,id)}

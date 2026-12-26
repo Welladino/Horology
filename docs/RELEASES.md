@@ -21,6 +21,7 @@ cd google_appscript/pipeline-decisions && npm install && npm run update
 - **One setup command:** `./horology setup` runs the document graph on your computer, keeps its records in your own Neon database and installs the skills. Searching your Drive documents needs your own Google Cloud. Steps: [local install](runbook/setup/local_install.md).
 - **Your own MCP services:** the MCP page now keeps the addresses of the document graph and gateway you run, on your computer or in your own cloud. Nobody asks anyone else for access. After updating, open **MCP** and save your addresses.
 - **Set up is one checklist** of what your Sheets still need, with a button for each fix. The Guide page is gone. The site's articles explain how Horology works.
+- **Lighter script:** most pages are now worked out in the browser from your Sheet rows, so fixes to them arrive with the site. The site still works with a release 1 script, but the release 1 site can't use a release 2 script.
 - **No built-in workspace:** the script no longer contains anyone's Pipeline or web app address. If the workspace says it doesn't know its Pipeline, open the Pipeline and choose **Extensions → Horology → Open Horology workspace** once.
 - **Computer runner:** it uses the document graph address saved on the MCP page. Sign in once more if that service is in the cloud.
 - **Hermes:** set `HOROLOGY_GRAPH_URL` in `hermes/.env` and `hermes/operator/.env`, and `HOROLOGY_GATEWAY_URL` in `hermes/operator/.env` if you use the gateway, before running the bootstrap again.

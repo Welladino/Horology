@@ -3,7 +3,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const assert = require('node:assert/strict');
 const dir = path.join(__dirname, '../src');
-const sources = ['Config.js','FolderRules.js','Folders.js','Registers.js','WebApp.js']
+const sources = fs.readdirSync(dir).filter(name => name.endsWith('.js')).sort()
   .map(name => fs.readFileSync(path.join(dir,name),'utf8')).join('\n');
 const cells = [
   ['Domain','Entity','Kind','Parent','Name','Type','Location','Purpose'],
@@ -31,15 +31,20 @@ const ctx = vm.createContext({console,JSON,Object,Array,String,Error,Drive,
   LockService:{getScriptLock:() => lock}, CacheService:{getUserCache:() => cache}});
 vm.runInContext(sources,ctx);
 vm.runInContext("DECISIONS_CONFIG.WEB_PIPELINE_SHEET_ID = 'pipeline';",ctx);
-const overview = JSON.parse(JSON.stringify(ctx.getFolderOverview()));
-assert.equal(overview.count,2);
-assert.equal(overview.tree.roots[0].children[0].name,'Old');
-assert.deepEqual(writes,[],'browsing must be read-only');
-assert.equal(ctx.getFolderOverview().cachedAt > 0,true,'return visit should use the cached folder tree');
-const check = JSON.parse(JSON.stringify(ctx.checkFoldersAgainstDrive()));
-assert.equal(check.updates.length,1);
-assert.deepEqual(writes,[[3,5,'New']]);
-assert.equal(check.tree.roots[0].children[0].name,'New');
-assert.equal(ctx.getFolderOverview().tree.roots[0].children[0].name,'New','Drive check clears the folder cache');
-assert.ok(lock.released);
-console.log('PASS folder browsing is read-only; explicit Drive check updates Locations and refreshes the tree');
+(async () => {
+  const {folderTree, loadFolders} = await import(path.join(__dirname, '../../../frontend/src/features/lists.js'));
+  const call = async (name, ...args) => JSON.parse(JSON.stringify(ctx[name](...args)));
+  const overview = await loadFolders(call);
+  assert.equal(overview.count,2);
+  assert.equal(overview.tree.roots[0].children[0].name,'Old');
+  assert.deepEqual(writes,[],'browsing must be read-only');
+  const check = await call('checkFoldersAgainstDrive');
+  assert.equal(check.updates.length,1);
+  assert.deepEqual(writes,[[3,5,'New']]);
+  assert.equal(folderTree(check.locations).roots[0].children[0].name,'New');
+  assert.equal((await loadFolders(call)).tree.roots[0].children[0].name,'New','Drive check clears the cached folder rows');
+  assert.ok(lock.released);
+  // A folder whose parent isn't listed is shown on its own, not hidden.
+  assert.equal(folderTree([{Domain:'Shop',Kind:'Subfolder',Parent:'Gone',Name:'Lost'}]).unplaced[0].name,'Lost');
+  console.log('PASS folder browsing is read-only; explicit Drive check updates Locations and refreshes the tree');
+})().catch(error => { console.error(error); process.exit(1); });

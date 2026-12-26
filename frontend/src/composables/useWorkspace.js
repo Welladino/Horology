@@ -1,5 +1,8 @@
 import {ref,onMounted,onUnmounted} from 'vue'
 import {call} from '../features/api'
+import {loadKnowledge,nameEvidence} from '../features/knowledge'
+import {loadPipeline} from '../features/lists'
+import {getCachedView} from '../features/viewCache'
 import {errorText,toast} from './useToasts'
 
 export function useWorkspace() {
@@ -36,9 +39,9 @@ export function useWorkspace() {
         if (pipeline) {
           try {const state = await call('getLocalRunStatus',id); if (seq === generation) worker.value = state}
           catch (_) {if (seq === generation) statusError.value = 'Run status is unavailable. Refresh status to reconnect.'}
-        }
+        } else if (!record.evidence && record.links?.length) nameLinks(record.links, seq)
       } else {
-        const list = await call(pipeline ? 'getPipelineOverview' : 'getReviewDashboard', {fresh})
+        const list = await (pipeline ? loadPipeline(call, fresh) : call('getReviewDashboard', {fresh}))
         if (seq === generation) {
           const next = pipeline ? list.rows : [...list.pending, ...list.recent]
           if (pipeline && list.duplicateIds?.length) toast.warning('Pipeline ID '+list.duplicateIds.join(', ')+
@@ -53,6 +56,14 @@ export function useWorkspace() {
       toast.error(error.value, {action:{label:'Try again', run:() => load(section, id, {fresh:true})}})
     }
     finally { if (seq === generation) {busy.value = false; refreshing.value = false} }
+  }
+  // Names a decision's evidence from the Knowledge records once it is open. Without them the links still work.
+  // Sets the one field, because a new record object would close an open review sheet.
+  async function nameLinks(links, seq) {
+    try {
+      const knowledge = getCachedView('knowledge') || await loadKnowledge(call)
+      if (seq === generation && detail.value) detail.value.evidence = nameEvidence(links, knowledge)
+    } catch (_) { /* the page shows them by site name */ }
   }
   // What a saved review changes on the open decision, so the page reflects it before a reload.
   const recorded = input => ({status:input.action,

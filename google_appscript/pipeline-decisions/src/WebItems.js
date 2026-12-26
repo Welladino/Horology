@@ -13,8 +13,8 @@ function getPipelineFormData() {
   };
 }
 
-// Pipeline list rows: the fields the list shows, filters and sorts by, and a one-line summary.
-// Long text, steps and the edit version come from getPipelineItem when an item is opened.
+// The fields the Pipeline list shows, filters and sorts by (read by Rows.js), and the long text it searches.
+// Steps and the edit version come from getPipelineItem when an item is opened.
 const PIPELINE_LIST_FIELDS = ['ID', 'Title', 'Domain', 'Entity', 'Type', 'Status', 'Stage',
   'Review stage', 'Agent status', 'Agent type', 'Run location', 'Current decision ID', 'Updated'];
 const PIPELINE_TEXT_FIELDS = ['Summary / Why', 'Next step / Research question', 'Revisit trigger'];
@@ -57,30 +57,6 @@ function pipelineDependencies(rows) {
 const GOAL_LINK = 'Goal link';
 function goalLink(data) { return String(data[GOAL_LINK] || '').trim(); }
 
-// Pipeline IDs that appear on more than one Master row. IDs are permanent and must be unique; a
-// duplicate can only come from two writers adding a row at the same moment, so it is reported, not fixed.
-function duplicatePipelineIds(rows) {
-  const seen = Object.create(null);
-  rows.forEach(row => { const id = String(row.data.ID).trim(); if (id) seen[id] = (seen[id] || 0) + 1; });
-  return Object.keys(seen).filter(id => seen[id] > 1);
-}
-
-// Read-only overview for the workspace's Pipeline tab. Every non-empty Master ID is
-// included; browsing an item does not change its stage or agent status.
-function getPipelineOverview(request) {
-  return cachedList('pipelineOverview', !!(request && request.fresh), () => {
-    const master = readPipelineMaster().rows, deps = pipelineDependencies(master);
-    const rows = master.map(row => {
-      const item = {};
-      PIPELINE_LIST_FIELDS.forEach(field => { item[field] = String(row.data[field] || ''); });
-      item.waitingOn = (deps[item.ID] || {}).waitingOn || [];
-      item.summary = snippet(row.data['Summary / Why'] || row.data['Next step / Research question'], 180);
-      return item;
-    });
-    return {rows, duplicateIds: duplicatePipelineIds(master)};
-  });
-}
-
 // One Pipeline item in full, read fresh, with its Steps-tab rows and the version an edit is checked against.
 function getPipelineItem(pipelineId) {
   const id = String(pipelineId == null ? '' : pipelineId).trim();
@@ -100,19 +76,6 @@ function getPipelineItem(pipelineId) {
   // Steps-tab rows only: an older numbered Next step is already shown as the Next step text.
   item.steps = plannedSteps(id, readTab(sheetId, 'Steps', ['Pipeline ID', 'Step', 'Task']), '');
   return item;
-}
-
-// IDs of the items whose list fields or long text contain every word of the query. The
-// list searches its own fields at once; this adds matches in the text it does not carry.
-function searchPipelineItems(query) {
-  const words = String(query == null ? '' : query).toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return [];
-  if (words.join(' ').length > 120) throw Error('The search is too long.');
-  return readPipelineMaster().rows.filter(row => {
-    const text = [...PIPELINE_LIST_FIELDS, ...PIPELINE_TEXT_FIELDS]
-      .map(field => String(row.data[field] || '')).join('\n').toLowerCase();
-    return words.every(word => text.includes(word));
-  }).map(row => String(row.data.ID));
 }
 
 // Domain and Entity can change here; existing Drive documents stay where they were saved.

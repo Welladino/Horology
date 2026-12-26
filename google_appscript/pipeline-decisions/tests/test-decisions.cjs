@@ -304,12 +304,6 @@ test('web review lists current proposals and recent decisions without adding tab
   assert.equal(record.links.length, 1);
   assert.equal(record.editable, true);
   assert.equal(w.ctx.getDecisionReview('3').editable, false);
-  // Evidence links that are Document Index documents are named from the Knowledge records.
-  assert.deepEqual(JSON.parse(JSON.stringify(record.evidence)), [{url:'https://docs.google.com/document/d/evidence-memo-1/edit'}]);
-  w.ctx.getWorkspaceKnowledge = () => ({nodes:[{type:'document',id:'document:D-1',label:'Evidence memo',documentType:'Research',
-    url:'https://docs.google.com/document/d/evidence-memo-1/edit'}]});
-  assert.deepEqual(JSON.parse(JSON.stringify(w.ctx.getDecisionReview('1').evidence)),
-    [{url:'https://docs.google.com/document/d/evidence-memo-1/edit',title:'Evidence memo',type:'Research',recordId:'document:D-1'}]);
   assert.throws(() => w.ctx.getDecisionReview('99'), /Expected one Decision ID 99; found 0/);
 });
 test('lists are cached briefly, in chunks under 100 KB, and Refresh reads the sheets again', () => {
@@ -324,17 +318,11 @@ test('lists are cached briefly, in chunks under 100 KB, and Refresh reads the sh
   for (let i = 0; i < 400; i++)
     w.pipeline.rows.push([String(100 + i), 'Item ' + i + ' – ' + '€'.repeat(150), 'Inbox', 'Stage 0', '', 'No action',
       'Codex', '', '', '', 'Horology', '', 'Idea', 'Local', 'Ünïcode reason '.repeat(30), '']);
-  const fresh = w.ctx.getPipelineOverview({fresh: true});
-  assert.equal(fresh.rows.length, 402);
-  assert.ok(Object.keys(w.cache.store).filter(k => k.startsWith('pipelineOverview:')).length > 1);
-  assert.equal(w.ctx.getPipelineOverview().rows.length, 402);
-  assert.ok(w.ctx.getPipelineOverview().cachedAt > 0);
-});
-test('the overview reports Pipeline IDs used on more than one row', () => {
-  const w = webWorkbooks();
-  assert.deepEqual([...w.ctx.getPipelineOverview({fresh: true}).duplicateIds], []);
-  w.pipeline.rows.push([...w.pipeline.rows[1]]);
-  assert.deepEqual([...w.ctx.getPipelineOverview({fresh: true}).duplicateIds], [String(w.pipeline.rows[1][0])]);
+  const pipeline = fresh => w.ctx.getRows({tables: ['pipeline'], fresh}).tables.pipeline;
+  assert.equal(pipeline(true).rows.length, 402);
+  assert.ok(Object.keys(w.cache.store).filter(k => k.startsWith('rows:pipeline:')).length > 1);
+  assert.equal(pipeline().rows.length, 402);
+  assert.ok(pipeline().cachedAt > 0);
 });
 test('the goal link is read from Goal link', () => {
   const w = webWorkbooks();
@@ -360,30 +348,6 @@ function goalWorkbooks() {
   w.pipeline.rows[2].push('','','','','');
   return w;
 }
-test('the Goals page groups items and proposals by Goal link, named from the Goals tab', () => {
-  const w = goalWorkbooks(), view = w.ctx.getGoalsOverview({fresh: true});
-  const goals = JSON.parse(JSON.stringify(view.goals));
-  assert.equal(goals.length, 1);
-  assert.equal(goals[0].name, 'Launch onboarding');
-  assert.equal(goals[0].named, true);
-  assert.equal(goals[0].tool, 'ClickUp task');
-  assert.equal(goals[0].due, '31/01/2027');
-  assert.deepEqual(goals[0].items.map(i => i.id), ['14']);
-  assert.equal(goals[0].counts.waiting, 1);
-  assert.equal(goals[0].proposals, 1);
-  assert.match(goals[0].attention, /waits on your decision/);
-  // The Notion goal has no items yet, so its proposal counts as no-goal work; #22 is Completed.
-  assert.equal(view.noGoal.count, 0);
-  assert.equal(view.noGoal.waiting, 2);
-  assert.deepEqual(view.proposals.map(p => p.id), ['9','8','7','5']);
-  const gap = view.proposals.find(p => p.id === '7');
-  assert.equal(gap.label, 'P-7');
-  assert.equal(gap.goalName, 'Launch onboarding');
-  assert.equal(gap.evidence[0].url, 'https://docs.google.com/document/d/doc212/edit');
-  assert.equal(gap.evidence[1].url, '');
-  assert.equal(w.ctx.goalTool(GOAL_B), 'Notion page');
-  assert.equal(view.hasProposalsTab, true);
-});
 test('approving a Gap adds an Inbox item with its Goal link and records the new Pipeline ID', () => {
   const w = goalWorkbooks();
   const done = w.ctx.decideProposal({id: '7', action: 'approve', edits: {Title: 'Draft the onboarding email sequence'}});
@@ -422,16 +386,13 @@ test('a Goal link must be one https address', () => {
   assert.match(w.ctx.goalLinkError('javascript:alert(1)'), /https/);
   assert.match(w.ctx.goalLinkError('https://a b'), /https/);
 });
-test('a workbook without the Proposals tab shows goals and no proposals', () => {
-  const w = webWorkbooks(), view = w.ctx.getGoalsOverview({fresh: true});
-  assert.equal(view.proposals.length, 0);
-  assert.equal(view.hasProposalsTab, false);
-  assert.throws(() => w.ctx.decideProposal({id: '1', action: 'approve'}), /no Proposals tab/);
+test('a proposal can\'t be decided in a workbook without the Proposals tab', () => {
+  assert.throws(() => webWorkbooks().ctx.decideProposal({id: '1', action: 'approve'}), /no Proposals tab/);
 });
 test('every write from the page clears the cached lists', () => {
   const w = webWorkbooks();
-  const fill = () => { w.ctx.getReviewDashboard(); w.ctx.getPipelineOverview(); assert.ok(w.cache.store.reviewDashboard && w.cache.store.pipelineOverview); };
-  const cleared = () => assert.ok(!w.cache.store.reviewDashboard && !w.cache.store.pipelineOverview);
+  const fill = () => { w.ctx.getReviewDashboard(); w.ctx.getRows({tables: ['pipeline']}); assert.ok(w.cache.store.reviewDashboard && w.cache.store['rows:pipeline']); };
+  const cleared = () => assert.ok(!w.cache.store.reviewDashboard && !w.cache.store['rows:pipeline']);
   fill();
   w.ctx.submitDecisionReview({decisionId:'1',version:w.ctx.getDecisionReview('1').version,action:'rework',note:'More detail.'});
   cleared(); fill();
@@ -604,19 +565,9 @@ test('web item form enforces ChatGPT Work Cloud-only and Hermes Local-only', () 
     'Agent status':'Ready','Agent type':'Hermes','Run location':'Local',
     'Next step / Research question':'Run locally'}).stage,'Stage 1');
 });
-test('Pipeline overview includes every Master row as a light list row and makes no writes', () => {
+test('an opened Pipeline item has its full text and its place in the sheet, and makes no writes', () => {
   const w = webWorkbooks();
   w.pipeline.rows[1][14] = 'Why it matters.\n\n' + 'A long reason. '.repeat(40);
-  w.pipeline.rows[2][9] = 'Only a next step';
-  const rows = w.ctx.getPipelineOverview().rows;
-  assert.equal(rows.length,2);
-  assert.equal(rows[0].ID,'14');
-  assert.equal(rows[1].Status,'Completed');
-  assert.ok(rows[0].summary.startsWith('Why it matters. A long reason.') && rows[0].summary.endsWith('…'));
-  assert.ok(rows[0].summary.length <= 181);
-  assert.equal(rows[1].summary,'Only a next step');
-  for (const field of ['Summary / Why','Next step / Research question','Revisit trigger','steps','version'])
-    assert.equal(field in rows[0], false, field);
   const item = w.ctx.getPipelineItem('14');
   assert.match(item.sheetUrl,/gid=2040100901&range=A2$/);
   assert.match(item['Summary / Why'],/^Why it matters\.\n\n/);
@@ -627,24 +578,13 @@ test('Pipeline overview includes every Master row as a light list row and makes 
 test('Depends on gives each item what it waits on and what needs it; a Completed item is no longer waited on', () => {
   const w = webWorkbooks();
   w.pipeline.rows[0].push('Depends on'); w.pipeline.rows[1].push('#22, 99; 14'); w.pipeline.rows[2].push('');
-  const rows = w.ctx.getPipelineOverview().rows;
-  assert.deepEqual([...rows[0].waitingOn], ['99'], 'Completed 22 is done; 99 has no row; itself is ignored');
-  assert.deepEqual([...rows[1].waitingOn], []);
   const item = JSON.parse(JSON.stringify(w.ctx.getPipelineItem('14')));
+  assert.deepEqual(item.waitingOn, ['99'], 'Completed 22 is done; 99 has no row; itself is ignored');
   assert.deepEqual(item.dependsOn, [{id:'22', title:'Audience lists', status:'Completed'}, {id:'99', title:'Not in the Pipeline', status:''}]);
   assert.deepEqual(JSON.parse(JSON.stringify(w.ctx.getPipelineItem('22'))).neededBy,
     [{id:'14', title:'TF-IDF and SERP-grounded drafting', status:'Awaiting decision'}]);
   assert.deepEqual([...webWorkbooks().ctx.getPipelineItem('14').waitingOn], [], 'a Pipeline without the column has no dependencies');
   assert.equal(w.pipeline.writes.length, 0);
-});
-test('Pipeline search finds items by words in their long text, which the list does not carry', () => {
-  const w = webWorkbooks();
-  w.pipeline.rows[2][15] = 'Revisit when a pilot asks for Postmark sending.';
-  assert.deepEqual([...w.ctx.searchPipelineItems('postmark PILOT')],['22']);
-  assert.deepEqual([...w.ctx.searchPipelineItems('audience')],['22']);
-  assert.deepEqual([...w.ctx.searchPipelineItems('postmark beginners')],[]);
-  assert.deepEqual([...w.ctx.searchPipelineItems('  ')],[]);
-  assert.throws(() => w.ctx.searchPipelineItems('x'.repeat(121)),/too long/);
 });
 
 test('An opened Pipeline item has its Steps-tab rows in order, and none without a tab', () => {
@@ -784,29 +724,12 @@ test('a row whose ID disappeared or is duplicated is not written', () => {
   assert.equal(w.pipeline.writes.length, 0);
 });
 
-test('a goal is done once every item is finished, or once its tool says so', () => {
-  const w = goalWorkbooks();
-  let goal = w.ctx.getGoalsOverview({fresh: true}).goals[0];
-  assert.equal(goal.state, 'open');
-  assert.match(goal.id, /^g[0-9a-z]+$/);
-  assert.equal(w.ctx.getGoalsOverview({fresh: true}).goals[0].id, goal.id);
-  assert.deepEqual(JSON.parse(JSON.stringify(goal.domains)), ['Article Aggregator']);
-  w.pipeline.rows[1][2] = 'Completed';
-  goal = w.ctx.getGoalsOverview({fresh: true}).goals[0];
-  assert.equal(goal.state, 'done');
-  assert.equal(goal.attention, '');
-  w.pipeline.rows[1][2] = 'Researching';
-  w.books.P.Goals.rows[1][3] = 'Complete';
-  goal = w.ctx.getGoalsOverview({fresh: true}).goals[0];
-  assert.equal(goal.state, 'done');
-  assert.equal(goal.attention, '');
-});
 
 // Activity and the trace read two more registers: the Agent Register and the Document Index.
 const day = offset => { const d = new Date(); d.setDate(d.getDate() - offset);
   return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear(); };
 function activityWorkbooks() {
-  const w = goalWorkbooks(), fetched = [];
+  const w = goalWorkbooks();
   w.books.P.Registers.rows.push(['Agent Register', 'https://docs.google.com/spreadsheets/d/A/edit'],
     ['Document Index', 'https://docs.google.com/spreadsheets/d/I/edit']);
   w.books.A = {Watchers: sheet([['ID','Name','Type','Domain','Entity','Goal link','What to watch','Agent reference','Report folder',
@@ -820,55 +743,134 @@ function activityWorkbooks() {
     ['D-2', 'Technology watch — ' + day(0), 'https://docs.google.com/document/d/techwatch-report-0002/edit', '', 'Report', ''],
     ['D-3', 'Onboarding research', 'https://docs.google.com/document/d/onboarding-research-03/edit', '14', 'Research', ''],
     ['D-4', 'Unknown agent — ' + day(1), 'https://docs.google.com/document/d/unknown-report-00004/edit', '', 'Report', '']])};
-  Object.assign(w.ctx, {
-    Utilities: {formatDate: d => String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear()},
-    Session: {getScriptTimeZone: () => 'UTC'}, ScriptApp: {getOAuthToken: () => 'token'},
-    UrlFetchApp: {fetch: url => { fetched.push(url); return {getResponseCode: () => 200,
-      getContentText: () => 'Technology watch\nNeeds your attention: a spec release changes OAuth scopes.\nTwo finds worth reading.'}; }}});
-  return Object.assign(w, {fetched});
+  return w;
 }
-test('Activity lists scheduled agents with their reports, proposals and whether each is on time', () => {
-  const w = activityWorkbooks(), view = JSON.parse(JSON.stringify(w.ctx.getGoalsActivity({fresh: true})));
-  const byName = Object.fromEntries(view.agents.map(a => [a.name, a]));
-  assert.equal(byName['Technology watch'].state, 'ontime');
-  assert.equal(byName['Competitor pricing'].state, 'overdue');
-  assert.equal(byName['Competitor pricing'].overdueDays, 5);
-  assert.equal(byName['Competitor pricing'].goalName, 'Launch onboarding');
-  assert.equal(byName.Planner.state, 'paused');
-  // The strategist writes no report; its last run is the newest Read on date, and its proposals come from Source.
-  assert.equal(byName.Strategist.lastDate, STRATEGIST_READ_ON);
-  assert.equal(byName.Strategist.proposals, 3);
-  assert.equal(byName.Strategist.waiting, 2);
-  // Only titles that name a known agent are reports, newest first; the app never opens them.
-  assert.deepEqual(view.reports.map(r => r.agent), ['Technology watch', 'Competitor pricing']);
-  assert.equal(w.fetched.length, 0);
-  assert.equal(view.metrics.overdue, 1);
-  assert.equal(view.metrics.paused, 1);
-  assert.equal(w.ctx.scheduleDays('Weekdays'), 3);
-  assert.equal(w.ctx.scheduleDays('every other blue moon'), null);
-});
-test('Activity says so when the Registers tab has no Agent Register', () => {
-  const w = goalWorkbooks();
-  const view = w.ctx.getGoalsActivity({fresh: true});
-  assert.equal(view.agents.length, 0);
-  assert.match(view.warnings[0], /no Agent Register row/);
-});
-test('a goal trace links the goal to its proposals, items, decisions and documents', () => {
-  const w = activityWorkbooks();
-  const id = w.ctx.getGoalsOverview({fresh: true}).goals[0].id;
-  const trace = JSON.parse(JSON.stringify(w.ctx.getGoalTrace({id})));
-  assert.equal(trace.goal.name, 'Launch onboarding');
-  assert.deepEqual(trace.nodes.map(n => n.id),
-    ['goal:' + id, 'proposal:7', 'proposal:5', 'item:14', 'decision:1', 'document:D-3']);
-  const edge = (s, t) => trace.edges.find(e => e.source === s && e.target === t);
-  assert.equal(edge('goal:' + id, 'item:14').kind, 'goal');
-  assert.equal(edge('item:14', 'decision:1').kind, 'item');
-  assert.equal(edge('item:14', 'document:D-3').kind, 'doc');
-  assert.throws(() => w.ctx.getGoalTrace({id: 'gnothere'}), /no longer linked/);
-  assert.throws(() => w.ctx.getGoalTrace({id: '../x'}), /Choose a goal/);
-  // Knowledge shows the item's goal so its drawer can open the trace.
-  const item = w.ctx.getWorkspaceKnowledge({fresh: true}).nodes.find(n => n.id === 'item:14');
-  assert.equal(item.goal.id, id);
-});
 
-console.log(passed + ' tests passed');
+// The pages are worked out on the site, from the rows the script sends.
+(async () => {
+  const site = name => import(path.join(__dirname, '../../../frontend/src/features/' + name + '.js'));
+  const [goals, lists, {buildKnowledge, goalTrace, nameEvidence}] = await Promise.all(['goals', 'lists', 'knowledge'].map(site));
+  const rows = (w, ...tables) => JSON.parse(JSON.stringify(w.ctx.getRows({tables, fresh: true}).tables));
+  const pipelineList = w => lists.buildPipeline(rows(w, 'pipeline'));
+  const goalsPage = w => goals.buildGoals(rows(w, 'pipeline', 'goals', 'proposals'));
+  const activityPage = w => goals.buildActivity(rows(w, 'pipeline', 'goals', 'proposals', 'watchers', 'documents'));
+
+  test('the Pipeline list has every Master row, a one-line summary, what it waits on, and search over the long text', () => {
+    const w = webWorkbooks();
+    w.pipeline.rows[1][14] = 'Why it matters.\n\n' + 'A long reason. '.repeat(40);
+    w.pipeline.rows[2][9] = 'Only a next step';
+    w.pipeline.rows[2][15] = 'Revisit when a pilot asks for Postmark sending.';
+    w.pipeline.rows[0].push('Depends on'); w.pipeline.rows[1].push('#22, 99; 14'); w.pipeline.rows[2].push('');
+    const list = pipelineList(w).rows, found = query => list.filter(row => lists.matchesSearch(row, query)).map(row => row.ID);
+    assert.deepEqual(list.map(row => [row.ID, row.Status]), [['14', 'Awaiting decision'], ['22', 'Completed']]);
+    assert.ok(list[0].summary.startsWith('Why it matters. A long reason.') && list[0].summary.endsWith('…') && list[0].summary.length <= 181);
+    assert.equal(list[1].summary, 'Only a next step');
+    assert.deepEqual(list.map(row => row.waitingOn), [['99'], []], 'Completed 22 is done; 99 has no row; itself is ignored');
+    assert.deepEqual(found('postmark PILOT'), ['22']);
+    assert.deepEqual(found('audience'), ['22']);
+    assert.deepEqual(found('postmark beginners'), []);
+    assert.equal(w.pipeline.writes.length, 0);
+  });
+  test('the overview reports Pipeline IDs used on more than one row', () => {
+    const w = webWorkbooks();
+    assert.deepEqual([...pipelineList(w).duplicateIds], []);
+    w.pipeline.rows.push([...w.pipeline.rows[1]]);
+    assert.deepEqual([...pipelineList(w).duplicateIds], [String(w.pipeline.rows[1][0])]);
+  });
+
+  test('the Goals page groups items and proposals by Goal link, named from the Goals tab', () => {
+    const w = goalWorkbooks(), view = goalsPage(w);
+    assert.equal(view.goals.length, 1);
+    assert.equal(view.goals[0].name, 'Launch onboarding');
+    assert.equal(view.goals[0].named, true);
+    assert.equal(view.goals[0].tool, 'ClickUp task');
+    assert.equal(view.goals[0].due, '31/01/2027');
+    assert.deepEqual(view.goals[0].items.map(i => i.id), ['14']);
+    assert.equal(view.goals[0].counts.waiting, 1);
+    assert.equal(view.goals[0].proposals, 1);
+    assert.match(view.goals[0].attention, /waits on your decision/);
+    // The Notion goal has no items yet, so its proposal counts as no-goal work; #22 is Completed.
+    assert.equal(view.noGoal.count, 0);
+    assert.equal(view.noGoal.waiting, 2);
+    assert.deepEqual(view.proposals.map(p => p.id), ['9','8','7','5']);
+    const gap = view.proposals.find(p => p.id === '7');
+    assert.equal(gap.label, 'P-7');
+    assert.equal(gap.goalName, 'Launch onboarding');
+    assert.equal(gap.evidence[0].url, 'https://docs.google.com/document/d/doc212/edit');
+    assert.equal(gap.evidence[1].url, '');
+    assert.equal(goals.goalTool(GOAL_B), 'Notion page');
+    assert.equal(view.hasProposalsTab, true);
+  });
+
+  test('a goal is done once every item is finished, or once its tool says so', () => {
+    const w = goalWorkbooks();
+    let goal = goalsPage(w).goals[0];
+    assert.equal(goal.state, 'open');
+    assert.match(goal.id, /^g[0-9a-z]+$/);
+    assert.equal(goalsPage(w).goals[0].id, goal.id);
+    assert.deepEqual(JSON.parse(JSON.stringify(goal.domains)), ['Article Aggregator']);
+    w.pipeline.rows[1][2] = 'Completed';
+    goal = goalsPage(w).goals[0];
+    assert.equal(goal.state, 'done');
+    assert.equal(goal.attention, '');
+    w.pipeline.rows[1][2] = 'Researching';
+    w.books.P.Goals.rows[1][3] = 'Complete';
+    goal = goalsPage(w).goals[0];
+    assert.equal(goal.state, 'done');
+    assert.equal(goal.attention, '');
+  });
+
+  test('Activity lists scheduled agents with their reports, proposals and whether each is on time', () => {
+    const w = activityWorkbooks(), view = activityPage(w);
+    const byName = Object.fromEntries(view.agents.map(a => [a.name, a]));
+    assert.equal(byName['Technology watch'].state, 'ontime');
+    assert.equal(byName['Competitor pricing'].state, 'overdue');
+    assert.equal(byName['Competitor pricing'].overdueDays, 5);
+    assert.equal(byName['Competitor pricing'].goalName, 'Launch onboarding');
+    assert.equal(byName.Planner.state, 'paused');
+    // The strategist writes no report; its last run is the newest Read on date, and its proposals come from Source.
+    assert.equal(byName.Strategist.lastDate, STRATEGIST_READ_ON);
+    assert.equal(byName.Strategist.proposals, 3);
+    assert.equal(byName.Strategist.waiting, 2);
+    // Only titles that name a known agent are reports, newest first; the app never opens them.
+    assert.deepEqual(view.reports.map(r => r.agent), ['Technology watch', 'Competitor pricing']);
+    assert.equal(view.metrics.overdue, 1);
+    assert.equal(view.metrics.paused, 1);
+    assert.equal(goals.scheduleDays('Weekdays'), 3);
+    assert.equal(goals.scheduleDays('every other blue moon'), null);
+  });
+
+  test('Activity says so when the Registers tab has no Agent Register', () => {
+    const w = goalWorkbooks();
+    const view = activityPage(w);
+    assert.equal(view.agents.length, 0);
+    assert.match(view.warnings[0], /no Agent Register row/);
+  });
+  test('a workbook without the Proposals tab shows goals and no proposals', () => {
+    const view = goalsPage(webWorkbooks());
+    assert.equal(view.proposals.length, 0);
+    assert.equal(view.hasProposalsTab, false);
+  });
+  test('a goal trace links the goal to its proposals, items, decisions and documents', () => {
+    const w = activityWorkbooks(), overview = goalsPage(w), id = overview.goals[0].id;
+    const knowledge = buildKnowledge(rows(w, 'pipeline', 'goals', 'proposals', 'decisions', 'documents'));
+    const trace = goalTrace(overview, knowledge, id);
+    assert.equal(trace.goal.name, 'Launch onboarding');
+    assert.deepEqual(trace.nodes.map(n => n.id),
+      ['goal:' + id, 'proposal:7', 'proposal:5', 'item:14', 'decision:1', 'document:D-3']);
+    const edge = (s, t) => trace.edges.find(e => e.source === s && e.target === t);
+    assert.equal(edge('goal:' + id, 'item:14').kind, 'goal');
+    assert.equal(edge('item:14', 'decision:1').kind, 'item');
+    assert.equal(edge('item:14', 'document:D-3').kind, 'doc');
+    assert.throws(() => goalTrace(overview, knowledge, 'gnothere'), /no longer linked/);
+    // Knowledge shows the item's goal so its drawer can open the trace.
+    assert.equal(knowledge.nodes.find(n => n.id === 'item:14').goal.id, id);
+  });
+  test('evidence links that are Document Index documents are named', () => {
+    const url = 'https://docs.google.com/document/d/evidence-memo-1/edit';
+    const knowledge = {nodes: [{type: 'document', id: 'document:D-1', label: 'Evidence memo', documentType: 'Research', url}]};
+    assert.deepEqual(nameEvidence([url, 'https://example.org/x'], knowledge),
+      [{url, title: 'Evidence memo', type: 'Research', recordId: 'document:D-1'}, {url: 'https://example.org/x'}]);
+  });
+  console.log(passed + ' tests passed');
+})().catch(error => { console.error(error); process.exit(1); });

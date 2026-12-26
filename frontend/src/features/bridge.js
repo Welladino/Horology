@@ -78,5 +78,5 @@ export async function bridgeCall(fn, args, signal) {
     globalThis.dispatchEvent?.(new Event('horology:signed-out'))
     throw new SignedOut('Your session ended. Sign in again.')
   }
-  throw Error(result?.message || messages[result?.error] || 'Your workspace refused the request.')
+  throw Object.assign(Error(result?.message || messages[result?.error] || 'Your workspace refused the request.'), {code: result?.error})
 }

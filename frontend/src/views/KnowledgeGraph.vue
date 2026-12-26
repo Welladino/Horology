@@ -11,6 +11,8 @@ import KnowledgeLaneGraph from '../components/knowledge/KnowledgeLaneGraph.vue'
 import KnowledgeSync from '../components/knowledge/KnowledgeSync.vue'
 import EntityMap from '../components/knowledge/EntityMap.vue'
 import {getCachedView,setCachedView} from '../features/viewCache'
+import {loadEntityMap} from '../features/entityMap'
+import {loadKnowledge} from '../features/knowledge'
 import {pending as graphPending,problem as graphProblem,statusOf} from '../features/graphSync'
 import {SPARE,TYPE_COLOURS} from '../features/entityTypes'
 import {errorText,toast} from '../composables/useToasts'
@@ -76,7 +78,7 @@ async function loadGraph(){try{graph.value=await call('getGraphSync')}catch(e){t
 // leaves the card without numbers.
 const entityMap=ref(null)
 async function loadSummaries(){
-  const [map,sync]=await Promise.allSettled([call('getEntityMap'),call('getGraphSync')])
+  const [map,sync]=await Promise.allSettled([loadEntityMap(call),call('getGraphSync')])
   if(map.status==='fulfilled')entityMap.value=map.value
   if(sync.status==='fulfilled')graph.value=sync.value
 }
@@ -108,7 +110,7 @@ async function setGraphInclusion(include){
 }
 function onKeydown(event){if(!selectedId.value)return;if(event.key==='Escape'){event.preventDefault();close();return}if(event.key!=='Tab')return;const focusables=[...drawer.value.querySelectorAll('button:not(:disabled),a[href],[tabindex="0"]')];const first=focusables[0],last=focusables.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}}
 watch(()=>props.searchQuery,()=>{groupLimits.value={}})
-async function load(fresh=false){const existing=getCachedView('knowledge');loading.value=!existing;refreshing.value=!!existing;error.value='';try{const result=await call('getWorkspaceKnowledge',{fresh});data.value=result;setCachedView('knowledge',result);if(pendingOpen){const id=pendingOpen;pendingOpen='';openRecord(id)}if(selectedId.value&&!result.nodes.some(node=>node.id===selectedId.value))selectedId.value=''}catch(e){error.value=e?.message||String(e)||'Could not load workspace relationships.';toast.error(error.value,{action:{label:'Try again',run:()=>load(true)}})}finally{loading.value=false;refreshing.value=false}}
+async function load(fresh=false){const existing=getCachedView('knowledge');loading.value=!existing;refreshing.value=!!existing;error.value='';try{const result=await loadKnowledge(call,fresh);data.value=result;setCachedView('knowledge',result);if(pendingOpen){const id=pendingOpen;pendingOpen='';openRecord(id)}if(selectedId.value&&!result.nodes.some(node=>node.id===selectedId.value))selectedId.value=''}catch(e){error.value=e?.message||String(e)||'Could not load workspace relationships.';toast.error(error.value,{action:{label:'Try again',run:()=>load(true)}})}finally{loading.value=false;refreshing.value=false}}
 // Phones: Entities and Documents have their own dock, with their filters.
 const dock=computed(()=>[
   {label:'Entities',icon:PhGraph,run:()=>emit('page','entities')},

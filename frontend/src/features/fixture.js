@@ -11,8 +11,13 @@ const items = [
     'Agent type':'Claude Code', 'Agent status':'Ready', 'Run location':'Local', URL:'https://example.org/collection'},
   {ID:'42', Title:'Review the editorial calendar', Domain:'Editorial', Status:'Awaiting decision', Stage:'Stage 2', Type:'Plan',
     'Agent status':'No action', 'Current decision ID':'7', 'Summary / Why':'Choose the publication cadence for the next series.\n\nThe last series ran weekly and two pieces slipped because editing could not keep up. Writers have asked for a steadier rhythm.',
-    'Next step / Research question':'Agree a cadence the editors can sustain.\nDone when:\n1. The cadence is chosen and recorded as a decision.\n2. The calendar for the next three months is drafted.\n3. Writers have confirmed their slots.\n\n05/12/2026 progress:\n- Editing capacity measured at about 6 hours a piece.\n- Two writers confirmed for the first month.\nStill open: confirm the third writer.'}
+    'Next step / Research question':'Agree a cadence the editors can sustain.\nDone when:\n1. The cadence is chosen and recorded as a decision.\n2. The calendar for the next three months is drafted.\n3. Writers have confirmed their slots.\n\n05/12/2026 progress:\n- Editing capacity measured at about 6 hours a piece.\n- Two writers confirmed for the first month.\nStill open: confirm the third writer.'},
+  // Finished items, so one goal shows as Done.
+  ...[['31','Write the setup guide'],['34','Record the demo video']].map(([ID,Title]) => ({ID, Title, Domain:'Horology', Entity:'', Type:'Plan', Status:'Completed',
+    Stage:'Stage 4', 'Agent status':'No action', 'Agent type':'Codex', 'Run location':'Local', 'Goal link':'https://app.clickup.com/t/86docs'}))
 ]
+// Dates in the sample data are counted back from today, so schedules and ages stay believable.
+const daysAgo = n => { const d = new Date(Date.now()-n*86400000), pad = x => String(x).padStart(2,'0'); return pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear() }
 // Earlier decisions, so the Decisions list, board and filters have something to show in preview.
 const pastDecisions = [
   {id:'3',pipelineId:'38',title:'Newsletter platform choice',domain:'Editorial',entity:'',stage:'Investigation proposal',status:'Accepted',question:'Which email platform should the newsletters use?',editable:false,date:'02/12/2026'},
@@ -83,19 +88,6 @@ const setupView = () => {
   const status = {...JSON.parse(JSON.stringify(setup)), locations:JSON.parse(JSON.stringify(locationSummary())), mcp:{url:mcp['document-graph']}}
   status.progress = setupProgress(status); return status }
 const builderView = () => ({ready:!!setup.folder, folders:JSON.parse(JSON.stringify(locations))})
-// The folder tree the Folders page shows, built from the same rows as the script's buildTree.
-function folderTree(){
-  const nodes = locations.map(f => ({domain:f.domain,entity:f.entity,kind:f.kind,name:f.name,type:f.type,purpose:f.purpose,url:f.url,children:[]}))
-  const key = (f,entity) => [f.domain,entity,f.name].join('|'), byKey = {}
-  locations.forEach((f,i) => { byKey[key(f,f.entity)] = nodes[i] })
-  const roots = [], unplaced = []
-  locations.forEach((f,i) => {
-    if (f.kind==='Root folder') return roots.push(nodes[i])
-    const parent = byKey[[f.domain,f.kind==='Entity folder' ? '' : f.entity,f.parent].join('|')]
-    if (parent && parent!==nodes[i]) parent.children.push(nodes[i]); else unplaced.push(nodes[i])
-  })
-  return {roots,unplaced}
-}
 const TYPES = ['Agent output','Agent reference','Node','Others']
 function planRow(request,label){
   const parent = locations.find(f => f.row === request.parentRow)
@@ -190,10 +182,9 @@ const graphDocs = [
   ['D-42','Shop: returns policy','Plan','E-commerce','',false,'',''],
   ['D-43','Shop: holiday campaign brief','Content','E-commerce','',true,'','']
 ].map(([id,title,type,domain,entity,included,status,revision]) => ({id,title,url:DOC(id.slice(2)),type,domain,entity,included,status,revision,graphId:status==='synced'?String(100+Number(id.slice(2))):''}))
-// A replaced version and a plan built on it, so Records shows Versions and the Older source notice.
-const VERSIONS = {'D-32':{replacedBy:'document:D-36'},
-  'D-36':{supersedes:'document:D-32',changeNote:'Recommends Stripe instead of Paddle; fees updated to 2026 rates.'},
-  'D-33':{olderSources:[{source:'document:D-32',newer:'document:D-36'}]}}
+// How the documents link: a replaced version and a plan built on it, so Records shows Versions and the Older source notice.
+const DOC_LINKS = {'D-23':{'Pipeline ID':'42'}, 'D-31':{'Pipeline ID':'43'}, 'D-33':{'Pipeline ID':'43','Based on':'D-32'},
+  'D-36':{'Supersedes document ID':'D-32','Based on':'D-31','Change note':'Recommends Stripe instead of Paddle; fees updated to 2026 rates.'}}
 // Depends on, worked out as the Apps Script does: what an item waits on and what needs it.
 const dependencies = id => {
   const ids = item => String(item['Depends on']||'').split(/[,;\s]+/).filter(Boolean)
@@ -242,15 +233,15 @@ const SOURCES = {}
 ;[6,9,15].forEach(id => SOURCES[id].push('D-43'))
 // Preview starts with relationships already loaded, so the matrix has something to show.
 Object.assign(graphTask.map, {links:RELATIONS.length, sources:Object.values(SOURCES).flat().length})
-function entityMapView(){
-  const mapped = graphTask.map.links > 0
-  const nodes = ENTITIES.map(([id,name,bucket,documents,aliases]) => {
-    const docs = (SOURCES[id]||[]).map(d => graphDocs.find(x => x.id===d))
-    return {id,name,bucket,documents,aliases, domains:mapped ? [...new Set(docs.map(d => d.domain))] : [],
-      sources:mapped ? docs.map(d => ({title:d.title,type:d.type,url:d.url})) : []}
-  })
-  const links = mapped ? RELATIONS.map(([source,relation,target,passages]) => ({source,relation,target,passages})) : []
-  return {nodes, links, total:ENTITIES.length, hasLinks:mapped, types:ENTITY_TYPES, task:graphTaskView()}
+// The Document Index tabs behind the entity map. The two map tabs exist once relationships are loaded.
+function entityTables(){
+  const mapped = graphTask.map.links > 0, entity = id => ENTITIES.find(e => e[0]===id), tab = rows => mapped ? table(rows) : noTab
+  return {entities:table(ENTITIES.map(([id,name,bucket,documents,aliases]) => ({'Entity ID':id,Name:name,Bucket:bucket,Documents:documents,Aliases:aliases,Status:'active'}))),
+    entityTypes:table(Object.entries(ENTITY_TYPES).flatMap(([Kind,names]) => names.map(Name => ({Kind,Name})))),
+    entityLinks:tab(RELATIONS.map(([from,Relation,to,Passages]) => ({'From ID':from,From:entity(from)[1],'From bucket':entity(from)[2],Relation,
+      'To ID':to,To:entity(to)[1],'To bucket':entity(to)[2],Passages}))),
+    entitySources:tab(Object.entries(SOURCES).flatMap(([id,docs]) => docs.map(d => graphDocs.find(x => x.id===d)).map(d => (
+      {'Entity ID':Number(id),Entity:entity(Number(id))[1],Document:d.title,'Document type':d.type,'Drive URL':d.url}))))}
 }
 function startPreviewTask(kind){
   if (graphTask.current && ['queued','running'].includes(graphTask.current.state)) return graphTaskView()
@@ -268,41 +259,56 @@ const graphSyncView = () => ({rows:JSON.parse(JSON.stringify(graphDocs)), sheetU
 
 // Goals page preview: goals come from items' Goal link; proposals as the strategist and watchers write them.
 const GOAL_ONBOARD='https://app.clickup.com/t/86onboard',GOAL_STORE='https://www.notion.so/example/Store-launch-1',GOAL_DOCS='https://app.clickup.com/t/86docs'
-const GOAL_IDS={[GOAL_ONBOARD]:'g1onb',[GOAL_DOCS]:'g2docs',[GOAL_STORE]:'g3store'}
 const proposals=[
-  {id:'12',created:'10/12/2026',source:'strategist',kind:'Gap',goalLink:GOAL_ONBOARD,domain:'Product',entity:'',title:'Draft the onboarding email sequence',
+  {id:'12',created:daysAgo(1),source:'strategist',kind:'Gap',goalLink:GOAL_ONBOARD,domain:'Product',entity:'',title:'Draft the onboarding email sequence',
     why:'The onboarding goal is due in seven weeks and no item covers the welcome emails, which the goal lists as a deliverable.',
     evidence:[{text:'Onboarding research',url:'https://example.org/onboarding'},{text:'#43 has no email step',url:''}],type:'Research',agent:'Claude Code',pipelineId:'',status:'Proposed',decided:'',reason:''},
-  {id:'11',created:'10/12/2026',source:'strategist',kind:'Missing link',goalLink:GOAL_STORE,domain:'Editorial',entity:'',title:'Link #42 to the store launch goal',
+  {id:'11',created:daysAgo(1),source:'strategist',kind:'Missing link',goalLink:GOAL_STORE,domain:'Editorial',entity:'',title:'Link #42 to the store launch goal',
     why:'#42 plans the editorial cadence for launch week, but has no Goal link.',evidence:[],type:'',agent:'',pipelineId:'42',status:'Proposed',decided:'',reason:''},
-  {id:'10',created:'09/12/2026',source:'W-4 Competitor pricing',kind:'New watcher',goalLink:'',domain:'Product',entity:'',title:'Watch competitor price changes monthly',
+  {id:'10',created:daysAgo(2),source:'W-4 Competitor pricing',kind:'New watcher',goalLink:'',domain:'Product',entity:'',title:'Watch competitor price changes monthly',
     why:'Two competitors changed prices in November, so a monthly check would catch the next change.',evidence:[{text:'Pricing notes',url:'https://example.org/pricing'}],type:'',agent:'',pipelineId:'',status:'Proposed',decided:'',reason:''},
-  {id:'9',created:'08/12/2026',source:'strategist',kind:'Risk',goalLink:GOAL_ONBOARD,domain:'Product',entity:'',title:'Onboarding goal has nothing in progress this week',
+  {id:'9',created:daysAgo(3),source:'strategist',kind:'Risk',goalLink:GOAL_ONBOARD,domain:'Product',entity:'',title:'Onboarding goal has nothing in progress this week',
     why:'Both items wait on decisions.',evidence:[],type:'',agent:'',pipelineId:'',status:'Proposed',decided:'',reason:''},
-  {id:'7',created:'01/12/2026',source:'strategist',kind:'Gap',goalLink:GOAL_STORE,domain:'Editorial',entity:'',title:'Paid ads test for launch',
-    why:'Ads could add reach.',evidence:[],type:'Research',agent:'Codex',pipelineId:'',status:'Rejected',decided:'02/12/2026',reason:'No ad budget this quarter.'}]
-function goalsOverview(){
-  const goalTool=link=>/clickup/.test(link)?'ClickUp task':/notion/.test(link)?'Notion page':'Link'
-  const snap={[GOAL_ONBOARD]:{name:'Launch the new onboarding',due:'31/01/2027',status:'in progress',readOn:'09/12/2026'}}
-  const state=s=>s==='Completed'?'done':s==='Awaiting decision'?'waiting':['Researching','In progress','Approved','Rework'].includes(s)?'active':'todo'
-  const goals={},noGoal={items:[],waiting:0}
-  items.forEach(i=>{const link=i['Goal link']||'',item={id:i.ID,title:i.Title,status:i.Status,domain:i.Domain||'',state:state(i.Status)}
-    if(!link){if(!['Completed','Rejected'].includes(i.Status))noGoal.items.push(item);return}
-    const g=goals[link]||(goals[link]={key:link.toLowerCase(),id:GOAL_IDS[link]||'gpreview',link,tool:goalTool(link),items:[],counts:{done:0,active:0,waiting:0,todo:0},proposals:0,...(snap[link]||{name:'',due:'',status:'',readOn:''})})
-    g.items.push(item);g.counts[item.state]++})
-  Object.values(goals).forEach(g=>{g.named=!!g.name;if(!g.name)g.name=g.items[0].title})
-  const names=Object.fromEntries(Object.values(goals).map(g=>[g.link,g.name]))
-  const list=proposals.map(p=>({...p,label:'P-'+p.id,goalName:names[p.goalLink]||'',goalTool:p.goalLink?goalTool(p.goalLink):''}))
-  list.forEach(p=>{if(p.status!=='Proposed')return;const g=goals[p.goalLink];if(g)g.proposals++;else noGoal.waiting++})
-  // A goal whose items are all finished, so it shows as Done.
-  goals[GOAL_DOCS]={key:GOAL_DOCS.toLowerCase(),id:GOAL_IDS[GOAL_DOCS],link:GOAL_DOCS,tool:'ClickUp task',items:[{id:'31',title:'Write the setup guide',status:'Completed',domain:'Horology',state:'done'},{id:'34',title:'Record the demo video',status:'Completed',domain:'Horology',state:'done'}],counts:{done:2,active:0,waiting:0,todo:0},proposals:0,name:'Publish the public docs',due:'20/12/2026',status:'in progress',readOn:'09/12/2026',named:true}
-  const out=Object.values(goals);out.forEach(g=>{const open=g.counts.active+g.counts.waiting+g.counts.todo
-    g.state=/done|complete|closed/i.test(g.status)||g.items.length&&!open?'done':'open'
-    g.domains=[...new Set(g.items.map(i=>i.domain).filter(Boolean))]
-    g.attention=g.state==='done'?'':g.counts.waiting?g.counts.waiting+(g.counts.waiting===1?' item waits':' items wait')+' on your decision':!g.counts.active?'Nothing in progress':''})
-  noGoal.count=noGoal.items.length
-  return {goals:out,noGoal,proposals:list,hasProposalsTab:true}
-}
+  {id:'7',created:daysAgo(9),source:'strategist',kind:'Gap',goalLink:GOAL_STORE,domain:'Editorial',entity:'',title:'Paid ads test for launch',
+    why:'Ads could add reach.',evidence:[],type:'Research',agent:'Codex',pipelineId:'',status:'Rejected',decided:daysAgo(8),reason:'No ad budget this quarter.'}]
+const GOALS_TAB=[{'Goal link':GOAL_ONBOARD,Name:'Launch the new onboarding',Due:'31/01/2027',Status:'in progress','Read on':daysAgo(2)},
+  {'Goal link':GOAL_DOCS,Name:'Publish the public docs',Due:'20/12/2026',Status:'in progress','Read on':daysAgo(2)}]
+// Scheduled agents, as the Agent Register's Watchers tab lists them, and the reports they saved.
+const WATCHERS=[
+  ['','Strategist','Strategy','','','Every goal against the Pipeline','Mondays 09:07','Claude routine','Active','Sheets, ClickUp, Horology document graph','','Use the horology-strategist skill…'],
+  ['4','Competitor pricing','Watcher','Store',GOAL_STORE,'Price changes on three competitor stores','Mondays 08:07','Codex task','Active','Drive, Sheets, Horology gateway','3','Check the three competitor stores…'],
+  ['1','Technology watch','Watcher','Horology','','MCP, agent SDK and Apps Script releases','Daily 09:00','Claude routine','Active','Web search, Drive','2','Search for…'],
+  ['2','Daily digest','Digest','','','','Daily 17:30','ChatGPT Work','Active','Sheets, Drive','',''],
+  ['3','Planner','Planner','','','','Weekdays','Claude routine','Paused','','','']
+].map(([ID,Name,Type,Domain,goal,watch,Schedule,Platform,Status,Connectors,cap,Prompt])=>({ID,Name,Type,Domain,'Goal link':goal,'What to watch':watch,Schedule,
+  Timezone:'Asia/Singapore',Platform,Status,Connectors,'Proposal cap':cap,Prompt,'Report folder':'','Schedule reference':ID?'':'https://claude.ai/code/routines'}))
+const REPORTS=[['D-51','Technology watch',0],['D-52','Horology digest',1],['D-53','Competitor pricing',10]]
+  .map(([id,agent,ago])=>({'Document ID':id,Title:agent+' — '+daysAgo(ago),'Drive URL':DOC(id.slice(2)),'Document Type':'Report'}))
+const PAGES=[
+  ['42','D-31','Editorial calendar: fortnightly or weekly?','Compares three publishing cadences against writer capacity and editing time.','editorial-calendar','05/12/2026','R-101'],
+  ['40','D-28','Org-level cloud setup','A light cloud foundation every project can start from, with costs.','cloud-setup','04/12/2026','R-97'],
+  ['38','D-19','Newsletter platform choice','','newsletter','28/11/2026','R-80']
+].map(([item,doc,Title,Description,page,Published,run])=>({'Pipeline ID':item,'Document ID':doc,Title,Description,URL:'https://example.com/pages/'+page+'/',Published,'Run ID':run}))
+
+// The tabs as the script's getRows sends them. The preview runs the same code on them as a real workspace.
+const noTab={rows:[],columns:[],problem:'no-tab'}
+// columns: every column the script may send for the tab, so a sample row can leave one out.
+const PIPELINE_COLUMNS=['ID','Title','Domain','Entity','Type','Status','Stage','Review stage','Agent status','Agent type','Run location','Current decision ID','Updated',
+  'Summary / Why','Next step / Research question','Revisit trigger','URL','Goal link','Depends on']
+function table(rows,columns=[...new Set(rows.flatMap(Object.keys))]){return {rows:rows.map(row=>Object.fromEntries(columns.filter(c=>row[c]).map(c=>[c,row[c]]))),columns,problem:''}}
+const locationRows=()=>locations.map(f=>({Domain:f.domain,Entity:f.entity,Kind:f.kind,Parent:f.parent,Name:f.name,Type:f.type,Location:f.url,Purpose:f.purpose}))
+const sheetTables=()=>({
+  pipeline:table(items,PIPELINE_COLUMNS),
+  goals:table(GOALS_TAB),
+  proposals:table(proposals.map(p=>({'Proposal ID':p.id,Created:p.created,Source:p.source,Kind:p.kind,'Goal link':p.goalLink,Domain:p.domain,Entity:p.entity,Title:p.title,Why:p.why,
+    Evidence:p.evidence.map(e=>[e.text,e.url].filter(Boolean).join(': ')).join('\n'),'Suggested type':p.type,'Suggested agent':p.agent,'Pipeline ID':p.pipelineId,Status:p.status,Decided:p.decided,Reason:p.reason}))),
+  locations:table(locationRows(),['Domain','Entity','Kind','Parent','Name','Type','Location','Purpose']),
+  decisions:table([{'Decision ID':decision.id,'Pipeline ID':decision.pipelineId,Status:decision.status,Question:decision.question,'Research Links':DOC('23')}]),
+  // Every Document Index row is a record, as in the real workspace.
+  documents:table([...graphDocs.map(d=>({'Document ID':d.id,Title:d.title,'Drive URL':d.url,'Document Type':d.type,Domain:d.domain,...DOC_LINKS[d.id]})),...REPORTS]),
+  pages:table(PAGES),
+  watchers:table(WATCHERS),
+  ...entityTables()})
 const sheetGaps = [{key:'decisions',label:'Decision Register',tab:'Options',missingTab:true,missing:['Decision ID','Code','Summary','Recommended','Key figures']}]
 function sheetCheckView() {
   const books = [['pipeline','Pipeline'],['decisions','Decision Register'],['documents','Document Index'],['agents','Agent Register']].map(([key,label]) =>
@@ -311,6 +317,7 @@ function sheetCheckView() {
 }
 
 export const fixture = {
+  getRows:({tables}) => { const all = sheetTables(); return {tables:JSON.parse(JSON.stringify(Object.fromEntries(tables.map(name => [name,all[name]]))))} },
   getLocalAgents:() => localView(),
   getGraphSync:() => graphSyncView(),
   setGraphInclusion:({ids,include}) => {
@@ -324,11 +331,6 @@ export const fixture = {
     if (!local.devices.some(d => d.online)) throw new Error('No computer is connected. Open the runner on your computer, or copy the prompt instead.')
     return startPreviewTask(kind)
   },
-  getEntityMap:() => entityMapView(),
-  getPublishedPages:() => ({warnings:[],pages:[
-    {row:2,pipelineId:'42',documentId:'D-31',title:'Editorial calendar: fortnightly or weekly?',description:'Compares three publishing cadences against writer capacity and editing time.',url:'https://example.com/pages/editorial-calendar/',published:'05/12/2026',runId:'R-101'},
-    {row:3,pipelineId:'40',documentId:'D-28',title:'Org-level cloud setup',description:'A light cloud foundation every project can start from, with costs.',url:'https://example.com/pages/cloud-setup/',published:'04/12/2026',runId:'R-97'},
-    {row:4,pipelineId:'38',documentId:'D-19',title:'Newsletter platform choice',description:'',url:'https://example.com/pages/newsletter/',published:'28/11/2026',runId:'R-80'}]}),
   getSetupStatus:() => setupView(),
   copySetupFiles:request => {
     const copied = []
@@ -369,58 +371,22 @@ export const fixture = {
     return JSON.parse(JSON.stringify(device))},
   getLocalCheckDetails:() => JSON.parse(JSON.stringify(localDetails)),
   disconnectLocalDevice:deviceId => {local.devices = local.devices.filter(d => d.id !== deviceId); return localView()},
-  getWorkspaceKnowledge:()=>({nodes:[
-    {id:'item:42',type:'item',pipelineId:'42',label:'Review the editorial calendar',status:'Awaiting decision',workType:'Plan'},
-    {id:'decision:7',type:'decision',recordId:'7',pipelineId:'42',label:'Choose the editorial cadence',status:'Proposed'},
-    {id:'document:12',type:'document',documentType:'Research',recordId:'12',pipelineId:'42',label:'Editorial research and evidence',url:'https://example.org/editorial'},
-    {id:'item:43',type:'item',pipelineId:'43',label:'Improve the workspace onboarding',status:'Researching',workType:'Feature'},
-    // Every Document Index row is a record, as in the real workspace.
-    ...graphDocs.map(d=>({id:'document:'+d.id,type:'document',documentType:d.type,recordId:d.id,label:d.title,url:d.url,...VERSIONS[d.id]}))
-  ].map(n=>n.id==='item:43'?{...n,dependsOn:['42'],waitingOn:['42'],goal:{id:'g1onb',name:'Launch the new onboarding',tool:'ClickUp task'}}:n),edges:[
-    {source:'item:43',target:'item:42',label:'depends on'},{source:'document:D-36',target:'document:D-32',label:'supersedes'},
-    {source:'document:D-33',target:'document:D-32',label:'based on'},{source:'document:D-36',target:'document:D-31',label:'based on'},{source:'decision:7',target:'item:42',label:'Decision for'},
-    {source:'document:D-23',target:'item:42',label:'document for'},{source:'decision:7',target:'document:D-23',label:'evidence'},
-    {source:'document:D-31',target:'item:43',label:'document for'},{source:'document:D-33',target:'item:43',label:'document for'},
-    {source:'document:12',target:'item:42',label:'Document for'},
-    {source:'decision:7',target:'document:12',label:'Supported by'}],warnings:[]}),
-  getGoalsOverview:()=>goalsOverview(),
-  getGoalsActivity:()=>({agents:[
-    {id:'',name:'Strategist',type:'Strategy',kind:'strategy',domain:'',goalLink:'',goalName:'',goalId:'',watches:'Every goal against the Pipeline',schedule:'Mondays 09:07',timezone:'Asia/Singapore',platform:'Claude routine',status:'Active',connectors:'Sheets, ClickUp, Horology document graph',reportFolder:'',cap:'',prompt:'Use the horology-strategist skill…',scheduleLink:'https://claude.ai/code/routines',reports:[],lastDate:'09/12/2026',waiting:1,proposals:2,state:'ontime'},
-    {id:'4',name:'Competitor pricing',type:'Watcher',kind:'watcher',domain:'Store',goalLink:GOAL_STORE,goalName:'',goalId:'',watches:'Price changes on three competitor stores',schedule:'Mondays 08:07',timezone:'Asia/Singapore',platform:'Codex task',status:'Active',connectors:'Drive, Sheets, Horology gateway',reportFolder:'https://drive.google.com/drive/folders/example',cap:'3',prompt:'Check the three competitor stores…',scheduleLink:'',reports:[{title:'Competitor pricing — 01/12/2026',url:'https://docs.google.com/document/d/example-pricing',date:'01/12/2026'}],lastDate:'01/12/2026',waiting:1,proposals:1,state:'overdue',overdueDays:2},
-    {id:'1',name:'Technology watch',type:'Watcher',kind:'watcher',domain:'Horology',goalLink:'',goalName:'',goalId:'',watches:'MCP, agent SDK and Apps Script releases',schedule:'Daily 09:00',timezone:'Asia/Singapore',platform:'Claude routine',status:'Active',connectors:'Web search, Drive',reportFolder:'',cap:'2',prompt:'Search for…',scheduleLink:'',reports:[{title:'Technology watch — 10/12/2026',url:'https://docs.google.com/document/d/example-tech',date:'10/12/2026'}],lastDate:'10/12/2026',waiting:0,proposals:0,state:'ontime'},
-    {id:'2',name:'Daily digest',type:'Digest',kind:'digest',domain:'',goalLink:'',goalName:'',goalId:'',watches:'',schedule:'Daily 17:30',timezone:'Asia/Singapore',platform:'ChatGPT Work',status:'Active',connectors:'Sheets, Drive',reportFolder:'',cap:'',prompt:'',scheduleLink:'',reports:[{title:'Horology digest — 09/12/2026',url:'https://docs.google.com/document/d/example-digest',date:'09/12/2026'}],lastDate:'09/12/2026',waiting:0,proposals:0,state:'ontime'},
-    {id:'3',name:'Planner',type:'Planner',kind:'other',domain:'',goalLink:'',goalName:'',goalId:'',watches:'',schedule:'Weekdays',timezone:'',platform:'Claude routine',status:'Paused',connectors:'',reportFolder:'',cap:'',prompt:'',scheduleLink:'',reports:[],lastDate:'',waiting:0,proposals:0,state:'paused'}],
-    reports:[{title:'Technology watch — 10/12/2026',url:'https://docs.google.com/document/d/example-tech',date:'10/12/2026',agent:'Technology watch',attention:'a new MCP spec release changes OAuth scopes.',summary:'Two worthwhile finds and one to skip.'},
-      {title:'Horology digest — 09/12/2026',url:'https://docs.google.com/document/d/example-digest',date:'09/12/2026',agent:'Daily digest',attention:'',summary:'3 items finished, 2 waiting on you, no failed checks.'},
-      {title:'Competitor pricing — 01/12/2026',url:'https://docs.google.com/document/d/example-pricing',date:'01/12/2026',agent:'Competitor pricing',attention:'',summary:'One rival cut prices 15% ahead of launch.'}],
-    metrics:{agents:5,active:4,paused:1,overdue:1,reportsWeek:2,proposalsWeek:3,waiting:proposals.filter(p=>p.status==='Proposed').length},warnings:[]}),
-  getGoalTrace:({id})=>{const g=goalsOverview().goals.find(x=>x.id===id);if(!g)throw Error('That goal is no longer linked from any Pipeline item. Refresh the Goals page.')
-    const goal='goal:'+g.id,nodes=[{id:goal,type:'goal',label:g.name,status:g.state,tool:g.tool,link:g.link,due:g.due}],edges=[]
-    proposals.filter(p=>p.goalLink===g.link).forEach(p=>{nodes.push({id:'proposal:'+p.id,type:'proposal',recordId:p.id,label:p.title,status:p.status,kind:p.kind,pipelineId:p.pipelineId});edges.push({source:goal,target:'proposal:'+p.id,kind:'goal'})})
-    g.items.forEach(i=>{nodes.push({id:'item:'+i.id,type:'item',pipelineId:i.id,label:i.title,status:i.status});edges.push({source:goal,target:'item:'+i.id,kind:'goal'})})
-    proposals.filter(p=>p.goalLink===g.link&&p.pipelineId&&g.items.some(i=>i.id===p.pipelineId)).forEach(p=>edges.push({source:'proposal:'+p.id,target:'item:'+p.pipelineId,kind:'proposal'}))
-    if(g.items.some(i=>i.id==='43')){nodes.push({id:'decision:7',type:'decision',recordId:'7',pipelineId:'42',label:'Choose the editorial cadence',status:'Proposed'},{id:'document:D-31',type:'document',documentType:'Plan',label:'Onboarding plan'},{id:'document:D-33',type:'document',documentType:'Research',label:'Onboarding research'})
-      edges.push({source:'item:43',target:'decision:7',kind:'item'},{source:'item:43',target:'document:D-31',kind:'doc'},{source:'item:43',target:'document:D-33',kind:'doc'},{source:'decision:7',target:'document:D-33',kind:'doc'})}
-    return {goal:{id:g.id,name:g.name,tool:g.tool,link:g.link,due:g.due,state:g.state,done:g.counts.done,total:g.items.length},nodes,edges}},
   decideProposal:({id,action,reason,edits})=>{const p=proposals.find(x=>x.id===id);if(!p||p.status!=='Proposed')throw Error('P-'+id+' is already decided.')
     if(action==='reject'&&!reason)throw Error('Say why, so agents don\'t suggest it again.')
-    const result={id,label:'P-'+id,action,kind:p.kind};p.status=action==='approve'?'Approved':'Rejected';p.decided='10/12/2026';p.reason=reason||''
+    const result={id,label:'P-'+id,action,kind:p.kind};p.status=action==='approve'?'Approved':'Rejected';p.decided=daysAgo(0);p.reason=reason||''
     if(action==='approve'&&['Gap','New item'].includes(p.kind)){const added=fixture.addPipelineItemFromWeb({Title:p.title,Domain:p.domain,Type:p.type,'Agent type':p.agent,'Goal link':p.goalLink,...(edits||{})});p.pipelineId=added.id;result.pipelineId=added.id}
     if(action==='approve'&&p.kind==='Missing link'){items.find(x=>x.ID===p.pipelineId)['Goal link']=p.goalLink;result.pipelineId=p.pipelineId}
     if(action==='approve'&&p.kind.includes('watcher'))result.prompt='Use the horology-watcher-setup skill to set up a new watcher, from Horology proposal P-'+id+': '+p.title+'.'
     return result},
-  getPipelineOverview:() => ({rows:items.map(item=>({...item,...dependencies(item.ID)}))}),
   getPipelineFormData:()=>({domains:{Product:[],Editorial:[]},options:{Type:['Idea','Research','Direction','Plan','Feature','Enhancement','Refactor','Fix'],'Agent type':['Unassigned','Claude Code','Codex','ChatGPT Work','Hermes','Manual'],'Run location':['Local','Cloud'],'Link type':['GitHub','Website','Service endpoint','Other']}}),
   addPipelineItemFromWeb:form=>{const id=String(Math.max(...items.map(item=>Number(item.ID)))+1);items.push({ID:id,...form,Status:'Inbox',Stage:'Stage 0'});return {id,title:form.Title,status:'Inbox',stage:'Stage 0'}},
   getPipelineItem:id => {const item=items.find(x => x.ID === id);return item&&{...item,...dependencies(id)}},
-  searchPipelineItems:query=>items.filter(x=>Object.values(x).join(' ').toLowerCase().includes(query.toLowerCase())).map(x=>x.ID),
   updatePipelineItemFromWeb:({pipelineId,fields})=>{Object.assign(items.find(x=>x.ID===pipelineId),fields);return {saved:true,changed:true,id:pipelineId}},
-  getFolderOverview:()=>({count:locations.length,tree:folderTree()}),
-  checkFoldersAgainstDrive:()=>({count:locations.length,updates:[],problems:[],suggestions:[],tree:folderTree()}),
+  checkFoldersAgainstDrive:()=>({count:locations.length,updates:[],problems:[],suggestions:[],locations:locationRows()}),
   getReviewDashboard:() => ({pending:decision.editable ? [decision] : [],recent:(decision.editable ? [] : [decision]).concat(pastDecisions)}),
   // One evidence link is a Document Index document (named from it), the other a web page.
   getDecisionReview:() => {const doc=graphDocs.find(d=>d.id==='D-23');const links=[doc.url,...decision.links]
-    return {...decision,links,evidence:[{url:doc.url,title:doc.title,type:doc.type,recordId:'document:'+doc.id},...decision.links.map(url=>({url}))]}},
+     return {...decision,links}},
   getLocalRunStatus:id => ({enabled:true,online:false,request:requests[id] || null}),
   releaseLocalRun:id => ({enabled:true,online:false,request:Object.assign(requests[id] || {id},{state:'released',message:'Released from the workspace.',updated:Date.now()})}),
   requestLocalRun:id => ({enabled:true,online:false,request:requests[id] ||= {id,state:'queued',updated:Date.now()}}),

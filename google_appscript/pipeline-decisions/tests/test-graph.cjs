@@ -35,11 +35,12 @@ const ctx = vm.createContext({JSON, Object, Array, String, Number, Error, Date, 
   SpreadsheetApp: {flush() {}}, Utilities: {getUuid: () => 'u' + (++n)},
   ContentService: {MimeType: {JSON: 'json'}, createTextOutput: s => ({setMimeType: () => JSON.parse(s)})}})
 const src = f => fs.readFileSync(__dirname + '/../src/' + f, 'utf8')
-vm.runInContext(src('Knowledge.js') + src('LocalRuns.js') + src('Graph.js'), ctx)
-vm.runInContext("knowledgeRegisterIds = () => ({DOCUMENTS_ID: 'doc-book'}); openBook = () => BOOK;", ctx)
+vm.runInContext(fs.readdirSync(__dirname + '/../src').filter(n => n.endsWith('.js')).sort().map(src).join('\n'), ctx)
+vm.runInContext("knowledgeRegisterIds = () => ({DOCUMENTS_ID: 'doc-book'}); openBook = () => BOOK; cachedList = (key, fresh, build) => build();", ctx)
 ctx.BOOK = book
 const plain = v => JSON.parse(JSON.stringify(v))
 
+(async () => {
 // The table reads every row with its inclusion and sync status.
 let sync = plain(ctx.getGraphSync())
 assert.deepEqual(sync.rows.map(r => [r.id, r.included, r.status]), [['31', true, 'synced'], ['32', false, 'not_applicable'], ['33', false, ''], ['33', false, '']])
@@ -84,7 +85,9 @@ assert.equal(plain(ctx.getGraphTask()).current.state, 'done')
 assert.equal(plain(ctx.getGraphTask()).map.links, 2)
 
 // The map joins the Entities tab (counts, merged entities left out) with the links and sources.
-const map = plain(ctx.getEntityMap())
+const {loadEntityMap} = await import('../../../frontend/src/features/entityMap.js')
+const map = await loadEntityMap(async (name, ...args) => plain(ctx[name](...args)))
+assert.equal(map.task.map.links, 2)
 assert.deepEqual(map.nodes.map(x => [x.id, x.name, x.documents]).sort((a, b) => a[0] - b[0]), [[1, 'ConvertKit', 4], [2, 'Beehiiv', 3], [4, 'Stripe', 0]])
 assert.deepEqual(map.links.map(l => [l.source, l.relation, l.target]), [[1, 'competes with', 2], [1, 'uses', 4]])
 assert.equal(map.nodes.find(x => x.id === 1).sources[0].title, 'Pricing research')
@@ -106,3 +109,4 @@ assert.equal(next.ok, true)
 assert.deepEqual(next.result.graphTask, {kind: 'sync', ticket: 's1'})
 assert.equal(post({action: 'graph-report', token: 't', ticket: 's1', state: 'done', message: 'Sync started'}).result.state, 'done')
 console.log('Graph sync table, inclusion, graph tasks and entity map passed')
+})().catch(error => { console.error(error); process.exit(1) })

@@ -25,11 +25,11 @@ The Set up page (`#setup`, `src/views/Setup.vue`) opens from the **Set up** butt
 
 ## Knowledge and shared UI
 
-The Vue workspace has a Knowledge page with searchable Pipeline, decision, and document records, a keyboard-accessible relationship map, and a list alternative. `getWorkspaceKnowledge` reads explicit relationships from the three Sheets; it does not connect to a database or fetch Drive document contents. Graph Inclusion and indexing state do not hide valid Document Index records. Missing/ambiguous links are reported, and large graphs are bounded to 500 nodes and 1,500 edges.
+The Vue workspace has a Knowledge page with searchable Pipeline, decision, and document records, a keyboard-accessible relationship map, and a list alternative. The script sends rows from the three Sheets (`getRows`) and `src/features/knowledge.js` works out the explicit relationships in the browser; it does not connect to a database or fetch Drive document contents. Graph Inclusion and indexing state do not hide valid Document Index records. Missing/ambiguous links are reported, and large graphs are bounded to 500 nodes and 1,500 edges.
 
 ## Pages
 
-The Pages page (`#pages`, `src/views/Pages.vue`) lists the private pages agents have published, newest first and grouped by month, with a link to each page and to its Pipeline item. `getPublishedPages` in `google_appscript/pipeline-decisions/src/Pages.js` reads the Document Index's **Pages** tab by column name ([workspace records](../docs/architecture/subscription-agents/workspace-records.md)). Only `https` addresses are shown as links.
+The Pages page (`#pages`, `src/views/Pages.vue`) lists the private pages agents have published, newest first and grouped by month, with a link to each page and to its Pipeline item. `buildPages` in `src/features/lists.js` reads the Document Index's **Pages** tab by column name ([workspace records](../docs/architecture/subscription-agents/workspace-records.md)). Only `https` addresses are shown as links.
 
 Where code goes in `src/`:
 
@@ -41,6 +41,6 @@ Where code goes in `src/`:
 | `components/mobile/` | The phone dock and the phone list's groups and rows |
 | `components/<page>/` | Parts used by one page: `pipeline/` (items and decisions), `knowledge/`, `folders/`, `goals/` |
 | `composables/` | Shared Vue state and behaviour, such as `useWorkspace` and `useToasts` |
-| `features/` | Plain functions and data: server calls, sample data, status rules and colours |
+| `features/` | Plain functions and data: server calls, working pages out from Sheet rows, sample data, status rules and colours |
 
 Page actions such as Refresh, New item and Edit item sit in the secondary bar as black icon buttons (`IconAction.vue`), with their label as a tooltip. The classic URL remains available; the new interface uses `?ui=vue`.

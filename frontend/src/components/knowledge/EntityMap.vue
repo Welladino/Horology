@@ -1,6 +1,7 @@
 <script setup>
 import {computed,nextTick,onMounted,onUnmounted,ref,watch} from 'vue'
 import {call,safeLink} from '../../features/api'
+import {loadEntityMap} from '../../features/entityMap'
 import {errorText,toast} from '../../composables/useToasts'
 import {useGraphTask} from '../../composables/useGraphTask'
 import BaseButton from '../ui/BaseButton.vue'
@@ -199,7 +200,7 @@ const about=computed(()=>drawerOpen.value&&panel.value==='about')
 const drawerHead=computed(()=>about.value?['ENTITIES','How this map is made']:cell.value?['RELATIONSHIPS',cellKey.value.replace('|',' → ')]:['ENTITY',focus.value?.name||''])
 
 async function load(){
-  try{const result=await call('getEntityMap');data.value=result;task.settle(result.task)}
+  try{const result=await loadEntityMap(call);data.value=result;task.settle(result.task)}
   catch(e){toast.error(errorText(e))}
   finally{loading.value=false}
 }

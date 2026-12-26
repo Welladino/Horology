@@ -1,4 +1,4 @@
-/* Folder tree and explicit Drive check for the Horology web workspace.
+/* Explicit Drive check for the Folders page. The site builds the folder tree from the Locations rows.
  * Locations remains the source of record. The check updates only Name and Parent.
  */
 
@@ -17,13 +17,6 @@ function readFolderLocations() {
   return {sheet, headers, rows};
 }
 
-function getFolderOverview(request) {
-  return cachedList('folderOverview', !!(request && request.fresh), () => {
-    const table = readFolderLocations();
-    return {count: table.rows.length, tree: buildTree(table.rows.map(row => row.data))};
-  });
-}
-
 function checkFoldersAgainstDrive() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) throw Error('Another folder check is running. Try again shortly.');
@@ -37,8 +30,8 @@ function checkFoldersAgainstDrive() {
       table.sheet.getRange(locationRow(table, record), table.headers.indexOf(update.field) + 1).setValue(update.to);
       record.data[update.field] = update.to;
     });
-    clearCachedList('folderOverview');
-    return {count: rows.length, ...result, tree: buildTree(rows)};
+    clearCachedList(rowsKey_('locations'));
+    return {count: rows.length, ...result, locations: rows};
   } finally {
     lock.releaseLock();
   }

@@ -413,7 +413,7 @@ function addSetupFolderLink(request, driveApi, sheetsApi) {
 
 /* Dropdowns follow Locations after every change made here. A failure is reported, not fatal. */
 function setupAfterLocations_(sheetsApi) {
-  clearCachedList('folderOverview');
+  clearCachedList(rowsKey_('locations'));
   let warnings = [];
   try { warnings = setupSyncDropdowns_(sheetsApi).skipped; } catch (err) { warnings = ['The dropdowns were not updated: ' + err.message]; }
   clearListCache();
@@ -446,7 +446,7 @@ function removeSetupExamples(sheetsApi) {
     SpreadsheetApp.flush();
     const remaining = readFolderLocations().rows.some(r => r.data.Kind === 'Root folder');
     const warnings = remaining ? setupAfterLocations_(sheetsApi) : [];
-    if (!remaining) clearCachedList('folderOverview');
+    if (!remaining) clearCachedList(rowsKey_('locations'));
     return {removed: rows.length, warnings: warnings, status: getSetupStatus()};
   } finally { lock.releaseLock(); }
 }

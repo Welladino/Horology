@@ -12,6 +12,8 @@ import EmptyState from '../components/ui/EmptyState.vue'
 import StatusBadge from '../components/ui/StatusBadge.vue'
 import MetaChip from '../components/ui/MetaChip.vue'
 import GoalTrace from '../components/goals/GoalTrace.vue'
+import {goalTrace,loadKnowledge} from '../features/knowledge'
+import {loadActivity as fetchActivity,loadGoals} from '../features/goals'
 import DocCard from '../components/ui/DocCard.vue'
 import SheetPanel from '../components/layout/SheetPanel.vue'
 import MobileDock from '../components/mobile/MobileDock.vue'
@@ -42,13 +44,13 @@ const AGENT_STATE={ontime:['On time','ok'],overdue:['Overdue','late'],none:['No 
 async function load(fresh=false){
   if(data.value)refreshing.value=true;else busy.value=true
   error.value=''
-  try{data.value=await call('getGoalsOverview',{fresh});emit('waiting',waiting.value.length)}
+  try{data.value=await loadGoals(call,fresh);emit('waiting',waiting.value.length)}
   catch(e){error.value=errorText(e);toast.error(error.value,{action:{label:'Try again',run:()=>load(true)}})}
   finally{busy.value=false;refreshing.value=false}
 }
 async function loadActivity(fresh=false){
   activityBusy.value=true;activityError.value=''
-  try{activity.value=await call('getGoalsActivity',{fresh})}
+  try{activity.value=await fetchActivity(call,fresh)}
   catch(e){activityError.value=errorText(e);if(props.page==='activity')toast.error(activityError.value)}
   finally{activityBusy.value=false}
 }
@@ -56,11 +58,14 @@ async function loadTrace(){
   const id=traceId.value
   if(!id)return
   traceBusy.value=true;traceError.value='';trace.value=null;traceSelected.value=''
-  try{trace.value=await call('getGoalTrace',{id})}
+  try{
+    const [overview,knowledge]=await Promise.all([data.value||loadGoals(call),loadKnowledge(call)])
+    trace.value=goalTrace(overview,knowledge,id)
+  }
   catch(e){traceError.value=errorText(e);toast.error(traceError.value)}
   finally{traceBusy.value=false}
 }
-function refresh(){load(true);loadActivity(true);if(traceId.value)loadTrace()}
+async function refresh(){loadActivity(true);await load(true);if(traceId.value)loadTrace()}
 onMounted(()=>{load();loadActivity();if(traceId.value)loadTrace()})
 
 const traceId=computed(()=>props.page.startsWith('trace-')?props.page.slice(6):'')

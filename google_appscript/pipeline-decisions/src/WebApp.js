@@ -3,14 +3,12 @@
 
 /* Lists are cached for a short time so reloading the page or returning to a view is quick.
  * Every write from this page clears them; Refresh reads the sheets again. Edits made in the
- * sheets or by agents show within LIST_CACHE.seconds. Details (a decision or item opened) are
+ * sheets or by agents show once the cache expires (a minute; longer for tables that rarely change, in Rows.js). Details (a decision or item opened) are
  * never cached, so the version checks always compare against the sheet. A cached value is
  * split into chunks of at most 30,000 characters, under CacheService's 100 KB limit per key
  * even when every character takes three bytes.
  */
-const LIST_CACHE = {seconds: 60, chunk: 30000, maxChunks: 30,
-  ttl: {reviewDashboard:60, pipelineOverview:60, goalsOverview:60, goalsActivity:180, workspaceKnowledge:180, folderOverview:300},
-  keys: ['reviewDashboard', 'pipelineOverview', 'goalsOverview', 'goalsActivity', 'workspaceKnowledge', 'folderOverview']};
+const LIST_CACHE = {seconds: 60, chunk: 30000, maxChunks: 30};
 
 /* The owner's user cache. A call from the Horology site (Bridge.js) has no Google user, so it
  * uses the script cache; only the signed-in owner can reach either. */
@@ -20,9 +18,8 @@ function listCache_() {
   return cache || CacheService.getScriptCache();
 }
 
-function cachedList(key, fresh, build) {
+function cachedList(key, fresh, build, seconds = LIST_CACHE.seconds) {
   const cache = listCache_();
-  const seconds = LIST_CACHE.ttl[key] || LIST_CACHE.seconds;
   if (!fresh) {
     const meta = JSON.parse(cache.get(key) || 'null');
     if (meta && meta.chunks) {
@@ -49,7 +46,7 @@ function cachedList(key, fresh, build) {
 }
 
 function clearListCache() {
-  listCache_().removeAll(LIST_CACHE.keys);
+  listCache_().removeAll(['reviewDashboard', ...Object.keys(rowTables_()).map(rowsKey_)]);
 }
 
 function clearCachedList(key) {
@@ -276,27 +273,7 @@ function getDecisionReview(decisionId) {
   if (!id) throw Error('Choose a decision.');
   const tables = reviewTables();
   const decision = uniqueRow(tables.register, 'Decision ID', id);
-  const record = reviewRecord(decision, itemFor(decision, currentItems(tables.pipeline)), tables);
-  record.evidence = decisionEvidence(record.links);
-  return record;
-}
-
-// Names the evidence links that are Document Index documents, from the cached Knowledge records,
-// so the page can show them as document cards. A link it can't match keeps just its URL.
-function decisionEvidence(links) {
-  try {
-    const byDrive = {};
-    (getWorkspaceKnowledge({fresh:false}).nodes || []).forEach(node => {
-      const driveId = node.type === 'document' && knowledgeDriveId(node.url);
-      if (driveId) byDrive[driveId] = node;
-    });
-    return (links || []).map(url => {
-      const node = byDrive[knowledgeDriveId(url)];
-      return node ? {url, title:node.label, type:node.documentType || '', recordId:node.id} : {url};
-    });
-  } catch (error) {
-    return (links || []).map(url => ({url}));
-  }
+  return reviewRecord(decision, itemFor(decision, currentItems(tables.pipeline)), tables);
 }
 
 function cleanReviewText(value, max, label) {

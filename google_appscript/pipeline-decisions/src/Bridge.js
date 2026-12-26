@@ -26,16 +26,14 @@ const BRIDGE = {sessionHours: 12, callsPerHour: 3000, signInsPerHour: 30, maxBod
 /* The functions the site may call: the workspace's whole server API, by explicit reference.
  * Keep in step with frontend/src/features/fixture.js (tests/test-bridge.cjs checks it). */
 const BRIDGE_FUNCTIONS = () => ({
-  addPipelineItemFromWeb, addSetupFolder, addSetupFolderLink, checkFoldersAgainstDrive, checkMcpServices,
-  copySetupFiles, createLocalPairingCode, decideProposal, disconnectLocalDevice, getDecisionReview,
-  getEntityMap, getFolderBuilder, getFolderOverview, getGoalTrace, getGoalsActivity, getGoalsOverview,
-  getGraphSync, getGraphTask, getLocalAgents, getLocalCheckDetails, getLocalRunStatus, getMcpSetup,
-  getPipelineFormData, getPipelineItem, getPipelineOverview, getPublishedPages, getReviewDashboard,
-  getSetupProgress, getSetupStatus, getSheetCheck, addMissingSheetParts, getWorkspaceKnowledge, releaseLocalRun,
+  addMissingSheetParts, addPipelineItemFromWeb, addSetupFolder, addSetupFolderLink,
+  checkFoldersAgainstDrive, checkMcpServices, copySetupFiles, createLocalPairingCode, decideProposal,
+  disconnectLocalDevice, getDecisionReview, getFolderBuilder, getGraphSync, getGraphTask, getLocalAgents,
+  getLocalCheckDetails, getLocalRunStatus, getMcpSetup, getPipelineFormData, getPipelineItem,
+  getReviewDashboard, getRows, getSetupProgress, getSetupStatus, getSheetCheck, releaseLocalRun,
   removeSetupExamples, requestGraphTask, requestLocalCheck, requestLocalRun, reviseDecisionReview,
-  saveLocalAgentPath, searchPipelineItems, setGraphInclusion, setLocalRunsEnabled, saveMcpAddress,
-  setSetupFolderLink, submitDecisionReview, updatePipelineItemFromWeb,
-  updateSetupDropdowns
+  saveLocalAgentPath, saveMcpAddress, setGraphInclusion, setLocalRunsEnabled, setSetupFolderLink,
+  submitDecisionReview, updatePipelineItemFromWeb, updateSetupDropdowns
 });
 
 function doGet(e) {

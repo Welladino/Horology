@@ -9,6 +9,7 @@ import {getCachedView,setCachedView} from '../features/viewCache'
 import MetaChip from '../components/ui/MetaChip.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import {errorText,toast} from '../composables/useToasts'
+import {folderTree,loadFolders} from '../features/lists'
 import {copyText} from '../features/clipboard'
 import FolderForm from '../components/folders/FolderForm.vue'
 import TextInput from '../components/ui/TextInput.vue'
@@ -29,8 +30,8 @@ function flatten(nodes,path=[]){return nodes.flatMap(node=>[{node,path},...flatt
 const found=computed(()=>flatten(roots.value).filter(({node,path})=>[node.name,node.domain,node.entity,node.purpose,...path].join(' ').toLowerCase().includes(props.searchQuery.toLowerCase())))
 const groupedFolders=computed(()=>Object.entries(found.value.reduce((groups,entry)=>{const key=entry.node.domain||'Other folders';(groups[key]||=[]).push(entry);return groups},{})).sort(([a],[b])=>a.localeCompare(b)))
 function keepSelection(){selected.value=flatten(roots.value).find(({node})=>node.url===selected.value?.url)?.node||roots.value[0]||null}
-async function load(fresh=false){const cached=getCachedView('folders');busy.value=!cached;refreshing.value=!!cached;error.value='';try{data.value=await call('getFolderOverview',{fresh});setCachedView('folders',data.value);keepSelection()}catch(e){error.value=errorText(e);toast.error(error.value,{action:{label:'Try again',run:()=>load(true)}})}finally{busy.value=false;refreshing.value=false}}
-async function check(){busy.value=true;error.value='';try{report.value=await call('checkFoldersAgainstDrive');data.value=report.value;setCachedView('folders',data.value);keepSelection()}catch(e){error.value=errorText(e);toast.error(error.value,{action:{label:'Try again',run:check}})}finally{busy.value=false}}
+async function load(fresh=false){const cached=getCachedView('folders');busy.value=!cached;refreshing.value=!!cached;error.value='';try{data.value=await loadFolders(call,fresh);setCachedView('folders',data.value);keepSelection()}catch(e){error.value=errorText(e);toast.error(error.value,{action:{label:'Try again',run:()=>load(true)}})}finally{busy.value=false;refreshing.value=false}}
+async function check(){busy.value=true;error.value='';try{const result=await call('checkFoldersAgainstDrive');report.value=result;data.value={count:result.count,tree:result.tree||folderTree(result.locations)};setCachedView('folders',data.value);keepSelection()}catch(e){error.value=errorText(e);toast.error(error.value,{action:{label:'Try again',run:check}})}finally{busy.value=false}}
 onMounted(()=>{if(getCachedView('folders'))keepSelection();load(false);loadBuilder()})
 
 // Adding folders: Locations rows with their row numbers and whether Horology can create inside them.

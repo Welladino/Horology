@@ -54,7 +54,7 @@ const ctx = vm.createContext({JSON,Object,Array,String,Error,Date,Drive,Sheets,
   PropertiesService:{getScriptProperties:()=>props}, LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})},
   SpreadsheetApp:{flush(){}}, openBook:()=>book, DECISIONS_CONFIG:{WEB_PIPELINE_SHEET_ID:id('P')},
   clearListCache(){},
-  clearCachedList(){},
+  clearCachedList(){}, rowsKey_:name=>name,
   readFolderLocations:()=>{ const v=locations.values, h=v[0]; return {sheet:locations, headers:h, rows:v.slice(1).map((r,i)=>({row:i+2,data:Object.fromEntries(h.map((k,j)=>[k,r[j]]))})).filter(r=>r.data.Domain)} }})
 vm.runInContext(fs.readFileSync(__dirname+'/../src/FolderRules.js','utf8')+fs.readFileSync(__dirname+'/../src/Mcp.js','utf8')+fs.readFileSync(__dirname+'/../src/Setup.js','utf8'),ctx)
 

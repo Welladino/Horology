@@ -1,8 +1,4 @@
-/* The folder rules, with no Google calls, so they can be tested offline.
- *
- * A row's parent is the row with the same Domain whose Name matches its Parent,
- * in the same Entity, except an Entity folder, whose parent is the Root folder.
- */
+/* The folder rules, with no Google calls, so they can be tested offline. */
 
 const LOCATION_HEADERS = ['Domain', 'Entity', 'Kind', 'Parent', 'Name', 'Type', 'Location', 'Purpose'];
 
@@ -13,33 +9,6 @@ function folderId(url) {
 }
 
 function clean(v) { return String(v || '').trim(); }
-
-function rowKey(r) { return [clean(r.Domain), clean(r.Entity), clean(r.Name)].join('|'); }
-
-function parentKey(r) {
-  if (!clean(r.Parent)) return '';
-  const entity = clean(r.Kind) === 'Entity folder' ? '' : clean(r.Entity);
-  return [clean(r.Domain), entity, clean(r.Parent)].join('|');
-}
-
-/* Nest the rows: one node per Root folder, children in sheet order.
- * Rows whose parent can't be found go to `unplaced`, so nothing is hidden.
- */
-function buildTree(rows) {
-  const nodes = rows.map(r => ({
-    domain: clean(r.Domain), entity: clean(r.Entity), kind: clean(r.Kind), name: clean(r.Name),
-    type: clean(r.Type), purpose: clean(r.Purpose), url: clean(r.Location), children: []
-  }));
-  const byKey = {};
-  rows.forEach((r, i) => { byKey[rowKey(r)] = nodes[i]; });
-  const roots = [], unplaced = [];
-  rows.forEach((r, i) => {
-    if (clean(r.Kind) === 'Root folder') { roots.push(nodes[i]); return; }
-    const parent = byKey[parentKey(r)];
-    if (parent && parent !== nodes[i]) parent.children.push(nodes[i]); else unplaced.push(nodes[i]);
-  });
-  return {roots, unplaced};
-}
 
 /* Compare the rows with Drive. Rows are identified by the folder ID in Location.
  * drive.get(id) -> {name, parentIds, trashed} or null when it can't be opened;
