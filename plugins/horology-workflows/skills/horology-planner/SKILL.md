@@ -12,7 +12,7 @@ A scheduled run, or when the user asks to "plan the Plan items" or "plan item 42
 ## Required context and locations
 
 - Read [domains, folders and templates](../horology-capture-triage/references/locations.md) before choosing a domain or entity, reading context or saving anything.
-- Pipeline field rules are in the capture-triage skill's [records reference](../horology-capture-triage/references/records.md); claiming, finishing and the steps format in the supervisor skill's [runs reference](../horology-supervisor/references/runs.md). Map columns by header name.
+- Pipeline field rules are in the capture-triage skill's [records reference](../horology-capture-triage/references/records.md); claiming, finishing and the steps format in the supervisor skill's [runs reference](../horology-supervisor/references/runs.md). Add Steps rows as in [adding a row](../horology-capture-triage/references/sheet-rows.md). Map columns by header name.
 - Know the specialists: the installed specialist `horology-*` skills (research, technical assessment, security review, GTM, marketing strategy, content planner) and their descriptions.
 - The document-graph connector is required for claims; if it isn't available, stop and say so. Use the `horology-document-graph` skill to see what's already known.
 

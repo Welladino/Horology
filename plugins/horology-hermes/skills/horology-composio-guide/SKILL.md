@@ -40,7 +40,7 @@ Use the smallest relevant toolkit:
 | Toolkit | Use |
 | --- | --- |
 | `googledrive` | Find files and folders, inspect metadata and parents, create or move files, and manage sharing when authorised |
-| `googlesheets` | Discover tabs, read bounded ranges, and update or append cells when authorised |
+| `googlesheets` | Discover tabs, read bounded ranges, and update cells when authorised. In Horology sheets add a row by updating the first empty row under the last ID, never with an append tool |
 | `googledocs` | Read and edit the body and structure of native Google Docs |
 
 A native Doc may be created through a Drive tool. Verify its folder with Drive

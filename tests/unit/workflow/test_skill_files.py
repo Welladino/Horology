@@ -33,6 +33,8 @@ SHARED = [
      "horology-specialists/skills/horology-research/references/locations.md"),
     ("horology-specialists/skills/horology-research/references/presentation.md",
      "horology-workflows/skills/horology-digest/references/presentation.md"),
+    ("horology-workflows/skills/horology-capture-triage/references/sheet-rows.md",
+     "horology-specialists/skills/horology-research/references/sheet-rows.md"),
 ]
 
 # Domains and entities are read from the Pipeline's Domains tab, never written into skills.
@@ -79,6 +81,58 @@ def test_register_ids_are_never_taken_from_the_sheet(pair):
         for match in re.finditer(pattern, text):
             line = text[text.rfind("\n", 0, match.start()) + 1:text.find("\n", match.end())]
             assert allowed and allowed in line, f"{path.name}: '{match.group(0)}' - use reserve_id"
+
+
+# Item 94: run R-113 appended its register rows, so they landed at row 997, under about 900 empty table rows.
+ROW_WRITERS = [
+    "horology-document-graph/skills/horology-document-graph/SKILL.md",
+    "horology-hermes/skills/horology-composio-guide/SKILL.md",
+    "horology-specialists/skills/horology-research/references/linking.md",
+    "horology-specialists/skills/horology-synthesis-artifacts/references/visuals-and-pages.md",
+    "horology-specialists/skills/horology-technical-assessment/references/output.md",
+    "horology-workflows/skills/horology-capture-triage/references/records.md",
+    "horology-workflows/skills/horology-digest/SKILL.md",
+    "horology-workflows/skills/horology-planner/SKILL.md",
+    "horology-workflows/skills/horology-strategist/SKILL.md",
+    "horology-workflows/skills/horology-supervisor/SKILL.md",
+    "horology-workflows/skills/horology-supervisor/references/runs.md",
+    "horology-workflows/skills/horology-template/SKILL.md",
+    "horology-workflows/skills/horology-watcher-setup/SKILL.md",
+    "horology-workflows/skills/horology-watcher-setup/references/prompt.md",
+    "horology-workflows/skills/horology-workspace-setup/SKILL.md",
+]
+
+
+@pytest.mark.parametrize("name", ROW_WRITERS)
+def test_every_skill_that_adds_a_sheet_row_says_where(name):
+    text = (PLUGINS / name).read_text()
+    assert "sheet-rows.md" in text or ("first empty row" in text and re.search(r"never with an append (call|tool)", text))
+
+
+def test_row_rule_covers_placement_and_parallel_runs():
+    rule = (PLUGINS / SHARED[-1][0]).read_text()
+    assert "Never add a row with an append call" in rule
+    assert "first empty row" in rule and "exact range" in rule
+    assert "Read the row back by its ID" in rule and "if another run took that row" in rule
+
+
+# Item 94: the supervisor wrote the Stage 1 document and decision itself, with the Stage 4 decision pattern.
+def test_supervisor_follows_the_specialist_skill_and_checks_the_review_stage():
+    text = next(PLUGINS.glob("horology-*/skills/horology-supervisor/SKILL.md")).read_text()
+    steps = text[text.index("## Item mode"):text.index("## Implementation route")]
+    step = {n: steps[steps.index(f"\n{n}. "):steps.index(f"\n{n + 1}. ")] for n in (3, 6, 8)}
+    assert "Don't start step 5 without them" in step[3]
+    assert "never write its document, Document Index row or proposed decision" in step[6]
+    assert "open the specialist's `SKILL.md`" in step[6] and "linking rules" in step[6]
+    check, move = step[8].index("its Review stage is **Investigation proposal**"), step[8].index("Then set Status")
+    assert check < move, "check the decision before the item moves to Stage 2"
+
+
+def test_linking_rules_name_the_review_stage_of_a_proposed_decision():
+    text = (PLUGINS / "horology-specialists/skills/horology-research/references/linking.md").read_text()
+    section = text[text.index("## Proposed decisions and options"):]
+    for stage in ("Investigation proposal", "Specialist deliverable", "Implementation question"):
+        assert f"**{stage}**" in section
 
 
 # HOR-9 / item 70: Pages links were stored nowhere the user could see them.

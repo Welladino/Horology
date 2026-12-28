@@ -63,7 +63,7 @@ For an existing watcher, offer to add the gateway as a change: update the prompt
 2. Gather the choices above.
 3. **Show the plan before doing anything:** the Watchers row, the full prompt (a watcher's from [the watcher prompt](references/prompt.md), filled in; another type's from the table above), the schedule and the connectors. Ask: set it up as shown, change something, or cancel.
 4. After a yes:
-   1. Add the row with Status **Draft** and the next ID, so the prompt can name its own row.
+   1. Add the row, as in [adding a row](../horology-capture-triage/references/sheet-rows.md), with Status **Draft** and the next ID, so the prompt can name its own row.
    2. Create the scheduled task with the prompt, the schedule, the connectors and, on Claude, the model. In Claude Code use `/schedule`; in Codex ask to create a standalone scheduled task. If this session can't create it, give the user the prompt and the exact steps, and leave the row as Draft.
    3. Write the task's link or ID to **Schedule reference** and set Status **Active**.
 5. Offer a first run now (Run now on the routine, or run the Codex task once) so the user sees a report straight away.

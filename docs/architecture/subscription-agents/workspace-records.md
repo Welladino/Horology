@@ -4,6 +4,8 @@ Horology uses four Google Sheets workbooks as its human-readable operating recor
 
 The workbook links are private workspace configuration. Public documentation describes their shape but does not point to a person's live copies.
 
+**Adding rows.** Most tabs are Sheets tables with hundreds of empty rows, and an append call writes after the whole table, around row 997. Agents write a new row to the first empty row under the last ID, read it back by ID, and move to the next empty row if a parallel run took it. The rule is `references/sheet-rows.md` in the capture-triage and research skills.
+
 ## Pipeline workbook
 
 The Pipeline is the main control surface. Work is selected here, but a row never starts an agent by itself.
@@ -42,7 +44,7 @@ This means examples such as Strategy, Research or Brand are suggestions, not sch
 
 ## Decision Register
 
-The Decision Register preserves the human review trail. Each row has its own permanent Decision ID and points back to a Pipeline ID. Agents get new Decision and Document IDs from the document graph's `reserve_id` and check ownership before every write; they never count up from the sheet, because parallel runs share these registers ([register IDs](../mcp/document-graph.md#register-ids)).
+The Decision Register preserves the human review trail. Each row has its own permanent Decision ID and points back to a Pipeline ID. Agents get new Decision and Document IDs from the document graph's `reserve_id` and check ownership before every write; they never count up from the sheet, because parallel runs share these registers ([register IDs](../mcp/document-graph.md#register-ids)). A proposed decision has the same Review stage as its item; the workspace doesn't list one that differs.
 
 It records the question under review, a one-line proposed or accepted choice, the reason and key figures, status, evidence links, rework instructions and any decision it supersedes. Agents may draft proposals; a human accepts, requests rework, parks or rejects them. A later review creates a new row instead of overwriting the earlier decision.
 

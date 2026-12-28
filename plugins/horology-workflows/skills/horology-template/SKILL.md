@@ -38,7 +38,7 @@ Ask one question at a time, offering short numbered choices built from what you'
    2. Update its row (revised template, if its Use changed)
    3. Not now
 
-   For a row, propose the Template name, the Location (the Doc's link) and a one-line Use that tells a specialist when to pick it, then write it after a yes.
+   For a row, propose the Template name, the Location (the Doc's link) and a one-line Use that tells a specialist when to pick it, then write it after a yes; place a new row as in [adding a row](../horology-capture-triage/references/sheet-rows.md).
 5. If a specialist should always use this template rather than choosing it by its Use line, tell the user: that's a change to the specialist's skill, not to the sheet.
 
 ## Decision and permission boundaries

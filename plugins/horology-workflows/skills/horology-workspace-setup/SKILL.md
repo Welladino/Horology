@@ -56,8 +56,8 @@ Start with:
 
    Ask: create it as shown, change something, or cancel.
 4. **After a clear yes**, create only the new folders shown, parents first, and note each folder's link.
-5. Add the Locations rows: parents before children, after the domain's existing rows. Fill every column; Location is the new folder's link. Change other rows only when the user asked for that change and confirmed it.
-6. For Templates or Registers changes, show the row first, then write it after a yes.
+5. Add the Locations rows: parents before children, after the domain's existing rows (insert rows there; a new domain goes to the first empty row, as in [adding a row](../horology-capture-triage/references/sheet-rows.md), never with an append call). Fill every column; Location is the new folder's link. Change other rows only when the user asked for that change and confirmed it.
+6. For Templates or Registers changes, show the row first, then write it after a yes, placing a new row the same way.
 7. Read back what you wrote: no duplicate Domain, Entity and Name; every Parent exists; the Domains tab now lists the new domain or entity. The Domains tab is a formula; never write to it.
 
 ## Decision and permission boundaries

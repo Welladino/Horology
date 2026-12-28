@@ -21,7 +21,8 @@ Decision and Document IDs come from the document-graph connector, never from the
 1. **New row:** read the register's highest ID, then call `reserve_id(register, pipeline_id, run_id, live_max_id)` with register `decision` or `document`, the Pipeline ID, your run ID (from `claim_item`, e.g. R-12) and that highest ID. Use exactly the returned `id` in the row and anywhere else it appears (document metadata, the Pipeline's Current decision ID, Next step text). Reserve one ID per row, before you first write it anywhere; an unused reservation is simply skipped, never reused.
 2. **Before every write, new row or update:** find the row by its ID (never by row position, title or a remembered row number), then call `check_register_write(register, id, pipeline_id, drive_url, live_pipeline_id, live_drive_url, live_row_exists)` with what you are about to write and what the live row holds now. `drive_url` is required for the Document Index. For a Decision Register write that sets Research Links, pass the links as `research_links`; `ok: false` with reason `research_links_not_drive` lists the links that are not Drive files, so replace them before writing.
 3. **`ok: false` means stop.** The ID already belongs to another Pipeline item or Drive file. Don't write, overwrite or "fix" that row; reserve a new ID for your own row if you need one, and report the clash in your summary.
-4. Read the row back after writing and confirm its ID, Pipeline ID and Drive URL.
+4. Add a new row, in Master, Options or the Document Index, as in [adding a row](sheet-rows.md): the first empty row under the last ID, never an append call.
+5. Read the row back after writing and confirm its ID, Pipeline ID and Drive URL.
 
 If the connector is unavailable, don't allocate IDs: save the Drive output, leave the register rows unwritten and report them as pending.
 
@@ -29,8 +30,9 @@ If the connector is unavailable, don't allocate IDs: save the Drive output, leav
 
 The decision page reads options from the Decision Register's **Options** tab, not from the Decision cell.
 
+- **Review stage** (Master) is the review the item is going into: **Investigation proposal** for a Stage 1 document, **Specialist deliverable** for a finished Stage 3 deliverable or implementation, **Implementation question** when an implementation stops for a choice. The workspace hides a decision whose Review stage doesn't match its item's.
 - **Decision** (Master): one line, for example `Proposed: Option B, lead with intermediate lifters.` Detail stays in the document; Reason holds the evidence and key figures, one point per line.
-- **Options** tab: one row per option the user can choose, with columns Decision ID, Code, Summary, Recommended and Key figures. Code is a capital letter (A, B, C) in the order the document presents them. Summary is one plain line. Recommended is `Yes` on the recommended option only, blank otherwise. Key figures is optional: cost, effort, reach or thresholds, one per line. Park and reject are outcomes on the page, not options.
+- **Options** tab: one row per option the user can choose, with columns Decision ID, Code, Summary, Recommended and Key figures. Code is a capital letter (A, B, C) in the order the document presents them. Summary is one plain line. Recommended is `Yes` on the recommended option only, blank otherwise, never TRUE or FALSE. Key figures is optional: cost, effort, reach or thresholds, one per line. Park and reject are outcomes on the page, not options.
 - Write the Master row first, then its Options rows. Find existing rows by Decision ID and Code, never by position. `check_register_write` for the Decision ID covers its Options rows; don't touch another decision's rows. On rework of your own proposed decision, update its rows in place and blank the Summary of an option you drop.
 - If the workbook has no Options tab, write the options in the Decision cell as `Option A …; Option B …` and report that the tab is missing.
 

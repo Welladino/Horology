@@ -30,6 +30,6 @@ The Document Index workbook's **Pages** tab lists every published page so the us
 | Published | Date of this deployment, `DD/MM/YYYY` |
 | Run ID | This run's ID; blank outside a run |
 
-Find an existing row by URL, never by position. A redeploy to the same address updates that row's Document ID, Title, Description, Published and Run ID; a new address gets a new row. Never write a row for a publish that failed or wasn't verified, and leave other rows alone.
+Find an existing row by URL, never by position. A redeploy to the same address updates that row's Document ID, Title, Description, Published and Run ID; a new address gets a new row, written to the first empty row under the last used one and never with an append call. Never write a row for a publish that failed or wasn't verified, and leave other rows alone.
 
 Cloudflare references: [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/), [preview aliases and access](https://developers.cloudflare.com/pages/configuration/preview-deployments/), and [protecting the main Pages hostname](https://developers.cloudflare.com/pages/platform/known-issues/#enable-access-on-your-pagesdev-domain).
