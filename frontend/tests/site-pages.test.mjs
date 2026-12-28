@@ -48,17 +48,22 @@ test('the landing page has every part its script moves', () => {
   const parts = [...new Set([...script.matchAll(/\[(data-[a-z]+)\]/g)].map(m => m[1]))]
   assert.ok(parts.length >= 6)
   for (const part of parts) assert.match(index, new RegExp(' ' + part + '[ =>]'), part)
-  assert.deepEqual([...index.matchAll(/class="sheet" data-slot="(\d)"/g)].map(m => m[1]).sort().join(''), '01234567', 'one card for each place in the moving row')
+  const cards = [...index.matchAll(/<li class="cd [a-z]+( now)?" data-q="([^"]+)"/g)]
+  assert.equal(cards.length, 8)
+  assert.equal(new Set(cards.map(c => c[2])).size, 8, 'a question for each kind of saved work')
+  assert.ok(cards[0][1] && index.includes(`<span data-ask>${cards[0][2]}</span>`), 'the page opens on the first card and its question')
+  assert.deepEqual([...index.matchAll(/href="#(stage-\d)"/g)].map(m => m[1]), [...index.matchAll(/class="step" id="(stage-\d)"/g)].map(m => m[1]), 'every status links to its step')
   assert.equal((index.match(/ data-line="/g) || []).length, 2)
 })
 
-test('the top bar has Blog and Demo, with GitHub as an icon last', () => {
+test('the top bar has the pages, GitHub as an icon and the Workspace button last', () => {
   const bar = topBar('blog')
   const links = [...bar.matchAll(/<a [^>]*href="([^"]+)"/g)].map(m => m[1])
-  assert.deepEqual(links, ['/', '/blog/', '/demo/', '/setup/', 'https://github.com/Welladino/Horology'])
+  assert.deepEqual(links, ['/', '/blog/', '/demo/', '/setup/', 'https://github.com/Welladino/Horology', '/app/'])
+  assert.match(bar, /class="ws" href="\/app\/">Workspace</)
   assert.match(bar, /aria-label="Horology on GitHub"[^>]*><svg/)
   assert.match(bar, /href="\/blog\/" aria-current="page"/)
-  assert.ok(index.includes('href="/app/">Open workspace</a>'), 'Open workspace is a link in the hero')
+  assert.ok(index.includes('href="/app/">Workspace</a>'), 'the hero links to the workspace too')
 })
 
 test('posts have a title and description, unique addresses, and a diagram each', () => {

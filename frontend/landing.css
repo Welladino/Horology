@@ -1,5 +1,6 @@
 /* The public site: what every page shares, and the blog, setup and privacy pages (pages.mjs). The landing page adds home.css.
  * Pages span the whole window with --pad at the sides. No inline styles or scripts: the site's security policy blocks them. */
+@import './top-bar.css';
 :root{--bg:#101012;--card:#19191d;--card2:#212126;--line:#26262c;--line2:#34343b;--ink:#f2f2f5;--body:#b4b4bd;--muted:#8a8a94;--lav:#c0b8ff;--lav2:#d8d0f5;
   --pad:clamp(22px,6vw,104px);--bar:72px;color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -10,16 +11,6 @@ h1,h2,h3{font-family:Manrope,'DM Sans',sans-serif;margin:0;letter-spacing:-.035e
 p{margin:0}
 a{color:inherit}
 .w{padding-left:var(--pad);padding-right:var(--pad)}
-
-/* Top bar: the same on every page (pages.mjs) */
-.top{position:sticky;top:0;z-index:50;display:flex;align-items:center;justify-content:space-between;gap:16px;height:var(--bar);padding:0 var(--pad);background:#101012e6;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
-.logo{color:#fff;text-decoration:none;font-size:13px;font-weight:700;letter-spacing:.18em}
-.nav{display:flex;align-items:center;gap:26px;font-size:15px}
-.nav a{color:var(--body);text-decoration:none;padding:8px 0}
-.nav a:hover,.nav a[aria-current]{color:#fff}
-.nav a[aria-current]{box-shadow:inset 0 -2px var(--lav)}
-.nav .gh{display:grid;place-items:center;width:36px;height:36px;padding:0;margin-left:-4px;border-radius:10px}
-.nav .gh:hover{background:var(--card2)}
 
 .b{display:inline-flex;align-items:center;justify-content:center;min-height:54px;padding:0 28px;border-radius:14px;font-weight:600;font-size:16px;text-decoration:none;transition:transform .15s}
 .b:hover{transform:translateY(-1px)}
@@ -308,7 +299,6 @@ footer a:hover{color:#fff}
 @media (max-width:560px){
   body{font-size:17px}
   :root{--bar:64px}
-  .nav{gap:18px}
   .doc{padding-top:44px}
   .row{grid-template-columns:minmax(0,1fr) 20px}
   .row-n{display:none}

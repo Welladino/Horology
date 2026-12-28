@@ -2,7 +2,7 @@ import {defineConfig} from 'vite'
 import vue from '@vitejs/plugin-vue'
 import {readFileSync} from 'node:fs'
 import slimIcons from './icons.mjs'
-import sitePages from './pages.mjs'
+import sitePages, {topBar} from './pages.mjs'
 
 // The Horology release (release.json at the repository root), compared with the script's own release.
 const release = JSON.parse(readFileSync(new URL('../release.json', import.meta.url), 'utf8')).release
@@ -24,6 +24,6 @@ const site = {
 
 export default defineConfig({
   plugins: [sitePages(), slimIcons({srcDir: new URL('src', import.meta.url).pathname}), vue()],
-  define: {__HOROLOGY_RELEASE__: JSON.stringify(release)},
+  define: {__HOROLOGY_RELEASE__: JSON.stringify(release), __SITE_TOP_BAR__: JSON.stringify(topBar('app'))},
   build: site
 })
