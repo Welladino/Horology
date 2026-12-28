@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {existsSync, mkdtempSync, readFileSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {AGENT_GUIDE, REF, generate, readPosts, readSetup, render, slugify, topBar} from '../pages.mjs'
+import {AGENT_GUIDE, REF, generate, readGuide, readPosts, readSetup, render, slugify, topBar} from '../pages.mjs'
 
 const out = mkdtempSync(join(tmpdir(), 'horology-pages-')) + '/'
 const {files} = generate(out)
@@ -33,9 +33,9 @@ test('every link on the site goes to a page that exists, and to a heading that e
 
 test('the pages load only the site\'s own scripts and no inline style, which the site\'s security policy would block', () => {
   for (const [path, html] of Object.entries(all)) {
-    // Two small scripts from the site itself: the setup pages' copy button and the landing page's movement.
-    const own = path === 'index.html' ? '<script src="/home.js" defer>' : '<script src="/copy.js" defer>'
-    const scripts = (html.match(/<script[^>]*>/gi) || []).filter(tag => tag !== own)
+    // Small scripts from the site itself: the landing page's movement, and the setup pages' copy buttons.
+    const own = (path === 'index.html' ? ['home'] : ['copy', 'steps']).map(name => `<script src="/${name}.js" defer>`)
+    const scripts = (html.match(/<script[^>]*>/gi) || []).filter(tag => !own.includes(tag))
     assert.deepEqual(scripts, [], path)
     assert.ok(!/\sstyle="|\son[a-z]+="/i.test(html), path)
     assert.match(html, /<header class="top">/, path)
@@ -82,7 +82,7 @@ test('links from posts to the repository point at files that exist', () => {
 
 test('the agent guide covers the whole setup, from git clone to updating, and every way in leads to the setup page', () => {
   const setup = readFileSync(new URL('../../' + AGENT_GUIDE, import.meta.url), 'utf8')
-  for (const step of ['git clone https://github.com/Welladino/Horology.git', 'npm run setup', 'checkBridgeAccount', 'installTriggers', 'npm run update'])
+  for (const step of ['git clone https://github.com/Welladino/Horology.git', './horology check', './horology database', './horology setup', 'npm run setup', 'npm run update'])
     assert.ok(setup.includes(step), step)
   assert.ok(index.includes('href="/setup/">Set up your own</a>'))
   assert.ok(files['blog/index.html'].includes('href="/setup/"'))
@@ -107,19 +107,43 @@ test('the setup page has a card for each prompt, and each prompt has its own pag
   }
 })
 
-test('the starter prompt names the agent guide, which exists, and the setup pages link to it on GitHub', () => {
-  const [first] = readSetup().layers
-  assert.ok(first.prompt.includes('https://github.com/Welladino/Horology'))
+test('the setup guide: a page for each part, a row that opens for each step, and copy buttons that find their text', () => {
+  const {meta, parts} = readGuide(), hub = files['setup/index.html']
+  assert.equal(parts.length, 2)
+  for (const [i, part] of parts.entries()) {
+    const html = files['setup/' + part.id + '/index.html']
+    assert.ok(hub.includes('href="/setup/' + part.id + '/"'), part.id + ': a card on /setup/')
+    assert.ok(part.where && part.time && part.intro && part.expect.length, part.id)
+    assert.ok(part.stuck?.steps.length, part.id + ': its own questions')
+    assert.deepEqual([...html.matchAll(/class="sp-n" aria-hidden="true">(\d+)</g)].map(m => Number(m[1])), part.steps.map((_, n) => n + 1))
+    assert.ok(html.includes(parts[i + 1] ? 'class="go-setup" href="/setup/' + parts[i + 1].id + '/"' : 'class="go-setup" href="/setup/#after-setup"'), part.id + ': the way on')
+    for (const step of part.steps) {
+      assert.ok(step.todo.length && step.time && step.visual && step.who && step.short, step.title)
+      const block = html.slice(html.indexOf('<details id="' + step.id + '"')).split('</details>')[0]
+      for (const [, n] of block.matchAll(/class="mk-pin">(\d+)</g)) assert.ok(n <= step.todo.length, step.title + ': marker ' + n + ' has no instruction')
+    }
+    for (const [, id] of html.matchAll(/data-copy="([^"]+)"/g)) assert.ok(ids(html).has(id), id)
+    assert.equal(ids(html).size, [...html.matchAll(/ id="/g)].length, part.id + ': no id twice')
+  }
+  assert.equal(new Set(parts.flatMap(p => p.steps.map(s => s.id))).size, parts.flatMap(p => p.steps).length, 'step ids are unique')
+  const prompt = parts.flatMap(p => p.steps).flatMap(s => s.extras).find(e => e.kind === 'prompt').text
+  assert.ok(prompt.includes('https://github.com/Welladino/Horology') && prompt.includes(AGENT_GUIDE))
   assert.ok(existsSync(new URL('../../' + AGENT_GUIDE, import.meta.url)))
-  assert.ok(!files['setup/agent/index.html'])
-  assert.ok(files['setup/index.html'].includes('href="https://github.com/Welladino/Horology/blob/' + REF + '/' + AGENT_GUIDE + '"'))
+  assert.ok(hub.includes('href="https://github.com/Welladino/Horology/blob/' + REF + '/' + AGENT_GUIDE + '"'))
   assert.ok(existsSync(new URL('../public/copy.js', import.meta.url)))
+  // Until the clean starter is public, the page says so instead of offering a link that fails.
+  const first = files['setup/' + parts[0].id + '/index.html']
+  if (meta.starter) assert.ok(first.includes('href="' + meta.starter + '"'))
+  else assert.match(first, /isn't public yet/)
 })
 
 test('the site pages the workspace links to exist', () => {
   for (const view of ['Workspace.vue', 'Setup.vue']) {
     const text = readFileSync(new URL('../src/views/' + view, import.meta.url), 'utf8')
-    for (const [, path] of text.matchAll(/href="\/((?:blog|setup)\/[a-z/-]*)"/g)) assert.ok(files[path + 'index.html'], view + ': /' + path)
+    for (const [, path, anchor] of text.matchAll(/href(?:="|:')\/((?:blog|setup)\/[a-z/-]*)(#[a-z-]+)?["']/g)) {
+      assert.ok(files[path + 'index.html'], view + ': /' + path)
+      if (anchor) assert.ok(ids(files[path + 'index.html']).has(anchor.slice(1)), view + ': ' + anchor)
+    }
   }
 })
 

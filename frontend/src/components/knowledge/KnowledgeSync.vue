@@ -29,7 +29,7 @@ const counts=computed(()=>({all:rows.value.length,included:rows.value.filter(r=>
 const FILTERS=[['all','All documents'],['included','Included'],['skipped','Skipped'],['problems','Problems']]
 // The filter side panel, like the Pipeline's: a quick filter plus the Document Index's own columns.
 const FIELDS=[['Type','type'],['Domain','domain'],['Entity','entity']]
-const filterOpen=ref(!isMobile.value),picks=ref({type:'',domain:'',entity:''})
+const filterOpen=ref(false),picks=ref({type:'',domain:'',entity:''})
 const optionsOf=field=>[...new Set(rows.value.map(r=>String(r[field]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b))
 const togglePick=(field,value)=>{picks.value={...picks.value,[field]:picks.value[field]===value?'':value}}
 function clearFilters(){filter.value='all';picks.value={type:'',domain:'',entity:''}}
@@ -82,10 +82,11 @@ const pickedRow=computed(()=>rows.value.find(r=>r.id===picked.value)||null)
 const phoneGroups=computed(()=>[['Needs a fix',problem],['Waiting for the next sync',r=>r.included&&r.status!=='synced'&&!problem(r)],['In the graph',r=>r.included&&r.status==='synced'],['Skipped',r=>!r.included]].map(([name,test])=>[name,shown.value.filter(test)]).filter(g=>g[1].length))
 function showLinks(){const id=picked.value;picked.value='';emit('open-record','document:'+id)}
 const dock=computed(()=>[
-  {label:'Filters',icon:PhFunnelSimple,count:Object.values(picks.value).filter(Boolean).length+(filter.value==='all'?0:1),run:()=>{filterOpen.value=true}},
+  {label:'Filters',icon:PhFunnelSimple,count:filtersOn.value,run:()=>{filterOpen.value=true}},
   {label:'Search',icon:PhMagnifyingGlass,pressed:searchOpen.value,run:toggleSearch},
   {label:'Refresh',icon:PhArrowClockwise,disabled:loading.value,run:()=>load()},
   {label:syncBusy.value?'Syncing…':'Sync now',icon:PhArrowsClockwise,disabled:!canRun.value||task.busy.value||task.asking.value,run:()=>task.request('sync')}])
+const filtersOn=computed(()=>Object.values(picks.value).filter(Boolean).length+(filter.value==='all'?0:1))
 </script>
 
 <template>
@@ -96,7 +97,7 @@ const dock=computed(()=>[
     </Teleport>
     <LoadingState v-if="loading" label="Loading the Document Index…"/>
     <div v-else-if="data" class="workspace-list-layout" :class="{'filters-collapsed':!filterOpen}">
-      <button v-if="!filterOpen" class="filter-reopen" type="button" aria-label="Show filters" @click="filterOpen=true"><PhFunnelSimple :size="16" aria-hidden="true"/><span>Filters</span></button>
+      <button v-if="!filterOpen" class="filter-reopen" type="button" aria-label="Show filters" @click="filterOpen=true"><PhFunnelSimple :size="16" aria-hidden="true"/><span>Filters{{filtersOn ? ' ('+filtersOn+')' : ''}}</span></button>
       <SheetPanel class="filter-panel" :class="{'is-closed':!filterOpen}" :inert="!filterOpen" :aria-hidden="!filterOpen" :open="filterOpen" label="filters" title="Filters" clear @clear="clearFilters" @close="filterOpen=false">
         <div class="filter-panel-head"><h3>Filters</h3><div class="filter-panel-actions"><button type="button" @click="clearFilters">Clear</button><button type="button" aria-label="Collapse filters" title="Collapse filters" @click="filterOpen=false"><PhCaretLeft :size="16" aria-hidden="true"/></button></div></div>
         <fieldset class="filter-set"><legend>Quick filters</legend><label v-for="[key,label] in FILTERS" :key="key"><input type="radio" name="ks-quick-filter" :checked="filter===key" @change="filter=key"/><span class="ks-f-name">{{label}}</span><span class="ks-f-count">{{counts[key]}}</span></label></fieldset>

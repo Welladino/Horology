@@ -67,6 +67,30 @@ jobs:
       - name: Install, record a run, restart and find it again
         run: bash scripts/ci/check_install.sh --agents
 
+  # Docker Desktop doesn't run here, so this covers what setup does around it: finding programs, private
+  # settings, the horology.cmd wrapper, the script's update command and building the skills.
+  windows:
+    name: Setup commands on Windows
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7.0.0
+        with:
+          node-version: 22
+      - name: Tests of the horology command
+        run: node --test scripts/setup/tests/setup.test.mjs
+      - name: The wrapper starts from PowerShell
+        run: .\horology.cmd help
+      - name: Tests of the script's update command
+        run: node --test google_appscript/pipeline-decisions/tests/test-deploy.mjs
+      - name: Install the skills in Claude Code (no sign-in needed)
+        run: |
+          npm install -g @anthropic-ai/claude-code@2.1.267
+          node scripts/ops/skills/install.mjs --agent claude
+
   source-security:
     name: Source and Git history secrets
     runs-on: ubuntu-latest

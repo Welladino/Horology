@@ -84,9 +84,11 @@ function syncDropdowns(){
   setup.dropdowns.forEach(d => { if (!d.error) { d.domain = {current:loc.domains,missing:[],extra:[]}; d.entity = {current:loc.entities,missing:[],extra:[]}; d.matches = true } })
 }
 const mcpPlace = url => !url ? '' : /^http:\/\/(127\.0\.0\.1|localhost)(:\d{1,5})?\/mcp$/.test(url) ? 'local' : 'cloud'
+let created = globalThis.location?.hash !== '#create'
 const setupView = () => {
   const status = {...JSON.parse(JSON.stringify(setup)), locations:JSON.parse(JSON.stringify(locationSummary())), mcp:{url:mcp['document-graph']}}
-  status.progress = setupProgress(status); return status }
+  // The demo starts past Create my workspace; /demo/#create starts before it, with the bar that opens Set up.
+  status.created = created; status.triggers = !setup.registers.some(r => r.state!=='yours'); status.progress = {...setupProgress(status),created}; return status }
 const builderView = () => ({ready:!!setup.folder, folders:JSON.parse(JSON.stringify(locations))})
 const TYPES = ['Agent output','Agent reference','Node','Others']
 function planRow(request,label){
@@ -339,6 +341,8 @@ export const fixture = {
     setup.folder = {url:'https://drive.google.com/drive/folders/preview-'+encodeURIComponent(request.folderName||'Horology')}
     setup.dropdowns.forEach(d => { if (d.error) delete d.error }); syncDropdowns()
     return {copied,failed:[],folder:setup.folder,status:setupView()}},
+  createWorkspace:() => { created = true; return {...fixture.copySetupFiles({folderName:'Horology'}),warnings:[]} },
+  turnOnDecisionTriggers:() => ({status:setupView()}),
   updateSetupDropdowns:() => ({updated:['Pipeline','Decision Register','Document Index'],skipped:[],status:setupView()}),
   getSetupProgress:() => setupView().progress,
   // Sheet check: in the preview the Decision Register lacks the Options tab until Add missing.

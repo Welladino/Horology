@@ -1,14 +1,16 @@
 // The site's reading pages, written as plain HTML when Vite starts or builds (runbook: docs/runbook/setup/landing_page.md).
 //   /blog/      content/blog/*.md: how Horology works, written for the site
-//   /setup/     content/setup.md: setting up your own Horology, from git clone to the first run
+//   /setup/     content/setup-guide.md: a card for each of the guide's two parts, which have a page each (drawings: setup-visuals.mjs)
+//   /setup/…/   content/setup.md: the prompts for after setup
 //   /privacy/   content/privacy.md
 // These are written for people trying Horology; the detailed runbooks stay in docs/runbook/ on GitHub, and the setup
-// page links to them. When a setup step changes, update content/setup.md with its runbook. The pages load no app code: only landing.css and the fonts. Generated files are ignored by Git.
+// page links to them. When a setup step changes, update content/setup-guide.md with its runbook. The pages load no app code: only landing.css and the fonts. Generated files are ignored by Git.
 // index.html gets the same top bar and footer through its <!--site-top--> and <!--site-foot--> markers.
 import {Marked} from 'marked'
 import {mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync, existsSync} from 'node:fs'
 import {posix} from 'node:path'
 import {execFileSync} from 'node:child_process'
+import {visuals} from './setup-visuals.mjs'
 
 const FRONT = new URL('./', import.meta.url).pathname
 export const GITHUB = 'https://github.com/Welladino/Horology'
@@ -146,10 +148,10 @@ ${setUpRow}
 </div>`})
 }
 
-// The setup page: content/setup.md, a stack of prompts to paste into Claude Code or Codex. Each "# " section is one
+// The prompts for after setup: content/setup.md, a stack of prompts to paste into Claude Code or Codex. Each "# " section is one
 // prompt: Lede: and Short: say what it's for, Prompt: is the text, Expect: lines are "icon | bold | rest", and
-// "- who | title | line" items (who: agent, you, both or end) say what happens, in order. The first is the setup
-// itself; the rest are layered after it. Each points the agent at a section of the agent guide.
+// "- who | title | line" items (who: agent, you, both or end) say what happens, in order.
+// Each points the agent at a section of the agent guide.
 const WHO = {agent: 'Your agent', you: 'Your turn', both: 'Together', end: 'Done'}
 export function readSetup(file = FRONT + 'content/setup.md') {
   const {meta, body} = frontMatter(readFileSync(file, 'utf8'))
@@ -175,11 +177,10 @@ export function readSetup(file = FRONT + 'content/setup.md') {
 // The setup index: a card for each prompt, with how its steps split between your agent and you.
 const minutes = layer => (layer.expect.find(e => e[0] === '⏱') || [])[1] || ''
 const steps = layer => layer.flow.filter(f => f.who !== 'end')
-function setupCard(layer, i) {
+function setupCard(layer) {
   const all = steps(layer), share = who => all.filter(f => f.who === who).length
   const parts = [share('agent') && share('agent') + ' by your agent', share('both') && share('both') + ' together', share('you') && share('you') + ' by you'].filter(Boolean).join(' · ')
   return `<a class="sc" href="/setup/${layer.id}/">
-<span class="sc-n">${i ? 'Then' : 'Start here'}</span>
 <b class="sc-t">${escape(layer.title)}</b>
 <span class="sc-why">${escape(layer.short || '')}</span>
 <span class="sc-viz"><span class="sc-bar" aria-hidden="true">${all.map(f => `<i class="is-${f.who}"></i>`).join('')}</span><span>${all.length} steps · ${escape(parts)}${minutes(layer) ? ' · ' + escape(minutes(layer).replace(/\.$/, '').toLowerCase()) : ''}</span></span>
@@ -187,14 +188,114 @@ function setupCard(layer, i) {
 </a>`
 }
 
+// The guide: content/setup-guide.md. "# " starts a part, which gets its own page, and "## " a step: a row that opens.
+// A part has Where:, Time:, Intro: and Expect: lines. A step has Who: and Short: for its row, Time: and Visual:.
+// Numbered lines are the step's instructions, and the drawing's markers use the same numbers. Button: starter is the
+// copy button, Link: "label | address" a button, Prompt: a prompt to copy, Command: "name | command", and Note:, Warn:
+// and Done: are boxes. A section without Where: holds questions that open, on the page of the part before it.
+const STARTER = /^https:\/\/docs\.google\.com\/spreadsheets\/d\/[\w-]{20,}\/copy$/
+export function readGuide(file = FRONT + 'content/setup-guide.md') {
+  const {meta, body} = frontMatter(readFileSync(file, 'utf8'))
+  if (meta.starter && !STARTER.test(meta.starter)) throw Error('setup-guide.md: starter must be the public Pipeline\'s link ending in /copy')
+  const parts = body.split(/^# /m).slice(1).map(chunk => {
+    const [head, ...steps] = chunk.split(/^## /m), lines = head.split('\n'), title = lines.shift().trim()
+    const key = name => (lines.find(l => l.startsWith(name + ': ')) || '').slice(name.length + 2).trim()
+    const expect = lines.filter(l => l.startsWith('Expect: ')).map(l => l.slice(8).split(' | ').map(t => t.trim()))
+    return {title, id: slugify(title), where: key('Where'), time: key('Time'), intro: key('Intro'), expect, steps: steps.map(readStep), stuck: null}
+  })
+  parts.forEach((part, i) => { if (!part.where) parts[i - 1].stuck = part })
+  return {meta, parts: parts.filter(part => part.where)}
+}
+function readStep(chunk) {
+  const lines = chunk.split('\n'), title = lines.shift().trim()
+  const step = {title, id: slugify(title), who: '', short: '', time: '', visual: '', todo: [], extras: [], text: ''}
+  for (const line of lines) {
+    const field = /^(Who|Short|Time|Visual|Button|Link|Prompt|Command|Note|Warn|Done): (.+)$/.exec(line), item = /^\d+\. (.+)$/.exec(line)
+    if (field && ['Who', 'Short', 'Time', 'Visual'].includes(field[1])) step[field[1].toLowerCase()] = field[2].trim()
+    else if (field) step.extras.push({kind: field[1].toLowerCase(), text: field[2].trim()})
+    else if (item) step.todo.push(item[1])
+    else if (line.trim()) step.text += line + '\n'
+  }
+  if (step.visual && !visuals[step.visual]) throw Error('setup-guide.md: "' + title + '" names a drawing that does not exist: ' + step.visual)
+  if (step.who && !WHO[step.who]) throw Error('setup-guide.md: "' + title + '": unknown who "' + step.who + '"')
+  return step
+}
+
+const inline = text => new Marked({gfm: true}).parseInline(text)
+const copyBox = (id, text, wrap) => `<div class="ag-line${wrap ? ' is-whole' : ''}"><code id="${id}">${escape(text)}</code><button type="button" class="b b1" data-copy="${id}">Copy</button></div>`
+function guideExtra(extra, step, n, starter) {
+  const {kind, text} = extra
+  if (kind === 'button') return starter
+    ? `<p class="gs-act"><a class="b b1" href="${starter}" target="_blank" rel="noopener">Copy the Pipeline</a></p>`
+    : '<p class="gs-act"><span class="b b-off">Copy the Pipeline</span><small>The starter Pipeline isn\'t public yet. Ask whoever invited you for the link, then choose File, Make a copy.</small></p>'
+  if (kind === 'link') {
+    const [label, href] = text.split(' | ')
+    return `<p class="gs-act"><a class="b b2" href="${escape(href)}" target="_blank" rel="noopener">${escape(label)} ↗</a></p>`
+  }
+  if (kind === 'prompt') return `<div class="ag-box">${copyBox(step.id + '-prompt', text, true)}</div>`
+  if (kind === 'command') {
+    const [name, command] = text.split(' | ')
+    return `<div class="gs-cmd"><small>${escape(name)}</small><div class="ag-box">${copyBox(step.id + '-command-' + n, command, true)}</div></div>`
+  }
+  return `<p class="gs-note is-${kind}">${inline(text)}</p>`
+}
+// One step as a row like the prompt pages' rows. It opens to show the instructions and the drawing.
+function guideStep(step, n, starter) {
+  return `<li class="is-${step.who}"><details id="${step.id}"${n === 1 ? ' open' : ''}>
+<summary><span class="sp-n" aria-hidden="true">${String(n).padStart(2, '0')}</span><span class="sp-b"><b>${escape(step.title)}</b><span>${escape(step.short)}</span></span><span class="gs-side"><span class="sp-who">${WHO[step.who]}</span><small>${escape(step.time)}</small></span></summary>
+<div class="gs">
+<div class="gs-text">
+<ol class="gs-todo">${step.todo.map(t => `<li><span>${inline(t)}</span></li>`).join('')}</ol>
+${step.extras.map((e, i) => guideExtra(e, step, i, starter)).join('\n')}
+</div>
+<div class="gs-viz" aria-hidden="true">${visuals[step.visual]()}</div>
+</div>
+</details></li>`
+}
+
+const tags = expect => `<ul class="sp-tags" aria-label="What to expect">${expect.map(([icon, bold, rest]) => `<li title="${escape(rest || '')}"><i aria-hidden="true">${icon}</i>${escape(bold.replace(/\.$/, ''))}</li>`).join('')}</ul>`
+
+// /setup/: a card for each part, then the prompts for after setup.
+function partCard(part, i) {
+  return `<a class="sc" href="/setup/${part.id}/">
+<span class="sc-n">Part ${i + 1}</span>
+<b class="sc-t">${escape(part.title)}</b>
+<span class="sc-why">${inline(part.intro)}</span>
+<span class="sc-viz"><span class="sc-bar" aria-hidden="true">${part.steps.map(s => `<i class="is-${s.who}"></i>`).join('')}</span><span>${part.steps.length} steps · ${escape(part.where.toLowerCase())} · ${escape(part.time.toLowerCase())}</span></span>
+<span class="sc-go" aria-hidden="true">→</span>
+</a>`
+}
 function setupPage() {
-  const {meta, layers} = readSetup()
+  const {meta, parts} = readGuide(), {layers} = readSetup()
   return page({title: meta.title, description: meta.description, section: 'setup', body: `<div class="su">
-<header class="su-intro"><h1>Set up <em>your own.</em></h1><p>Horology is set up by your agent. Pick a card, copy its prompt into Claude Code or Codex, and it does the work, stopping each time it needs you.</p></header>
-<nav class="scs" aria-label="Setup prompts">
-${layers.map(setupCard).join('\n')}
+<header class="su-intro"><h1>Set up <em>your own.</em></h1><p>Two parts. You get your workspace in the browser first, then your agent sets up your computer. You can stop after the first and carry on another day.</p></header>
+<nav class="scs" aria-label="Parts">
+${parts.map(partCard).join('\n')}
 </nav>
-<p class="su-fine">Want to see exactly what your agent follows? <a href="${GUIDE_URL}">What your agent will do</a>. The runbooks on GitHub cover every option: <a href="${repoFile('docs/runbook/setup/setup.md')}">setup</a>, <a href="${repoFile('docs/runbook/subscription-agents/local_runner.md')}">the computer runner</a> and <a href="${repoFile('docs/runbook/docker/hermes_setup.md')}">Hermes</a>.</p>
+<section class="sp-more" id="after-setup"><h2 class="k">After setup</h2><nav class="scs" aria-label="Prompts for after setup">
+${layers.map(setupCard).join('\n')}
+</nav></section>
+<p class="su-fine">Want to see exactly what your agent follows? Read <a href="${GUIDE_URL}">its instructions</a>. The runbooks on GitHub cover every option, including <a href="${repoFile('docs/runbook/setup/setup.md')}">setup</a>, <a href="${repoFile('docs/runbook/subscription-agents/local_runner.md')}">the computer runner</a> and <a href="${repoFile('docs/runbook/docker/hermes_setup.md')}">Hermes</a>.</p>
+</div>`})
+}
+
+// One part's page: what to expect, its steps as rows joined by a line, questions, then the way on.
+function setupPartPage(part, i, parts, starter) {
+  const next = parts[i + 1]
+  return page({title: part.title, description: part.intro, section: 'setup', scripts: ['/copy.js'], body: `<div class="w doc sp gp">
+<p class="crumbs"><a href="/setup/">Set up</a> · Part ${i + 1} of ${parts.length}</p>
+<h1>${escape(part.title)}</h1>
+<p class="lede">${inline(part.intro)}</p>
+${tags([['⏱', part.time], ...part.expect])}
+<section aria-labelledby="steps">
+<h2 id="steps">The steps</h2>
+<ol class="sp-rows">
+${part.steps.map((step, n) => guideStep(step, n + 1, starter)).join('\n')}
+</ol>
+</section>
+${part.stuck ? `<section class="gp-stuck" id="${part.stuck.id}"><h2>${escape(part.stuck.title)}</h2>
+${part.stuck.steps.map(q => `<details id="${q.id}"><summary>${escape(q.title)}</summary><p>${inline(q.text.trim())}</p></details>`).join('\n')}</section>` : ''}
+<a class="go-setup" href="${next ? '/setup/' + next.id + '/' : '/setup/#after-setup'}"><span><span class="k">${next ? 'Next, part ' + (i + 2) : 'What next'}</span><b>${next ? escape(next.title) : 'More your agent can do'}</b></span><span class="row-go" aria-hidden="true">→</span></a>
 </div>`})
 }
 
@@ -206,7 +307,7 @@ function setupLayerPage(layer, all) {
   return page({title: layer.title, description: layer.short || layer.lede || layer.title, section: 'setup', scripts: ['/copy.js'], body: `<div class="w doc sp">
 <h1>${escape(layer.title)}</h1>
 <p class="lede">${escape(layer.lede || layer.short || '')}</p>
-${layer.expect.length ? `<ul class="sp-tags" aria-label="What to expect">${layer.expect.map(([icon, bold, rest]) => `<li title="${escape(rest || '')}"><i aria-hidden="true">${icon}</i>${escape(bold.replace(/\.$/, ''))}</li>`).join('')}</ul>` : ''}
+${layer.expect.length ? tags(layer.expect) : ''}
 <div class="ag-box">
 <input type="checkbox" id="${id}-all" class="ag-toggle">
 <div class="ag-line"><code id="${id}-prompt">${escape(layer.prompt)}</code><button type="button" class="b b1" data-copy="${id}-prompt">Copy</button></div>
@@ -221,7 +322,7 @@ ${layer.flow.map((f, n) => `<li class="is-${f.who}"><span class="sp-n" aria-hidd
 </section>
 </div>
 <div class="su">
-<nav class="sp-more" aria-label="Other setup prompts"><p class="k">Other prompts</p><div class="scs is-small">${others.map(l => setupCard(l, all.indexOf(l))).join('\n')}</div></nav>
+<nav class="sp-more" aria-label="Other setup prompts"><p class="k">Other prompts</p><div class="scs is-small">${others.map(setupCard).join('\n')}</div></nav>
 </div>`})
 }
 
@@ -245,6 +346,8 @@ export function generate(out = FRONT) {
   write('blog/index.html', blogIndex(posts))
   posts.forEach(p => write(`blog/${p.slug}/index.html`, postPage(p, posts)))
   write('setup/index.html', setupPage())
+  const guide = readGuide()
+  guide.parts.forEach((part, i) => write('setup/' + part.id + '/index.html', setupPartPage(part, i, guide.parts, guide.meta.starter)))
   const {layers} = readSetup()
   for (const layer of layers) write('setup/' + layer.id + '/index.html', setupLayerPage(layer, layers))
   write('privacy/index.html', privacyPage())

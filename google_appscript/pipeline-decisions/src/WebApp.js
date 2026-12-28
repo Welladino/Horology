@@ -415,6 +415,5 @@ function reviseDecisionReview(request) {
 }
 
 function displayDate(date) {
-  const pad = n => String(n).padStart(2, '0');
-  return pad(date.getDate()) + '/' + pad(date.getMonth() + 1) + '/' + date.getFullYear();
+  return Utilities.formatDate(date, sheetZone_(), 'dd/MM/yyyy');
 }

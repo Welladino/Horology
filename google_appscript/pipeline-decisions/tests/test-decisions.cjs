@@ -5,8 +5,15 @@ const STRATEGIST_READ_ON = (d => (d.setDate(d.getDate() - 2), String(d.getDate()
 const dir = path.join(__dirname, '../src');
 const source = fs.readdirSync(dir).filter(n => n.endsWith('.js')).sort().map(n => fs.readFileSync(path.join(dir, n), 'utf8')).join('\n');
 
+// Google's date helpers, for the two formats the script uses.
+const Utilities = {
+  formatDate: (date, zone, format) => { const [y, m, d] = new Intl.DateTimeFormat('en-CA', {timeZone: zone}).format(date).split('-'); return format === 'dd/MM/yyyy' ? d + '/' + m + '/' + y : y + '-' + m + '-' + d; },
+  parseDate: text => { const [y, m, d] = text.split('-').map(Number); return new Date(y, m - 1, d); }
+};
+const ZONE = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 function load(extra = {}) {
-  const ctx = vm.createContext({console: {log: () => {}}, Date, JSON, Object, Array, String, Error, ...extra});
+  const ctx = vm.createContext({Utilities, console: {log: () => {}}, Date, JSON, Object, Array, String, Error, ...extra});
   vm.runInContext(source, ctx);
   return ctx;
 }
@@ -183,10 +190,11 @@ function workbooks() {
     ['Horology — Pipeline', 'https://docs.google.com/spreadsheets/d/P/edit', ''],
     ['Horology — Decision Register', 'https://docs.google.com/spreadsheets/d/D/edit', '']]);
   const books = {P: {Master: pipeline, Registers: registers}, D: {Master: register}};
-  const book = id => ({getId: () => id, getSheetByName: n => books[id][n] || null});
+  const book = id => ({getId: () => id, getSpreadsheetTimeZone: () => ZONE, getSheetByName: n => books[id][n] || null});
   const lock = {released: false, tryLock: () => true, releaseLock() { this.released = true; }};
   const ctx = load({SpreadsheetApp: {openById: book, getActiveSpreadsheet: () => book('P')},
     LockService: {getScriptLock: () => lock}});
+  vm.runInContext("DECISIONS_CONFIG.WEB_PIPELINE_SHEET_ID = 'P';", ctx);
   return {ctx, pipeline, register, registers, lock};
 }
 
@@ -211,6 +219,13 @@ test('apply writes the item, dates it, and is not repeated on the next run', () 
   const before = w.pipeline.writes.length;
   assert.equal(w.ctx.applyDecisions().length, 0);
   assert.equal(w.pipeline.writes.length, before);
+});
+test('dates follow the Pipeline\'s time zone, not the script\'s', () => {
+  const ctx = load({SpreadsheetApp: {openById: () => ({getSpreadsheetTimeZone: () => 'Pacific/Kiritimati', getSheetByName: () => null})}});
+  vm.runInContext("DECISIONS_CONFIG.WEB_PIPELINE_SHEET_ID = 'P';", ctx);
+  // 23:30 UTC is already the next day at UTC+14.
+  assert.equal(ctx.displayDate(new Date('2026-12-28T23:30:00Z')), '29/12/2026');
+  assert.equal(ctx.today().getHours(), 0);
 });
 test('ENABLE_WRITES false makes apply a preview', () => {
   const w = workbooks();
@@ -277,7 +292,7 @@ function webWorkbooks(tabs = {}) {
   if (tabs.goals) books.P.Goals = sheet(tabs.goals);
   const book = id => {
     const key = id;
-    return {getId:()=>key,getSheetByName:n=>books[key][n]||null};
+    return {getId:()=>key,getSpreadsheetTimeZone:()=>ZONE,getSheetByName:n=>books[key][n]||null};
   };
   const lock = {tryLock:()=>true,releaseLock:()=>{}};
   const cache = fakeCache(), opened = [];

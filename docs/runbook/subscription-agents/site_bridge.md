@@ -24,7 +24,7 @@ The bridge needs the web app's **Who has access** set to **Anyone**, because a b
 
 ## Steps
 
-For a new copy of the Pipeline, `npm run setup` does steps 1 and 2: it pushes and creates the deployment with access Anyone ([setup runbook](../setup/setup.md#1-copy-the-pipeline-and-open-your-workspace)). Continue at step 3. For an existing deployment, `npm run update` pushes and moves it to a new version; change its access in step 2 only if it still says Only myself.
+For a new copy of the Pipeline, `npm run setup` does steps 1 and 2: it pushes and creates the deployment with access Anyone ([setup runbook](../setup/setup.md#1-copy-the-pipeline-and-publish-its-script)). Continue at step 3. For an existing deployment, `npm run update` pushes and moves it to a new version; change its access in step 2 only if it still says Only myself.
 
 1. Push the code and test it, from `google_appscript/pipeline-decisions`:
 
@@ -42,7 +42,7 @@ For a new copy of the Pipeline, `npm run setup` does steps 1 and 2: it pushes an
 
    The deploy dialog writes this choice into the project's `appsscript.json`. The repository's copy already says `ANYONE_ANONYMOUS`, so later pushes go through. If `npm run clasp:push` prints only "Skipping push.", the live manifest differs from the repository's: compare them before you run `npx clasp push --force`, which overwrites the live one.
 
-3. In the editor, choose `checkBridgeAccount` in the function list and **Run**. Allow the access Google asks for: the owner check needs to read your email address (`userinfo.email`). Expected log: "The script runs as … Owner check passes." Without that permission every visitor, the owner included, gets "This Horology workspace belongs to another Google account".
+3. If the first deployment didn't already ask for access: in the editor, choose `checkBridgeAccount` in the function list and **Run**. Allow the access Google asks for: the owner check needs to read your email address (`userinfo.email`). Expected log: "The script runs as … Owner check passes." Without that permission every visitor, the owner included, gets "This Horology workspace belongs to another Google account".
 
 4. Only when testing locally: in **Project Settings → Script properties**, add `ALLOWED_ORIGIN` with the value `http://localhost:5173`. Several addresses are separated by commas. The published site, `https://horology.horology-1e6.workers.dev`, is allowed in the code. If you publish your own copy of the site, add its address here too. Use the production address, not a version or preview address.
 

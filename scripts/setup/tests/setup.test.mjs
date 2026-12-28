@@ -5,9 +5,11 @@ import {tmpdir} from 'node:os'
 import {join} from 'node:path'
 import {test} from 'node:test'
 import {fileURLToPath} from 'node:url'
-import {graphUrl, main, readSettings, writeSettings} from '../setup.mjs'
+import {cmdLine, find, python, start} from '../programs.mjs'
+import {graphUrl, main, pastedUrl, readSettings, writeSettings} from '../setup.mjs'
 
 const REPO = fileURLToPath(new URL('../../../', import.meta.url))
+const WINDOWS = process.platform === 'win32'
 const NEON = 'postgresql://owner:ownersecret@ep-cool-sun-123.us-east-2.aws.neon.tech/neondb?sslmode=require&channel_binding=require'
 
 // A temporary repository folder with fake Docker, Claude Code and Codex.
@@ -17,8 +19,10 @@ function computer(t, over = {}) {
   mkdirSync(join(root, 'ops/local'), {recursive: true})
   copyFileSync(join(REPO, 'ops/local/.env.example'), join(root, 'ops/local/.env.example'))
   const pc = {
-    root, calls: [], text: '', programs: ['docker', 'claude', 'codex'], fail: null, logs: '', file: join(root, 'ops/local/.env'),
+    root, calls: [], text: '', programs: ['git', 'python3', 'docker', 'claude', 'codex'], node: 22, answer: null, fail: null, logs: '', file: join(root, 'ops/local/.env'),
     say: text => { pc.text += text + '\n' },
+    ask: async () => pc.answer,
+    python: () => pc.find('python3'),
     find: name => pc.programs.includes(name) ? name : '',
     run(command, args, {env} = {}) {
       const call = [command, ...args].join(' ')
@@ -29,9 +33,9 @@ function computer(t, over = {}) {
   }
   pc.values = () => readSettings(readFileSync(pc.file, 'utf8'))
   // Every run also checks that no secret was printed or passed as an argument.
-  pc.go = (...args) => {
+  pc.go = async (...args) => {
     pc.text = ''; pc.calls = []
-    const code = main(args, pc)
+    const code = await main(args, pc)
     if (existsSync(pc.file)) for (const [key, value] of Object.entries(pc.values())) {
       if (/PASSWORD|KEY|_URL/.test(key) && value) assert.ok(!(pc.text + pc.calls.join('\n')).includes(value), key + ' was shown')
     }
@@ -41,17 +45,17 @@ function computer(t, over = {}) {
   return pc
 }
 
-test('setup asks for the Neon address first, then does the rest, and a rerun keeps the settings', t => {
+test('setup asks for the Neon address first, then does the rest, and a rerun keeps the settings', async t => {
   const pc = computer(t)
-  assert.equal(pc.go('setup'), 2)
+  assert.equal(await pc.go('setup'), 2)
   assert.match(pc.text, /console\.neon\.tech/)
   assert.ok(!pc.calls.some(call => / up /.test(call)))
-  assert.equal(statSync(pc.file).mode & 0o777, 0o600)
+  if (!WINDOWS) assert.equal(statSync(pc.file).mode & 0o777, 0o600) // Windows keeps it private through the user's own folder
   const passwords = pc.values()
   assert.match(passwords.GRAPH_DB_PASSWORD, /^[0-9a-f]{64}$/)
 
   pc.paste(NEON)
-  assert.equal(pc.go('setup'), 0)
+  assert.equal(await pc.go('setup'), 0)
   assert.equal(pc.calls.filter(call => / up -d --build --wait document-graph$/.test(call)).length, 1)
   assert.equal(pc.calls.filter(call => /install\.mjs --agent (claude|codex)$/.test(call)).length, 2)
   assert.match(pc.text, /claude mcp add --scope user --transport http horology-document-graph http:\/\/127\.0\.0\.1:8765\/mcp/)
@@ -59,7 +63,7 @@ test('setup asks for the Neon address first, then does the rest, and a rerun kee
   assert.equal(pc.values().GRAPH_DB_PASSWORD, passwords.GRAPH_DB_PASSWORD)
 
   const before = readFileSync(pc.file, 'utf8')
-  assert.equal(pc.go('setup'), 0)
+  assert.equal(await pc.go('setup'), 0)
   assert.equal(readFileSync(pc.file, 'utf8'), before)
 })
 
@@ -71,51 +75,102 @@ test('the graph gets its own login on the pooled host', () => {
   for (const wrong of ['', 'psql stuff', 'https://console.neon.tech', 'postgresql://owner@host/db']) assert.equal(graphUrl(wrong, 'abc'), '')
 })
 
-test('an address without a password is refused before Docker starts anything', t => {
+test('an address without a password is refused before Docker starts anything', async t => {
   const pc = computer(t)
-  pc.go('setup'); pc.paste('postgresql://owner@host/db')
-  assert.equal(pc.go('setup'), 1)
+  await pc.go('setup'); pc.paste('postgresql://owner@host/db')
+  assert.equal(await pc.go('setup'), 1)
   assert.match(pc.text, /not a full connection string/)
   assert.ok(!pc.calls.some(call => / up /.test(call)))
 })
 
-test('a failed start shows cleaned logs and installs nothing', t => {
+test('a failed start shows cleaned logs and installs nothing', async t => {
   const pc = computer(t)
-  pc.go('setup'); pc.paste(NEON)
+  await pc.go('setup'); pc.paste(NEON)
   pc.fail = / up /
   pc.logs = 'migrate | failed for ' + NEON + ' and ' + pc.values().GRAPH_DB_PASSWORD
-  assert.equal(pc.go('setup'), 1)
+  assert.equal(await pc.go('setup'), 1)
   assert.match(pc.text, /failed for \*\*\* and \*\*\*/)
   assert.ok(!pc.calls.some(call => call.includes('install.mjs')))
 })
 
-test('Docker missing, skills failing, no agents, and stop', t => {
+test('Docker missing, skills failing, no agents, and stop', async t => {
   const pc = computer(t, {programs: []})
-  assert.equal(pc.go('setup'), 1)
-  assert.match(pc.text, /Docker is not running/)
+  assert.equal(await pc.go('setup'), 1)
+  assert.match(pc.text, /Git\..*\n.*Python 3\..*\n.*Docker/)
   assert.ok(!existsSync(pc.file))
-  pc.programs = ['docker']
-  assert.equal(pc.go('stop'), 1)
-  pc.go('setup'); pc.paste(NEON)
-  assert.equal(pc.go('setup'), 0)
+  pc.programs = ['git', 'python3', 'docker']
+  assert.equal(await pc.go('stop'), 1)
+  await pc.go('setup'); pc.paste(NEON)
+  assert.equal(await pc.go('setup'), 0)
   assert.match(pc.text, /Neither Claude Code nor Codex/)
-  pc.programs = ['docker', 'claude']; pc.fail = /install\.mjs/
-  assert.equal(pc.go('setup'), 1)
+  pc.programs = ['git', 'python3', 'docker', 'claude']; pc.fail = /install\.mjs/
+  assert.equal(await pc.go('setup'), 1)
   assert.match(pc.text, /did not get the skills/)
-  assert.equal(pc.go('stop'), 0)
+  assert.equal(await pc.go('stop'), 0)
   assert.ok(pc.calls.at(-1).endsWith(' stop'))
 })
 
-test('settings in the shell do not reach Compose', t => {
+test('database saves a string only once it opens the database, and never shows it', async t => {
+  const pc = computer(t)
+  assert.equal(await pc.go('database'), 2) // an agent ran it: nobody can type
+  assert.match(pc.text, /your own terminal/)
+  pc.answer = 'my password is hunter2'
+  assert.equal(await pc.go('database'), 1)
+  assert.match(pc.text, /Nothing was saved/)
+  pc.answer = "psql '" + NEON + "'"
+  pc.fail = /migrate\.py --check/
+  assert.equal(await pc.go('database'), 1)
+  assert.equal(pc.values().NEON_DATABASE_URL, '')
+  assert.ok(!(pc.text + pc.calls.join()).includes('ownersecret'))
+  pc.fail = null
+  assert.equal(await pc.go('database'), 0)
+  assert.equal(pc.values().NEON_DATABASE_URL, NEON)
+  assert.ok(pc.calls.some(call => call.includes('.env.new') && call.endsWith('--check')))
+  assert.ok(!existsSync(pc.file + '.new'))
+  // A later mistake keeps the string that works.
+  pc.answer = NEON.replace('ownersecret', 'wrong'); pc.fail = /--check/
+  assert.equal(await pc.go('database'), 1)
+  assert.equal(pc.values().NEON_DATABASE_URL, NEON)
+  pc.fail = null
+  assert.equal(await pc.go('setup'), 0)
+  assert.equal(pastedUrl(''), '')
+})
+
+test('check lists everything at once and changes nothing', async t => {
+  const pc = computer(t, {programs: ['git'], node: 20})
+  assert.equal(await pc.go('check'), 1)
+  assert.equal(pc.text.match(/^Missing /gm).length, 4)
+  assert.equal(pc.text.match(/^To do /gm).length, 2)
+  assert.ok(!existsSync(pc.file))
+})
+
+test('programs are found under their Windows names, and unsafe text never reaches cmd.exe', t => {
+  const folder = mkdtempSync(join(tmpdir(), 'horology-path-'))
+  t.after(() => rmSync(folder, {recursive: true, force: true}))
+  for (const name of ['npx', 'npx.cmd', 'docker.exe']) writeFileSync(join(folder, name), '', {mode: 0o755})
+  const windows = {path: 'C:\\nowhere;' + folder, windows: true}
+  assert.equal(find('npx', windows), join(folder, 'npx.cmd'))
+  assert.equal(find('docker', windows), join(folder, 'docker.exe'))
+  assert.equal(find('git', windows), '')
+  assert.equal(cmdLine('C:\\Program Files\\npx.cmd', ['clasp', 'a & b']), '""C:\\Program Files\\npx.cmd" "clasp" "a & b""')
+  assert.throws(() => cmdLine('npx.cmd', ['%PATH%']))
+  assert.throws(() => cmdLine('npx.cmd', ['a" & calc']))
+  // Windows' own python3 only opens the Store, so the first one that answers is used.
+  const run = program => program === 'python3' ? {status: 9009, stdout: ''} : {status: 0, stdout: 'Python 3.12.1'}
+  assert.equal(python(run, name => name), 'python')
+})
+
+test('settings in the shell do not reach Compose', async t => {
   process.env.NEON_DATABASE_URL = 'fromshell'
   t.after(() => { delete process.env.NEON_DATABASE_URL })
   const pc = computer(t)
-  pc.go('setup'); pc.paste(NEON); pc.go('setup')
+  await pc.go('setup'); pc.paste(NEON); await pc.go('setup')
   assert.ok(!('NEON_DATABASE_URL' in pc.env))
 })
 
 test('the horology wrapper runs from any folder and refuses unknown commands', () => {
-  const go = (...args) => spawnSync('/bin/sh', [join(REPO, 'horology'), ...args], {cwd: tmpdir(), encoding: 'utf8'})
+  const go = (...args) => WINDOWS ? start(join(REPO, 'horology.cmd'), args, {cwd: tmpdir(), encoding: 'utf8'})
+    : spawnSync('/bin/sh', [join(REPO, 'horology'), ...args], {cwd: tmpdir(), encoding: 'utf8'})
   assert.equal(go('help').status, 0)
   assert.match(go('help').stdout, /horology setup/)
   assert.equal(go('backup').status, 1)

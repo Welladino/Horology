@@ -154,4 +154,4 @@ GitHub Actions runs this on Intel/AMD and Arm Linux. It needs Docker, Node.js 22
 bash scripts/ci/check_install.sh --agents
 ```
 
-It runs `./horology setup` on a throwaway Docker project with temporary settings, with a disposable Postgres standing in for Neon. It records a run, sets up again, stops, starts and finds the run. **Expected result:** the last line starts with `Install check passed`. It deletes only the containers it made. Without `--agents` it tests only the services.
+It runs `./horology setup` on a throwaway Docker project with temporary settings, with a disposable Postgres standing in for Neon. It records a run, sets up again, stops, starts and finds the run. **Expected result:** the last line starts with `Install check passed`. It also checks that the sign-in test behind `./horology database` tells a right password from a wrong one. It deletes only the containers it made. GitHub's Windows check runs the commands' own tests and the skill install, but not Docker. Without `--agents` it tests only the services.

@@ -36,6 +36,7 @@ fi
 
 echo "== Without a connection string, setup asks for one"
 code=0; ./horology setup || code=$?; [[ $code -eq 2 ]]
+code=0; ./horology database < /dev/null || code=$?; [[ $code -eq 2 ]]
 
 echo "== Install"
 # Containers reach this Postgres through the computer. Docker Desktop has a name for that. On Linux it runs on the
@@ -55,6 +56,12 @@ set_line NEON_DATABASE_URL "postgresql://owner:check-only@$host:18866/horology"
 set_line HOROLOGY_GRAPH_PORT 18865
 ./horology setup
 smoke claim
+echo "== The sign-in check behind ./horology database tells a right password from a wrong one"
+owner_check() { compose run --rm -T --no-deps migrate python migrate.py --check; }
+owner_check
+set_line NEON_DATABASE_URL "postgresql://owner:wrong@$host:18866/horology"
+if owner_check > "$work/out" 2>&1; then exit 1; fi; grep -q "Could not sign in" "$work/out"
+set_line NEON_DATABASE_URL "postgresql://owner:check-only@$host:18866/horology"
 echo "== Install again changes nothing"
 before="$(cksum < "$work/env")"; ./horology setup; [[ "$(cksum < "$work/env")" == "$before" ]]
 echo "== Stop and start"

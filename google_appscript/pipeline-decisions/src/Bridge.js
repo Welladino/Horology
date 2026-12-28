@@ -27,13 +27,13 @@ const BRIDGE = {sessionHours: 12, callsPerHour: 3000, signInsPerHour: 30, maxBod
  * Keep in step with frontend/src/features/fixture.js (tests/test-bridge.cjs checks it). */
 const BRIDGE_FUNCTIONS = () => ({
   addMissingSheetParts, addPipelineItemFromWeb, addSetupFolder, addSetupFolderLink,
-  checkFoldersAgainstDrive, checkMcpServices, copySetupFiles, createLocalPairingCode, decideProposal,
+  checkFoldersAgainstDrive, checkMcpServices, copySetupFiles, createLocalPairingCode, createWorkspace, decideProposal,
   disconnectLocalDevice, getDecisionReview, getFolderBuilder, getGraphSync, getGraphTask, getLocalAgents,
   getLocalCheckDetails, getLocalRunStatus, getMcpSetup, getPipelineFormData, getPipelineItem,
   getReviewDashboard, getRows, getSetupProgress, getSetupStatus, getSheetCheck, releaseLocalRun,
   removeSetupExamples, requestGraphTask, requestLocalCheck, requestLocalRun, reviseDecisionReview,
   saveLocalAgentPath, saveMcpAddress, setGraphInclusion, setLocalRunsEnabled, setSetupFolderLink,
-  submitDecisionReview, updatePipelineItemFromWeb, updateSetupDropdowns
+  submitDecisionReview, turnOnDecisionTriggers, updatePipelineItemFromWeb, updateSetupDropdowns
 });
 
 function doGet(e) {
@@ -108,8 +108,8 @@ function bridgeVisitor_() {
   return {email: active, runsAs: effective, isOwner: !problem, problem};
 }
 
-/* Run once from the Apps Script editor after deploying: it asks for the email permission the
- * owner check needs, then logs whether the script can read its own account. Not callable from the site. */
+/* For troubleshooting, from the Apps Script editor: it asks for any permission still
+ * missing, then logs whether the script can read its own account. Not callable from the site. */
 function checkBridgeAccount() {
   const who = bridgeVisitor_();
   console.log(who.runsAs ? 'The script runs as ' + who.runsAs + (who.isOwner ? '. Owner check passes.' : '. Owner check: ' + who.problem + '.')

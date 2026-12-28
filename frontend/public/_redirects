@@ -12,3 +12,5 @@
 /blog/what-is-horology/ /blog/how-work-moves/ 301
 /blog/goals-and-proposals/ /blog/how-work-moves/#goals-and-proposals 301
 /blog/why-mcp/ /blog/what-agents-do/#a-memory-and-safe-tools 301
+# The first prompt became the guide, a page for each of its two parts (28 Dec 2026).
+/setup/set-up-horology/ /setup/ 301

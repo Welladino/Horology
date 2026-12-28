@@ -3,6 +3,8 @@
 Runs as the database owner in the one-shot `migrate` service, then exits.
 Safe to rerun: Alembic skips finished migrations and an existing workspace is
 left as it is. Never prints a connection string or password.
+
+With --check it only signs in as the owner, for `./horology database`.
 """
 import os
 import re
@@ -20,16 +22,23 @@ def direct(url):
     return re.sub(r"(@[^/?]*)-pooler(\.[^/?]*\.neon\.tech)", r"\1\2", url)
 
 
-def main():
-    workspace = os.environ.get("HOROLOGY_WORKSPACE", "")
-    if not WORKSPACE.fullmatch(workspace):
-        sys.exit("HOROLOGY_WORKSPACE must start with a lowercase letter and use only "
-                 "lowercase letters, digits and hyphens (63 characters at most)")
-    owner = direct(os.environ["NEON_DATABASE_URL"])
+def sign_in(owner):
     try:
         psycopg.connect(owner, connect_timeout=20).close()
     except psycopg.OperationalError:
         sys.exit("Could not sign in to the database. Check NEON_DATABASE_URL in ops/local/.env.")
+
+
+def main():
+    owner = direct(os.environ["NEON_DATABASE_URL"])
+    if sys.argv[1:] == ["--check"]:
+        sign_in(owner)
+        return
+    workspace = os.environ.get("HOROLOGY_WORKSPACE", "")
+    if not WORKSPACE.fullmatch(workspace):
+        sys.exit("HOROLOGY_WORKSPACE must start with a lowercase letter and use only "
+                 "lowercase letters, digits and hyphens (63 characters at most)")
+    sign_in(owner)
     os.environ["DATABASE_URL"] = owner  # read by alembic/env.py
     command.upgrade(Config("alembic.ini"), "head")
     with psycopg.connect(owner) as db:

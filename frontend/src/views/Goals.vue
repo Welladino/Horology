@@ -32,7 +32,7 @@ const activity=ref(null),activityBusy=ref(false),activityError=ref(''),reportLim
 const trace=ref(null),traceBusy=ref(false),traceError=ref(''),showRejected=ref(false),traceSelected=ref('')
 const selectedGoal=ref(''),selectedProposal=ref(''),selectedAgent=ref(''),showPrompt=ref(false)
 const mode=ref(''),acting=ref(false),edit=ref({}),reason=ref(''),prompt=ref('')
-const filterOpen=ref(!isMobile.value),goalQuick=ref('Not done'),goalFilters=ref({}),proposalQuick=ref('Waiting for you'),proposalFilters=ref({}),search=ref('')
+const filterOpen=ref(false),goalQuick=ref('Not done'),goalFilters=ref({}),proposalQuick=ref('Waiting for you'),proposalFilters=ref({}),search=ref('')
 const ITEM_TYPES=['Idea','Research','Direction','Plan','Feature','Enhancement','Refactor','Fix']
 const AGENTS=['Unassigned','Claude Code','Codex','ChatGPT Work','Hermes','Manual']
 const ADDS_ITEM=['Gap','New item']
@@ -236,7 +236,7 @@ defineExpose({load})
         <div class="detail-split-main" :class="{'workspace-list-page':sub!=='activity'}">
           <p v-if="refreshing" class="hint" role="status">Updating goals…</p>
           <div v-if="sub!=='activity'" class="workspace-list-layout" :class="{'filters-collapsed':!filterOpen}">
-            <button v-if="!filterOpen" class="filter-reopen" type="button" aria-label="Show filters" @click="filterOpen=true"><PhFunnelSimple :size="16" aria-hidden="true"/><span>Filters</span></button>
+            <button v-if="!filterOpen" class="filter-reopen" type="button" aria-label="Show filters" @click="filterOpen=true"><PhFunnelSimple :size="16" aria-hidden="true"/><span>Filters{{filtersOn ? ' ('+filtersOn+')' : ''}}</span></button>
             <SheetPanel class="filter-panel" :class="{'is-closed':!filterOpen}" :inert="!filterOpen" :aria-hidden="!filterOpen" :open="filterOpen" label="filters" title="Filters" clear @clear="clearFilters" @close="filterOpen=false">
               <div class="filter-panel-head"><h3>Filters</h3><div class="filter-panel-actions"><button type="button" @click="clearFilters">Clear</button><button type="button" aria-label="Collapse filters" title="Collapse filters" @click="filterOpen=false"><PhCaretLeft :size="16" aria-hidden="true"/></button></div></div>
               <input v-model="search" class="gl-search" type="search" :placeholder="sub==='goals'?'Search goals and their items':'Search proposals'" aria-label="Search"/>

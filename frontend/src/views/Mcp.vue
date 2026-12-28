@@ -152,13 +152,13 @@ const dock=computed(()=>[{label:'Refresh',icon:PhArrowClockwise,disabled:busy.va
 .mcp-address{display:flex;align-items:center;gap:8px}.mcp-address>:first-child{flex:1;min-width:0}
 .mcp-address-label{display:block;margin-bottom:6px;font-size:12px;font-weight:600;color:#c7c7ce}
 .mcp-hint{margin:8px 0 0;color:#aaaab4;font-size:12px;line-height:1.55}
-.mcp-steps dl{display:grid;grid-template-columns:70px 1fr;gap:8px 12px;margin:12px 0 0}
+.mcp-steps dl{display:grid;grid-template-columns:90px 1fr;gap:8px 12px;margin:12px 0 0}
 .mcp-steps dt{color:#8e8e98;font-size:12px;font-weight:700}
 .mcp-steps dd{margin:0;color:#c7c7ce;font-size:12px;line-height:1.55}
 .mcp-steps dd code{font-size:11px;color:#e4e4e7;background:#0c0c0e;border:1px solid #2c2c33;border-radius:5px;padding:1px 5px}
 .mcp-metrics>div{overflow:visible}
 .mcp-metric-label{display:inline-flex;align-items:center;gap:6px}
-.mcp-info{position:relative;display:inline-flex}
+.mcp-info{position:relative;display:inline-flex;margin:-4px 0}
 .mcp-info-button{display:grid;place-items:center;width:22px;height:22px;padding:0;border:1px solid #4a4a52;border-radius:50%;background:transparent;color:#d9d9de}
 .mcp-info-button:hover,.mcp-info-button[aria-expanded=true]{background:#f4e3a1;border-color:#f4e3a1;color:#2b2410}
 .mcp-info-card{position:absolute;top:calc(100% + 8px);left:-8px;z-index:30;display:grid;gap:4px;width:min(320px,80vw);padding:13px 15px;border:1px solid #e6cf72;border-radius:10px;background:#fbefc0;color:#3a3214;font-size:12px;font-weight:400;line-height:1.5;text-transform:none;letter-spacing:0;box-shadow:0 10px 26px #0009}

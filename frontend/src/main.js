@@ -16,16 +16,20 @@ if (mode === 'bridge') {
   if (url && session) {
     const app = createApp(Workspace)
     app.mount('#app')
-    // Ask the script its release without holding up the workspace. One release behind shows a banner;
+    // Ask the script its release without holding up the workspace. One release behind shows Update in the top bar;
     // older replaces the workspace with the update steps. If the script can't be reached, the calls say so.
     ping(url).then(({release}) => {
       scriptRelease.value = release
       if (releaseState(release) === 'too-old') {
         app.unmount()
-        createApp(UpdateNotice, {release, full: true}).mount('#app')
+        createApp(UpdateNotice, {release}).mount('#app')
       }
     }).catch(() => {})
   } else createApp(Connect, {ended: hadUrl && !!url}).mount('#app')
 } else {
-  createApp(Workspace).mount('#app')
+  // On localhost, /demo/?release=1 shows the demo with a script of that release, to look at the update steps.
+  const release = import.meta.env.DEV && new URLSearchParams(location.search).get('release')
+  if (release) scriptRelease.value = Number(release)
+  const tooOld = release && releaseState(release) === 'too-old'
+  createApp(tooOld ? UpdateNotice : Workspace, tooOld ? {release: Number(release)} : {}).mount('#app')
 }

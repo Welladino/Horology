@@ -67,7 +67,7 @@ It is not currently designed for unrelated customers sharing one installation. S
 
 ## Start here
 
-- New user: [How Horology works](docs/runbook/setup/how-horology-works.md), then run `./horology setup` from your copy of this repository ([local install](docs/runbook/setup/local_install.md)) and follow [Set up a workspace](docs/runbook/setup/setup.md).
+- New user: [How Horology works](docs/runbook/setup/how-horology-works.md), then [Set up a workspace](docs/runbook/setup/setup.md): your workspace in the browser first, then `./horology setup` on your computer ([local install](docs/runbook/setup/local_install.md)).
 - Operator: [Architecture overview](docs/architecture/overview.md), then [Run all local services](docs/runbook/docker/running_all_services.md).
 - Workflow operator: [Operate the subscription-agent workflow](docs/runbook/subscription-agents/workflow_operations.md).
 - Contributor: [Repository documentation rules](CLAUDE.md) and [tests and audits](docs/runbook/testing/running_tests_and_audits.md).

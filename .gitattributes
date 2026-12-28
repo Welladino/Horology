@@ -1,0 +1,4 @@
+# Line endings that programs depend on, whatever the computer's own Git setting is.
+*.sh text eol=lf
+/horology text eol=lf
+*.cmd text eol=crlf

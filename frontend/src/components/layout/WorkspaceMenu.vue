@@ -41,6 +41,7 @@ function choose(section){emit('navigate',section);close()}
 const connected=mode==='bridge'
 function copyPhoneLink(){copyText(phoneLink(),'Link for your phone')}
 function leave(){signOut();location.reload()}
+function leaveDemo(){location.assign('/')}
 function onKeydown(event){
   if(!open.value)return
   if(event.key==='Escape'){event.preventDefault();close();return}
@@ -72,7 +73,7 @@ onUnmounted(()=>{clearTimeout(hoverTimer);document.body.style.overflow=previousO
     <div id="workspace-navigation" ref="panel" class="workspace-menu-panel" role="dialog" aria-modal="true" aria-label="Workspace menu" @pointerenter="onPanelEnter" @pointerleave="scheduleHoverClose">
       <div class="workspace-menu-head"><span>WORKSPACE</span><button type="button" class="workspace-menu-close" aria-label="Close workspace menu" @click="close()"><PhX :size="20" aria-hidden="true" /></button></div>
       <nav class="workspace-menu-links" aria-label="Workspace navigation"><button v-for="section in sections" :key="section" type="button" :disabled="disabled" :aria-current="activeSection===section?'page':undefined" @click="choose(section)"><span>{{section}}<span v-if="counts[section]" class="workspace-menu-count" :aria-label="counts[section]+' waiting'">{{counts[section]}}</span></span><PhArrowUpRight :size="19" aria-hidden="true" /></button></nav>
-      <div class="workspace-menu-foot"><span>{{preview && isMobile ? 'Preview mode, sample data' : 'Personal workspace'}}</span><span v-if="connected" class="workspace-menu-actions"><button type="button" @click="copyPhoneLink">Copy link for your phone</button><button type="button" @click="leave">Sign out</button></span></div>
+      <div class="workspace-menu-foot"><span>{{preview && isMobile ? 'Preview mode, sample data' : 'Personal workspace'}}</span><span v-if="connected" class="workspace-menu-actions"><button type="button" @click="copyPhoneLink">Copy link for your phone</button><button type="button" @click="leave">Sign out</button></span><span v-else-if="preview" class="workspace-menu-actions"><button type="button" @click="leaveDemo">Leave demo</button></span></div>
     </div>
   </div>
 </template>

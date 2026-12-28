@@ -4,7 +4,7 @@ One release number covers the site, the Apps Script workspace script, the skills
 
 ## How to update your workspace script
 
-From your clone of this repository:
+When **Update** appears in the workspace's top bar, press it and paste its prompt into Claude Code or Codex. By hand, from your clone of this repository:
 
 ```bash
 git pull
@@ -18,8 +18,13 @@ cd google_appscript/pipeline-decisions && npm install && npm run update
 
 ## Release 2 — 25 December 2026
 
-- **One setup command:** `./horology setup` runs the document graph on your computer, keeps its records in your own Neon database and installs the skills. Searching your Drive documents needs your own Google Cloud. Steps: [local install](runbook/setup/local_install.md).
+- **Set up in the browser first:** copy the Pipeline with its script, publish it in Google, and press **Create my workspace**. It copies the registers and templates, links them, sets your time zone and turns on the triggers. The site's setup page shows every step. You need clasp only for your first script update.
+- **Your own time zone:** dates the workspace writes follow your Pipeline's time zone (**File → Settings** in the Sheet).
+- **Windows:** the setup commands also work there. In PowerShell, type `.\horology.cmd`.
+- **Two setup commands:** `./horology database` saves your Neon connection string without showing it, and `./horology check` lists what your computer still needs.
+- **One command to install:** `./horology setup` runs the document graph on your computer, keeps its records in your own Neon database and installs the skills. Searching your Drive documents needs your own Google Cloud. Steps: [local install](runbook/setup/local_install.md).
 - **Your own MCP services:** the MCP page now keeps the addresses of the document graph and gateway you run, on your computer or in your own cloud. Nobody asks anyone else for access. After updating, open **MCP** and save your addresses.
+- **Update button:** when your script is behind, **Update** appears in the top bar with a prompt your agent can follow, even if you've only set up in the browser.
 - **Set up is one checklist** of what your Sheets still need, with a button for each fix. The Guide page is gone. The site's articles explain how Horology works.
 - **Lighter script:** most pages are now worked out in the browser from your Sheet rows, so fixes to them arrive with the site. The site still works with a release 1 script, but the release 1 site can't use a release 2 script.
 - **No built-in workspace:** the script no longer contains anyone's Pipeline or web app address. If the workspace says it doesn't know its Pipeline, open the Pipeline and choose **Extensions → Horology → Open Horology workspace** once.

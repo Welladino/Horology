@@ -1,18 +1,19 @@
 // npm run setup / npm run update for the Pipeline's Apps Script (runbook: docs/runbook/setup/setup.md).
 //
 //   npm run setup [-- --script-id <ID>] [-- --force]
-//     Connects this folder to the script of your copied Pipeline (.clasp.json), runs the tests, pushes the code,
-//     creates the web app deployment (access Anyone, from src/appsscript.json) or reuses the one it has,
-//     and prints the web app address and a link that opens it on the Horology site.
+//     Before the first update: connects this folder to your Pipeline's script (.clasp.json), runs the tests, pushes
+//     the code and moves the web app deployment you made in Google to it, or creates one (access Anyone, from
+//     src/appsscript.json). It then prints the address and a link that opens it on the Horology site.
 //   npm run update [-- --deployment <ID>] [-- --force]
 //     Runs the tests, pushes, and moves the existing deployment to a new version, so its address stays the same.
 //
 // The deployment ID is kept in .horology.json beside .clasp.json; both are ignored by Git.
-import {spawnSync} from 'node:child_process'
 import {existsSync, readFileSync, writeFileSync} from 'node:fs'
 import {createInterface} from 'node:readline/promises'
+import {fileURLToPath} from 'node:url'
+import {isMain, start} from '../../../scripts/setup/programs.mjs'
 
-const here = new URL('..', import.meta.url).pathname
+const here = fileURLToPath(new URL('..', import.meta.url))
 export const files = {clasp: here + '.clasp.json', deployment: here + '.horology.json'}
 const SCRIPT_ID = /^[A-Za-z0-9_-]{30,}$/
 const DEPLOYMENT_ID = /^AKfy[A-Za-z0-9_-]+$/
@@ -53,7 +54,7 @@ function readJson(path) {
 // io: the outside world, replaced in tests.
 export const realIo = {
   run(command, args, {capture = false} = {}) {
-    const result = spawnSync(command, args, {cwd: here, encoding: 'utf8', stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit'})
+    const result = start(command, args, {cwd: here, encoding: 'utf8', stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit'})
     return {code: result.status ?? 1, out: (result.stdout || '') + (result.stderr || '')}
   },
   async ask(question) {
@@ -110,6 +111,7 @@ export async function setup(options = {}, io = realIo) {
   push(io, true)
   const n = release()
   let deploymentId = pickDeployment(deployments(io), io.read(files.deployment)?.deploymentId)
+  const reused = !!deploymentId
   if (deploymentId) {
     io.log('Updating the existing deployment…')
     check(io, clasp(io, ['--json', 'update-deployment', deploymentId, '-d', 'Horology release ' + n]), 'Updating the deployment')
@@ -123,11 +125,11 @@ export async function setup(options = {}, io = realIo) {
   io.log([
     '', 'Done: release ' + n + ' is deployed.', '',
     'Web app address:', '  ' + url, '',
-    'Finish in the Apps Script editor (https://script.google.com/d/' + scriptId + '/edit), once:',
-    '  1. Choose checkBridgeAccount in the function list and Run; allow the access Google asks for.',
-    '  2. Choose installTriggers and Run.',
-    'Then reload your Pipeline and choose Extensions → Horology → Open Horology workspace once,',
-    'so the script records its Pipeline. Its button opens the workspace, or use this link:',
+    ...(reused ? ['The address is the one you already use. From now on, update with: npm run update', '', 'Open the workspace:'] : [
+      'Finish in the Apps Script editor (https://script.google.com/d/' + scriptId + '/edit), once:',
+      '  Choose checkBridgeAccount in the function list and Run; allow the access Google asks for.',
+      'Then reload your Pipeline and choose Extensions → Horology → Open Horology workspace once,',
+      'so the script records its Pipeline. Its button opens the workspace, or use this link:']),
     '  ' + siteLink(site(), url)
   ].join('\n'))
   return {scriptId, deploymentId, url}
@@ -161,7 +163,7 @@ export function parseArgs(argv) {
   return options
 }
 
-if (import.meta.url === 'file://' + process.argv[1]) {
+if (isMain(import.meta.url)) {
   const [command, ...rest] = process.argv.slice(2)
   const action = {setup, update}[command]
   if (!action) { console.error('Usage: node scripts/deploy.mjs setup|update [options]'); process.exit(2) }

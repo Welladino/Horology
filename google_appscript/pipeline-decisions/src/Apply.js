@@ -72,7 +72,14 @@ function currentRow(table, row) {
   return row.row;
 }
 
+/* Dates follow the Pipeline's own time zone (File → Settings), not the script's, which is the same
+ * for everyone. Create my workspace sets it from the owner's browser. */
+function sheetZone_() {
+  return openBook(DECISIONS_CONFIG.WEB_PIPELINE_SHEET_ID).getSpreadsheetTimeZone();
+}
+
+// Midnight today in the Pipeline's time zone, so the cell shows today's date.
 function today() {
-  const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const zone = sheetZone_();
+  return Utilities.parseDate(Utilities.formatDate(new Date(), zone, 'yyyy-MM-dd'), zone, 'yyyy-MM-dd');
 }

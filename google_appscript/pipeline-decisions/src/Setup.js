@@ -1,6 +1,7 @@
 /* Setup page. Checks that a new workspace is ready and fixes what it can:
- * - copies the starter registers and templates the Pipeline still points at into the owner's Drive,
- *   and relinks the Registers and Templates tabs to the copies;
+ * - Create my workspace, step 1 of a new owner's setup: copies the starter registers and templates
+ *   the Pipeline still points at into the owner's Drive, relinks the Registers and Templates tabs to
+ *   the copies, sets the time zone, then turns on the triggers;
  * - sets the Domain and Entity dropdowns of the three register tables from Locations.
  * A file needs copying when its name says "(starter)" or someone else owns it outside a shared drive.
  */
@@ -152,9 +153,27 @@ function getSetupStatus() {
     mcp: {url: mcpAddresses_(props)['document-graph'] || ''},
     folder: JSON.parse(props.getProperty('setup.folders') || 'null')
   };
+  status.created = setupCreated_(status);
+  status.triggers = setupTriggersOn_(registers);
   status.progress = setupProgress_(status);
-  props.setProperty('setup.progress', JSON.stringify({done: status.progress.done, total: status.progress.total}));
+  props.setProperty('setup.progress', JSON.stringify({done: status.progress.done, total: status.progress.total, created: status.created}));
   return status;
+}
+
+/* False while this is a fresh copy whose registers are still the starter's. The site then shows
+ * a bar that points at Set up, where step 1 is Create my workspace. Templates don't count: they are
+ * only read, and a missing one stays on the Set up page. */
+function setupCreated_(status) {
+  return !status.pipeline.starter &&
+    !status.registers.some(r => r.state === 'relink' || (r.state === 'starter' && /\(starter\)/i.test(r.fileName)));
+}
+
+/* Whether edits in the owner's own Decision Register reach the Pipeline. A trigger left on another
+ * file, such as the starter register, doesn't count. */
+function setupTriggersOn_(registers) {
+  const register = registers.find(r => r.key === 'decisions'), id = register ? setupFileId_(register.url) : '';
+  try { return !!id && ScriptApp.getProjectTriggers().some(t => t.getHandlerFunction() === 'applyDecisions' && t.getTriggerSourceId() === id); }
+  catch (err) { return false; }
 }
 
 /* Whether each step is done. The MCP step needs the document graph's address; the gateway is optional. */
@@ -173,9 +192,9 @@ function setupProgress_(status) {
 /* The count for the top bar, from the last full check. A new workspace is checked once. */
 function getSetupProgress() {
   const saved = JSON.parse(PropertiesService.getScriptProperties().getProperty('setup.progress') || 'null');
-  if (saved) return saved;
-  const progress = getSetupStatus().progress;
-  return {done: progress.done, total: progress.total};
+  if (saved && typeof saved.created === 'boolean') return saved;
+  const status = getSetupStatus();
+  return {done: status.progress.done, total: status.progress.total, created: status.created};
 }
 
 function setupRootName_(value) {
@@ -223,7 +242,7 @@ function copySetupFiles(request, driveApi) {
         }
         const info = setupDriveInfo_(setupFileId_(row.url), api);
         if (!setupFileId_(row.url)) return failed.push(row.name + ' has no link.');
-        if (!info) return failed.push(row.name + ' could not be opened. Ask for the starter pack link again.');
+        if (!info) return failed.push(row.name + ' could not be opened. The starter file may not be shared with you.');
         if (!setupNeedsCopy_(info)) return;
         folders = folders || setupFolders_(props, api, folderName);
         try {
@@ -233,12 +252,60 @@ function copySetupFiles(request, driveApi) {
         } catch (err) { failed.push(row.name + ' could not be copied: ' + err.message); }
       });
     });
+    // The Pipeline keeps its starter name until every register is copied, so an unfinished copy still shows as one.
     const clean = setupCleanName_(book.getName());
-    if (clean !== book.getName()) book.rename(clean);
+    const left = setupLinkRows_(book, 'Registers', 'Register').rows.some(r => failed.some(f => f.indexOf(r.name + ' ') === 0));
+    if (!left && clean !== book.getName()) book.rename(clean);
     SpreadsheetApp.flush();
     clearListCache();
     return {copied: copied, failed: failed, folder: folders, status: getSetupStatus()};
   } finally { lock.releaseLock(); }
+}
+
+/* Everything a fresh copy needs before anyone works in it, in one press. The copies come first and
+ * the triggers last, so a trigger never points at the starter register. What the owner can still do
+ * by hand (time zone, triggers, moving the Pipeline) is reported and does not stop the rest. Pressing
+ * it again after a failure does only what is left. */
+function createWorkspace(request, driveApi) {
+  request = request || {};
+  const zone = setupZone_(request.timeZone), before = getSetupStatus();
+  if (before.created) return {copied: [], failed: [], warnings: [], status: before};
+  const result = copySetupFiles({folderName: request.folderName}, driveApi), warnings = [];
+  if (!result.status.created) return {copied: result.copied, failed: result.failed, warnings: warnings, status: result.status};
+  const own = result.status.registers.filter(r => r.state === 'yours');
+  if (zone) own.forEach(r => {
+    try { openBook(r.key === 'pipeline' ? DECISIONS_CONFIG.WEB_PIPELINE_SHEET_ID : setupFileId_(r.url)).setSpreadsheetTimeZone(zone); }
+    catch (err) { warnings.push(r.name + ' kept its time zone. Change it in the Sheet under File, Settings.'); }
+  });
+  if (!setupMovePipeline_(result.folder, driveApi)) warnings.push('Your Pipeline is still in My Drive. Drag it into Horology, 01_Registers if you want the files together.');
+  try { installTriggers(); } catch (err) { warnings.push('Decisions typed in the Sheet are not applied by themselves yet. Turn that on here on the Set up page.'); }
+  return {copied: result.copied, failed: result.failed, warnings: warnings, status: getSetupStatus()};
+}
+
+/* The browser's time zone name, or '' when it isn't one the calendar knows. */
+function setupZone_(value) {
+  const zone = String(value || '');
+  if (!/^[A-Za-z][A-Za-z0-9_+\/-]{1,60}$/.test(zone)) return '';
+  try { new Intl.DateTimeFormat('en', {timeZone: zone}); return zone; } catch (err) { return ''; }
+}
+
+/* Puts the Pipeline beside its registers. Google may refuse, because the script's Drive access covers
+ * only files it made and the owner made this one. */
+function setupMovePipeline_(folders, driveApi) {
+  if (!folders) return false;
+  try {
+    const api = driveApi || Drive, id = DECISIONS_CONFIG.WEB_PIPELINE_SHEET_ID;
+    const parents = api.Files.get(id, {fields: 'parents'}).parents || [];
+    if (!parents.includes(folders.registers)) api.Files.update({}, id, null, {addParents: folders.registers, removeParents: parents.join(',')});
+    return true;
+  } catch (err) { return false; }
+}
+
+/* The Set up page's Turn on button. */
+function turnOnDecisionTriggers() {
+  if (!getSetupStatus().created) throw Error('Create your workspace first.');
+  installTriggers();
+  return {status: getSetupStatus()};
 }
 
 /* Replaces the Domain and Entity dropdown options with the domains and entities in Locations.

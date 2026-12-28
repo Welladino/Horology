@@ -7,10 +7,10 @@
 // adds that marketplace and its plugins with the program's own CLI. Rerun after pulling to update.
 // Only the "horology-local" marketplace and its plugins are touched.
 // Exit codes: 0 installed (or dry run finished), 3 the program isn't on this computer, 1 failed.
-import { spawnSync } from 'node:child_process';
-import { accessSync, constants, existsSync, readdirSync, realpathSync, statSync } from 'node:fs';
-import { delimiter, dirname, join, resolve } from 'node:path';
+import { existsSync, readdirSync, realpathSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { find, python as findPython, runnable, start } from '../../setup/programs.mjs';
 
 const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../../..');
 const BUILDER = join(REPO, 'scripts/ops/skills/build_local_plugins.py');
@@ -40,19 +40,9 @@ function parse(argv) {
   if (!TITLES[options.agent]) throw new Error('Use --agent claude or --agent codex.');
 }
 
-function runnable(path) {
-  try {
-    accessSync(path, constants.X_OK);
-    return statSync(path).isFile();
-  } catch { return false; }
-}
-
-function find(name) {
-  return (process.env.PATH || '').split(delimiter).filter(Boolean).map((d) => join(d, name)).find(runnable);
-}
-
 function run(program, args) {
-  const done = spawnSync(program, args, { encoding: 'utf8', cwd: REPO, stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 });
+  // PYTHONUTF8: Windows' Python would otherwise read the skills in the computer's own text encoding.
+  const done = start(program, args, { encoding: 'utf8', cwd: REPO, stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000, env: { ...process.env, PYTHONUTF8: '1' } });
   if (done.error || done.status !== 0) {
     const reason = done.error?.message || (done.stderr || done.stdout).trim() || `exit ${done.status}`;
     throw new Error(`${[program, ...args].join(' ')}: ${reason.slice(-600)}`);
@@ -104,7 +94,7 @@ function main() {
     finish(0, [], `Dry run, nothing changed. Would build ${skills.length} skills into ${output}, add it to ${title} `
       + `as the ${MARKETPLACE} marketplace, and install or update ${PLUGINS.join(', ')} for this user. Skills: ${skills.join(', ')}.`);
   }
-  const python = find('python3');
+  const python = findPython();
   if (!python) throw new Error('Python 3 is needed to build the skills. Install it, then run this again.');
   const built = JSON.parse(run(python, [BUILDER, agent, output]));
   const listed = (agent === 'claude' ? installClaude : installCodex)(bin, output);

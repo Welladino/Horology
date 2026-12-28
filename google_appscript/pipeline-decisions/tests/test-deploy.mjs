@@ -40,7 +40,6 @@ test('setup connects the folder, tests, force-pushes and creates the deployment'
   const out = io.logs.join('\n')
   assert.ok(out.includes(site() + '/app/#horology_script=' + encodeURIComponent(result.url)))
   assert.match(out, /checkBridgeAccount/)
-  assert.match(out, /installTriggers/)
 })
 
 test('setup reuses a deployment the script already has instead of making a second one', async () => {
@@ -48,6 +47,7 @@ test('setup reuses a deployment the script already has instead of making a secon
   await setup({}, io)
   assert.ok(io.calls.includes('npx clasp --json update-deployment ' + DEPLOY + ' -d Horology release ' + release()))
   assert.ok(!io.calls.some(c => c.includes('create-deployment')))
+  assert.doesNotMatch(io.logs.join('\n'), /checkBridgeAccount/) // Google already asked for access when it was deployed
 })
 
 test('setup stops before pushing when the tests fail, clasp is signed out or the ID is wrong', async () => {

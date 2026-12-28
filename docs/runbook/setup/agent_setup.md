@@ -1,12 +1,12 @@
 # Set up Horology with an agent
 
-These are instructions for an AI coding agent (Claude Code or Codex) that someone has asked to set up Horology for them. The person starts it with this prompt:
+These are instructions for an AI coding agent (Claude Code or Codex) that someone has asked to set up Horology on their computer. The person got their workspace in the browser first, with part 1 of the site's setup guide. They start you with this prompt:
 
-> Set up Horology for me. Clone https://github.com/Welladino/Horology into my home folder, then follow `docs/runbook/setup/agent_setup.md` in it, one step at a time. Stop and tell me whenever I need to sign in, approve something or make a choice.
+> Set up Horology on this computer. My workspace is already open in the browser. Clone https://github.com/Welladino/Horology into my home folder, then follow `docs/runbook/setup/agent_setup.md` in it, one step at a time. Stop and tell me whenever I need to install, sign in, approve something or make a choice.
 
-People can read the same steps on the site's setup page, under **What your agent will do**. The [setup runbook](setup.md) has every detail and recovery path; use it when a step here doesn't go as described.
+The [setup runbook](setup.md) has every detail and recovery path; use it when a step here doesn't go as described.
 
-**Status:** not yet tried end to end on a fresh account.
+**Status:** the commands are tested on a Mac. The whole route has not been tried on a fresh Google account or on Windows.
 
 ## How to work
 
@@ -22,109 +22,78 @@ People can read the same steps on the site's setup page, under **What your agent
 - share a file or folder with anyone the person hasn't named;
 - change, clear or overwrite an existing Pipeline or register without asking;
 - install software on the computer without asking first;
-- print, read or copy `ops/local/.env`. It holds passwords. Opening it in an editor for the person is fine;
+- print, read or copy `ops/local/.env`, or ask for the database connection string in the chat. Both hold passwords. If the person pastes the string into the chat anyway, tell them to reset the password in Neon;
 - delete a Neon project. It holds the person's records.
 
 ## Where are we?
 
-From the `Horology` folder, check in order, and start at the first step that isn't done:
+If `~/Horology` exists, run `./horology check` in it. It changes nothing. Start at the first step that isn't done:
 
 | Check | Done means | Else start at |
 |---|---|---|
 | `~/Horology/.git` exists | The code is here | 1 |
-| `google_appscript/pipeline-decisions/node_modules` exists | Packages installed | 1 |
-| `npx clasp show-authorized-user` names an account | clasp is signed in | 3 |
-| `google_appscript/pipeline-decisions/.horology.json` exists | The script is deployed | 2 |
-| The person says the workspace opened and they signed in | The workspace works | 5 |
-| The workspace's **Set up** page shows all its steps done | Setup is complete | 6 |
+| `./horology check` shows no **Missing** line | The computer is ready | 1 |
+| It shows **Ready** for the connection string | The database is saved | 2 |
+| It shows **Ready** for the document graph | Setup has run | 3 |
+| You can list the person's Drive files and read a Sheet | Google is connected | 4 |
+| The workspace's **Set up** page shows all its steps done | Setup is complete | 5 |
 
-## Main route: the setup command
+On Windows, run `./horology …` in Git Bash. In PowerShell it is `.\horology.cmd …`.
 
-Do [step 1](#1-get-the-code) and [step 2](#2-copy-the-pipeline) first, and check Docker is running with `docker info`. Then, from `~/Horology`:
+If the person has no workspace yet, send them to part 1 of the setup guide (<https://horology.horology-1e6.workers.dev/setup/get-your-workspace/>) and carry on with steps 1 to 3 meanwhile. They don't depend on it.
 
-```bash
-./horology setup
-```
+## 1. Check the computer and get the code
 
-1. The first run creates `ops/local/.env` and exits with code 2. **Their turn:** create a project at [console.neon.tech](https://console.neon.tech), choose **Connect**, copy the connection string, and paste it after `NEON_DATABASE_URL=` in that file. Open the file for them. Never ask for the connection string in the chat, and never read the file.
-2. Run `./horology setup` again. It creates the tables, builds and starts the document graph, and installs the skills in Claude Code and Codex. The first build can take a few minutes.
-3. It prints a command to connect each program. Ask before running it, because it changes that program's settings. If a connection with that name already exists, ask whether to replace it.
-4. If it exits with code 1, explain the reason it printed and try the matching fix in [local install troubleshooting](local_install.md#troubleshooting) once. If an older Horology container uses the port, don't stop it yourself.
+1. Check everything at once, before installing anything: `git --version`, `node -v` (22 or later), Python 3 (`python3 --version`, or `python --version` on Windows) and `docker info`.
+2. Tell the person in one list what is missing. **Their turn:** agree to each install, or do it themselves from [git-scm.com](https://git-scm.com/downloads), [nodejs.org](https://nodejs.org/), [python.org](https://www.python.org/downloads/) and [docker.com](https://www.docker.com/products/docker-desktop/). Docker Desktop must also be open. On Windows it may turn on WSL and ask for a restart.
+3. If `~/Horology` doesn't exist: `git clone https://github.com/Welladino/Horology.git ~/Horology`. If it does, `git -C ~/Horology pull`.
 
-Skills load in a new session, so tell the person to start one at the end. Rerunning turns any Horology plugin they disabled back on.
+**Check:** `./horology check` in `~/Horology` shows no **Missing** line.
 
-**Then** go to [step 3](#3-sign-clasp-in-and-turn-on-the-api).
-
-## 1. Get the code
-
-1. Check the tools: `git --version` and `node -v`. Node must be version 22 or later. If either is missing, say so and point to [git-scm.com](https://git-scm.com/downloads) and [nodejs.org](https://nodejs.org/); install only if the person agrees.
-2. If `~/Horology` doesn't exist: `git clone https://github.com/Welladino/Horology.git ~/Horology`. If it does, `git -C ~/Horology pull`.
-3. `cd ~/Horology/google_appscript/pipeline-decisions && npm install`
-
-**Check:** `npm install` ends without errors.
-
-## 2. Copy the Pipeline
+## 2. Create the database
 
 **Their turn:**
-1. Open the Starter Pack's Pipeline. While Horology is in early testing, they get the link from whoever invited them. Ask for it if they don't have it.
-2. Choose **File → Make a copy**, then **Make a copy**.
-3. In the copy, choose **Extensions → Apps Script**, open **Project Settings** (the gear), and copy the **Script ID** into the chat.
+1. Create a free project at [console.neon.tech](https://console.neon.tech), press **Connect** and copy the connection string.
+2. Open their own terminal, not this session, and run:
 
-Suggest a browser signed in to only the Google account they want Horology in.
+   ```bash
+   cd ~/Horology && ./horology database
+   ```
 
-**Check:** the Script ID is a long string of letters, digits, `-` and `_`, with no spaces.
+   In PowerShell on Windows: `cd ~\Horology; .\horology.cmd database`. They paste the string when it asks. It stays hidden, and it is saved only if it opens the database.
 
-## 3. Sign clasp in and turn on the API
+Don't run this yourself. It needs someone at the keyboard, and exits with code 2 without one.
 
-1. Run `npx clasp show-authorized-user`. If it names the account that owns the copy, skip to item 3.
-2. Run `npx clasp login`. **Their turn:** a browser opens; sign in with the account that owns the copy and press **Allow**.
-3. Open [script.google.com/home/usersettings](https://script.google.com/home/usersettings) (`open` on a Mac, `start` on Windows). **Their turn:** turn on **Google Apps Script API**.
+**Check:** `./horology check` shows **Ready** for the connection string.
 
-**Check:** `npx clasp show-authorized-user` names the right account.
+## 3. Run setup
 
-## 4. Deploy the script
+1. Run `./horology setup` in `~/Horology`. It creates the tables, builds and starts the document graph, and installs the skills in Claude Code and Codex. The first build can take a few minutes.
+2. It prints a command to connect each program. Ask before running it, because it changes that program's settings. If a connection with that name already exists, ask whether to replace it.
+3. If it exits with code 1, explain the reason it printed and try the matching fix in [local install troubleshooting](local_install.md#troubleshooting) once. If an older Horology container uses the port, don't stop it yourself.
 
-Run, with the Script ID from step 2:
+**Check:** it ends with `The document graph is running at http://127.0.0.1:8765/mcp`. Rerunning is safe, and turns any Horology plugin they disabled back on.
 
-```
-npm run setup -- --script-id SCRIPT_ID
-```
+## 4. Connect Google
 
-It runs the tests, sends the code, publishes the web app and prints its `/exec` address and an editor link.
+Test whether you can list a file in the person's Drive and read a Sheet. If you can, check it is the account that owns their Pipeline and go on.
 
-**Check:** ping the address. It should answer `{"ok":true,"bridge":…,"release":…}`:
+**Their turn:** in Claude, open **Settings**, **Connectors** and connect Google Drive and Google Sheets. In Codex, install and connect the Google Drive plugin. Use the account that owns the Pipeline. The connection appears in the next session.
 
-```
-curl -sL -H 'Content-Type: text/plain' -d '{"action":"app.ping"}' 'EXEC_ADDRESS'
-```
+## 5. Finish in the workspace
 
-If setup says the API is off, wait a minute (Google takes a moment) and run it again.
+Walk them through the workspace's **Set up** page. It checks each step itself.
 
-## 5. Open the workspace
-
-**Their turn:**
-1. Open the editor link setup printed. Choose **checkBridgeAccount** in the function list and press **Run**, then allow the access Google asks for. If Google says the app isn't verified, it's their own script: **Advanced**, then go to the project.
-2. Choose **installTriggers** and press **Run**.
-3. Reload the Pipeline and choose **Extensions → Horology → Open Horology workspace**, then the button there, then **Sign in with Google**.
-
-**Check:** they see the workspace, with **Set up** at the top right.
-
-## 6. Finish on the Set up page
-
-Walk them through the workspace's **Set up** page, one step at a time. The page checks each step itself.
-
-1. **Copy your registers.** Their turn: press **Copy to my Drive**.
+1. If step 1 still shows **Create my workspace**, they press it first. If it lists files that could not be copied, pressing it again copies only what's left.
 2. **Add your folders.** Ask what their areas of work are (a product, a shop, a newsletter). Their turn: add each on the **Folders** page, then remove the example rows.
-3. **Install the Horology skills.** The setup command already did this for Claude Code and Codex on this computer. By hand, or for the Claude app:
-   - Claude: from `~/Horology`, run `python3 scripts/ops/claude/build_skill_zips.py`, then open `plugins/dist/claude/`. Their turn: upload each zip under **Customize → Skills**, and connect Google Drive and Sheets in the app.
-   - Codex: follow [Codex setup](../subscription-agents/codex_setup.md).
-4. **Save the document graph's address.** Their turn: on the **MCP** page, select **Use http://127.0.0.1:8765/mcp**. The setup command already started it. Cloud sessions can't reach it, and it doesn't search Drive documents. Both need [their own Google Cloud](../gcp/mcp_deployment.md), with billing. Offer it only if they ask, and ask before anything that costs money.
+3. **Save the document graph's address.** Their turn: on the **MCP** page, select **Use http://127.0.0.1:8765/mcp**. Cloud sessions can't reach it, and it doesn't search Drive documents. Both need [their own Google Cloud](../gcp/mcp_deployment.md), with billing. Offer it only if they ask, and ask before anything that costs money.
 
-## 7. First run
+For the skills in the Claude app rather than Claude Code, see [Claude skills](../subscription-agents/claude_skills.md).
 
-Once the document graph is running and the skills are installed:
-1. Their turn: on the **Pipeline** page, press **New item**, give it a small research question, and set it to **Ready**.
-2. Ask them to start a new session and say "run the Ready items", or press **Request run** if a computer is connected.
+## 6. First run
+
+1. Their turn: on the **Pipeline** page, press **New item** and give it a small research question. Then open it, press **Edit**, set **Agent type** to the program they use (a new item starts as Unassigned) and **Agent status** to **Ready**.
+2. Their turn: start a new session, which loads the skills and connections, and say "run the Ready items".
 
 **Check:** the result waits in **Decisions**.
 
@@ -134,7 +103,7 @@ Finish with a short summary: what's done, what's still waiting, and how to updat
 
 The person asks for this with a prompt naming this section. It lets **Request run** in the workspace start Claude Code, Codex or Hermes on this computer. Details and recovery: [computer runner](../subscription-agents/local_runner.md).
 
-1. In `~/Horology`: `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`. Check `npx clasp show-authorized-user` still names the workspace's owner; the runner signs in with it.
+1. In `~/Horology`: `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`. The runner signs in with clasp: in `google_appscript/pipeline-decisions`, run `npm install`, then `npx clasp show-authorized-user`. If it doesn't name the workspace's owner, run `npx clasp login`. **Their turn:** sign in with that account and press **Allow**.
 2. **Their turn:** in the workspace, open **Computers**, enter a name for this computer and `~/Horology` as the Horology folder, and press **Create connection command**, then **Copy command**. The code in it works once, for 10 minutes.
 3. **Their turn:** paste it into a **new** Terminal window and leave that window open. Don't run it yourself: the runner must keep running after this session ends. If it prints a document-graph sign-in link, they open it.
 4. **Check:** they see `Runner connected. Waiting for runs…`, and within a minute the computer shows as **Connected**.
@@ -154,11 +123,27 @@ The person asks for this with a prompt naming this section. Hermes runs Horology
 
 ## Updating
 
-When the workspace shows a new release, the person can ask: "Update Horology: follow `docs/runbook/setup/agent_setup.md`, Updating."
+When a new release is out, the workspace shows **Update** in the top bar. It gives the person this prompt:
 
-1. `git -C ~/Horology pull`
-2. If they use the document graph on this computer: `cd ~/Horology && ./horology setup`
-3. `cd ~/Horology/google_appscript/pipeline-decisions && npm install && npm run update`
-4. Their turn: in the workspace, **Set up → Check your Sheets → Check now**, then **Add missing** if it lists anything.
+> Update my Horology workspace. If ~/Horology does not exist, clone https://github.com/Welladino/Horology there. Then follow the "Updating" section of docs/runbook/setup/agent_setup.md in it, one step at a time, and stop whenever you need me.
+
+They may have done only the browser part of setup, so they may have no copy of the code. An update doesn't need Docker or a database.
+
+1. Check `git --version` and `node -v` (22 or later). **Their turn:** agree to installing what's missing. Then `git clone https://github.com/Welladino/Horology.git ~/Horology`, or `git -C ~/Horology pull` if it exists.
+2. Only if they already use the document graph on this computer: `cd ~/Horology && ./horology setup`
+3. `cd ~/Horology/google_appscript/pipeline-decisions && npm install`
+4. If `.horology.json` exists in that folder, run `npm run update`. If not, this is the first update: do [Connect the script](#connect-the-script) instead.
+5. Their turn: in the workspace, **Set up → Check your Sheets → Check now**, then **Add missing** if it lists anything.
 
 If `npm run update` says clasp didn't push, run `npm run update -- --force`. If it lists several deployments, ask which one is theirs and run `npm run update -- --deployment` followed by its ID.
+
+### Connect the script
+
+Once, before the first update. It lets this computer send code to the script the person deployed in part 1.
+
+1. Run `npx clasp show-authorized-user`. If it doesn't name the account that owns the Pipeline, run `npx clasp login`. **Their turn:** sign in with that account and press **Allow**.
+2. **Their turn:** at [script.google.com/home/usersettings](https://script.google.com/home/usersettings), turn on **Google Apps Script API**.
+3. **Their turn:** in the Pipeline, choose **Extensions → Apps Script**, open **Project Settings** (the gear), and copy the **Script ID** into the chat. It isn't a secret.
+4. Run `npm run setup -- --script-id SCRIPT_ID`. It finds the deployment they already have and moves it to the new code, so the address stays the same.
+
+**Check:** it prints `Updating the existing deployment…` and the same address the workspace uses. If it says the API is off, wait a minute and run it again. If it says it is creating a deployment, tell the person: they had none, and must open the new address once.

@@ -24,7 +24,8 @@ const locations = tab([['Domain','Entity','Kind','Parent','Name','Type','Locatio
   ['Shop','Acme','Entity folder','02_Shop','01_Acme','Node','',''],
   ['Shop','Acme','Subfolder','01_Acme','01_Research','Agent output','https://drive.google.com/drive/folders/y','']])
 let bookName = 'Horology — Pipeline (starter)'
-const book = {getId:()=>id('P'), getName:()=>bookName, getUrl:()=>link(id('P')), rename:n=>{bookName=n},
+const zones = [], triggers = []
+const book = {getId:()=>id('P'), getName:()=>bookName, getUrl:()=>link(id('P')), rename:n=>{bookName=n}, setSpreadsheetTimeZone:z=>zones.push(z),
   getSheetByName:n=>({Registers:registers,Templates:templates,Locations:locations})[n]||null}
 
 const files = {
@@ -34,7 +35,10 @@ const files = {
   [id('R')]:{id:id('R'),name:'Research — Template',mimeType:DOC,ownedByMe:false},
   [id('O')]:{id:id('O'),name:'Own — Template',mimeType:DOC,ownedByMe:true}}
 let made = 0, copies = []
+const moves = []
+let moveRefused = false
 const Drive = {Files:{
+  update:(r,fid,m,opts)=>{ if (moveRefused) throw Error('Insufficient permissions'); moves.push({id:fid,to:opts.addParents,from:opts.removeParents}); files[fid].parents=[opts.addParents] },
   get:fid=>{ if (!files[fid]) throw Error('not found'); return files[fid] },
   list:q=>({files:Object.values(files).filter(f=>f.parent && q.q.includes("'"+f.parent+"'")).map(f=>({name:f.name}))}),
   create:r=>{ const fid='folder'+(++made)+'-'.repeat(20); files[fid]={id:fid,name:r.name,mimeType:r.mimeType,ownedByMe:true,parent:(r.parents||[])[0]}; return {id:fid} },
@@ -50,7 +54,10 @@ const Sheets = {Spreadsheets:{get:sid=>tables[sid]||(tables[sid]=tableFor()),
   batchUpdate:(body,sid)=>{ updates.push(sid); tables[sid].sheets[0].tables[0].columnProperties=body.requests[0].updateTable.table.columnProperties }}}
 const data = {}
 const props = {getProperty:k=>data[k]??null, setProperty:(k,v)=>{data[k]=v}}
-const ctx = vm.createContext({JSON,Object,Array,String,Error,Date,Drive,Sheets,
+const ctx = vm.createContext({JSON,Object,Array,String,Error,Date,Intl,Drive,Sheets,
+  ScriptApp:{getProjectTriggers:()=>triggers},
+  // As Triggers.js does, on the Decision Register the Registers tab points at right now.
+  installTriggers:()=>{ const source=registers.values[2][1].split('/d/')[1].split('/')[0]; triggers.length=0; triggers.push({getHandlerFunction:()=>'applyDecisions',getTriggerSourceId:()=>source}) },
   PropertiesService:{getScriptProperties:()=>props}, LockService:{getScriptLock:()=>({tryLock:()=>true,releaseLock(){}})},
   SpreadsheetApp:{flush(){}}, openBook:()=>book, DECISIONS_CONFIG:{WEB_PIPELINE_SHEET_ID:id('P')},
   clearListCache(){},
@@ -73,14 +80,45 @@ assert.equal(status.locations.missingLinks,1)
 // Dropdowns are only checked on the registers that are already the user's own.
 assert.deepEqual(status.dropdowns.map(d=>d.key+':'+(d.error?'error':d.matches)),['pipeline:false','decisions:error','documents:error'])
 
-// Copy: three registers and one template, into new folders; links rewritten; Pipeline renamed.
-const result = JSON.parse(JSON.stringify(ctx.copySetupFiles({folderName:'My Horology'})))
-assert.deepEqual(result.copied,['Horology — Decision Register','Horology — Document Index','Horology — Agent Register','Research — Template'])
+assert.equal(status.created,false)
+assert.equal(status.triggers,false)
+assert.deepEqual(JSON.parse(JSON.stringify(ctx.getSetupProgress())),{done:0,total:3,created:false})
+assert.throws(()=>ctx.turnOnDecisionTriggers(),/Create your workspace first/)
+
+// Create my workspace, when one register can't be copied: it says which, and nothing after the copies runs.
+files[id('P')] = {id:id('P'),name:'Horology — Pipeline',mimeType:SHEET,ownedByMe:true,parents:['root']}
+const realCopy = Drive.Files.copy
+Drive.Files.copy = (r,src) => { if (src===id('A')) throw Error('Drive is busy'); return realCopy(r,src) }
+let first = JSON.parse(JSON.stringify(ctx.createWorkspace({folderName:'My Horology',timeZone:'Europe/Paris'})))
+assert.match(first.failed.join(' '),/Horology — Agent Register could not be copied: Drive is busy/)
+assert.equal(first.status.created,false)
+assert.equal(bookName,'Horology — Pipeline (starter)')
+assert.deepEqual([zones.length,triggers.length,moves.length],[0,0,0])
+Drive.Files.copy = realCopy
+
+// Pressed again: only what was left, then the time zone, the move and the triggers, on the owner's own register.
+const result = JSON.parse(JSON.stringify(ctx.createWorkspace({folderName:'My Horology',timeZone:'Europe/Paris'})))
+assert.deepEqual(result.copied,['Horology — Agent Register'])
+assert.equal(result.status.created,true)
+assert.equal(result.status.triggers,true)
+assert.deepEqual(result.warnings,[])
+assert.deepEqual(zones,Array(4).fill('Europe/Paris'))
+assert.equal(moves.length,1)
+assert.equal(moves[0].from,'root')
+assert.notEqual(triggers[0].getTriggerSourceId(),id('D'))
+assert.equal(ctx.setupZone_('Not/AZone'),'')
+assert.equal(ctx.setupZone_("x'; drop"),'')
+// Google refusing the move is not a failure, and a finished workspace isn't set up twice.
+moveRefused = true; files[id('P')].parents = ['root']
+assert.equal(ctx.setupMovePipeline_({registers:'elsewhere'}),false)
+assert.deepEqual(JSON.parse(JSON.stringify(ctx.createWorkspace({}).copied)),[])
+assert.equal(zones.length,4)
+assert.deepEqual(copies.map(c=>c.name),['Horology — Decision Register','Horology — Document Index','Research — Template','Horology — Agent Register'])
 assert.deepEqual(result.failed,['Broken — Template has no link.'])
 assert.equal(made,3)
 const folderIds = Object.keys(files).filter(k=>k.startsWith('folder'))
 assert.equal(files[folderIds[0]].name,'My Horology')
-assert.deepEqual(copies.map(c=>c.parent),[folderIds[1],folderIds[1],folderIds[1],folderIds[2]])
+assert.deepEqual(copies.map(c=>c.parent),[folderIds[1],folderIds[1],folderIds[2],folderIds[1]])
 assert.equal(registers.values[1][1],link(id('P')))
 assert.match(templates.values[1][1],/^https:\/\/docs\.google\.com\/document\/d\//)
 assert.equal(bookName,'Horology — Pipeline')
@@ -109,7 +147,7 @@ assert.equal(progress.steps.files,false) // the Broken template still has no lin
 assert.equal(progress.steps.folders,false)
 assert.equal(progress.steps.mcp,false)
 assert.equal(progress.done,0)
-assert.deepEqual(JSON.parse(data['setup.progress']),{done:progress.done,total:3})
+assert.deepEqual(JSON.parse(data['setup.progress']),{done:progress.done,total:3,created:true})
 // The MCP step is done once the document graph has an address.
 data['mcp.addresses'] = JSON.stringify({gateway:'https://gateway.example.com/mcp'})
 assert.equal(ctx.getSetupStatus().progress.steps.mcp,false)

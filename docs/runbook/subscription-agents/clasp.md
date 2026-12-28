@@ -66,7 +66,7 @@ The remaining examples use the globally available `clasp` command. With a projec
 
 ## Connect a project
 
-For `pipeline-decisions`, `npm run setup` does this and the first deployment ([setup runbook, step 1](../setup/setup.md#1-copy-the-pipeline-and-open-your-workspace)). It writes `.clasp.json` and keeps the deployment ID in `.horology.json`, both ignored by Git.
+For `pipeline-decisions`, `npm run setup` does this and the first deployment ([setup runbook, step 1](../setup/setup.md#1-copy-the-pipeline-and-publish-its-script)). It writes `.clasp.json` and keeps the deployment ID in `.horology.json`, both ignored by Git.
 
 For other folders, each needs a `.clasp.json` (ignored by Git). Copy the template only when the file doesn't exist yet, then replace the placeholder with the Script ID from that user's Apps Script project settings (for `pipeline-decisions`: the Pipeline workbook → **Extensions → Apps Script → Project Settings → Script ID**):
 

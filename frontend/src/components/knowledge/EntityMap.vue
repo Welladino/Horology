@@ -24,7 +24,7 @@ import {PhArrowClockwise,PhArrowsClockwise,PhCaretLeft,PhCircleNotch,PhCornersIn
 const props=defineProps({searchQuery:{type:String,default:''}})
 const emit=defineEmits(['navigate'])
 const data=ref(null),loading=ref(true)
-const domain=ref(''),kind=ref(''),filterOpen=ref(!isMobile.value),focusId=ref(null),cellKey=ref(''),panel=ref('lens'),opened=ref(new Set()),drawerOpen=ref(false)
+const domain=ref(''),kind=ref(''),filterOpen=ref(false),focusId=ref(null),cellKey=ref(''),panel=ref('lens'),opened=ref(new Set()),drawerOpen=ref(false)
 const drawer=ref(null),closeButton=ref(null)
 const task=useGraphTask(t=>{if(t.kind==='map')load()})
 const LENS_TOP=8
@@ -229,10 +229,11 @@ const phoneEntity=computed(()=>byId.value[picked.value]||null)
 const phoneLinks=computed(()=>links.value.filter(l=>l.source===picked.value||l.target===picked.value).sort(byPassages).map(l=>{const text=relText(l.relation,l.source===picked.value);return {other:byId.value[l.source===picked.value?l.target:l.source],text:text.charAt(0).toUpperCase()+text.slice(1)}}))
 const phoneDocs=computed(()=>phoneEntity.value?.sources||[])
 const dock=computed(()=>[
-  {label:'Filters',icon:PhFunnelSimple,count:(domain.value?1:0)+(kind.value?1:0),run:()=>{filterOpen.value=true}},
+  {label:'Filters',icon:PhFunnelSimple,count:filtersOn.value,run:()=>{filterOpen.value=true}},
   {label:'Search',icon:PhMagnifyingGlass,pressed:searchOpen.value,run:toggleSearch},
   {label:'Refresh',icon:PhArrowClockwise,disabled:loading.value,run:()=>load()},
   {label:mapBusy.value?'Loading…':'Load links',icon:PhArrowsClockwise,disabled:!task.computer.value?.graph||task.busy.value||task.asking.value,run:()=>task.request('map')}])
+const filtersOn=computed(()=>(domain.value?1:0)+(kind.value?1:0))
 </script>
 
 <template>
@@ -243,7 +244,7 @@ const dock=computed(()=>[
     </Teleport>
 
     <div class="workspace-list-layout" :class="{'filters-collapsed':!filterOpen}">
-    <button v-if="!filterOpen" class="filter-reopen" type="button" aria-label="Show filters" @click="filterOpen=true"><PhFunnelSimple :size="16" aria-hidden="true"/><span>Filters</span></button>
+    <button v-if="!filterOpen" class="filter-reopen" type="button" aria-label="Show filters" @click="filterOpen=true"><PhFunnelSimple :size="16" aria-hidden="true"/><span>Filters{{filtersOn ? ' ('+filtersOn+')' : ''}}</span></button>
     <SheetPanel class="filter-panel" :class="{'is-closed':!filterOpen}" :inert="!filterOpen" :aria-hidden="!filterOpen" :open="filterOpen" label="filters" title="Filters" clear @clear="clearFilters" @close="filterOpen=false">
       <div class="filter-panel-head"><h3>Filters</h3><div class="filter-panel-actions"><button type="button" @click="clearFilters">Clear</button><button type="button" aria-label="Collapse filters" title="Collapse filters" @click="filterOpen=false"><PhCaretLeft :size="16" aria-hidden="true"/></button></div></div>
       <fieldset v-if="domains.length" class="filter-set"><legend>Domain</legend><label v-for="d in domains" :key="d"><input type="checkbox" :checked="domain===d" @change="toggle(domain,d)"/><span class="em-f-name">{{d}}</span><span class="em-f-count">{{domainCount(d)}}</span></label></fieldset>

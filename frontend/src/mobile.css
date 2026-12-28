@@ -221,8 +221,8 @@
   .app-shell.app-shell .sheet-body .actions a{min-height:44px;font-size:14px}
   .app-shell.app-shell .sheet-body .folder-link-form{font-size:14px}
   .app-shell.app-shell .setup{padding:18px 16px 28px}
-  .app-shell.app-shell .setup :is(b,small,p){font-size:14px;line-height:1.5}
-  .app-shell.app-shell .setup-checks li{flex-wrap:wrap}
+  .app-shell.app-shell .setup :is(small,p,.setup-row b){font-size:14px;line-height:1.5}
+  .app-shell.app-shell .setup-actions .button{min-height:44px}
   .app-shell.app-shell .em-main{gap:0}
 
   .app-shell.app-shell .sheet-body .gl-item{min-height:52px;font-size:14px}

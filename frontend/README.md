@@ -21,7 +21,7 @@ An explicit request creates one queued ticket per item in Script Properties unde
 
 ## Set up
 
-The Set up page (`#setup`, `src/views/Setup.vue`) opens from the **Set up** button in the top bar, which shows a progress ring and the count of steps done. It is one checklist of what the Sheets still need, with a button for each fix. It calls `getSetupStatus`, `copySetupFiles`, `removeSetupExamples`, `updateSetupDropdowns`, `getSheetCheck` and `addMissingSheetParts`; the top bar calls `getSetupProgress`. Install steps are on the site's `/setup/` page (`content/setup.md`), and explanations are in the blog.
+The Set up page (`#setup`, `src/views/Setup.vue`) opens from the **Set up** button in the top bar, which shows a progress ring and the count of steps done. It shows the three steps the workspace can check (your files, your folders, your agent), in the style of the setup guide, each with a button to where it is done and a **Check** button. Fixes such as removing the example rows appear only when needed. It calls `getSetupStatus`, `copySetupFiles`, `removeSetupExamples`, `updateSetupDropdowns`, `getSheetCheck` and `addMissingSheetParts`; the top bar calls `getSetupProgress`. The guide is on the site's `/setup/` pages (`content/setup-guide.md` and `content/setup.md`), and explanations are in the blog.
 
 ## Knowledge and shared UI
 
@@ -37,7 +37,7 @@ Where code goes in `src/`:
 | --- | --- |
 | `views/` | One file per page |
 | `components/ui/` | Small shared pieces: buttons, inputs, chips, badges, cards, empty and loading states |
-| `components/layout/` | The frame around pages: title bar, menu, panels, toasts, update notice |
+| `components/layout/` | The frame around pages: title bar, menu, panels, toasts, the Update button and steps |
 | `components/mobile/` | The phone dock and the phone list's groups and rows |
 | `components/<page>/` | Parts used by one page: `pipeline/` (items and decisions), `knowledge/`, `folders/`, `goals/` |
 | `composables/` | Shared Vue state and behaviour, such as `useWorkspace` and `useToasts` |

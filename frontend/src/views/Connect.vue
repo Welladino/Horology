@@ -1,20 +1,21 @@
 <script setup>
 import {computed,ref} from 'vue'
 import {REQUIRED_BRIDGE,ping,rememberUrl,saved,signInUrl,validScriptUrl} from '../features/bridge'
-import {SITE_RELEASE,UPDATE_COMMANDS,releaseState} from '../features/release'
+import {SITE_RELEASE,releaseName,releaseState} from '../features/release'
+import UpdateSteps from '../components/layout/UpdateSteps.vue'
 
 const props=defineProps({ended:{type:Boolean,default:false}})
 const url=ref(saved().url||'')
-const busy=ref(false),problem=ref('')
+const busy=ref(false),problem=ref(''),tooOld=ref(false)
 const valid=computed(()=>validScriptUrl(url.value))
 
 async function signIn(){
-  problem.value=''
+  problem.value='';tooOld.value=false
   if(!valid.value){problem.value='That doesn\'t look like a web app address. It starts with https://script.google.com/ and ends with /exec.';return}
   busy.value=true
   try{
     const {bridge,release}=await ping(url.value)
-    if(bridge<REQUIRED_BRIDGE||releaseState(release)==='too-old'){problem.value='Your workspace script is release '+release+'; this site needs release '+(SITE_RELEASE-1)+' or later. In your clone of the Horology repository, run '+UPDATE_COMMANDS.map(c=>'"'+c+'"').join(' then ')+', then try again.';return}
+    if(bridge<REQUIRED_BRIDGE||releaseState(release)==='too-old'){tooOld.value=true;problem.value='Your workspace script is '+releaseName(release)+'. This site needs release '+(SITE_RELEASE-1)+' or later, so update it and then sign in.';return}
     rememberUrl(url.value)
     location.assign(signInUrl(url.value))
   }catch(error){problem.value=error.message}
@@ -34,15 +35,19 @@ async function signIn(){
         <p v-if="problem" class="connect-problem" role="alert">{{problem}}</p>
         <button class="button button--primary connect-go" type="submit" :disabled="busy">{{busy ? 'Checking…' : 'Sign in with Google'}}</button>
       </form>
+      <UpdateSteps v-if="tooOld" class="connect-update"/>
+      <p v-if="!ended" class="connect-new">New to Horology? <a href="../setup/">Set up your own</a> first.</p>
       <details class="connect-help">
         <summary>Where do I find the address?</summary>
         <p>Open your Pipeline sheet, then <b>Extensions</b>, <b>Apps Script</b>. Choose <b>Deploy</b>, <b>Manage deployments</b>, and copy the <b>Web app</b> URL. Its access must be <b>Anyone</b> for this site to reach it.</p>
+        <p>Or let the Sheet open Horology for you. Choose <b>Extensions</b>, <b>Horology</b>, <b>Open Horology workspace</b> and the address is filled in.</p>
         <p>Already signed in on another device? Use <b>Copy link for your phone</b> in the workspace menu there, and open the link here.</p>
       </details>
     </main>
   </div>
 </template>
-<style scoped>
+<style>
+/* Not scoped: UpdateNotice.vue uses the same page frame. */
 .connect{min-height:100vh;background:#101012;color:#ececf0}
 .connect-top{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:59px;padding:0 30px;background:#171719;border-bottom:1px solid #303036}
 .connect-brand{color:#fff;font-size:11px;font-weight:700;letter-spacing:.17em;text-decoration:none;padding:12px 0}
@@ -55,6 +60,8 @@ async function signIn(){
 .connect-form .text-input{min-height:46px;font-size:16px}
 .connect-go{min-height:46px;font-size:15px;margin-top:6px}
 .connect-problem{color:#fca5a5;font-size:14px;line-height:1.5;margin:0}
+.connect-update{margin-top:22px}
+.connect-new{margin:22px 0 0;color:#c7c7ce;font-size:14px}.connect-new a{color:#c0b8ff}
 .connect-help{margin-top:36px;border-top:1px solid #303036;padding-top:16px;color:#c7c7ce;font-size:14px;line-height:1.65}
 .connect-help summary{cursor:pointer;font-weight:600;color:#ececf0;min-height:32px}
 .connect-help p{margin:10px 0 0}
