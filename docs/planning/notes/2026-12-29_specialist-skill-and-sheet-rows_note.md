@@ -1,7 +1,7 @@
 # Implementation Note
 
 ## Topic
-- specialist-skill-and-sheet-rows (Pipeline item 94)
+- specialist-skill-and-sheet-rows (Pipeline item 94; plan is Document 111, Implementation report is Document 112)
 
 ## Context
 - Run R-113 (item 93, a headless local run) wrote its Stage 1 document and proposed decision without opening `horology-research`. It copied the Stage 4 decision pattern, so the decision's Review stage was Specialist deliverable while the item's was Investigation proposal, and the workspace hid the decision.
