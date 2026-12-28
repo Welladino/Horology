@@ -20,7 +20,7 @@ Horology is designed for one person or a small trusted group, but it still separ
 - Horology is not a general multi-tenant product. Workspace creation, account grants, connector setup and Cloudflare provisioning still need an operator.
 - A small group is expected to share trust in the same Sheets and Drive folders. Google permissions remain the primary control for those files.
 - Native Google Drive, GitHub or other platform connectors are outside the gateway's policy and budget enforcement. Their scopes must be reviewed in the platform that provides them.
-- Local document-graph mode has no application authentication. Its localhost-only binding is therefore a required boundary.
+- Local document-graph mode has no application authentication. Its localhost-only binding is therefore a required boundary. It also refuses requests whose `Host` or `Origin` isn't this computer or the Hermes network, so a web page can't reach it by pointing its own domain at `127.0.0.1` (DNS rebinding).
 - Gateway provider budgets are shared across clients, not allocated per workspace or person.
 - Sheet-to-Neon synchronization is eventual. The live Sheet may contain a change that the graph has not copied yet.
 - A single verified email should resolve to one active workspace for sensitive write operations. Some of this is an operating rule as well as an enforced database constraint.

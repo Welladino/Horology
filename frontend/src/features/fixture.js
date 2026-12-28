@@ -34,7 +34,9 @@ const decision = {id:'7', title:items.find(item=>item.ID==='42').Title, question
     {code:'C',context:'Publish monthly as a longer feature.',recommended:false,figures:[]}], links:['https://example.org/editorial']}
 const requests = {}
 // Preview data for the MCP page.
-const mcp = {'document-graph':'', gateway:''}
+const mcp = {'document-graph':''}
+const mcpCustom = [{id:'s1',name:'Company wiki',url:'https://wiki.example.com/mcp',purpose:'Searches your team\'s internal docs.',token:false,connection:'company-wiki'}]
+let mcpNext = 2
 
 // Preview data for the Set up page: a fresh copy of the starter Pipeline.
 const sheetLink = id => 'https://docs.google.com/spreadsheets/d/'+id+'/edit'
@@ -134,8 +136,8 @@ function addPreviewFolder(request){
   return {created:{name,url:created.url,row:created.row},warnings:[],status:builderView()}
 }
 const mcpView = () => ({
-  services:[{key:'document-graph',name:'Document graph',required:true,localUrl:'http://127.0.0.1:8765/mcp',purpose:'Claims and records runs, and finds what has already been researched and decided.'},
-    {key:'gateway',name:'Gateway',required:false,localUrl:'http://127.0.0.1:8767/mcp',purpose:'Capped web search and extraction, page scraping and private page publishing.'}].map(s => ({...s,url:mcp[s.key],place:mcpPlace(mcp[s.key])})),
+  services:[{key:'document-graph',name:'Document graph',required:true,localUrl:'http://127.0.0.1:8765/mcp',connection:'horology-document-graph',purpose:'Claims and records runs, and finds what has already been researched and decided.'}].map(s => ({...s,url:mcp[s.key],place:mcpPlace(mcp[s.key])})),
+  custom:mcpCustom.map(s => ({...s,place:s.url.startsWith('http:')?'local':'cloud'})),
   computers:[{name:'My Mac',online:true,graph:{connected:false,message:'Sign-in needed: restart the runner in Terminal and open the sign-in link it prints.',checkedAt:Date.now()-120000}}]})
 
 // Preview data for the Computers page: one connected Mac with Claude Code ready, Codex missing and
@@ -354,11 +356,22 @@ export const fixture = {
   setSetupFolderLink:request => { const f = locations.find(x => x.row===request.row); if (!/^https:\/\/drive\.google\.com\/drive\/folders\//.test(request.url||'')) throw new Error('Paste a Drive folder link. It contains /folders/.'); f.url = request.url; syncDropdowns(); return builderView() },
   removeSetupExamples:() => { const before = locations.length; for (let i = locations.length-1; i >= 0; i--) if (locations[i].example && !locations[i].url) locations.splice(i,1); syncDropdowns(); return {removed:before-locations.length,warnings:[],status:setupView()} },
   getMcpSetup:() => mcpView(),
-  checkMcpServices:() => ({services:Object.fromEntries(Object.keys(mcp).filter(k => mcpPlace(mcp[k])==='cloud').map(k => [k,{online:true,code:200}])),checkedAt:Date.now(),seconds:1}),
+  checkMcpServices:() => ({services:Object.fromEntries([...Object.keys(mcp).filter(k => mcpPlace(mcp[k])==='cloud'),...mcpCustom.filter(s => s.url.startsWith('https:')).map(s => s.id)].map(k => [k,{online:true,code:200}])),checkedAt:Date.now(),seconds:1}),
   saveMcpAddress:(key,value) => {
     const url = String(value||'').trim().replace(/\/+$/,'')
     if (url && mcpPlace(url)!=='local' && !/^https:\/\/[^\s/]+\/mcp$/i.test(url)) throw new Error('Enter an address that ends in /mcp. It starts with https://, or http://127.0.0.1 for a service on your computer.')
     mcp[key] = url; return mcpView()},
+  saveMcpService:request => {
+    const name = String(request.name||'').trim(), url = String(request.url||'').trim(), found = mcpCustom.find(s => s.id===request.id)
+    if (!name) throw new Error('Give the service a name of up to 60 characters.')
+    if (/[?#]/.test(url)) throw new Error('Leave out everything from the ? or # in the address. Keys and tokens don\'t belong here.')
+    if (!/^(https:\/\/[a-z0-9.-]+|http:\/\/(127\.0\.0\.1|localhost))(:\d{1,5})?(\/[\w.~\/-]*)?$/i.test(url)) throw new Error('Enter the service\'s full address. It starts with https://, or http://127.0.0.1 for a service on your computer.')
+    if (mcpCustom.some(s => s!==found && s.name.toLowerCase()===name.toLowerCase())) throw new Error('You already have a service with that name.')
+    const fields = {name,url,purpose:String(request.purpose||'').trim(),token:request.token===true}
+    if (found) Object.assign(found,fields)
+    else mcpCustom.push({id:'s'+mcpNext++,connection:name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'my-service',...fields})
+    return mcpView()},
+  removeMcpService:id => { const i = mcpCustom.findIndex(s => s.id===id); if (i>=0) mcpCustom.splice(i,1); return mcpView() },
   setLocalRunsEnabled:enabled => {local.enabled = enabled === true; return localView()},
   createLocalPairingCode:name => {local.pairingExpires = Date.now()+600000; return {code:'7F3A-91C2',expires:local.pairingExpires,name:name||'My Mac',webUrl:local.webUrl}},
   saveLocalAgentPath:(deviceId,agent,path) => {

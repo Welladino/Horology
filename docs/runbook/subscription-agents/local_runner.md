@@ -66,8 +66,8 @@ Each agent row has an **… checks** link. It swaps the right-hand panel from **
 
 | Agent | Checks |
 | --- | --- |
-| Claude Code | Signed in; Horology document graph and tools connectors in `claude mcp list`; Horology plugins in `claude plugin list` (a note for now) |
-| Codex | Signed in; Horology connections in `codex mcp list`; Horology plugins in `~/.codex/plugins/cache` (a note for now) |
+| Claude Code | Signed in; Horology document graph connector in `claude mcp list`, and the gateway if you added it; Horology plugins in `claude plugin list` (a note for now) |
+| Codex | Signed in; the same connections in `codex mcp list`; Horology plugins in `~/.codex/plugins/cache` (a note for now) |
 | Hermes | Docker and the container; the three profiles and their gateways; the installed `horology-supervisor` skill against this folder's copy; `hermes mcp test` for each enabled connection of Coordinator and Operator; `modal app list` with Explorer's credentials |
 
 A check that fails shows a short fix with a command to copy or a dashboard link. The row then shows **N to fix** until the next Check now. Nothing is set up from the page, and no key or token passes through the workspace.

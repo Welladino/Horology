@@ -9,6 +9,8 @@ from unittest.mock import MagicMock
 import pytest
 import uvicorn
 
+from starlette.testclient import TestClient
+
 from support.paths import DOCUMENT_GRAPH
 
 sys.path.append(str(DOCUMENT_GRAPH))  # append: the gateway also has a top-level server.py
@@ -60,6 +62,48 @@ def test_cloud_run_port_is_used(started):
 def test_sign_in_mode_starts_without_access_logs(started):
     # OAuth callback URLs carry short-lived codes, so request logs are off.
     assert started(**SIGN_IN)["access_log"] is False
+
+
+def app_options(monkeypatch, started, **settings):
+    """The options main() gives the MCP app, before the database and server are attached."""
+    seen = {}
+
+    class Stop(Exception):
+        pass
+
+    def capture(self, **options):
+        seen.update(options)
+        raise Stop
+    with monkeypatch.context() as patch:
+        patch.setattr("mcp.server.mcpserver.MCPServer.streamable_http_app", capture)
+        with pytest.raises(Stop):
+            started(**settings)
+    return seen
+
+
+@pytest.mark.parametrize("headers, status", [
+    ({}, 200),
+    ({"host": "localhost:9000"}, 200),  # another HOROLOGY_GRAPH_PORT
+    ({"host": "document-graph-mcp:8765"}, 200),  # Hermes, on the Docker network
+    ({"origin": "http://localhost:6274"}, 200),  # a tool running on this computer
+    ({"host": "evil.example:8765"}, 421),  # DNS rebinding
+    ({"host": "127.0.0.1.evil.example:8765"}, 421),
+    ({"origin": "https://evil.example"}, 403),
+    ({"origin": "null"}, 403),
+])
+def test_without_sign_in_only_this_computer_may_call(started, monkeypatch, headers, status):
+    options = app_options(monkeypatch, started, DOCUMENT_GRAPH_BIND="0.0.0.0")  # as in the container
+    app = load_graph_server().build_server(None).streamable_http_app(**options)
+    body = {"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+        "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "test", "version": "1"}}}
+    with TestClient(app, base_url="http://127.0.0.1:8765") as client:
+        reply = client.post("/mcp", json=body, headers={"accept": "application/json, text/event-stream", **headers})
+    assert reply.status_code == status
+
+
+def test_sign_in_mode_keeps_its_public_address_reachable(started, monkeypatch):
+    # Cloud Run's address isn't in the local list; Google sign-in guards that copy.
+    assert "transport_security" not in app_options(monkeypatch, started, **SIGN_IN)
 
 
 @pytest.mark.parametrize("missing", ["GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET"])

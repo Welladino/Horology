@@ -114,19 +114,21 @@ def line(key, group, label, level, message=""):
     return {"key": key, "group": group, "label": label, "level": level, "message": message[:200]}
 
 
-SERVICES = (("document graph", "document-graph"), ("tools gateway", "mcp-gateway"))
+# (name, text to look for, needed). The gateway is optional, so it is listed only once it's added.
+SERVICES = (("document graph", "document-graph", True), ("tools gateway", "mcp-gateway", False))
 
 
 def mcp_lines(output, label_for, key_prefix):
     """Connector lines from `claude mcp list` for the Horology services. Each row ends in
     "✔ Connected", "! Needs authentication" or "✗ Failed to connect"."""
     lines = []
-    for name, needle in SERVICES:
+    for name, needle, needed in SERVICES:
         key, label = key_prefix + "." + needle, label_for(name)
         row = next((r for r in output.splitlines() if needle in r.lower()), "")
         status = row.rsplit(" - ", 1)[-1].lower() if row else ""
         if not row:
-            lines.append(line(key, "Connections", label, "bad", "Not added."))
+            if needed:
+                lines.append(line(key, "Connections", label, "bad", "Not added."))
         elif "connected" in status and "✗" not in status and "failed" not in status:
             lines.append(line(key, "Connections", label, "ok", "Connected"))
         elif "auth" in status:
@@ -136,24 +138,32 @@ def mcp_lines(output, label_for, key_prefix):
     return lines
 
 
+def codex_url(server):
+    return str((server.get("transport") or {}).get("url") or "")
+
+
 def codex_mcp_lines(output, key_prefix="codex.mcp"):
     """Connector lines from `codex mcp list --json`. Codex reports whether each one is signed
-    in (auth_status o_auth or bearer_token), not whether it is reachable."""
+    in (auth_status o_auth or bearer_token), not whether it is reachable. A service on this
+    computer has no sign-in, and its address doesn't say what it is, so its name is read too."""
     try:
         servers = json.loads(output or "[]")
     except ValueError:
         servers = []
     lines = []
-    for name, needle in SERVICES:
+    for name, needle, needed in SERVICES:
         key, label = key_prefix + "." + needle, "Horology " + name
         server = next((s for s in servers if isinstance(s, dict)
-                       and needle in str((s.get("transport") or {}).get("url", "")).lower()), None)
+                       and needle in (str(s.get("name", "")) + " " + codex_url(s)).lower()), None)
         if not server:
-            lines.append(line(key, "Connections", label, "bad", "Not added."))
+            if needed:
+                lines.append(line(key, "Connections", label, "bad", "Not added."))
         elif not server.get("enabled", True):
             lines.append(line(key, "Connections", label, "bad", "Added but turned off."))
         elif server.get("auth_status") in ("o_auth", "bearer_token"):
             lines.append(line(key, "Connections", label, "ok", "Signed in"))
+        elif server.get("auth_status") != "not_logged_in" and re.match(r"http://(127\.0\.0\.1|localhost)[:/]", codex_url(server)):
+            lines.append(line(key, "Connections", label, "ok", "Added. It's on this computer, so there is no sign-in."))
         else:
             lines.append(line(key, "Connections", label, "warn", "Needs you to sign in."))
     return lines

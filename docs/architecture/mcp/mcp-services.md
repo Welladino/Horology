@@ -1,6 +1,6 @@
 # MCP services
 
-Two MCP services connect agents to anything outside them. Each exposes a fixed set of narrow tools; neither accepts SQL, an arbitrary API endpoint or provider credentials from a caller. Each owner runs their own copies and saves the addresses on the workspace's MCP page. The gateway is optional.
+Two MCP services connect agents to anything outside them. Each exposes a fixed set of narrow tools; neither accepts SQL, an arbitrary API endpoint or provider credentials from a caller. Each owner runs their own copies and saves the document graph's address on the workspace's MCP page. The gateway is optional: someone who runs one adds it under **Your own services** on that page, like any other MCP service.
 
 | Service | Purpose | Cloud URL |
 |---|---|---|

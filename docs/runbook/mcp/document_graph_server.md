@@ -40,6 +40,12 @@ From inside Hermes:
 docker exec horology-hermes curl -sS -m 5 -H "Content-Type: application/json" -d "{}" -o /dev/null -w "%{http_code}\n" http://document-graph-mcp:8765/mcp
 ```
 
+A request that names another site is refused with 421:
+
+```bash
+curl -sS -m 5 -H "Host: example.com" -H "Content-Type: application/json" -d "{}" -o /dev/null -w "%{http_code}\n" http://127.0.0.1:8765/mcp
+```
+
 The system tests check the exact `127.0.0.1` binding: [running tests](../testing/running_tests_and_audits.md).
 
 ## Connecting clients

@@ -45,6 +45,15 @@ docker compose -f mcp-servers/mcp-gateway/compose.yaml up -d --build
 
 The host endpoint is `http://127.0.0.1:8767/mcp`. Keep the loopback binding: local clients use a bearer credential and do not have the cloud Google sign-in boundary.
 
+## Add it to your workspace
+
+The workspace doesn't list the gateway for everyone. On the **MCP** page, under **Your own services**, select **Add service**:
+
+- **On this computer:** the address is `http://127.0.0.1:8767/mcp`. Tick **It needs a token or key**, then put the token the setup script made in the command yourself.
+- **In your cloud:** use its `https://…/mcp` address and leave the box empty. Only people with a grant can sign in ([who has access](access.md)). In Codex, if sign-in fails, run `codex mcp login NAME --oauth-client-registration dcr`.
+
+Expected result: a cloud address shows **Online**. An address saved on the page before this list existed is already there, as **Gateway**.
+
 ## Verify
 
 ```bash

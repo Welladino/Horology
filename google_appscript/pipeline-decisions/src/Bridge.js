@@ -31,8 +31,8 @@ const BRIDGE_FUNCTIONS = () => ({
   disconnectLocalDevice, getDecisionReview, getFolderBuilder, getGraphSync, getGraphTask, getLocalAgents,
   getLocalCheckDetails, getLocalRunStatus, getMcpSetup, getPipelineFormData, getPipelineItem,
   getReviewDashboard, getRows, getSetupProgress, getSetupStatus, getSheetCheck, releaseLocalRun,
-  removeSetupExamples, requestGraphTask, requestLocalCheck, requestLocalRun, reviseDecisionReview,
-  saveLocalAgentPath, saveMcpAddress, setGraphInclusion, setLocalRunsEnabled, setSetupFolderLink,
+  removeMcpService, removeSetupExamples, requestGraphTask, requestLocalCheck, requestLocalRun, reviseDecisionReview,
+  saveLocalAgentPath, saveMcpAddress, saveMcpService, setGraphInclusion, setLocalRunsEnabled, setSetupFolderLink,
   submitDecisionReview, turnOnDecisionTriggers, updatePipelineItemFromWeb, updateSetupDropdowns
 });
 

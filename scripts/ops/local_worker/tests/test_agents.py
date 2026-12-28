@@ -91,7 +91,9 @@ class DeepCheckTests(unittest.TestCase):
         out = ("claude.ai Horology-document-graph: https://document-graph-1.run.app/… - ✔ Connected\n"
                "claude.ai GitBook: https://mcp.gitbook.com/… - ! Needs authentication\n")
         lines = agents.mcp_lines(out, lambda n: n, "claude.mcp")
-        self.assertEqual([l["level"] for l in lines], ["ok", "bad"])
+        self.assertEqual([l["level"] for l in lines], ["ok"])  # no gateway: it is optional
+        self.assertEqual([(l["key"], l["level"]) for l in agents.mcp_lines("", lambda n: n, "claude.mcp")],
+                         [("claude.mcp.document-graph", "bad")])
         out = ("claude.ai Horology-tools: https://mcp-gateway-1.run.app/… - ! Needs authentication\n"
                "claude.ai Horology-document-graph: https://document-graph-1.run.app/… - ✗ Failed to connect\n")
         self.assertEqual([l["level"] for l in agents.mcp_lines(out, lambda n: n, "claude.mcp")], ["bad", "warn"])
@@ -103,7 +105,17 @@ class DeepCheckTests(unittest.TestCase):
                           server("https://mcp-gateway-1.run.app/mcp", "not_logged_in")])
         self.assertEqual([(l["level"], l["message"]) for l in agents.codex_mcp_lines(out)],
                          [("ok", "Signed in"), ("warn", "Needs you to sign in.")])
-        self.assertEqual([l["level"] for l in agents.codex_mcp_lines("not json")], ["bad", "bad"])
+        self.assertEqual([l["level"] for l in agents.codex_mcp_lines("not json")], ["bad"])
+
+    def test_codex_finds_a_document_graph_on_this_computer_by_name(self):
+        import json
+        def level(auth, url="http://127.0.0.1:8765/mcp"):
+            server = {"name": "horology-document-graph", "enabled": True, "transport": {"url": url}, "auth_status": auth}
+            return [l["level"] for l in agents.codex_mcp_lines(json.dumps([server]))]
+        self.assertEqual(level("unknown"), ["ok"])  # what Codex says for a service without sign-in
+        self.assertEqual(level("unsupported"), ["ok"])
+        self.assertEqual(level("not_logged_in"), ["warn"])
+        self.assertEqual(level("unknown", "https://graph.example.com/mcp"), ["warn"])
 
     def test_details_are_skipped_for_a_missing_agent(self):
         self.assertEqual(agents.details("Hermes", {"found": False, "path": ""}), [])

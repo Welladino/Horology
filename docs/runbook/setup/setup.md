@@ -190,24 +190,19 @@ On **Folders**, **Check Drive & update Locations** brings the Name and Parent ce
 
 ## 4. Run the document graph and install the skills
 
-Agents reach two MCP services, and you run your own copies:
+Agents need one MCP service, the document graph, and you run your own copy. It claims and records each run. In your own Google Cloud, it also searches your Drive documents.
 
-| Service | Needed | What it does |
-| --- | --- | --- |
-| Document graph | Yes, for Pipeline runs | Claims and records each run. In your own Google Cloud, it also searches your Drive documents |
-| Gateway | No, add it when you want it | Capped web search and page reading, and publishing private pages |
-
-Start on your own computer. Agents on that computer (Claude Code, Codex and Hermes) can use the services straight away. Agents in the cloud can't reach your computer, and a local document graph doesn't read your Drive documents. For either, move to [your own Google Cloud](../gcp/own_cloud.md) later. It can use the same Neon database.
+Start on your own computer. Agents on that computer (Claude Code, Codex and Hermes) can use it straight away. Agents in the cloud can't reach your computer, and a local document graph doesn't read your Drive documents. For either, move to [your own Google Cloud](../gcp/own_cloud.md) later. It can use the same Neon database.
 
 1. From your copy of this repository, run `./horology database`, then `./horology setup` ([details](local_install.md)). They save your Neon connection string, start the document graph and install the skills. It listens on `http://127.0.0.1:8765/mcp`, only on your computer, and has no sign-in. Never open the port to your network.
 2. Open the workspace's **MCP** page. On Document graph, select **Use http://127.0.0.1:8765/mcp**. For a service in your cloud, paste its `https://…/mcp` address and select **Save**.
 3. Copy the Claude Code or Codex command the page shows and run it in Terminal.
 4. In your cloud, share your files with the sync's service account and run it once: [share your files with the sync](../gcp/own_cloud.md#7-share-your-files-with-the-sync).
-5. Optional: [the gateway](../mcp/gateway_server.md), at `http://127.0.0.1:8767/mcp`.
+5. Optional: under **Your own services**, select **Add service** for any other MCP service your agents use. Enter its name and address, then run the command the page shows for Claude Code or Codex. If it needs a token, tick the box and put the token in the command yourself; the page never stores one.
 
 Expected result: the MCP page shows the document graph as **On your computer**, and **Connect your agent** on the Set up page is done. A service in your cloud shows **Online** or **Offline**. Google can't reach your computer, so the page can't check a local service itself; a connected computer reports whether it reaches the document graph.
 
-To stop the document graph, run `./horology stop`. If you started a service by hand, run `docker compose … down` with the same files. To remove an address, clear it on the MCP page and select **Save**.
+To stop the document graph, run `./horology stop`. If you started a service by hand, run `docker compose … down` with the same files. To remove an address, clear it on the MCP page and select **Save**. **Remove** takes one of your own services off the page; Claude and Codex stay connected until you also run `claude mcp remove NAME` and `codex mcp remove NAME`.
 
 ## 5. Connect Google and check the skills
 

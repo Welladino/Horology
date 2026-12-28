@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager
 
 from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions, RevocationOptions
 from mcp.server.mcpserver import MCPServer
+from mcp.server.transport_security import TransportSecuritySettings
 from horology_runtime.database import Database
 from horology_runtime.logging import use_json_lines
 from horology_runtime.operations import TraceMiddleware
@@ -19,6 +20,13 @@ from horology_runtime.settings import DATABASE, document_graph_public_url, http_
 import graph_core
 from document_graph.shared import workspace
 from document_graph.tools import TOOLS, register_tools
+
+# Without sign-in, only programs on this computer or the Hermes network may call. A web page can point
+# its own domain at 127.0.0.1 (DNS rebinding), and its requests then carry that domain as Host or Origin.
+# The container listens on every interface, so the MCP library doesn't turn this check on by itself.
+LOCAL_ONLY = TransportSecuritySettings(
+    allowed_hosts=['127.0.0.1:*', 'localhost:*', 'document-graph-mcp:*'],
+    allowed_origins=['http://127.0.0.1:*', 'http://localhost:*'])
 
 SCOPE = 'graph'
 SERVER_ID = 'document-graph'  # its row in mcp_servers
@@ -91,6 +99,8 @@ def main():
                         'client_secret': os.environ.get('GOOGLE_OAUTH_CLIENT_SECRET')}
     options = http_server_options(8765, "DOCUMENT_GRAPH_BIND", "0.0.0.0")  # nosec B104: Cloud Run serves on all interfaces
     port = options.pop("port")
+    if oauth_config is None:
+        options["transport_security"] = LOCAL_ONLY
     import uvicorn
     # OAuth callback queries contain short-lived codes; omit access logs when sign-in is on.
     uvicorn.run(database_app(build_server(database, oauth_config), database, **options),
