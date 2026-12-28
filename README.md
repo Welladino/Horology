@@ -47,7 +47,7 @@ A piece of work moves like this:
 
 Agents never accept their own proposals. You can also link work to your goals, and set up watchers that check something on a schedule and report what's new. [How Horology works](docs/runbook/setup/how-horology-works.md) explains it all with diagrams.
 
-## What I've learned so far
+## What has been learnt so far
 
 - **Sheets make a good first backend.** They were quick to build on, and you can open one and see or fix anything. The limits come later, with more code, more columns and more agents writing at the same time.
 - **Agents need a real database for some things.** Two runs working at once took the same record numbers, and one overwrote the other's rows. Claiming work and handing out numbers now happen in Neon.
