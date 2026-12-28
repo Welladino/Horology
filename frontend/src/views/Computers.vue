@@ -10,11 +10,12 @@ import LoadingState from '../components/ui/LoadingState.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import {errorText,toast} from '../composables/useToasts'
 import SheetPanel from '../components/layout/SheetPanel.vue'
+import AgentLocation from '../components/computers/AgentLocation.vue'
 import MetaChip from '../components/ui/MetaChip.vue'
 import PhoneRow from '../components/mobile/PhoneRow.vue'
 import MobileDock from '../components/mobile/MobileDock.vue'
 import {isMobile} from '../composables/useMobile'
-import {PhArrowClockwise,PhArrowLeft,PhArrowRight,PhArrowSquareOut,PhCheck,PhCopy,PhDesktop,PhLinkBreak,PhListChecks,PhMagnifyingGlass,PhPlugsConnected} from '@phosphor-icons/vue'
+import {PhArrowClockwise,PhArrowLeft,PhArrowSquareOut,PhCopy,PhDesktop,PhLinkBreak,PhPlugsConnected,PhUsersThree} from '@phosphor-icons/vue'
 
 // Connect a computer and tell it where each agent lives. The page never runs anything
 // itself: the runner on the computer checks the saved locations and reports back here.
@@ -143,8 +144,15 @@ function graphState(device){
   if(device.graph.connected)return {tone:'positive',label:'Document graph: signed in',note:''}
   return {tone:'attention',label:'Document graph: sign-in needed',note:'Restart the runner in Terminal and open the sign-in link it prints.'}
 }
+// Hermes is optional and a team of its own in Docker, so it has its own card instead of a row on each computer.
+const agents=computed(()=>(data.value?.agents||[]).filter(a=>a.name!=='Hermes'))
+const hermes=computed(()=>(data.value?.agents||[]).find(a=>a.name==='Hermes')||null)
+const HERMES_TEAM=[{name:'Coordinator',role:'Plans the work and hands it out'},{name:'Operator',role:'Research, documents and records'},{name:'Explorer',role:'Runs code in a sandbox'}]
+const hermesSetUp=device=>{const check=device.checks?.Hermes;return !!(device.paths?.Hermes||check?.signedIn||/container is stopped/.test(check?.message||''))}
+const anyHermes=computed(()=>(data.value?.devices||[]).some(hermesSetUp))
 function agentState(device,agent){
   const check=device.checks?.[agent.name]
+  if(agent.name==='Hermes'&&check&&!hermesSetUp(device))return {tone:'muted',label:'Not set up'}
   if(!check)return {tone:'muted',label:device.online?'Checking…':'Not checked yet'}
   if(!check.found)return {tone:'negative',label:'Not found'}
   if(!check.signedIn)return {tone:'attention',label:agent.name==='Hermes'?'Not running':'Not signed in'}
@@ -153,7 +161,7 @@ function agentState(device,agent){
 }
 // Summary row above the computers.
 const summary=computed(()=>{
-  const devices=data.value?.devices||[],checks=devices.flatMap(d=>Object.values(d.checks||{}))
+  const devices=data.value?.devices||[],checks=devices.flatMap(d=>Object.entries(d.checks||{}).filter(([name])=>name!=='Hermes'||hermesSetUp(d)).map(([,check])=>check))
   const ready=checks.filter(c=>c.found&&c.signedIn&&!c.toFix).length,attention=checks.filter(c=>!c.found||!c.signedIn||c.toFix)
   return {devices:devices.length,online:devices.filter(d=>d.online).length,ready,checked:checks.length,attention:attention.length,
     attentionNote:attention.length?attention.length+(attention.length===1?' agent is':' agents are')+' not ready':'Nothing to fix'}
@@ -162,12 +170,12 @@ const ago=time=>{if(!time)return 'never';const s=Math.round((Date.now()-time)/10
 // Phones: the side panel is a sheet, opened from the dock.
 const connectOpen=ref(false)
 const restartFor=ref(null)
-function phoneState(device,agent){const saved=device.paths?.[agent.name],check=device.checks?.[agent.name];return saved||(check?.found?'Found, not saved yet':'Add where it is installed')}
+function phoneState(device,agent){const saved=device.paths?.[agent.name],check=device.checks?.[agent.name];return saved||(agent.name==='Hermes'&&!hermesSetUp(device)?'Optional':check?.found?'Found, not saved yet':'Add where it is installed')}
 const dock=computed(()=>[{label:'Refresh',icon:PhArrowClockwise,disabled:busy.value,run:()=>load()},{label:'Connect',icon:PhPlugsConnected,disabled:!data.value,run:()=>{connectOpen.value=true}}])
 </script>
 
 <template>
-  <SecondaryBar title="Computers" subtitle="Connect a computer to run Claude Code, Codex or Hermes, and choose where each is installed."><IconAction label="Refresh" :disabled="busy" @click="load()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
+  <SecondaryBar title="Computers" subtitle="Connect a computer to run Claude Code or Codex, and choose where each is installed. Hermes is optional."><IconAction label="Refresh" :disabled="busy" @click="load()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
   <div class="page-content agents-page">
     <LoadingState v-if="busy" label="Loading agents…"/>
     <EmptyState v-else-if="error && !data" title="Computers could not load" description="The notification has the details."><BaseButton @click="load()">Try again</BaseButton></EmptyState>
@@ -184,8 +192,15 @@ const dock=computed(()=>[{label:'Refresh',icon:PhArrowClockwise,disabled:busy.va
         <template v-if="isMobile"><section v-for="device in data.devices" :key="device.id" :aria-label="device.name">
           <h2 class="ph-title">{{device.name}}</h2>
           <div class="ph-chips"><span class="meta-chip" :class="'status-badge--'+(device.online ? 'positive' : 'muted')">{{device.online ? 'Connected' : 'Not connected'}}</span><MetaChip :value="data.enabled ? 'Local runs on' : 'Local runs off'"/><span class="meta-chip" :class="'status-badge--'+graphState(device).tone">{{graphState(device).label}}</span></div>
-          <PhoneRow v-for="agent in data.agents" :key="agent.name" :title="agent.name" :detail="phoneState(device,agent)" :badge="agentState(device,agent).label" :tone="agentState(device,agent).tone" @click="openChecks(device,agent)"/>
+          <PhoneRow v-for="agent in agents" :key="agent.name" :title="agent.name" :detail="phoneState(device,agent)" :badge="agentState(device,agent).label" :tone="agentState(device,agent).tone" @click="openChecks(device,agent)"/>
           <div class="ph-acts"><BaseButton @click="restartFor=device">Restart command</BaseButton><BaseButton :disabled="saving==='drop-'+device.id" @click="disconnect(device)">Disconnect</BaseButton></div>
+        </section>
+        <section v-if="hermes && data.devices.length" aria-label="Hermes">
+          <h2 class="ph-title">Hermes</h2>
+          <div class="ph-chips"><MetaChip value="Optional"/><MetaChip v-for="member in HERMES_TEAM" :key="member.name" :value="member.name"/></div>
+          <p class="ph-text">A team of three agents that runs in Docker.</p>
+          <PhoneRow v-for="device in data.devices" :key="device.id" :title="'On '+device.name" :detail="phoneState(device,hermes)" :badge="agentState(device,hermes).label" :tone="agentState(device,hermes).tone" @click="openChecks(device,hermes)"/>
+          <div class="ph-acts"><a class="button" :href="anyHermes ? DASHBOARD : '/setup/add-hermes/'" target="_blank" rel="noopener">{{anyHermes ? 'Hermes dashboard' : 'Set up Hermes'}}</a></div>
         </section></template>
         <section v-for="device in isMobile ? [] : data.devices" :key="device.id" class="agents-device" :aria-label="device.name">
           <header class="agents-device-head">
@@ -197,31 +212,38 @@ const dock=computed(()=>[{label:'Refresh',icon:PhArrowClockwise,disabled:busy.va
           <table class="agents-table">
             <thead><tr><th scope="col">Agent</th><th scope="col">Status</th><th scope="col">Version</th><th scope="col">Location</th></tr></thead>
             <tbody>
-              <tr v-for="agent in data.agents" :key="agent.name" :class="{'agents-row--open':selected?.deviceId===device.id&&selected?.agent===agent.name}">
+              <tr v-for="agent in agents" :key="agent.name" :class="{'agents-row--open':selected?.deviceId===device.id&&selected?.agent===agent.name}">
                 <th scope="row">{{agent.name}}</th>
                 <td><span :class="['status-badge','status-badge--'+agentState(device,agent).tone]"><span class="status-dot"></span>{{agentState(device,agent).label}}</span></td>
                 <td class="agents-version">{{device.checks?.[agent.name]?.version || '—'}}</td>
                 <td>
-                  <form class="agents-path" @submit.prevent="savePath(device,agent)">
-                    <label class="sr-only" :for="'path-'+device.id+agent.command">{{agent.name}} location</label>
-                    <TextInput :id="'path-'+device.id+agent.command" v-model="drafts[device.id+'|'+agent.name]" :placeholder="'/full/path/to/'+agent.command" spellcheck="false" autocomplete="off"/>
-                    <BaseButton :disabled="saving===device.id+'|'+agent.name || (drafts[device.id+'|'+agent.name]||'')===(device.paths?.[agent.name]||'')"><PhCheck :size="15" aria-hidden="true"/> Save</BaseButton>
-                  </form>
-                  <p v-if="device.checks?.[agent.name]?.message" class="agents-message">{{device.checks[agent.name].message}}</p>
-                  <p v-else-if="device.checks?.[agent.name]?.found && !device.paths?.[agent.name]" class="agents-message">Found at {{device.checks[agent.name].path}}. Save it to always use this one.</p>
-                  <p v-else-if="agent.name==='Hermes' && device.checks?.[agent.name]?.found" class="agents-message">Hermes runs in Docker, so its location is the docker command.</p>
-                  <div class="agents-row-foot">
-                    <template v-for="path in device.detected?.[agent.name]||[]" :key="path"><button v-if="path!==device.paths?.[agent.name]" type="button" class="agents-chip-button" @click="usePath(device,agent,path)">Use {{path}}</button></template>
-                    <button type="button" class="agents-link" @click="copy(finderPrompt(agent),'Prompt')"><PhMagnifyingGlass :size="14" aria-hidden="true"/> Copy a prompt to find it</button>
-                    <button type="button" class="agents-link agents-link--checks" :aria-expanded="selected?.deviceId===device.id&&selected?.agent===agent.name" @click="openChecks(device,agent)"><PhListChecks :size="14" aria-hidden="true"/> {{agent.name}} checks <PhArrowRight :size="12" aria-hidden="true"/></button>
-                  </div>
+                  <AgentLocation v-model="drafts[device.id+'|'+agent.name]" :device="device" :agent="agent" :saving="saving===device.id+'|'+agent.name" :open="selected?.deviceId===device.id&&selected?.agent===agent.name" @save="savePath(device,agent)" @use="path=>usePath(device,agent,path)" @prompt="copy(finderPrompt(agent),'Prompt')" @checks="openChecks(device,agent)"/>
                 </td>
               </tr>
             </tbody>
           </table>
           <footer class="agents-device-foot"><span>Command to restart the runner</span><code>{{startCommand}}</code><button type="button" class="agents-link" @click="copy(startCommand,'Command')"><PhCopy :size="14" aria-hidden="true"/> Copy</button></footer>
         </section>
-        <div v-if="!data.devices.length" class="agents-empty"><PhDesktop :size="22" aria-hidden="true"/><h2>No computer connected yet</h2><p>Create a connection command in the panel and run it once in Terminal on the computer that has Claude Code, Codex or Hermes.</p></div>
+        <section v-if="!isMobile && hermes && data.devices.length" class="agents-device" aria-label="Hermes">
+          <header class="agents-device-head">
+            <span class="agents-device-icon" aria-hidden="true"><PhUsersThree :size="19"/></span>
+            <div><h2 class="agents-hermes-title">Hermes <MetaChip value="Optional"/></h2><p>A team of three agents that runs in Docker, apart from Claude Code and Codex.</p></div>
+            <a class="button" :href="anyHermes ? DASHBOARD : '/setup/add-hermes/'" target="_blank" rel="noopener">{{anyHermes ? 'Hermes dashboard' : 'Set up Hermes'}} <PhArrowSquareOut :size="13" aria-hidden="true"/></a>
+          </header>
+          <ul class="agents-team"><li v-for="member in HERMES_TEAM" :key="member.name"><b>{{member.name}}</b><span>{{member.role}}</span></li></ul>
+          <table class="agents-table">
+            <thead><tr><th scope="col">Runs on</th><th scope="col">Status</th><th scope="col">Version</th><th scope="col">Docker location</th></tr></thead>
+            <tbody>
+              <tr v-for="device in data.devices" :key="device.id" :class="{'agents-row--open':selected?.deviceId===device.id&&selected?.agent==='Hermes'}">
+                <th scope="row">{{device.name}}</th>
+                <td><span :class="['status-badge','status-badge--'+agentState(device,hermes).tone]"><span class="status-dot"></span>{{agentState(device,hermes).label}}</span></td>
+                <td class="agents-version">{{device.checks?.Hermes?.version || '—'}}</td>
+                <td><AgentLocation v-model="drafts[device.id+'|Hermes']" :device="device" :agent="hermes" :saving="saving===device.id+'|Hermes'" :open="selected?.deviceId===device.id&&selected?.agent==='Hermes'" @save="savePath(device,hermes)" @use="path=>usePath(device,hermes,path)" @prompt="copy(finderPrompt(hermes),'Prompt')" @checks="openChecks(device,hermes)"/></td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <div v-if="!data.devices.length" class="agents-empty"><PhDesktop :size="22" aria-hidden="true"/><h2>No computer connected yet</h2><p>Create a connection command in the panel and run it once in Terminal on the computer that has Claude Code or Codex.</p></div>
       </div>
 
       <SheetPanel v-if="selected && selectedDevice && selectedAgent" key="checks" class="detail-panel" :label="selectedAgent.name+' checks'" :title="selectedAgent.name" open @close="closeChecks">
@@ -288,11 +310,7 @@ const dock=computed(()=>[{label:'Refresh',icon:PhArrowClockwise,disabled:busy.va
               <pre class="agents-command"><code>{{pairCommand}}</code></pre>
               <p class="panel-hint">Code {{pairing.code}} works once and expires at {{expiresAt}}. The first time, it prints a link to sign in to the document graph. Keep the window open, and the computer appears here within a minute.</p>
             </section>
-            <p v-else class="panel-hint">Creates a one-time command to run in Terminal on the computer that has Claude Code, Codex or Hermes. It uses your clasp sign-in for Google (~/.clasprc.json).</p>
-            <section class="panel-section">
-              <span class="eyebrow">HERMES</span>
-              <p class="panel-hint">Optional. Set Hermes up on the computer first. Run <code>./scripts/ops/hermes/bootstrap.sh</code> in your Horology folder, then connect Composio and Modal in Hermes. The runner on the same computer checks it. Open <b>Hermes checks</b> on its row to see the results.</p>
-            </section>
+            <p v-else class="panel-hint">Creates a one-time command to run in Terminal on the computer that has Claude Code or Codex. It uses your clasp sign-in for Google (~/.clasprc.json).</p>
           </div>
           <footer class="detail-panel-foot">
             <template v-if="pairing"><BaseButton variant="primary" @click="copy(pairCommand,'Command')"><PhCopy :size="15" aria-hidden="true"/> Copy command</BaseButton><BaseButton :disabled="saving==='pair'" @click="createCode">New code</BaseButton></template>
@@ -319,6 +337,11 @@ const dock=computed(()=>[{label:'Refresh',icon:PhArrowClockwise,disabled:busy.va
 .agents-device-head h2{margin:0;font-size:15px}
 .agents-device-head p{display:flex;align-items:center;gap:7px;margin:2px 0 0;color:#aaaab4;font-size:12px}
 .agents-device-icon{display:grid;place-items:center;width:36px;height:36px;border-radius:9px;background:#26262c;color:#c9bfff}
+.agents-hermes-title{display:flex;align-items:center;gap:8px}
+.agents-device-head>a.button{text-decoration:none}
+.agents-team{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin:0;padding:0;list-style:none;background:#2c2c33;border-bottom:1px solid #2c2c33}
+.agents-team li{display:grid;gap:2px;padding:12px 18px;background:#16161a;font-size:12px;color:#aaaab4}
+.agents-team b{font-size:13px;color:#f0f0f3}
 .agents-table{width:100%;border-collapse:collapse}
 .agents-table thead th{text-align:left;color:#8e8e98;font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;padding:10px 18px;border-bottom:1px solid #2c2c33}
 .agents-table thead th:nth-child(1){width:17%}.agents-table thead th:nth-child(2){width:15%}.agents-table thead th:nth-child(3){width:17%}
@@ -327,15 +350,8 @@ const dock=computed(()=>[{label:'Refresh',icon:PhArrowClockwise,disabled:busy.va
 .agents-table tbody td:nth-child(2),.agents-table tbody td:nth-child(3){padding-top:20px}
 .agents-table tbody tr:last-child>*{border-bottom:0}
 .agents-version{color:#aaaab4;font-size:12px}
-.agents-path{display:flex;gap:8px}
-.agents-path :deep(.text-input){flex:1;min-width:0;font-family:ui-monospace,Menlo,monospace;font-size:12px}
-.agents-message{margin:7px 0 0;color:#aaaab4;font-size:12px}
-.agents-row-foot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:7px}
-.agents-chip-button{border:1px solid #3a3a42;background:#23232a;color:#e4e4e7;border-radius:999px;padding:3px 10px;font-size:11px;font-family:ui-monospace,Menlo,monospace}
-.agents-chip-button:hover{background:#2e2e36}
 .agents-link{display:inline-flex;align-items:center;gap:5px;border:0;background:none;padding:2px 0;color:#c9bfff;font-size:12px;font-weight:600}
 .agents-link:hover{text-decoration:underline}
-.agents-link--checks{margin-left:auto}
 .agents-row--open>*{background:#1f1d29}
 .agents-back{margin-bottom:8px;font-size:11.5px}
 .agents-checks{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:12px}
@@ -362,7 +378,7 @@ const dock=computed(()=>[{label:'Refresh',icon:PhArrowClockwise,disabled:busy.va
 .agents-field-hint{font-weight:400}
 .agents-command{margin:0;padding:11px 12px;background:#0c0c0e;border:1px solid #2c2c33;border-radius:8px;white-space:pre-wrap;word-break:break-all;font-size:11px;line-height:1.55;color:#e4e4e7}
 @media(max-width:1100px){.agents-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:700px){.agents-table thead{display:none}.agents-table,.agents-table tbody{display:block}.agents-table tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:14px 18px;border-bottom:1px solid #232328}.agents-table tr:last-child{border-bottom:0}.agents-table tbody tr>*{display:block;padding:0!important;border:0}.agents-table tbody td:last-child{flex-basis:100%}}
+@media(max-width:700px){.agents-team{grid-template-columns:1fr}.agents-table thead{display:none}.agents-table,.agents-table tbody{display:block}.agents-table tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:14px 18px;border-bottom:1px solid #232328}.agents-table tr:last-child{border-bottom:0}.agents-table tbody tr>*{display:block;padding:0!important;border:0}.agents-table tbody td:last-child{flex-basis:100%}}
 @media(prefers-reduced-motion:reduce){.agents-toggle span{transition:none}}
 @media(max-width:600px){.agents-device-head{flex-wrap:wrap;align-items:flex-start}.agents-device-head>div{flex:1 1 calc(100% - 60px)}.agents-device-head>:last-child{margin-left:48px}.agents-device-head p:not(.agents-graph){display:block}.agents-device-head p .dot{display:inline-block;margin-right:6px;vertical-align:middle}}
 </style>

@@ -125,7 +125,7 @@ Coordinator, Operator and Explorer are available.
 
 To check everything at once, connect this computer on the workspace's
 **Computers** page ([local runner](../subscription-agents/local_runner.md)),
-open **Hermes checks** on its row and press **Check now**. It reports Docker,
+open **Hermes checks** on the Hermes card and press **Check now**. It reports Docker,
 the container, the profiles, whether the Horology skills match this checkout,
 each Coordinator and Operator connection, and Explorer's Modal token, with a fix
 for each failed line.

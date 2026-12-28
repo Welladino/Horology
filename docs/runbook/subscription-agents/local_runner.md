@@ -8,7 +8,7 @@ The **Computers** page in the workspace (menu → Computers, or `#computers`) ha
 - turn local runs on or off;
 - create a one-time connection command;
 - see each connected computer;
-- set where Claude Code, Codex and Hermes are installed on each computer, and open each agent's checks.
+- set where Claude Code and Codex are installed on each computer, and open each agent's checks. Hermes is optional and has its own card, with a row for each computer. It shows **Not set up** until its container exists.
 
 ## Prerequisites
 
@@ -56,13 +56,13 @@ The runner only starts a file that meets all of these:
 - the file exists and is executable;
 - the file is named `claude` (for Claude Code), `codex` (for Codex) or `docker` (for Hermes).
 
-Hermes runs in Docker, so its location is the `docker` command. The runner reaches Hermes with `docker exec` in the `horology-hermes` container; on each check-in it reports Hermes as **Ready**, **Not running** (Docker or the container is down) or **Not found** (no Docker).
+Hermes runs in Docker, so its location is the `docker` command. The runner reaches Hermes with `docker exec` in the `horology-hermes` container; on each check-in it reports Hermes as **Ready**, **Not running** (Docker or the container is down) or **Not found** (no Docker). On the Hermes card, a computer without a Hermes container or a saved location shows **Not set up** instead, and doesn't count as needing attention.
 
 If a saved path stops working, runs for that agent fail with a message pointing to the Computers page, and the runner does not fall back to another copy.
 
 ## Agent checks and Check now
 
-Each agent row has an **… checks** link. It swaps the right-hand panel from **Connect a computer** to that agent's checklist. **Check now** asks the runner for the deeper checks at its next check-in (within 30 seconds); they take about a minute. They only read:
+Each agent row, on a computer's card or the Hermes card, has an **… checks** link. It swaps the right-hand panel from **Connect a computer** to that agent's checklist. **Check now** asks the runner for the deeper checks at its next check-in (within 30 seconds); they take about a minute. They only read:
 
 | Agent | Checks |
 | --- | --- |
