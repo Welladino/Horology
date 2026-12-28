@@ -11,7 +11,7 @@ flowchart LR
   services["Restricted MCP services<br/>Gateway and document graph"]
   hermes["Hermes<br/>Optional local runtime"]
   syncjob["Graph sync job<br/>Selected Sheets and Drive content"]
-  providers["External providers<br/>Supabase metadata, Tavily, Firecrawl, Cloudflare"]
+  providers["External providers<br/>Tavily, Firecrawl, Cloudflare"]
   neon[("Neon Postgres<br/>Graph, runs, access, quotas and cache")]
 
   person --> workspace --> agents

@@ -137,6 +137,34 @@ The person asks for this with a prompt naming this section. It moves the documen
 
 To go back, follow the runbook's last section. Ask before deleting anything.
 
+## Add the gateway
+
+The person asks for this with a prompt naming this section. The gateway gives agents web search, page reading and private pages without holding any keys. Every command is in [run the gateway in your own Google Cloud](../gcp/own_gateway.md). Follow it in order, filling in the placeholders.
+
+1. **Check:** their document graph runs in their own Google Cloud (`gcloud run services list --project=PROJECT_ID`). If not, do [Add Google Cloud](#add-google-cloud) first. Tell them a second service in the project could add to its cost, and get a yes.
+2. **Their turn:** add the redirect address in step 1 to their Google sign-in client.
+3. Run steps 2 to 4. Step 2 sends the login straight to Secret Manager without showing it. Don't read `ops/local/.env` any other way. Both checks in step 3 must match. If the second isn't `401`, delete the service at once.
+4. Ask which of Tavily and Firecrawl they want. Neither is fine. **Their turn:** save each key with step 5's first command in their own terminal. Never ask for a key in the chat. Then run the other two.
+5. **Their turn:** add the service on the **MCP** page, run its command and sign in.
+
+**Check:** `gateway_status` works in a new session. Try a search only if they added a key, because it spends a credit.
+
+If they want private pages too, go on to [Add Cloudflare Pages](#add-cloudflare-pages).
+
+## Add Cloudflare Pages
+
+The person asks for this with a prompt naming this section. It gives the pages agents make a private web link. Every command is in [publish agents' pages with your own Cloudflare Pages](../gcp/cloudflare_pages.md). Follow it in order, filling in the placeholders.
+
+1. **Check:** `gateway_status` works. If they have no gateway, do [Add the gateway](#add-the-gateway) first. Then ask whether Zero Trust is on in their Cloudflare account.
+2. Do step 1. **Their turn:** press **Allow** when Cloudflare opens in the browser. Suggest a project name that is hard to guess, and tell them it.
+3. **Their turn:** lock both addresses in step 2, then create the token and save it with step 3's command in their own terminal. Never ask for the token in the chat. Don't go on until both addresses ask for sign-in in a private window.
+4. Do steps 4 and 5. Show them the two addresses step 5 lists before you register them.
+5. Publish a test page with nothing private in it.
+
+**Check:** the test link asks for sign-in in a private window. If it ever shows the page without asking, run `owner pages disable WORKSPACE` at once.
+
+Never widen an Access policy to make a link work. Ask before deleting anything.
+
 ## Updating
 
 When a new release is out, the workspace shows **Update** in the top bar. It gives the person this prompt:
@@ -146,7 +174,7 @@ When a new release is out, the workspace shows **Update** in the top bar. It giv
 They may have done only the browser part of setup, so they may have no copy of the code. An update doesn't need Docker or a database.
 
 1. Check `git --version` and `node -v` (22 or later). **Their turn:** agree to installing what's missing. Then `git clone https://github.com/Welladino/Horology.git ~/Horology`, or `git -C ~/Horology pull` if it exists.
-2. Only if they already use the document graph: `cd ~/Horology && ./horology setup`. If theirs runs in Google Cloud, also follow [update to a new release](../gcp/own_cloud.md#update-to-a-new-release)
+2. Only if they already use the document graph: `cd ~/Horology && ./horology setup`. If theirs runs in Google Cloud, also follow [update to a new release](../gcp/own_cloud.md#update-to-a-new-release), and [the gateway's](../gcp/own_gateway.md#update-to-a-new-release) if they have one
 3. `cd ~/Horology/google_appscript/pipeline-decisions && npm install`
 4. If `.horology.json` exists in that folder, run `npm run update`. If not, this is the first update: do [Connect the script](#connect-the-script) instead.
 5. Their turn: in the workspace, **Set up → Check your Sheets → Check now**, then **Add missing** if it lists anything.

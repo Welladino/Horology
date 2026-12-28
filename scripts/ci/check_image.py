@@ -22,10 +22,10 @@ if Path("/app/policy.py").exists():
         getattr(importlib.import_module(module), symbol)
     assert importlib.util.find_spec("integrations.github") is None
     assert importlib.util.find_spec("integrations.google_drive") is None
+    assert importlib.util.find_spec("integrations.supabase") is None
     assert not Path("/app/shared/writes.py").exists()
     getattr(importlib.import_module("horology_runtime.oauth.consent_page"), "render_consent")
     getattr(importlib.import_module("shared.consent"), "gateway_consent")
-    assert Path("/certs/supabase-ca.crt").is_file()
     getattr(importlib.import_module("policy"), "load_policy")("/config/policy.json")
 else:
     # Import-time configuration only; no connection or provider call is made.

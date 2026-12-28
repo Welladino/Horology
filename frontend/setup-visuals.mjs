@@ -61,6 +61,24 @@ export const visuals = {
   gcshare: () => win('Drive · Share', `<div class="mk-list"><span>Document Index <em>Editor</em>${pin(1)}</span><span>Pipeline <em>Viewer</em>${pin(2)}</span><span>Decision Register <em>Viewer</em></span><span>📁 Research <em>Viewer</em></span></div>`) +
     win('Horology · MCP', `<b class="mk-h">Document graph</b>${field('Address', 'https://document-graph-….run.app/mcp', 3)}<div class="mk-btns">${btn('Save', {main: true})}</div>`) +
     win('Claude Code or Codex', `<div class="mk-list"><span>horology-document-graph <em class="is-ok">Connected</em>${pin(4)}</span></div>`),
+  cfaccount: () => win('dash.cloudflare.com', `<div class="mk-list"><span>Workers &amp; Pages</span><span class="is-hit">Zero Trust</span></div>${field('Team name', 'my-team', 2)}<div class="mk-row is-split"><b>Free plan</b>${btn('Choose', {main: true, n: 3})}</div>`),
+  cfprompt: () => win('Claude Code or Codex', `<p class="mk-say">Set up Cloudflare Pages for my Horology…${pin(1)}</p>`) +
+    win('dash.cloudflare.com', `<b class="mk-h">Allow Wrangler access to your account?</b>${lines(2)}<div class="mk-btns">${btn('Cancel')}${btn('Allow', {main: true, n: 2})}</div>`),
+  cflock: () => win('Workers &amp; Pages · Settings', `<div class="mk-row is-split"><b>Access policy</b>${btn('Enable access policy', {main: true, n: 1})}</div>`) +
+    win('Access · Public hostname', `${field('Subdomain', '<s>*</s>', 2)}${field('Domain', 'my-pages.pages.dev')}`) +
+    win('Access · Applications', `<div class="mk-list"><span>my-pages.pages.dev</span><span>*.my-pages.pages.dev${pin(3)}</span></div>${field('Allow · Emails', 'you@example.com', 4)}`) +
+    win('my-pages.pages.dev', `<b class="mk-h">Sign in to continue${pin(5)}</b>${lines(1)}`),
+  cftoken: () => win('dash.cloudflare.com · API Tokens', `<div class="mk-row is-split"><b class="mk-h">API Tokens</b>${btn('Create Token', {main: true, n: 1})}</div><div class="mk-list"><span>Cloudflare Pages <em>Edit</em>${pin(2)}</span><span>Access: Apps and Policies <em>Read</em></span></div>`) +
+    terminal(`<p>Paste the Cloudflare token${pin(3)}</p>`),
+  cfbuild: () => win('Claude Code or Codex', `<p class="mk-say">The token is saved.${pin(1)}</p><div class="mk-list"><span>my-pages.pages.dev <em class="is-ok">Only you</em>${pin(2)}</span><span>*.my-pages.pages.dev <em class="is-ok">Only you</em></span></div>`),
+  cftest: () => win('Claude Code or Codex', `<p class="mk-say">Publish a test page.${pin(1)}</p>`) +
+    win('test page · private window', `<b class="mk-h">Sign in to continue${pin(2)}</b>${lines(1)}`),
+  gwprompt: () => win('Claude Code or Codex', `<p class="mk-say">Add the gateway to my Horology…${pin(1)}</p>`),
+  gwsignin: () => win('Google Auth Platform · Clients', `<div class="mk-list"><span>Horology${pin(1)}</span></div>${field('Authorized redirect URI', 'https://mcp-gateway-….run.app/auth/google/callback', 2)}<div class="mk-btns">${btn('Save', {main: true})}</div>`) +
+    win('Claude Code or Codex', `<div class="mk-list"><span>Service <em class="is-ok">Running</em></span><span>Without signing in <em class="is-ok">Refused</em>${pin(3)}</span></div>`),
+  gwkeys: () => win('API keys', `<div class="mk-list"><span>Tavily <em>Web search</em>${pin(1)}</span><span>Firecrawl <em>Reading pages</em></span></div>`) + terminal(`<p>Paste the Tavily key${pin(2)}</p>`),
+  gwconnect: () => win('Horology · MCP', `<b class="mk-h">Your own services</b>${field('Address', 'https://mcp-gateway-….run.app/mcp', 1)}`) +
+    win('Claude Code or Codex', `<div class="mk-list"><span>Gateway <em class="is-ok">Connected</em>${pin(2)}</span></div>`),
   update: () => win('Horology', `<div class="mk-row">${btn('↑ Update', {main: true, n: 1})}${btn('Set up')}</div>`) + win('Claude Code or Codex', `<p class="mk-say">Update my Horology workspace…${pin(2)}</p>`),
   script: () => win('accounts.google.com', `<b class="mk-h">Sign in to clasp</b>${lines(3)}<div class="mk-btns">${btn('Cancel')}${btn('Allow', {main: true, n: 1})}</div>`) +
     win('script.google.com/home/usersettings', `<div class="mk-list"><span class="is-hit">Google Apps Script API <em class="is-ok">On</em>${pin(2)}</span></div>`) + win('Project Settings', field('Script ID', '1AbC…xyz', 3)),

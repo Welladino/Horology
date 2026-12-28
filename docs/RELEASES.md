@@ -26,6 +26,9 @@ cd google_appscript/pipeline-decisions && npm install && npm run update
 - **Your own MCP services:** the MCP page now keeps the address of the document graph you run, on your computer or in your own cloud. Nobody asks anyone else for access. After updating, open **MCP** and save it.
 - **Add any MCP service:** the MCP page has a list of your own services, with the commands to connect Claude and Codex. The gateway is no longer a fixed entry; an address you saved for it moves to your list.
 - **Google Cloud guide:** steps and a prompt for running the document graph in your own project.
+- **Gateway and Cloudflare Pages guides:** optional steps for running your own gateway in your Google Cloud, and for giving agents' pages a private link through it. A gateway that publishes pages now needs `CLOUDFLARE_ACCOUNT_ID`.
+- **No Supabase tools in the gateway:** they are removed. Use Supabase's own connector instead.
+- **Watchers use your gateway:** a watcher that can reach your gateway searches with it first, and falls back to Claude's or Codex's own web search. Existing watchers keep their old prompt until you ask your agent to update them.
 - **Update button:** when your script is behind, **Update** appears in the top bar with a prompt your agent can follow, even if you've only set up in the browser.
 - **Set up is one checklist** of what your Sheets still need, with a button for each fix. The Guide page is gone. The site's articles explain how Horology works.
 - **Lighter script:** most pages are now worked out in the browser from your Sheet rows, so fixes to them arrive with the site. The site still works with a release 1 script, but the release 1 site can't use a release 2 script.

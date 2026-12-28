@@ -45,7 +45,7 @@ Releases start from local source: the deployer uploads it to the source bucket a
 | Trivy source scan | Secrets, High/Critical Dockerfile misconfiguration |
 | Tests against disposable PostgreSQL | Any failure; only local Docker-stack tests may skip |
 | Bandit, pip-audit | Findings, known vulnerable dependencies |
-| Image contract | Root user, missing assets (Supabase CA, consent page), local credential files, pip left in the image |
+| Image contract | Root user, missing assets (consent page), local credential files, pip left in the image |
 | Image vulnerability scan | Fixable High/Critical vulnerabilities, secrets. Unfixed ones are reported, not blocking. |
 | Licence scan | Forbidden licences (for example AGPL, SSPL) |
 

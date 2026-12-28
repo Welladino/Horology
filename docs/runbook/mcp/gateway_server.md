@@ -1,6 +1,6 @@
 # Restricted gateway (local)
 
-The gateway exposes fixed, policy-controlled Supabase metadata, Tavily, Firecrawl/Alexandria and private Pages publishing tools. It never receives a general provider API or SQL operation. Architecture and current tool boundaries: [Gateway](../../architecture/mcp/gateway.md).
+The gateway exposes fixed, policy-controlled Tavily, Firecrawl/Alexandria and private Pages publishing tools. It never receives a general provider API or SQL operation. Architecture and current tool boundaries: [Gateway](../../architecture/mcp/gateway.md).
 
 This page is the gateway-specific setup and troubleshooting guide. Use [Run all local services](../docker/running_all_services.md) for the normal three-project start/stop sequence; return here when creating gateway credentials, changing policy, applying its database migration or running its smoke test.
 
@@ -18,7 +18,7 @@ The initializer creates ignored files and refuses to overwrite them:
 - `mcp-servers/mcp-gateway/config/policy.local.json`;
 - `tests/manual/gateway/fixtures/private/client.local.json`.
 
-To use the Supabase tools, set your own project reference in `supabase.project` in `policy.local.json`. Fill the runtime values in `.env.local`. Use the dedicated `horology_gateway` Neon pooled connection for `GATEWAY_DATABASE_URL`; provider keys belong here, not in policy JSON or the root `.env`. Cloudflare tokens are needed only for `publish_synthesis`.
+Fill the runtime values in `.env.local`. Use the dedicated `horology_gateway` Neon pooled connection for `GATEWAY_DATABASE_URL`; provider keys belong here, not in policy JSON or the root `.env`. `publish_synthesis` needs Google sign-in, so it works only from [a gateway in your cloud](../gcp/own_gateway.md) with [Cloudflare Pages](../gcp/cloudflare_pages.md) set up.
 
 Apply database migrations with the owner `DATABASE_URL`, not the gateway runtime login:
 
@@ -77,7 +77,8 @@ If it was started without the Hermes overlay, use only the base file for `down`.
 
 ## Safety notes
 
-- Never use a Supabase service-role key or a Postgres owner login for runtime metadata reads.
+- Never use a Postgres owner login for the gateway.
+- A `policy.local.json` made before 28 December 2026 may still name `supabase_` tools. They no longer exist. Remove them from `access.tools`, or `gateway_status` keeps listing them.
 - Policy changes require a rebuild. Cloud uses the policy baked into the deployed image; local Compose mounts `policy.local.json`.
 - Tavily and Firecrawl quotas are shared across clients. Failed or ambiguous calls retain their reservations.
 - A local or cloud credential does not automatically authorize Pages publishing; that operation also checks the workspace project and Cloudflare Access configuration.

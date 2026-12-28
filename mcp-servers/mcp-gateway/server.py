@@ -8,7 +8,6 @@ from mcp.server.auth.provider import AccessToken
 from mcp.server.auth.settings import AuthSettings, ClientRegistrationOptions, RevocationOptions
 from mcp.server.mcpserver import MCPServer
 
-from integrations.supabase import tools as supabase_tools
 from integrations.tavily import tools as tavily_tools
 from integrations.firecrawl import tools as firecrawl_tools
 from integrations.cloudflare import tools as cloudflare_tools
@@ -69,9 +68,9 @@ def build_server(policy, database, tokens, oauth_config=None):
     def gateway_status() -> dict:
         """Inspect shared permissions and disabled capabilities; contains no secrets."""
         client_id, config = scope('gateway_status')
-        return {'tools': config['tools'], 'supabase_project': policy['supabase']['project'], 'schemas': config.get('schemas', []), 'mode': 'Google OAuth with shared policy' if oauth_config else 'local bearer'}
+        return {'tools': config['tools'], 'mode': 'Google OAuth with shared policy' if oauth_config else 'local bearer'}
 
-    for integration in (supabase_tools, firecrawl_tools, tavily_tools):
+    for integration in (firecrawl_tools, tavily_tools):
         integration.register_tools(mcp, access)
     cloudflare_tools.register_tools(mcp, access, directory, WorkspacePagesRepository(database))
     return mcp

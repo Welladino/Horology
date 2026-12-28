@@ -16,7 +16,6 @@ import httpx
 
 from policy import Denied, credential
 
-ACCOUNT_ID = "1e68ce9114426cd4bf6c4129400ea0c5"
 API = "https://api.cloudflare.com/client/v4"
 PROJECT_NAME = re.compile(r"[a-z][a-z0-9-]{0,62}\Z")
 CONTENT_TYPES = {
@@ -38,6 +37,14 @@ MAX_ASSETS = 64
 # Cloudflare truncates branch aliases to 28 characters; refuse longer names so two never collide.
 MAX_BRANCH = 28
 PAGE_NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*\Z")
+
+
+def account_id() -> str:
+    """The owner's Cloudflare account, from the service's settings; never an agent's argument."""
+    value = credential("CLOUDFLARE_ACCOUNT_ID").strip()
+    if not re.fullmatch(r"[0-9a-f]{32}", value):
+        raise Denied("CLOUDFLARE_ACCOUNT_ID is not an account ID")
+    return value
 
 
 def _file_hash(data: bytes, path: str) -> str:
@@ -118,7 +125,7 @@ async def publish(pipeline_id: int, html: str, assets: list[dict], project: str,
     files = _files(html, assets)
     api_token = credential("CLOUDFLARE_PAGES_API_TOKEN")
     account_headers = {"Authorization": f"Bearer {api_token}"}
-    project_path = f"/accounts/{ACCOUNT_ID}/pages/projects/{project}"
+    project_path = f"/accounts/{account_id()}/pages/projects/{project}"
     async with httpx.AsyncClient(base_url=API, timeout=30, trust_env=False, follow_redirects=False) as client:
         response = await client.get(f"{project_path}/upload-token", headers=account_headers)
         jwt = _result(response)["jwt"]

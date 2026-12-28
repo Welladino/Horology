@@ -1,10 +1,4 @@
 {
-  "supabase": {
-    "project": "YOUR_SUPABASE_PROJECT_REF",
-    "schemas": [
-      "public"
-    ]
-  },
   "budgets": {
     "tavily": {
       "daily": 50,
@@ -32,10 +26,7 @@
   "access": {
     "tools": [
       "gateway_status",
-      "supabase_list_schema",
-      "supabase_describe_table",
       "tavily_search",
-      "supabase_performance_summary",
       "firecrawl_scrape_page",
       "firecrawl_discover_tools",
       "firecrawl_shopify_search",
@@ -46,9 +37,6 @@
       "tavily_extract_pages",
       "tavily_advanced_search",
       "publish_synthesis"
-    ],
-    "schemas": [
-      "public"
     ],
     "alexandria_operations": [
       "shopify_search",

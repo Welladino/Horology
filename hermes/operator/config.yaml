@@ -230,9 +230,6 @@ mcp_servers:
     tools:
       include:
         - gateway_status
-        - supabase_list_schema
-        - supabase_describe_table
-        - supabase_performance_summary
         - tavily_search
         - tavily_extract_pages
         - firecrawl_scrape_page

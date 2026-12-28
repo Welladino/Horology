@@ -12,7 +12,6 @@ services:
     env_file:
       - .env.local
     environment:
-      PGSSLROOTCERT: /certs/supabase-ca.crt
       SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
     volumes:
       - ./config/policy.local.json:/config/policy.json:ro

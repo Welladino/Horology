@@ -3,7 +3,9 @@ import os
 
 import httpx
 
-from .client import ACCOUNT_ID, API, PROJECT_NAME, _result
+from policy import Denied
+
+from .client import API, PROJECT_NAME, _result, account_id
 
 
 class ProtectionNotReady(Exception):
@@ -66,7 +68,10 @@ async def ensure_private(config, members, caller):
     access_token = os.environ.get('CLOUDFLARE_ACCESS_API_TOKEN', '').strip() or pages_token
     if not pages_token:
         raise ProtectionNotReady()
-    path = f'/accounts/{ACCOUNT_ID}'
+    try:
+        path = f'/accounts/{account_id()}'
+    except Denied as exc:
+        raise ProtectionNotReady() from exc
     pages_headers = {'Authorization': f'Bearer {pages_token}'}
     access_headers = {'Authorization': f'Bearer {access_token}'}
     try:

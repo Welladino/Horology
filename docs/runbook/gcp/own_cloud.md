@@ -15,7 +15,7 @@ The easiest way through is the [Google Cloud page of the setup guide](https://ho
 | Two service accounts | One for each of the above. The job can open only the files you share with it |
 | Four secrets | The database login, the OpenRouter key and the two halves of the Google sign-in client |
 
-The gateway is not part of this. It is optional and [runs on your computer](../mcp/gateway_server.md).
+The gateway is not part of this. It is optional, and you can [add it to this project](own_gateway.md) afterwards.
 
 ## Before you start
 

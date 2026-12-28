@@ -365,6 +365,157 @@ Add your email as a test user under **Audience** in Google Auth Platform.
 ## I want to go back
 Ask your agent to move the document graph back to this computer. Your records are in Neon, so nothing is lost. It can then remove the cloud copy, so it stops costing anything.
 
+# Add the gateway
+Label: Optional
+Where: In your browser and on your computer
+Time: About 30 minutes
+Expect: ☁️ | Needs Google Cloud first | It uses the project from **Add Google Cloud**.
+Expect: 🔑 | Agents never see your keys | They stay in your own Secret Manager.
+Expect: 🛑 | A spending limit | It stops at 50 credits a day for each search service.
+Intro: A small service of your own that lets agents search the web and read pages without holding any keys. Private pages with Cloudflare need it too.
+
+## Paste the prompt
+Who: both
+Short: Your agent checks your project and tells you what it needs.
+Visual: gwprompt
+Time: 2 minutes
+1. Open Claude Code or Codex, paste this and send it.
+
+Prompt: Add the gateway to my Horology. Pull the latest code in ~/Horology, then follow the "Add the gateway" section of docs/runbook/setup/agent_setup.md in it, one step at a time. Stop whenever you need me, and before anything that costs money.
+
+## Allow its sign-in address
+Who: both
+Short: The same Google sign-in as your document graph, with one more address.
+Visual: gwsignin
+Time: 15 minutes
+1. In **Google Auth Platform**, open **Clients** and choose the client you made for Horology.
+2. Add the redirect address your agent gives you and press **Save**.
+3. Tell your agent it's added. It builds the service and checks that it refuses anyone who hasn't signed in.
+
+Link: Open Google Auth Platform | https://console.cloud.google.com/auth/clients
+
+## Choose your search services
+Who: you
+Short: Add one, both or neither. Agents can still use their own web search.
+Visual: gwkeys
+Time: 5 minutes
+1. Create a key at [Tavily](https://app.tavily.com) for web search, or at [Firecrawl](https://www.firecrawl.dev/app/api-keys) for reading pages and product searches.
+2. Run the command your agent gives you in your own terminal and paste the key. It stays hidden.
+
+Warn: Don't paste a key into the chat with your agent.
+
+Note: You can skip this if you only want private pages.
+
+## Connect your agents
+Who: you
+Short: Add it to your workspace and sign in.
+Visual: gwconnect
+Time: 5 minutes
+1. In Horology, open **MCP** and add the address your agent gives you under **Your own services**.
+2. Start a new session, connect with the command on that page and sign in with Google.
+
+Link: Open MCP | /app/#mcp
+
+Done: Your agents can use the gateway. For private links to their pages, go on to Add Cloudflare Pages.
+
+# If you get stuck
+
+## Google says redirect_uri_mismatch
+The redirect address in your client must match exactly. Copy it from your agent again and save the client.
+
+## A tool says it isn't configured
+Every tool is listed, even without a key. Add that service's key, or ignore the tool.
+
+## I want to remove it
+Ask your agent to remove the gateway. Your records aren't affected, and agents go back to their own web search.
+
+# Add Cloudflare Pages
+Label: Optional
+Where: In your browser and on your computer
+Time: About 30 minutes
+Expect: 🔌 | Needs the gateway first | It publishes the pages. Set it up with **Add the gateway**.
+Expect: 💳 | Free, but asks for a card | Cloudflare's free plan asks for payment details and doesn't charge them.
+Expect: 🔒 | Only you can open them | Every page asks for your email.
+Intro: Give the pages your agents make a private web link, listed on the **Pages** screen. Without this, they are saved as files in your Drive.
+
+## Turn on Zero Trust
+Who: you
+Short: The part of Cloudflare that asks visitors to sign in.
+Visual: cfaccount
+Time: 5 minutes
+1. Sign in to Cloudflare, or create an account with the email you use for Horology.
+2. Open **Zero Trust** and choose a team name. Any name works.
+3. Choose the **Free** plan and finish.
+
+Link: Open Cloudflare | https://dash.cloudflare.com
+
+## Paste the prompt
+Who: both
+Short: Your agent creates an empty project for your pages.
+Visual: cfprompt
+Time: 5 minutes
+1. Open Claude Code or Codex, paste this and send it.
+2. When Cloudflare opens in your browser, press **Allow**.
+
+Prompt: Set up Cloudflare Pages for my Horology. Pull the latest code in ~/Horology, then follow the "Add Cloudflare Pages" section of docs/runbook/setup/agent_setup.md in it, one step at a time. Stop whenever you need me, and before anything that costs money.
+
+## Lock the pages to you
+Who: you
+Short: A new project is public until you do this.
+Visual: cflock
+Time: 10 minutes
+1. In **Workers & Pages**, open your project's **Settings** and press **Enable access policy**.
+2. Press **Manage**, choose your project and press **Configure**. Delete the * from **Subdomain** and save.
+3. Go back to the project's **Settings** and press **Enable access policy** again. You now have two applications.
+4. In both, keep one **Allow** policy that includes only your own email.
+5. Open the two addresses your agent gives you in a private window. Both must ask you to sign in.
+
+Link: Open Workers & Pages | https://dash.cloudflare.com/?to=/:account/workers-and-pages
+
+Warn: Don't go on until both addresses ask you to sign in.
+
+## Create a token
+Who: you
+Short: It lets your own service publish, and nothing else.
+Visual: cftoken
+Time: 5 minutes
+1. In **API Tokens**, press **Create Token**, then choose **Custom Token**.
+2. Add **Cloudflare Pages** with **Edit**, and **Access: Apps and Policies** with **Read**.
+3. Run the command your agent gives you in your own terminal and paste the token. It stays hidden.
+
+Link: Open API Tokens | https://dash.cloudflare.com/?to=/:account/api-tokens
+
+Warn: Don't paste the token into the chat with your agent.
+
+## Let your agent finish
+Who: both
+Short: It connects your gateway to your Cloudflare project.
+Visual: cfbuild
+Time: 5 minutes
+1. Tell your agent the token is saved.
+2. It shows you the two addresses it found. Check that they are your project's, and tell it to go on.
+
+## Try it
+Who: you
+Short: Publish a test page and open it.
+Visual: cftest
+Time: 5 minutes
+1. Ask your agent to publish a test page.
+2. Open its link in a private window. It must ask you to sign in.
+
+Done: New pages get a private link, on the Pages screen.
+
+# If you get stuck
+
+## My agent says needs_admin_setup
+The service couldn't confirm that your pages are private, so it published nothing. Check that both applications allow only your own email, then ask your agent to compare them with its instructions.
+
+## Cloudflare won't let me sign in to my page
+Use the email you allowed. If it isn't your Cloudflare account's email, add **One-time PIN** in Zero Trust under **Integrations**, then **Identity providers**.
+
+## I want to stop
+Ask your agent to turn off publishing. Your pages are also in your Drive, so nothing is lost.
+
 # Keep it up to date
 Label: When you see Update
 Where: On your computer

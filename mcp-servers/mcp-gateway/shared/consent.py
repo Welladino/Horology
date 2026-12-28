@@ -9,8 +9,6 @@ def gateway_consent(policy):
     """Return (sections, tool names) for the consent page from the shared access policy."""
     tools = authorize(policy, 'gateway_status')['tools']
     sections = []
-    if any(t.startswith("supabase_") for t in tools):
-        sections.append(("Database metadata", "Inspect approved schemas and database performance. No row writes or access to Auth."))
     for provider, label, prefix in (("tavily", "Web search", "tavily_"), ("firecrawl", "Page scraping", "firecrawl_")):
         if any(t.startswith(prefix) for t in tools):
             budget = policy["budgets"][provider]

@@ -15,7 +15,7 @@ The workflow plugin contains capture-triage, digest, planner, supervisor, templa
 
 Install the account plugins and complete Google sign-in for the two MCP connections. Google Drive/Docs/Sheets and optional ClickUp remain separate workflow dependencies. Native ChatGPT MCP registration is required for the hosted connections: a bundled HTTPS MCP declaration alone can produce a desktop-only plugin.
 
-For a smoke test in fresh local and cloud chats, check the 16 expected skills, then call `gateway_status` and a bounded `list_documents`. The current gateway status contains 14 callable tools plus the `tavily_advanced_search` permission; the document graph contains 19 tools. Avoid paid searches, scraping, embeddings, graph writes, syncs and run claims for connectivity checks.
+For a smoke test in fresh local and cloud chats, check the 16 expected skills, then call `gateway_status` and a bounded `list_documents`. The current gateway status contains 11 callable tools plus the `tavily_advanced_search` permission; the document graph contains 19 tools. Avoid paid searches, scraping, embeddings, graph writes, syncs and run claims for connectivity checks.
 
 ## Existing local CLI connections
 

@@ -21,7 +21,7 @@ Both services: 1 CPU, 512 MiB, concurrency 4, at most 1 instance, minimum 0, req
 
 | Service | Secrets (pinned version) | Plain settings |
 |---|---|---|
-| `mcp-gateway` (runs as `mcp-gateway@`) | `GATEWAY_DATABASE_URL` = `horology-gateway-db:1`, `TAVILY_API_KEY` = `horology-gateway-tavily:1`, `FIRECRAWL_API_KEY` = `horology-gateway-firecrawl:1`, `SUPABASE_METADATA_DSN` = `horology-gateway-supabase:1`, `GOOGLE_OAUTH_CLIENT_ID` / `_SECRET` = `horology-gateway-google-client-id:1` / `-secret:1` | `GATEWAY_OAUTH_ENABLED=true`, `GATEWAY_PUBLIC_URL` (service base URL, no `/mcp`). Policy is baked into the image. |
+| `mcp-gateway` (runs as `mcp-gateway@`) | `GATEWAY_DATABASE_URL` = `horology-gateway-db:1`, `TAVILY_API_KEY` = `horology-gateway-tavily:1`, `FIRECRAWL_API_KEY` = `horology-gateway-firecrawl:1`, `GOOGLE_OAUTH_CLIENT_ID` / `_SECRET` = `horology-gateway-google-client-id:1` / `-secret:1` | `GATEWAY_OAUTH_ENABLED=true`, `GATEWAY_PUBLIC_URL` (service base URL, no `/mcp`), `CLOUDFLARE_ACCOUNT_ID` (publishing pages needs it). Policy is baked into the image. |
 | `document-graph` (runs as `document-graph@`) | `DATABASE_URL_POOLED` = `horology-graph-db:2`, `OPENROUTER_API_KEY` = `horology-graph-openrouter:2`, `GOOGLE_OAUTH_CLIENT_ID` / `_SECRET` = `horology-graph-google-client-id:1` / `-secret:1` | `DOCUMENT_GRAPH_OAUTH_ENABLED=true`, `DOCUMENT_GRAPH_PUBLIC_URL`, `GRAPH_SYNC_JOB`. Who may connect, and to which workspaces, is in the [users tables](../mcp/access.md). |
 | `document-graph-sync` job (runs as `document-graph-sync@`) | `DATABASE_URL_POOLED` = `horology-graph-db:2`, `OPENROUTER_API_KEY` = `horology-graph-openrouter:2` | `GRAPH_SYNC_JOB`; command `python -m graph_sync`, 60-minute task limit, no retries. Each workspace's spreadsheets come from the `workspaces` table. |
 
@@ -64,10 +64,22 @@ If it can't read `cloudbuild.yaml` ("Operation not permitted"), macOS is blockin
 gcloud --configuration=horology run services list --project=horology-dev --region=us-central1
 ```
 
-4. **Deploy the gateway.** Replace `DIGEST`:
+4. **Deploy the gateway.** Before the first release from 28 December 2026 or later, set the Cloudflare account once, or publishing pages stops working. Earlier revisions ignore it. `npx wrangler whoami` shows the ID:
+
+```bash
+gcloud --configuration=horology run services update mcp-gateway --project=horology-dev --region=us-central1 --update-env-vars=CLOUDFLARE_ACCOUNT_ID=ACCOUNT_ID
+```
+
+   Then replace `DIGEST`:
 
 ```bash
 gcloud --configuration=horology run services update mcp-gateway --project=horology-dev --region=us-central1 --image=us-central1-docker.pkg.dev/horology-dev/mcp-servers/mcp-gateway@sha256:DIGEST
+```
+
+   The Supabase tools are gone from 28 December 2026. Once a release without them has passed its checks, detach the login they used. Revisions from before keep their own setting, so leave the secret itself in place until you no longer need to roll back to them:
+
+```bash
+gcloud --configuration=horology run services update mcp-gateway --project=horology-dev --region=us-central1 --remove-secrets=SUPABASE_METADATA_DSN
 ```
 
 5. **Deploy the document graph**, service then job, with the same digest:

@@ -18,7 +18,7 @@ token = secrets.token_urlsafe(32)
 hashes = json.dumps([hashlib.sha256(token.encode()).hexdigest()], separators=(',', ':'))
 files = {
     'config/policy.local.json': json.dumps(policy, indent=2) + '\n',
-    '.env.local': f"GATEWAY_TOKEN_HASHES='{hashes}'\nGATEWAY_DATABASE_URL=\nSUPABASE_METADATA_DSN=\nTAVILY_API_KEY=\nFIRECRAWL_API_KEY=\n",
+    '.env.local': f"GATEWAY_TOKEN_HASHES='{hashes}'\nGATEWAY_DATABASE_URL=\nTAVILY_API_KEY=\nFIRECRAWL_API_KEY=\n",
     client_path: json.dumps({'url': 'http://127.0.0.1:8767/mcp', 'headers': {'Authorization': 'Bearer ' + token}}, indent=2) + '\n',
 }
 for filename, content in files.items():

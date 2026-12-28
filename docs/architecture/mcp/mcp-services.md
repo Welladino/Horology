@@ -4,7 +4,7 @@ Two MCP services connect agents to anything outside them. Each exposes a fixed s
 
 | Service | Purpose | Cloud URL |
 |---|---|---|
-| [Gateway](gateway.md) | Capped reads from Supabase metadata, Tavily and Firecrawl | `https://YOUR_GATEWAY_HOST/mcp` |
+| [Gateway](gateway.md) | Capped reads from Tavily and Firecrawl, and private Cloudflare Pages publishing | `https://YOUR_GATEWAY_HOST/mcp` |
 | [Document graph](document-graph.md) | What has been researched, planned and decided | `https://YOUR_DOCUMENT_GRAPH_HOST/mcp` |
 
 ## Local and cloud copies

@@ -58,7 +58,7 @@ You rarely call these yourself; the skills above use them.
 | Skill | Gives agents | You might say |
 |---|---|---|
 | **horology-document-graph** | Search across everything already researched and decided, and the record of every run | "What do we already know about pricing?" · "Have we researched this before?" |
-| **horology-mcp-access** | Capped web search and page reading (Tavily, Firecrawl) and database metadata (Supabase), through the gateway | Used inside research; you don't need to ask for it |
+| **horology-mcp-access** | Capped web search and page reading (Tavily, Firecrawl) and private pages, through the gateway | Used inside research and watchers; you don't need to ask for it |
 
 ## What every skill respects
 

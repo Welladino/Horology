@@ -71,6 +71,7 @@ def test_page_name_sets_a_separate_branch_within_the_alias_limit():
 @pytest.mark.parametrize("page, branch", [(None, "pipeline-22"), ("dashboard", "pipeline-22-dashboard")])
 def test_publish_uploads_only_to_pipeline_preview(monkeypatch, page, branch):
     monkeypatch.setenv("CLOUDFLARE_PAGES_API_TOKEN", "test-token")
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "b" * 32)
     calls = []
     real_async_client = httpx.AsyncClient
 
@@ -145,6 +146,7 @@ def test_access_rejects_broad_or_missing_policy():
 @pytest.mark.parametrize('separate_access_token', [False, True])
 def test_access_verifies_both_pages_hostnames_and_members(monkeypatch, separate_access_token):
     monkeypatch.setenv("CLOUDFLARE_PAGES_API_TOKEN", "test-pages-token")
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "a" * 32)
     if separate_access_token:
         monkeypatch.setenv("CLOUDFLARE_ACCESS_API_TOKEN", "test-access-token")
     else:
@@ -155,6 +157,7 @@ def test_access_verifies_both_pages_hostnames_and_members(monkeypatch, separate_
     def respond(request):
         path = request.url.path
         paths.append(path)
+        assert path.startswith("/client/v4/accounts/" + "a" * 32 + "/")
         expected_token = "test-access-token" if separate_access_token and "/access/" in path else "test-pages-token"
         assert request.headers["authorization"] == f"Bearer {expected_token}"
         if path.endswith("/pages/projects/horology-client-x"):
@@ -352,3 +355,15 @@ def test_bad_page_name_is_refused_after_access_check_and_before_reserving(monkey
     with pytest.raises(SafeToolError, match="permission_denied"):
         asyncio.run(mcp.fn(22, "<h1>Private</h1>", None, "../main"))
     assert checked == ["horology-personal-test"]
+
+
+@pytest.mark.parametrize("account", ["", "not-an-id", "a" * 31])
+def test_without_a_valid_account_id_nothing_is_called(monkeypatch, account):
+    monkeypatch.setenv("CLOUDFLARE_PAGES_API_TOKEN", "test-pages-token")
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", account)
+    monkeypatch.setattr(httpx, "AsyncClient", lambda **kwargs: pytest.fail("Cloudflare was called"))
+    mapping = {"project": "p", "main_app_id": "main", "preview_app_id": "preview", "enabled": True}
+    with pytest.raises(protection.ProtectionNotReady):
+        asyncio.run(protection.ensure_private(mapping, {"a@example.com"}, "a@example.com"))
+    with pytest.raises(Denied):
+        asyncio.run(client.publish(1, "<h1>Hi</h1>", [], "p"))

@@ -223,9 +223,7 @@ async def main():
     for name, spec in SERVICES.items():
         spec["url"] = service_url(name)
     since = now_iso()
-    gateway = [("gateway_status (1st)", "gateway_status", {}), ("gateway_status (2nd)", "gateway_status", {}),
-               ("supabase_list_schema (1st)", "supabase_list_schema", {"schema": "public"}),
-               ("supabase_list_schema (2nd)", "supabase_list_schema", {"schema": "public"})]
+    gateway = [("gateway_status (1st)", "gateway_status", {}), ("gateway_status (2nd)", "gateway_status", {})]
     graph = [("list_documents (1st)", "list_documents", {"limit": 5}), ("list_documents (2nd)", "list_documents", {"limit": 5})]
     if args.search:
         graph.append(("search_documents", "search_documents", {"query": "how do subscription agents pick up work", "limit": 3}))

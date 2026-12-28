@@ -23,8 +23,6 @@
 !mcp-servers/mcp-gateway/integrations/**/*.py
 !mcp-servers/mcp-gateway/shared/
 !mcp-servers/mcp-gateway/shared/*.py
-!mcp-servers/mcp-gateway/certs/
-!mcp-servers/mcp-gateway/certs/supabase-prod-ca-2021.crt
 !mcp-servers/mcp-gateway/config/
 !mcp-servers/mcp-gateway/config/policy.cloud.json
 !mcp-servers/document-graph/

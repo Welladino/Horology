@@ -42,9 +42,20 @@ Ask one question at a time, with short numbered choices built from the sheets (d
 5. **Proposals:** may it suggest follow-up work on the Proposals tab (the likely answer), and at most how many per run (10)? A watcher that only reports gets Proposal cap 0.
 6. **What it reads:** the domain's Agent reference folders that matter (a competitor list, brand notes), or none. If the targets aren't written down anywhere, offer to put the list in the prompt instead.
 7. **Report folder:** an Agent output folder for the domain. If none fits, offer `horology-workspace-setup` to add one.
-8. **Connectors it may use:** Google Drive, Docs and Sheets (always, to read and save), the Horology gateway for web search and page reading, the document-graph connector for the digest, planner, strategist, graph sync and any watcher that adds a Document Index row or proposals (for their IDs), the goal tool's connector (read-only) for the strategist and goal watchers, GitHub for a security review, and any others the job needs. Fewer is safer: a scheduled run uses every tool of a connector it's given without asking.
+8. **Connectors it may use:** Google Drive, Docs and Sheets (always, to read and save), the Horology gateway for any watcher that searches the web, whenever it's connected (see [Web search](#web-search)), the document-graph connector for the digest, planner, strategist, graph sync and any watcher that adds a Document Index row or proposals (for their IDs), the goal tool's connector (read-only) for the strategist and goal watchers, GitHub for a security review, and any others the job needs. Fewer is safer: a scheduled run uses every tool of a connector it's given without asking.
 9. **Schedule and timezone:** daily, weekdays, weekly on a day, monthly; a time a few minutes past the hour (e.g. 09:07) so it starts on time.
 10. **Platform:** Claude (routine) or Codex (scheduled task), and for Claude the model to use.
+
+## Web search
+
+A watcher that searches the web uses the Horology gateway first when it can, because it reads whole pages and covers Shopify and Alibaba products and search trends. The platform's own web search is the fallback.
+
+- **Is it connected?** Call `gateway_status`, which is free. If it answers, offer the gateway as the likely choice and name what it adds for this job.
+- **Can the scheduled run reach it?** The run needs the gateway among its own connectors. A Claude routine and a Codex task on the web run in the cloud, so they need a gateway with an `https` address; one on `127.0.0.1` works only for a task that runs on that computer. If the run can't reach it, leave it out and say so.
+- **What it costs:** its credits are shared by all the founder's agents, 50 a day and 500 a month for each of Tavily and Firecrawl unless its policy says otherwise. A search or a page is 1 credit, a product or trend lookup is 5. Give the watcher a credit limit per run that fits its schedule (10 is the default) and show it in the plan.
+- **No gateway:** the watcher uses the platform's own web search. Don't hold up the setup for it.
+
+For an existing watcher, offer to add the gateway as a change: update the prompt, the task's connectors and the row together.
 
 ## Workflow
 
@@ -73,5 +84,6 @@ Ask one question at a time, with short numbered choices built from the sheets (d
 ## Verification before finishing
 
 - Read back the Watchers row: Status matches the task (Active only when the task exists and is on), Schedule reference opens it, and a watcher's Report folder is an Agent output folder.
+- If the watcher uses the gateway, the task lists it among its connectors and the prompt has its web search line and credit limit.
 - For a goal watcher, the prompt names its Goal link and the pause check (step 6 of the prompt).
 - The prompt in the row is the one the task runs.

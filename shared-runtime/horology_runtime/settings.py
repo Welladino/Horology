@@ -8,7 +8,6 @@ class TimeoutPolicy:
     openrouter_http: int = 30  # embeddings
     openrouter_chat_http: int = 90  # thinking models (2.5 Flash judge) can pass 30 s
     database_connect: int = 5
-    supabase_statement_ms: int = 3000
     # Neon statement (10 s) and lock (3 s) timeouts are login defaults: alembic 20261014_001.
 
 
@@ -84,7 +83,6 @@ ACCESS = AccessPolicy()
 class DatabasePolicy:
     gateway_pool_size: int = 4
     document_graph_pool_size: int = 4
-    supabase_pool_size: int = 2
     # Pooled connections idle longer than this are pinged before use.
     idle_check_seconds: int = 30
 

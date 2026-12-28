@@ -35,7 +35,7 @@ class Database:
             raise ValueError('Database URL is not configured')
         options = {'sslrootcert': certifi.where(), 'connect_timeout': TIMEOUTS.database_connect,
                    'prepare_threshold': None, 'autocommit': True}
-        # Do not inherit the Supabase-specific certificate used by the gateway's adapter.
+        # Always verify Neon against public certificates, whatever PGSSLROOTCERT is set to.
         if conninfo_to_dict(dsn).get('host', '').endswith('.neon.tech'):
             options['sslmode'] = 'verify-full'
         self.pool = AsyncConnectionPool(dsn, kwargs=options, min_size=0, max_size=pool_size,
