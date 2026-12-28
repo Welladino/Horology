@@ -161,7 +161,7 @@ The starter Pipeline comes with three example domains in **Locations**: Software
 4. To use a folder you already have in Drive, paste its link in that row's **Drive link**. Nothing is created; the row is added with the folder's Drive name. Horology can't create folders inside a folder it didn't make, so rows inside a linked folder need links too.
 5. Select **Add folders**. Rows are added one at a time, parents first: new domains go inside the Horology folder that **Create my workspace** made, each Locations row is added, and the Domain and Entity dropdowns of the Pipeline, Decision Register and Document Index tables are updated. Each row shows **Added** with an Open link, **Failed** with the reason, or **Skipped** when the row it goes inside wasn't added. Fix any failed rows and select **Try again**; added rows are not repeated. Up to 25 rows at a time.
 6. Once your own domains are in and every folder has a link, select **Remove the examples** on the **Set up** page to delete the example rows. It deletes only example rows that have no folder link.
-7. In the Document Index, set the **Workspace** dropdown to your workspace's name (`HOROLOGY_WORKSPACE` in `ops/local/.env`, `my-workspace` unless you change it) by hand.
+7. In the Document Index, set the **Workspace** dropdown to your workspace's name (`HOROLOGY_WORKSPACE` in `scripts/ops/local/.env`, `my-workspace` unless you change it) by hand.
 
 Horology can only create folders inside folders it made itself, because the script's Drive access (`drive.file`) is limited to its own files. For a folder made elsewhere, create the subfolder in Drive and add it with **Use a folder I already have**. Nothing here deletes or moves a folder. You can also add a row to **Locations** by hand:
 

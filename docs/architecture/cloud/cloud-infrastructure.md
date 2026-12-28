@@ -81,7 +81,7 @@ flowchart TB
 | Daily account through `VIEW_GROUP` | `horology-view`, or the Console | View resources, builds, logs and metrics |
 | Protected administrator `ADMIN_ACCOUNT` | `horology-admin` | IAM, custom roles, new services, accounts and buckets, APIs, Secret Manager, the sync job |
 
-`horology-deployer`'s permissions come from the custom roles in `ops/gcp/iam/`, each bound only where needed:
+`horology-deployer`'s permissions come from the custom roles in `scripts/ops/gcp/iam/`, each bound only where needed:
 
 | Grant | Applies to |
 |---|---|
@@ -97,4 +97,4 @@ Deploying is still trusted access: code running as a runtime identity can use th
 
 ## Monitoring
 
-The **Horology services** dashboard shows requests, latency, cold starts, instances, per-tool time and outcomes, error categories and sync-job results. Each installation creates its own dashboard in its own Google Cloud project; dashboard URLs are not portable between projects. Tool timings come from the services' JSON logs through the log-based metrics `horology_tool_duration_ms` and `horology_tool_calls`. Definitions are in `ops/gcp/monitoring/`; setup and reusable queries are in the [monitoring runbook](../../runbook/gcp/monitoring.md).
+The **Horology services** dashboard shows requests, latency, cold starts, instances, per-tool time and outcomes, error categories and sync-job results. Each installation creates its own dashboard in its own Google Cloud project; dashboard URLs are not portable between projects. Tool timings come from the services' JSON logs through the log-based metrics `horology_tool_duration_ms` and `horology_tool_calls`. Definitions are in `scripts/ops/gcp/monitoring/`; setup and reusable queries are in the [monitoring runbook](../../runbook/gcp/monitoring.md).

@@ -50,7 +50,7 @@ Without those variables, integration tests are skipped, not failed.
 .venv/bin/python -m pytest tests/system -q
 ```
 
-They need Docker running and Hermes set up ([Hermes setup](../docker/hermes_setup.md)), plus `mcp-servers/document-graph/.env`, and are skipped otherwise. They build and start the stack and leave it running. They use port 8765, so run `./horology stop` first if your own document graph is running.
+They need Docker running and Hermes set up ([Hermes setup](../docker/hermes_setup.md)), plus `scripts/ops/local/.env` from [`./horology setup`](../setup/local_install.md), and are skipped otherwise. They build and start the stack and leave it running. The document graph they start is your own local one.
 
 ### All the Python tests above
 
@@ -75,7 +75,7 @@ These live beside their code. None of them call Google, ClickUp or Cloudflare. R
 ```
 
 ```bash
-(cd scripts/ops/local_worker && ../../../.venv/bin/python -m unittest discover -s tests)
+(cd scripts/ops/computer-runner && ../../../.venv/bin/python -m unittest discover -s tests)
 ```
 
 ```bash

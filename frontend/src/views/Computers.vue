@@ -121,7 +121,7 @@ function fixFor(line){
 // Commands are built here so the code and address never pass through anything but this page.
 const quote=text=>"'"+String(text).replace(/'/g,"'\\''")+"'"
 const cdFolder=computed(()=>{const value=folder.value.trim()||'~/Horology';return value.startsWith('~/')?'cd ~/'+quote(value.slice(2)):'cd '+quote(value)})
-const runner='HOROLOGY_WORKER_ENABLE=1 .venv/bin/python scripts/ops/local_worker/poll.py --google-clasp-auth ~/.clasprc.json'
+const runner='HOROLOGY_WORKER_ENABLE=1 .venv/bin/python scripts/ops/computer-runner/poll.py --google-clasp-auth ~/.clasprc.json'
 const pairCommand=computed(()=>pairing.value?cdFolder.value+' && '+runner+' --pair '+pairing.value.code+' --url '+quote(pairing.value.webUrl||data.value?.webUrl||''):'')
 const startCommand=computed(()=>cdFolder.value+' && '+runner)
 const expiresAt=computed(()=>pairing.value?new Date(pairing.value.expires).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'')

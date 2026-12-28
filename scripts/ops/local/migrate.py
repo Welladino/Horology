@@ -26,7 +26,7 @@ def sign_in(owner):
     try:
         psycopg.connect(owner, connect_timeout=20).close()
     except psycopg.OperationalError:
-        sys.exit("Could not sign in to the database. Check NEON_DATABASE_URL in ops/local/.env.")
+        sys.exit("Could not sign in to the database. Check NEON_DATABASE_URL in scripts/ops/local/.env.")
 
 
 def main():
@@ -49,7 +49,7 @@ def main():
     except psycopg.OperationalError:
         # Never reset it here: a cloud install on the same database may be using it.
         sys.exit("This database already has a horology_graph login with another password. "
-                 "Put its password in GRAPH_DB_PASSWORD in ops/local/.env, or use a new Neon project.")
+                 "Put its password in GRAPH_DB_PASSWORD in scripts/ops/local/.env, or use a new Neon project.")
     print(f"Database is ready for workspace {workspace}")
 
 

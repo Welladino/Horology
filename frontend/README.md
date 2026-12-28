@@ -15,7 +15,7 @@ The workspace is at `/app/` and talks to the owner's own Apps Script. The review
 
 ## Local runner
 
-Connecting a computer, setting agent locations, and starting, stopping and recovering the runner are in the [local runner runbook](../docs/runbook/subscription-agents/local_runner.md). The page is `src/views/Computers.vue`; the queue and computer records are in `google_appscript/pipeline-decisions/src/LocalRuns.js`; the runner is `scripts/ops/local_worker/`.
+Connecting a computer, setting agent locations, and starting, stopping and recovering the runner are in the [local runner runbook](../docs/runbook/subscription-agents/local_runner.md). The page is `src/views/Computers.vue`; the queue and computer records are in `google_appscript/pipeline-decisions/src/LocalRuns.js`; the runner is `scripts/ops/computer-runner/`.
 
 An explicit request creates one queued ticket per item in Script Properties under the script lock. The runner asks for work with `next`, which also returns the agent locations saved for that computer. It rereads the item, checks recent active runs, obtains the atomic supervisor claim, and verifies the assignment again before invoking the fixed CLI adapter. The adapter uses the location this computer checked. The child receives only the numeric item ID and the validated run ID. The Codex adapter runs noninteractively with the `workspace-write` sandbox and approval policy `never`. While the CLI runs, the runner checks in every 60 seconds. After the session exits, the runner reads the durable run outcome and asks for review. The launch request never updates Pipeline status or approves a proposal. Cancelling a running session from the workspace is not supported.
 

@@ -33,7 +33,7 @@ https://mcp-gateway-PROJECT_NUMBER.us-central1.run.app/auth/google/callback
 Save the gateway's database login. It goes straight from your settings file to Secret Manager, and nothing is shown:
 
 ```bash
-awk '/^GATEWAY_DB_PASSWORD=/{p=substr($0,21)} /^GRAPH_DATABASE_URL=/{u=substr($0,20)} END{gsub(/\r/,"",p); gsub(/\r/,"",u); sub(/horology_graph:[^@]*@/,"horology_gateway:" p "@",u); printf "%s",u}' ops/local/.env | gcloud secrets create horology-gateway-db --data-file=- --project=PROJECT_ID
+awk '/^GATEWAY_DB_PASSWORD=/{p=substr($0,21)} /^GRAPH_DATABASE_URL=/{u=substr($0,20)} END{gsub(/\r/,"",p); gsub(/\r/,"",u); sub(/horology_graph:[^@]*@/,"horology_gateway:" p "@",u); printf "%s",u}' scripts/ops/local/.env | gcloud secrets create horology-gateway-db --data-file=- --project=PROJECT_ID
 ```
 
 Create its service account and let it read only what it needs:
@@ -51,7 +51,7 @@ for s in horology-gateway-db horology-graph-google-client-id horology-graph-goog
 Build it:
 
 ```bash
-gcloud builds submit . --config=ops/gcp/gateway.yaml --substitutions=_IMAGE=us-central1-docker.pkg.dev/PROJECT_ID/horology/mcp-gateway:latest --project=PROJECT_ID
+gcloud builds submit . --config=scripts/ops/gcp/gateway.yaml --substitutions=_IMAGE=us-central1-docker.pkg.dev/PROJECT_ID/horology/mcp-gateway:latest --project=PROJECT_ID
 ```
 
 Start it. Its address is public, so `GATEWAY_OAUTH_ENABLED=true` must stay: it is what asks for Google sign-in.
@@ -75,7 +75,7 @@ curl -s -m 60 -o /dev/null -w '%{http_code}\n' -X POST -H 'Content-Type: applica
 This changes your Neon database, through the container the local install already has. Define a short name for it first:
 
 ```bash
-owner() { file="$1"; shift; docker compose -p horology-local --env-file ops/local/.env -f ops/local/compose.yaml run --rm -T --no-deps migrate sh -c 'DATABASE_URL="$NEON_DATABASE_URL" python - "$@"' sh "$@" < "scripts/ops/mcp/$file.py"; }
+owner() { file="$1"; shift; docker compose -p horology-local --env-file scripts/ops/local/.env -f scripts/ops/local/compose.yaml run --rm -T --no-deps migrate sh -c 'DATABASE_URL="$NEON_DATABASE_URL" python - "$@"' sh "$@" < "scripts/ops/mcp/$file.py"; }
 ```
 
 ```bash

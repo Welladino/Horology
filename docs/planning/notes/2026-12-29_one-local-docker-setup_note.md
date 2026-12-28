@@ -1,0 +1,9 @@
+# One local Docker setup and one ops folder
+
+- **Problem.** The document graph had two local Compose setups on the same port: one for `./horology setup`, and an older one beside its code for Hermes. Someone who installed Horology and then added Hermes was told to start both. The gateway had a third. There were also two folders called ops, `ops/` and `scripts/ops/`, with no clear difference.
+- **Local services.** `scripts/ops/local/compose.yaml` now holds the migration, the document graph and the gateway. The gateway is behind a Compose profile, so it starts only when named. `HOROLOGY_HERMES=yes` in `scripts/ops/local/.env` makes `./horology setup` add `compose.hermes.yaml`, which keeps the services on Hermes's network after a rebuild. The old Compose files and `mcp-servers/document-graph/.env.example` are gone.
+- **One ops folder.** `ops/local` and `ops/gcp` moved into `scripts/ops/`. The Hermes Dockerfile moved to `hermes/`, beside the profiles it runs. `scripts/ops/local_worker` is now `scripts/ops/computer-runner`, so its name doesn't suggest the Docker setup.
+- **Plainer names.** The migration's build files are now `scripts/ops/local/Dockerfile` and `Dockerfile.dockerignore`, and its image is `horology-setup`. The Compose service is still called `migrate`, because several guides run commands through it.
+- **Install check.** `scripts/ci/check_install.sh` now deletes its test database's volume. Before, each run left one behind.
+- **Not changed.** Each service's `Dockerfile` stays in `mcp-servers/`, which is what Cloud Build uses. The gateway's private settings and policy stay in `mcp-servers/mcp-gateway/`, where its setup script writes them.
+- **Moving from the older setup.** Remove the old containers (`horology-document-graph-mcp`, `horology-mcp-gateway`), then run `./horology database` and `./horology setup`. Start the computer runner again from its new path. Its saved connection in `.auth/` is unchanged.

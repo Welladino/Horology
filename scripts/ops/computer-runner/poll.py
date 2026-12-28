@@ -25,7 +25,7 @@ logging.getLogger("mcp.client.auth").setLevel(logging.CRITICAL)
 # so the workspace's MCP page can show it.
 GRAPH_STATE = {"connected": False, "message": "Not checked yet."}
 GRAPH_HELP = ("To sign in, stop the runner with Ctrl+C and run: "
-              ".venv/bin/python scripts/ops/local_worker/poll.py --graph-login")
+              ".venv/bin/python scripts/ops/computer-runner/poll.py --graph-login")
 
 
 async def post(web, url, google_auth, payload):

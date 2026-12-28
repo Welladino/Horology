@@ -21,7 +21,7 @@ The gateway is not part of this. It is optional, and you can [add it to this pro
 
 - `./horology setup` works on this computer. The cloud copy reuses its database, tables and login.
 - A Google Cloud project with billing turned on. Google needs a payment card. One person's use is usually small and nothing runs while it's idle, but it isn't guaranteed to be free. Set a budget alert under **Billing → Budgets & alerts**.
-- An [OpenRouter](https://openrouter.ai) key with some credit, saved as `OPENROUTER_API_KEY` in `ops/local/.env`. It pays for reading and searching documents.
+- An [OpenRouter](https://openrouter.ai) key with some credit, saved as `OPENROUTER_API_KEY` in `scripts/ops/local/.env`. It pays for reading and searching documents.
 - The [gcloud CLI](https://cloud.google.com/sdk/docs/install), signed in with `gcloud auth login` as the project's owner.
 
 Run everything from the Horology folder, in Terminal on a Mac, or Git Bash on Windows. Replace the capitals:
@@ -71,11 +71,11 @@ In the console, open **Google Auth Platform**:
 The database login and OpenRouter key go straight from your settings file to your project's Secret Manager. Nothing is shown:
 
 ```bash
-sed -n 's/^GRAPH_DATABASE_URL=//p' ops/local/.env | tr -d '\r\n' | gcloud secrets create horology-graph-db --data-file=- --project=PROJECT_ID
+sed -n 's/^GRAPH_DATABASE_URL=//p' scripts/ops/local/.env | tr -d '\r\n' | gcloud secrets create horology-graph-db --data-file=- --project=PROJECT_ID
 ```
 
 ```bash
-sed -n 's/^OPENROUTER_API_KEY=//p' ops/local/.env | tr -d '\r\n' | gcloud secrets create horology-graph-openrouter --data-file=- --project=PROJECT_ID
+sed -n 's/^OPENROUTER_API_KEY=//p' scripts/ops/local/.env | tr -d '\r\n' | gcloud secrets create horology-graph-openrouter --data-file=- --project=PROJECT_ID
 ```
 
 Run the next two yourself, in your own terminal rather than through an agent. Each waits for you to paste a value and press Enter. The paste stays hidden:
@@ -101,7 +101,7 @@ for s in horology-graph-db horology-graph-openrouter; do gcloud secrets add-iam-
 ## 4. Build the image
 
 ```bash
-gcloud builds submit . --config=ops/gcp/document-graph.yaml --substitutions=_IMAGE=us-central1-docker.pkg.dev/PROJECT_ID/horology/document-graph:latest --project=PROJECT_ID
+gcloud builds submit . --config=scripts/ops/gcp/document-graph.yaml --substitutions=_IMAGE=us-central1-docker.pkg.dev/PROJECT_ID/horology/document-graph:latest --project=PROJECT_ID
 ```
 
 This uploads the code, without your settings files, and builds it in your project.
@@ -141,7 +141,7 @@ curl -s -m 60 -o /dev/null -w '%{http_code}\n' -X POST -H 'Content-Type: applica
 These change your Neon database, through the container the local install already has. Define a short name for it first, in the same terminal:
 
 ```bash
-access() { docker compose -p horology-local --env-file ops/local/.env -f ops/local/compose.yaml run --rm -T --no-deps migrate sh -c 'DATABASE_URL="$NEON_DATABASE_URL" python - "$@"' sh "$@" < scripts/ops/mcp/access.py; }
+access() { docker compose -p horology-local --env-file scripts/ops/local/.env -f scripts/ops/local/compose.yaml run --rm -T --no-deps migrate sh -c 'DATABASE_URL="$NEON_DATABASE_URL" python - "$@"' sh "$@" < scripts/ops/mcp/access.py; }
 ```
 
 `access workspace list` shows your workspace's name. Use it as `WORKSPACE`:

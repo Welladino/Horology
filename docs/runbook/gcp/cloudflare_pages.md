@@ -84,7 +84,7 @@ printf 'Authorization: Bearer %s' "$(gcloud secrets versions access latest --sec
 `MAIN_APP_ID` is the one beside `PROJECT_NAME.pages.dev`, and `PREVIEW_APP_ID` the one beside `*.PROJECT_NAME.pages.dev`. Define a short name in the same terminal, then use it:
 
 ```bash
-owner() { file="$1"; shift; docker compose -p horology-local --env-file ops/local/.env -f ops/local/compose.yaml run --rm -T --no-deps migrate sh -c 'DATABASE_URL="$NEON_DATABASE_URL" python - "$@"' sh "$@" < "scripts/ops/mcp/$file.py"; }
+owner() { file="$1"; shift; docker compose -p horology-local --env-file scripts/ops/local/.env -f scripts/ops/local/compose.yaml run --rm -T --no-deps migrate sh -c 'DATABASE_URL="$NEON_DATABASE_URL" python - "$@"' sh "$@" < "scripts/ops/mcp/$file.py"; }
 ```
 
 ```bash

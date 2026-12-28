@@ -32,7 +32,7 @@ Start on your computer. The cloud setup can use the same Neon database later, so
    git clone https://github.com/Welladino/Horology.git
    cd Horology
    ```
-3. Run `./horology database` in your own terminal and paste the connection string when it asks. It stays hidden. The command signs in to the database to check it, and saves it in `ops/local/.env` only if that works.
+3. Run `./horology database` in your own terminal and paste the connection string when it asks. It stays hidden. The command signs in to the database to check it, and saves it in `scripts/ops/local/.env` only if that works.
 4. Run `./horology setup`. It creates the tables, builds and starts the document graph, and installs the skills. The first build can take a few minutes.
 5. Run the connection command it prints for Claude Code or Codex. You do this once.
 6. Start a new Claude Code or Codex session.
@@ -47,7 +47,7 @@ Start on your computer. The cloud setup can use the same Neon database later, so
 
 ## Settings
 
-Everything is in `ops/local/.env`, which only your user account can read and Git ignores. Don't share it or paste it into a chat. Run `./horology setup` after changing it.
+Everything is in `scripts/ops/local/.env`, which only your user account can read and Git ignores. Don't share it or paste it into a chat. Run `./horology setup` after changing it.
 
 | Setting | Use |
 | --- | --- |
@@ -80,12 +80,12 @@ git pull
 
 Then update the workspace script: [updating to a new release](setup.md#updating-to-a-new-release).
 
-Your records are in Neon, so there is nothing to back up on this computer except `ops/local/.env`. Neon keeps a history you can restore from; how far back it goes depends on your plan.
+Your records are in Neon, so there is nothing to back up on this computer except `scripts/ops/local/.env`. Neon keeps a history you can restore from; how far back it goes depends on your plan.
 
 ## Uninstall
 
 ```bash
-docker compose -p horology-local --env-file ops/local/.env -f ops/local/compose.yaml down
+docker compose -p horology-local --env-file scripts/ops/local/.env -f scripts/ops/local/compose.yaml --profile gateway down
 ```
 
 This removes the containers and leaves the data in Neon. Remove the connections with `claude mcp remove horology-document-graph` and `codex mcp remove horology-document-graph`.
@@ -98,7 +98,7 @@ This removes the containers and leaves the data in Neon. Remove the connections 
 | --- | --- |
 | "This computer still needs" Docker | Open Docker Desktop, wait until it's ready, and run the command again |
 | Neon did not accept it, or could not sign in to the database | Copy the connection string from Neon again, with its password shown, and run `./horology database` |
-| The database already has a `horology_graph` login with another password | You used this Neon project before. Put the old `GRAPH_DB_PASSWORD` in `ops/local/.env`, or create a new Neon project |
+| The database already has a `horology_graph` login with another password | You used this Neon project before. Put the old `GRAPH_DB_PASSWORD` in `scripts/ops/local/.env`, or create a new Neon project |
 | The port is in use | Stop the other program, such as an older Horology container, or change `HOROLOGY_GRAPH_PORT` |
 | An agent says `needs_cloud` | Importing Drive documents and building topics need [your own Google Cloud](../gcp/own_cloud.md) |
 | The skills were not installed | Install Python 3 and run setup again |
@@ -106,5 +106,5 @@ This removes the containers and leaves the data in Neon. Remove the connections 
 To read the log:
 
 ```bash
-docker compose -p horology-local --env-file ops/local/.env -f ops/local/compose.yaml logs --tail 50 migrate document-graph
+docker compose -p horology-local --env-file scripts/ops/local/.env -f scripts/ops/local/compose.yaml logs --tail 50 migrate document-graph
 ```

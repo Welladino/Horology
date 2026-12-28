@@ -4,5 +4,5 @@
 !alembic/env.py
 !alembic/script.py.mako
 !alembic/versions/*.py
-!ops/local/migrate.py
+!scripts/ops/local/migrate.py
 **/__pycache__/

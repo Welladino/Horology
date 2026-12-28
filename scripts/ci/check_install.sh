@@ -12,12 +12,12 @@ work="$(mktemp -d)"
 db="horology-check-db-$$"
 export HOROLOGY_PROJECT="horology-check-$$" HOROLOGY_ENV_FILE="$work/env" HOROLOGY_NO_APP_CODEX=1
 export DOCKER_CONFIG="${DOCKER_CONFIG:-$HOME/.docker}"
-compose() { docker compose -p "$HOROLOGY_PROJECT" --env-file "$HOROLOGY_ENV_FILE" -f ops/local/compose.yaml "$@"; }
+compose() { docker compose -p "$HOROLOGY_PROJECT" --env-file "$HOROLOGY_ENV_FILE" -f scripts/ops/local/compose.yaml "$@"; }
 smoke() { compose exec -T document-graph python - "$1" < scripts/ci/install_smoke.py; }
 cleanup() {
   code=$?
   compose down -v >/dev/null 2>&1 || true
-  docker rm -f "$db" >/dev/null 2>&1 || true
+  docker rm -fv "$db" >/dev/null 2>&1 || true
   rm -rf "$work"
   [[ $code -ne 0 ]] || echo "Install check passed on $(uname -s) $(uname -m)."
   exit "$code"

@@ -25,7 +25,7 @@ On the computer that will run agents:
 3. Paste it into Terminal on that computer and press Return. It has this shape:
 
    ```bash
-   cd ~/'Horology' && HOROLOGY_WORKER_ENABLE=1 .venv/bin/python scripts/ops/local_worker/poll.py --google-clasp-auth ~/.clasprc.json --pair ABCD-1234 --url '<workspace web app URL>'
+   cd ~/'Horology' && HOROLOGY_WORKER_ENABLE=1 .venv/bin/python scripts/ops/computer-runner/poll.py --google-clasp-auth ~/.clasprc.json --pair ABCD-1234 --url '<workspace web app URL>'
    ```
 
 4. It connects to the document graph, which can take up to a minute while the service starts. If the graph sign-in is missing or has lapsed, it prints a sign-in link; open it in a browser. Until the graph is connected, the computer still checks in and reports its agents, but any run it is given is released with a message.
@@ -89,7 +89,7 @@ If Hermes isn't running, the run fails before any message is sent. If Coordinato
 After a restart or after closing the window, copy **Command to restart the runner** from the computer's card. It is the same command without `--pair`:
 
 ```bash
-cd ~/'Horology' && HOROLOGY_WORKER_ENABLE=1 .venv/bin/python scripts/ops/local_worker/poll.py --google-clasp-auth ~/.clasprc.json
+cd ~/'Horology' && HOROLOGY_WORKER_ENABLE=1 .venv/bin/python scripts/ops/computer-runner/poll.py --google-clasp-auth ~/.clasprc.json
 ```
 
 ## Turn local runs on
@@ -114,7 +114,7 @@ Expected result: the runner window prints `Running graph task: sync…` then `Gr
 - **Disconnect** removes the computer. Its next check-in is refused and the runner exits with an error. Connect it again with a new code.
 - **Code expired or wrong:** after five wrong tries the code stops working. Create a new command.
 - **"Not connected" during a long run:** the runner checks in every 60 seconds while an agent runs. If the computer sleeps, check-ins pause.
-- **"Document graph not connected":** stop the runner and run `.venv/bin/python scripts/ops/local_worker/poll.py --graph-login`, open the printed link, then start the runner again.
+- **"Document graph not connected":** stop the runner and run `.venv/bin/python scripts/ops/computer-runner/poll.py --graph-login`, open the printed link, then start the runner again.
 - **A run fails or the connection drops:** the runner marks that request *Failed*, prints the reason, and keeps waiting for work. You can request the item again.
 - **The runner stopped during a run:** it keeps the run in progress in `.auth/local-worker-run.json`. At its next start:
   - if the run claim is still valid, it keeps it and says so;
@@ -127,8 +127,8 @@ Expected result: the runner window prints `Running graph task: sync…` then `Gr
 ## Check without starting
 
 ```bash
-.venv/bin/python scripts/ops/local_worker/poll.py --google-clasp-auth ~/.clasprc.json --check
-.venv/bin/python scripts/ops/local_worker/poll.py --google-clasp-auth ~/.clasprc.json --probe
+.venv/bin/python scripts/ops/computer-runner/poll.py --google-clasp-auth ~/.clasprc.json --check
+.venv/bin/python scripts/ops/computer-runner/poll.py --google-clasp-auth ~/.clasprc.json --probe
 ```
 
 `--check` inspects local prerequisites only. `--probe` connects to the graph and reads the queue's health without taking work.
@@ -136,6 +136,6 @@ Expected result: the runner window prints `Running graph task: sync…` then `Gr
 ## Tests
 
 ```bash
-cd scripts/ops/local_worker && ../../../.venv/bin/python -m unittest discover -s tests
+cd scripts/ops/computer-runner && ../../../.venv/bin/python -m unittest discover -s tests
 cd google_appscript/pipeline-decisions && npm test
 ```

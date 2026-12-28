@@ -1,15 +1,16 @@
-# Horology's document graph on one computer, with its data in your Neon database.
+# Horology's MCP services on one computer, with their data in your Neon database: the document graph,
+# and the gateway for anyone who wants it (docs/runbook/mcp/gateway_server.md).
 # Run through `./horology setup`, or directly from the repository root:
-#   docker compose -p horology-local --env-file ops/local/.env -f ops/local/compose.yaml up -d --build --wait document-graph
+#   docker compose -p horology-local --env-file scripts/ops/local/.env -f scripts/ops/local/compose.yaml up -d --build --wait document-graph
 # Images are built from this checkout. No data is kept in Docker.
 
 services:
   # One-shot: creates or updates the tables. The only service that holds the owner's connection string.
   migrate:
-    image: horology-migrate:local
+    image: horology-setup:local
     build:
-      context: ../..
-      dockerfile: ops/local/migrate.Dockerfile
+      context: ../../..
+      dockerfile: scripts/ops/local/Dockerfile
     environment:
       NEON_DATABASE_URL: ${NEON_DATABASE_URL:?run ./horology setup first}
       GRAPH_DATABASE_URL: ${GRAPH_DATABASE_URL:?run ./horology setup first}
@@ -27,7 +28,7 @@ services:
   document-graph:
     image: horology-document-graph:local
     build:
-      context: ../..
+      context: ../../..
       dockerfile: mcp-servers/document-graph/Dockerfile
     environment:
       DATABASE_URL_POOLED: ${GRAPH_DATABASE_URL:?run ./horology setup first}
@@ -52,6 +53,37 @@ services:
     read_only: true
     tmpfs:
       - /tmp:size=64m,mode=1777
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    restart: unless-stopped
+
+  # Optional: only starts when named. Its settings and policy come from mcp-servers/mcp-gateway/scripts/setup_local_gateway.py.
+  gateway:
+    profiles: [gateway]
+    image: horology-mcp-gateway:local
+    build:
+      context: ../../..
+      dockerfile: mcp-servers/mcp-gateway/Dockerfile
+    env_file:
+      - path: ../../../mcp-servers/mcp-gateway/.env.local
+        required: false  # so the document graph starts without it
+    environment:
+      SSL_CERT_FILE: /etc/ssl/certs/ca-certificates.crt
+    ports:
+      - "127.0.0.1:8767:8767"
+    volumes:
+      - type: bind
+        source: ../../../mcp-servers/mcp-gateway/config/policy.local.json
+        target: /config/policy.json
+        read_only: true
+        bind:
+          create_host_path: false  # a missing policy is an error, not an empty folder
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m,mode=1777
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
     restart: unless-stopped

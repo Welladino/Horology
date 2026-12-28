@@ -100,7 +100,7 @@ terminal:
 | `cwd: /root` | Uses a directory that exists in a fresh Modal image; `/workspace` is intentionally absent |
 | `container_persistent: false` | Discards the sandbox filesystem instead of restoring it for later work |
 
-`ops/hermes/Dockerfile` installs the Modal Python dependency in the custom
+`hermes/Dockerfile` installs the Modal Python dependency in the custom
 Hermes image. The bootstrap applies the tracked Explorer configuration and
 copies Explorer's ignored credentials into the live profile.
 
@@ -242,7 +242,7 @@ backup mechanism and should not be enabled merely to avoid repeated installs.
 | Problem | What to check |
 |---|---|
 | `AuthError` or token validation failure | Recopy `MODAL_TOKEN_ID` and `MODAL_TOKEN_SECRET` without spaces, rerun the bootstrap, restart Hermes and open a new Explorer session. Rotate the token if its value may have been exposed. |
-| Modal client or `pip` error | Rebuild through the bootstrap and confirm `ops/hermes/Dockerfile` still installs the Modal version pinned for the current Hermes release. Do not install packages manually into the running container as the maintained fix. |
+| Modal client or `pip` error | Rebuild through the bootstrap and confirm `hermes/Dockerfile` still installs the Modal version pinned for the current Hermes release. Do not install packages manually into the running container as the maintained fix. |
 | Terminal tries to use `/workspace` | Confirm Explorer's tracked `terminal.cwd` is `/root`, rerun the bootstrap and start a new session. The Docker workspace is intentionally not present in Modal. |
 | Terminal or code tool is missing | Confirm the Explorer profile is selected and its `platform_toolsets.cli` includes `terminal` and `code_execution`. Operator intentionally has neither. |
 | Files disappear between runs | Expected with `container_persistent: false`; export every result that must be kept. |

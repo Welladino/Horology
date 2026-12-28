@@ -1,158 +1,99 @@
 # Run all local services
 
-Horology's local stack is three independent Docker Compose projects joined to one external network. Run commands from the repository root. Root `docker compose` manages Hermes only.
+Two Docker Compose projects run on your computer. Run every command here from the repository root.
 
-This is the day-to-day orchestration page for starting, checking and stopping the complete stack. Component runbooks contain first-time configuration and deeper recovery:
+| Project | What it holds | Files | Private settings |
+| --- | --- | --- | --- |
+| `horology-local` | The document graph, and the gateway if you want it | `scripts/ops/local/compose.yaml`, with `scripts/ops/local/compose.hermes.yaml` added for Hermes | `scripts/ops/local/.env`, and `mcp-servers/mcp-gateway/.env.local` for the gateway |
+| `horology-hermes` | Hermes, if you want it | `docker-compose.yml` | root `.env`, `hermes/.env`, `hermes/operator/.env` and `hermes/explorer/.env` |
 
-| Need | Use |
-| --- | --- |
-| Start or stop Hermes, document graph and gateway together | This page |
-| Configure or troubleshoot Hermes itself | [Hermes setup](hermes_setup.md) |
-| Configure graph credentials, clients or a local sync | [Document graph](../mcp/document_graph_server.md) |
-| Configure gateway credentials/policy or run its smoke test | [Gateway](../mcp/gateway_server.md) |
+First-time setup for each part: [document graph](../setup/local_install.md), [gateway](../mcp/gateway_server.md) and [Hermes](hermes_setup.md).
 
-## Before you start
+## Start
 
-You need Docker Desktop or Docker Engine with Compose v2.
+You need Docker Desktop, or Docker with Compose 2.24 or later, running.
 
-Prepare the private configuration:
-
-- root `.env` for the Hermes dashboard, host UID/GID and the optional read-only sweep connection;
-- `hermes/.env`, `hermes/operator/.env` and `hermes/explorer/.env` for each Hermes profile's keys;
-- `mcp-servers/document-graph/.env` for its Neon and embedding settings;
-- `mcp-servers/mcp-gateway/.env.local` and `config/policy.local.json` for the gateway.
-
-Follow [Hermes setup](hermes_setup.md), [document-graph setup](../mcp/document_graph_server.md) and [gateway setup](../mcp/gateway_server.md) the first time.
-
-## Start everything
-
-Create the shared network once. The command reports an error if it already exists; that is harmless.
+**The document graph:**
 
 ```bash
-docker network create horology_default
+./horology setup
 ```
 
-Start Hermes:
+**With Hermes:** write `HOROLOGY_HERMES=yes` in `scripts/ops/local/.env` before running setup. Setup then joins the services to Hermes's Docker network and keeps them joined each time it runs. Start Hermes itself with:
 
 ```bash
 docker compose up -d
 ```
 
-Start the document graph with its Hermes network attachment:
+**The gateway** has no short command. Paste this once per terminal, so the commands below work:
 
 ```bash
-docker compose \
-  -f mcp-servers/document-graph/compose.yaml \
-  -f mcp-servers/document-graph/compose.hermes-network.yaml \
-  up -d --build
+services() { docker compose -p horology-local --env-file scripts/ops/local/.env -f scripts/ops/local/compose.yaml -f scripts/ops/local/compose.hermes.yaml "$@"; }
 ```
 
-Start the gateway with its Hermes network attachment:
+Without Hermes, leave out `-f scripts/ops/local/compose.hermes.yaml`. Then start it:
 
 ```bash
-docker compose \
-  -f mcp-servers/mcp-gateway/compose.yaml \
-  -f mcp-servers/mcp-gateway/compose.hermes-network.yaml \
-  up -d --build
+services up -d --build gateway
 ```
-
-Docker Desktop shows three projects: `horology-hermes`, `horology-document-graph-mcp` and `horology-mcp-gateway`.
 
 ## Check that they are healthy
 
 ```bash
+services ps
 docker compose ps
-docker compose -f mcp-servers/document-graph/compose.yaml ps
-docker compose -f mcp-servers/mcp-gateway/compose.yaml ps
 ```
 
-Expected local endpoints:
-
-| Service | Host address | Hermes address |
+| Service | Address on this computer | Address for Hermes |
 | --- | --- | --- |
 | Hermes dashboard | `http://127.0.0.1:9119` | — |
 | Document graph MCP | `http://127.0.0.1:8765/mcp` | `http://document-graph-mcp:8765/mcp` |
 | Gateway MCP | `http://127.0.0.1:8767/mcp` | `http://horology-mcp-gateway:8767/mcp` |
 
-Both MCP ports are published on loopback only. Do not change them to a public interface.
+All ports are published on this computer only. Do not change them to a public interface.
 
 ## Read logs
 
 ```bash
+services logs --tail=100 document-graph
+services logs --tail=100 gateway
 docker compose logs --tail=100 hermes
-docker compose -f mcp-servers/document-graph/compose.yaml logs --tail=100 document-graph-mcp
-docker compose -f mcp-servers/mcp-gateway/compose.yaml logs --tail=100 gateway
 ```
 
-Add `-f` after `logs` to follow output; press Ctrl-C to stop following without stopping the container.
+Add `-f` after `logs` to follow the output. Ctrl-C stops following without stopping the service.
 
-## Restart or rebuild one service
+## Restart or rebuild
 
-```bash
-docker compose restart hermes
-```
+- **Document graph:** run `./horology setup` again.
+- **Gateway:** run `services up -d --build gateway` again.
+- **Hermes:** run `docker compose restart hermes`.
 
-```bash
-docker compose \
-  -f mcp-servers/document-graph/compose.yaml \
-  -f mcp-servers/document-graph/compose.hermes-network.yaml \
-  up -d --build document-graph-mcp
-```
+## Stop
 
 ```bash
-docker compose \
-  -f mcp-servers/mcp-gateway/compose.yaml \
-  -f mcp-servers/mcp-gateway/compose.hermes-network.yaml \
-  up -d --build gateway
-```
-
-Use both files whenever an MCP service must remain attached to Hermes.
-
-## Stop without removing containers
-
-This preserves the containers so they can be restarted quickly:
-
-```bash
-docker compose -f mcp-servers/mcp-gateway/compose.yaml -f mcp-servers/mcp-gateway/compose.hermes-network.yaml stop
-docker compose -f mcp-servers/document-graph/compose.yaml -f mcp-servers/document-graph/compose.hermes-network.yaml stop
+./horology stop
 docker compose stop
 ```
 
-Start them again with the commands in **Start everything**.
+The first command stops the document graph and the gateway, and the second stops Hermes. Start them again with the commands above.
 
-## Stop and remove the Compose containers
-
-Run `down` with the same file combinations used for `up`:
+To remove the containers as well:
 
 ```bash
-docker compose -f mcp-servers/mcp-gateway/compose.yaml -f mcp-servers/mcp-gateway/compose.hermes-network.yaml down
-docker compose -f mcp-servers/document-graph/compose.yaml -f mcp-servers/document-graph/compose.hermes-network.yaml down
+services --profile gateway down
 docker compose down
 ```
 
-This removes containers and project-owned networks. It does not remove the external `horology_default` network, repository files, private environment files or Neon data.
+This keeps the `horology_default` network, your settings files and everything in Neon. Once both are down, you can remove the network with `docker network rm horology_default`.
 
-After all three projects are down, remove the shared network only if you no longer need it:
-
-```bash
-docker network rm horology_default
-```
-
-Do not add `--volumes` casually. Hermes state lives in the Docker volumes `horology-hermes-data` and `horology-hermes-workspace`; deleting them removes its sessions, sign-ins and trusted checkouts. MCP business data remains in Neon.
-
-## Run an MCP service without Hermes
-
-Use only the base file. The service gets its own private Compose network and still publishes its loopback port:
-
-```bash
-docker compose -f mcp-servers/document-graph/compose.yaml up -d --build
-docker compose -f mcp-servers/mcp-gateway/compose.yaml up -d --build
-```
+> **Warning:** don't add `--volumes`. Hermes keeps its sessions, sign-ins and trusted checkouts in the Docker volumes `horology-hermes-data` and `horology-hermes-workspace`, and deleting them removes all of that.
 
 ## Troubleshooting
 
-- **External network not found:** run `docker network create horology_default`, then repeat the `up` command.
-- **Port already in use:** use `docker compose ... ps` to check whether an older project is already running. Stop that exact project before retrying.
-- **Hermes cannot reach an MCP service:** recreate that service with both its base and `compose.hermes-network.yaml` files.
-- **Configuration changed but behavior did not:** rebuild the relevant MCP image. For Hermes settings, edit the tracked files under `hermes/` and rerun `./scripts/ops/hermes/bootstrap.sh`.
-- **A service exits immediately:** inspect its logs and confirm its own environment file exists. Do not move service credentials into the root `.env`.
+- **External network not found:** run `docker network create horology_default`, then try again.
+- **Port already in use:** run `docker ps` to find the container using it, and stop that one.
+- **Hermes cannot reach the document graph:** check that `scripts/ops/local/.env` has `HOROLOGY_HERMES=yes`, then run `./horology setup`.
+- **Hermes cannot reach the gateway:** start it again with both Compose files, as above.
+- **The gateway says its policy file does not exist:** create its settings first ([gateway setup](../mcp/gateway_server.md#first-time-setup)).
+- **A Hermes setting changed but nothing happened:** edit the tracked files under `hermes/` and run `./scripts/ops/hermes/bootstrap.sh`.
+- **A service exits immediately:** read its logs and check its own settings file. Do not move service credentials into the root `.env`.

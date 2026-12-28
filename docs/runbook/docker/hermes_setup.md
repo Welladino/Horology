@@ -80,15 +80,11 @@ runs:
 - **In your own Google Cloud:** the `https://…/mcp` address on the workspace's
   **MCP** page. This is the route the maintained configuration uses.
 - **On this computer, from `./horology setup`:** `http://document-graph-mcp:8765/mcp`.
-  Hermes runs in its own Docker network, so join the two after step 5, and
-  again whenever `./horology setup` rebuilds the document graph:
+  Write `HOROLOGY_HERMES=yes` in `scripts/ops/local/.env` and run `./horology setup`
+  again, so Hermes can reach it.
 
-  ```bash
-  docker network connect --alias document-graph-mcp horology_default horology-local-document-graph-1
-  ```
-
-  This local route has not been tested from start to finish. If the connection
-  fails, use a document graph in your Google Cloud.
+  Hermes's own agents have not been tested from start to finish on this route.
+  If the connection fails, use a document graph in your Google Cloud.
 
 The real `.env` files are ignored by Git. Never place PATs, OAuth tokens, API
 keys or passwords in tracked YAML, `.env.example` files or documentation.
@@ -145,7 +141,7 @@ the published image directly from Docker Hub (`docker.io`); it does not visit,
 clone or build the Hermes Git repository.
 
 The user does not need to download the image manually. The tracked
-`ops/hermes/Dockerfile` begins with:
+`hermes/Dockerfile` begins with:
 
 ```dockerfile
 FROM nousresearch/hermes-agent:v0.22.5
@@ -164,7 +160,7 @@ resulting local image `horology-hermes:v0.22.5-modal`.
 | Item | What it is | Where it comes from |
 |---|---|---|
 | `nousresearch/hermes-agent:v0.22.5` | Ready-built upstream base image | Published by Nous Research on Docker Hub |
-| `ops/hermes/Dockerfile` | Horology's tracked build recipe | This Git repository |
+| `hermes/Dockerfile` | Horology's tracked build recipe | This Git repository |
 | `horology-hermes:v0.22.5-modal` | Locally built Hermes image with Modal | Built automatically on the user's machine |
 | `horology-hermes` | Running container | Created by Docker Compose from the local image |
 
@@ -178,7 +174,7 @@ source-clone step for the user.
 ### Runtime
 
 - `docker-compose.yml` builds `horology-hermes:v0.22.5-modal` from
-  `ops/hermes/Dockerfile`.
+  `hermes/Dockerfile`.
 - Hermes is pinned to **v0.22.5** and Modal to **1.5.5**.
 - Hermes v0.22 uses one multiplexed root gateway for all profiles.
 - The protected `default` profile is presented as Coordinator.
@@ -377,7 +373,7 @@ For tracked profile or skill changes, rerun the bootstrap instead.
 
 ## Update Hermes safely
 
-Hermes is pinned through `ops/hermes/Dockerfile`. Do not change the Compose
+Hermes is pinned through `hermes/Dockerfile`. Do not change the Compose
 image to floating `latest`.
 
 Before changing `HERMES_VERSION` or the pinned Modal dependency:

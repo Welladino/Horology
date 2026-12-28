@@ -9,11 +9,11 @@ Two MCP services connect agents to anything outside them. Each exposes a fixed s
 
 ## Local and cloud copies
 
-The same images run in three places:
+The same images run in the cloud and on a computer:
 
 - **Cloud Run** for subscription agents. Public HTTPS; every MCP tool needs Google sign-in. See [Cloud](../cloud/cloud-infrastructure.md).
-- **Local install** for agents on the owner's computer, started by `./horology setup`, with the connection string saved by `./horology database` through a hidden prompt. One Compose project (`ops/local/compose.yaml`) holds a one-shot migration and the document graph, built from the repository. Data is in the owner's Neon database. Only the migration holds the owner's connection string; the document graph uses the restricted `horology_graph` login and listens on `127.0.0.1`. Secrets are kept only in `ops/local/.env`. It has no sync job, so `sync_graph` and `rebuild_topics` answer `needs_cloud`. See [local install](../../runbook/setup/local_install.md).
-- **Local Docker** for Hermes. Bound to localhost and the Hermes network. The gateway uses a local bearer credential; the document graph has no sign-in and serves the configured local workspace. See [Hermes runtime connections](../hermes/hermes-agents.md#runtime-connections).
+- **Local install** for agents on the owner's computer, started by `./horology setup`, with the connection string saved by `./horology database` through a hidden prompt. One Compose project (`scripts/ops/local/compose.yaml`) holds a one-shot migration, the document graph and an optional gateway, built from the repository. Data is in the owner's Neon database. Only the migration holds the owner's connection string; the document graph uses the restricted `horology_graph` login and listens on `127.0.0.1`. Secrets are kept only in `scripts/ops/local/.env`. It has no sync job, so `sync_graph` and `rebuild_topics` answer `needs_cloud`. See [local install](../../runbook/setup/local_install.md).
+- **Hermes on the same computer** uses that local install. With `HOROLOGY_HERMES=yes`, `scripts/ops/local/compose.hermes.yaml` joins the services to Hermes's Docker network. The gateway uses a local bearer credential; the document graph has no sign-in and serves the configured local workspace. See [Hermes runtime connections](../hermes/hermes-agents.md#runtime-connections).
 
 ## Sign-in
 

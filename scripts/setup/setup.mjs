@@ -7,13 +7,14 @@ import {find, isMain, python, runnable, start} from './programs.mjs'
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url))
 const PASSWORDS = ['GRAPH_DB_PASSWORD', 'GATEWAY_DB_PASSWORD', 'CRON_SWEEP_RO_PASSWORD'] // each is needed by a migration
+const HERMES_NETWORK = 'horology_default' // shared with docker-compose.yml and scripts/ops/hermes/bootstrap.sh
 const CODEX_IN_APP = '/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex'
 
 export const HELP = `./horology check      Show what this computer still needs. Changes nothing.
 ./horology database   Save your Neon connection string. Run it in your own terminal: it asks for it, hidden.
 ./horology setup      Start Horology's document graph on this computer and install the skills.
-                      Run it again after "git pull" or after changing ops/local/.env.
-./horology stop       Stop it. Your data stays in Neon.
+                      Run it again after "git pull" or after changing scripts/ops/local/.env.
+./horology stop       Stop it, and the gateway if you run it. Your data stays in Neon.
 
 In PowerShell on Windows, type .\\horology.cmd instead of ./horology.`
 
@@ -106,11 +107,13 @@ export async function main(argv, pc = computer) {
   if (!['check', 'database', 'setup', 'stop'].includes(command)) { pc.say(HELP); return 0 }
 
   // The two overrides are for scripts/ci/check_install.sh, so a check never touches a real install.
-  const file = process.env.HOROLOGY_ENV_FILE || join(pc.root, 'ops/local/.env')
+  const file = process.env.HOROLOGY_ENV_FILE || join(pc.root, 'scripts/ops/local/.env')
   const project = process.env.HOROLOGY_PROJECT || 'horology-local'
   // Compose prefers the shell's variables over the settings file, so ours are taken out of the shell's.
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(COMPOSE_|HOROLOGY_|NEON_|GRAPH_|GATEWAY_|CRON_SWEEP_|OPENROUTER_)/.test(key)))
-  const compose = (args, show, settings = file) => pc.run('docker', ['compose', '-p', project, '--env-file', settings, '-f', join(pc.root, 'ops/local/compose.yaml'), ...args], {show, env})
+  const hermes = existsSync(file) && /^yes$/i.test(readSettings(readFileSync(file, 'utf8')).HOROLOGY_HERMES || '')
+  const files = ['compose.yaml', ...(hermes ? ['compose.hermes.yaml'] : [])].flatMap(name => ['-f', join(pc.root, 'scripts/ops/local', name)])
+  const compose = (args, show, settings = file) => pc.run('docker', ['compose', '-p', project, '--env-file', settings, ...files, ...args], {show, env})
 
   const needs = tools(pc), docker = needs.find(([name]) => name.startsWith('Docker'))
   if (command === 'check') {
@@ -129,11 +132,11 @@ export async function main(argv, pc = computer) {
   }
   if (command === 'stop') {
     if (!existsSync(file)) { pc.say('Horology is not set up on this computer.'); return 1 }
-    return compose(['stop'], true).code === 0 ? 0 : 1
+    return compose(['--profile', 'gateway', 'stop'], true).code === 0 ? 0 : 1
   }
 
   // 1. Settings
-  let text = readFileSync(existsSync(file) ? file : join(pc.root, 'ops/local/.env.example'), 'utf8')
+  let text = readFileSync(existsSync(file) ? file : join(pc.root, 'scripts/ops/local/.env.example'), 'utf8')
   // check: looks at the new file before it replaces the old one.
   const save = (changes, check = () => true) => {
     const next = writeSettings(text, changes)
@@ -175,6 +178,7 @@ export async function main(argv, pc = computer) {
 
   // 2. Tables and the document graph
   pc.say('Starting the document graph. The first build can take a few minutes.')
+  if (hermes && pc.run('docker', ['network', 'inspect', HERMES_NETWORK]).code !== 0) pc.run('docker', ['network', 'create', HERMES_NETWORK])
   if (compose(['up', '-d', '--build', '--wait', 'document-graph'], true).code !== 0) {
     pc.say('\n' + hide(compose(['logs', '--no-color', '--tail', '15', 'migrate', 'document-graph']).out, readSettings(text)))
     pc.say(`The document graph did not start. The reason is above. If the port is in use, change HOROLOGY_GRAPH_PORT in ${file}.`)

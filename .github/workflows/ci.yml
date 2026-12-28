@@ -78,7 +78,7 @@ jobs:
       - name: Computer runner
         if: ${{ !cancelled() }}
         run: python -m unittest discover -s tests
-        working-directory: scripts/ops/local_worker
+        working-directory: scripts/ops/computer-runner
 
   install:
     name: Real ./horology setup (${{ matrix.runner }})

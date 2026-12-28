@@ -1,10 +1,10 @@
 """The real Hermes and document-graph containers: they start, stay on this computer and stay separate.
 
 Drives `docker compose` against the real stack, so it needs Docker running and the private .env files
-(Hermes set up with scripts/ops/hermes/bootstrap.sh). Skipped without them, as in CI. It checks the
+(Hermes set up with scripts/ops/hermes/bootstrap.sh, the document graph with ./horology setup). Skipped without them, as in CI. It checks the
 containers, not what the tools do: that is covered by the unit and integration tests.
 
-Covers docker-compose.yml and mcp-servers/document-graph/compose*.yaml.
+Covers docker-compose.yml and scripts/ops/local/compose*.yaml.
 """
 import json
 import subprocess
@@ -36,7 +36,8 @@ def _compose(*args: str, timeout: int = 120) -> subprocess.CompletedProcess:
 
 
 # The stack needs the real credentials in these (Git-ignored) files; CI runners have Docker but not them.
-ENV_FILES = (REPO_ROOT / ".env", REPO_ROOT / "mcp-servers" / "document-graph" / ".env")
+ENV_FILES = (REPO_ROOT / ".env", REPO_ROOT / "scripts" / "ops" / "local" / ".env")
+GRAPH = "horology-local-document-graph-1"
 
 requires_docker = pytest.mark.skipif(
     not _docker_available() or not all(path.is_file() for path in ENV_FILES),
@@ -54,8 +55,9 @@ def running_stack():
     inspected = subprocess.run(["docker", "network", "inspect", "horology_default"], capture_output=True, timeout=10)
     if inspected.returncode != 0:
         subprocess.run(["docker", "network", "create", "horology_default"], capture_output=True, timeout=10, check=True)
-    graph_files = ["-f", "mcp-servers/document-graph/compose.yaml", "-f", "mcp-servers/document-graph/compose.hermes-network.yaml"]
-    build = _compose(*graph_files, "build", timeout=300)
+    graph_files = ["-p", "horology-local", "--env-file", "scripts/ops/local/.env",
+                   "-f", "scripts/ops/local/compose.yaml", "-f", "scripts/ops/local/compose.hermes.yaml"]
+    build = _compose(*graph_files, "build", "migrate", "document-graph", timeout=300)
     if build.returncode != 0:
         pytest.fail(f"docker compose build failed:\n{build.stderr}")
 
@@ -64,7 +66,7 @@ def running_stack():
     if up.returncode != 0:
         pytest.fail(f"docker compose up failed:\n{up.stderr}")
 
-    graph_up = _compose(*graph_files, "up", "-d", timeout=120)
+    graph_up = _compose(*graph_files, "up", "-d", "--wait", "document-graph", timeout=120)
     if graph_up.returncode != 0:
         pytest.fail(f"document-graph compose up failed:\n{graph_up.stderr}")
 
@@ -103,7 +105,7 @@ def _container_inspect(name: str) -> dict:
 class TestContainersHealthy:
     @pytest.mark.parametrize(
         "container_name",
-        ["horology-hermes", "horology-document-graph-mcp"],
+        ["horology-hermes", GRAPH],
     )
     def test_container_is_running(self, running_stack, container_name):
         info = _container_inspect(container_name)
@@ -111,7 +113,7 @@ class TestContainersHealthy:
 
     @pytest.mark.parametrize(
         "container_name",
-        ["horology-hermes", "horology-document-graph-mcp"],
+        ["horology-hermes", GRAPH],
     )
     def test_container_is_not_privileged(self, running_stack, container_name):
         info = _container_inspect(container_name)
@@ -130,7 +132,7 @@ class TestMountIsolation:
         assert output["Type"] == "bind" and output["Source"].endswith("/hermes/hermes-output")
 
     @pytest.mark.parametrize(
-        "container_name", ["horology-document-graph-mcp"]
+        "container_name", [GRAPH]
     )
     def test_mcp_servers_have_no_host_mounts(self, running_stack, container_name):
         info = _container_inspect(container_name)
@@ -140,7 +142,7 @@ class TestMountIsolation:
 @requires_docker
 class TestNetworkIsolation:
     def test_document_graph_mcp_published_only_on_localhost(self, running_stack):
-        info = _container_inspect("horology-document-graph-mcp")
+        info = _container_inspect(GRAPH)
         bindings = info["HostConfig"]["PortBindings"]
         assert bindings == {"8765/tcp": [{"HostIp": "127.0.0.1", "HostPort": "8765"}]}
         response = httpx.post("http://127.0.0.1:8765/mcp", json={},

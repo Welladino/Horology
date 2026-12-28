@@ -16,7 +16,7 @@ For starting, stopping and rebuilding these containers alongside Hermes, see [`r
 Pattern established by both servers:
 
 1. `mcp-servers/<name>/` — `server.py` (the `mcp` Python SDK's `MCPServer`, `streamable-http` transport), `requirements.txt` with exact pins, a `Dockerfile` built from the repository root that installs `shared-runtime/`, and runs as a non-root user.
-2. Its own `compose.yaml` (own Compose project), publishing at most a `127.0.0.1` port, credentials only in its own private `.env`. An optional `compose.hermes-network.yaml` joins `horology_default` for Hermes.
+2. A service in `scripts/ops/local/compose.yaml`, publishing at most a `127.0.0.1` port, with credentials only in its own private settings file. Give it a profile if it's optional, and its Hermes name in `scripts/ops/local/compose.hermes.yaml`.
 3. Add the source folder to the root `.dockerignore` allowlist, and the image to `cloudbuild.yaml` and `scripts/ci/check_image.py`.
 4. Verify in isolation before connecting anything: reachable only where intended.
 5. Connect Hermes with `hermes mcp add <name> --url http://<service-name>:<port>/mcp` (add `-p <profile>`; connections are per profile).

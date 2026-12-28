@@ -22,7 +22,7 @@ The [setup runbook](setup.md) has every detail and recovery path; use it when a 
 - share a file or folder with anyone the person hasn't named;
 - change, clear or overwrite an existing Pipeline or register without asking;
 - install software on the computer without asking first;
-- print, read or copy `ops/local/.env` (the two commands named in [Add Google Cloud](#add-google-cloud) are the only exception), or ask for the database connection string in the chat. Both hold passwords. If the person pastes the string into the chat anyway, tell them to reset the password in Neon;
+- print, read or copy `scripts/ops/local/.env` (the two commands named in [Add Google Cloud](#add-google-cloud) are the only exception), or ask for the database connection string in the chat. Both hold passwords. If the person pastes the string into the chat anyway, tell them to reset the password in Neon;
 - delete a Neon project. It holds the person's records.
 
 ## Where are we?
@@ -128,7 +128,7 @@ The person asks for this with a prompt naming this section. It moves the documen
 1. **Check:** `./horology check` in `~/Horology` shows everything **Ready**, and the person has a Google Cloud project with billing and a budget alert. Tell them once that billing means it could cost money, and get a yes before creating anything.
 2. If `gcloud --version` fails, ask to install the [gcloud CLI](https://cloud.google.com/sdk/docs/install). **Their turn:** run `gcloud auth login`, or sign in when the browser opens. Ask for the project's ID and check it with `gcloud projects describe`. Pass `--project` on every command, because they may have other projects.
 3. Run its step 1. Then give them the exact redirect address for step 2. **Their turn:** create the Google sign-in.
-4. **Their turn:** paste an OpenRouter key into `ops/local/.env` beside `OPENROUTER_API_KEY`. Open the file for them; don't read it. Then you run the first two commands of step 3 exactly as written. They send two values from that file straight to the person's Secret Manager without showing them, and are the only commands that may read it. **Their turn:** run the next two in their own terminal, for the client ID and secret.
+4. **Their turn:** paste an OpenRouter key into `scripts/ops/local/.env` beside `OPENROUTER_API_KEY`. Open the file for them; don't read it. Then you run the first two commands of step 3 exactly as written. They send two values from that file straight to the person's Secret Manager without showing them, and are the only commands that may read it. **Their turn:** run the next two in their own terminal, for the client ID and secret.
 5. Run the rest of step 3, then steps 4 to 6. In step 5, both checks must match. If the second isn't `401`, delete the service at once.
 6. **Their turn:** share the files in step 7. Give them the service account's address to paste. Don't share anything yourself.
 7. **Their turn:** save the new address on the **MCP** page. Ask before changing the connections in step 8, then run the first sync and stop the local copy.
@@ -143,7 +143,7 @@ The person asks for this with a prompt naming this section. The gateway gives ag
 
 1. **Check:** their document graph runs in their own Google Cloud (`gcloud run services list --project=PROJECT_ID`). If not, do [Add Google Cloud](#add-google-cloud) first. Tell them a second service in the project could add to its cost, and get a yes.
 2. **Their turn:** add the redirect address in step 1 to their Google sign-in client.
-3. Run steps 2 to 4. Step 2 sends the login straight to Secret Manager without showing it. Don't read `ops/local/.env` any other way. Both checks in step 3 must match. If the second isn't `401`, delete the service at once.
+3. Run steps 2 to 4. Step 2 sends the login straight to Secret Manager without showing it. Don't read `scripts/ops/local/.env` any other way. Both checks in step 3 must match. If the second isn't `401`, delete the service at once.
 4. Ask which of Tavily and Firecrawl they want. Neither is fine. **Their turn:** save each key with step 5's first command in their own terminal. Never ask for a key in the chat. Then run the other two.
 5. **Their turn:** add the service on the **MCP** page, run its command and sign in.
 

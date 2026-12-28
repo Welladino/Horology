@@ -1,4 +1,4 @@
-# One-shot database migrations for the local stack (ops/local/compose.yaml).
+# One-shot database migrations for the local stack (scripts/ops/local/compose.yaml).
 # Versions match requirements-dev.txt; only what Alembic needs is installed.
 FROM python:3.12-slim
 
@@ -11,7 +11,7 @@ RUN pip install --no-cache-dir --upgrade pip==26.2.1 \
 
 COPY alembic.ini .
 COPY alembic ./alembic
-COPY ops/local/migrate.py .
+COPY scripts/ops/local/migrate.py .
 
 ENV PYTHONDONTWRITEBYTECODE=1
 USER 10001

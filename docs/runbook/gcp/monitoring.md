@@ -16,17 +16,17 @@ export HOROLOGY_GCP_PROJECT="your-project-id"
 
 ## Create the dashboard
 
-The dashboard depends on the two log-based metrics in `ops/gcp/monitoring/`. Create the metrics first, from the repository root:
+The dashboard depends on the two log-based metrics in `scripts/ops/gcp/monitoring/`. Create the metrics first, from the repository root:
 
 ```bash
-gcloud logging metrics create horology_tool_duration_ms --project="$HOROLOGY_GCP_PROJECT" --config-from-file=ops/gcp/monitoring/tool_duration_metric.yaml
-gcloud logging metrics create horology_tool_calls --project="$HOROLOGY_GCP_PROJECT" --config-from-file=ops/gcp/monitoring/tool_calls_metric.yaml
+gcloud logging metrics create horology_tool_duration_ms --project="$HOROLOGY_GCP_PROJECT" --config-from-file=scripts/ops/gcp/monitoring/tool_duration_metric.yaml
+gcloud logging metrics create horology_tool_calls --project="$HOROLOGY_GCP_PROJECT" --config-from-file=scripts/ops/gcp/monitoring/tool_calls_metric.yaml
 ```
 
 Then create the dashboard:
 
 ```bash
-gcloud monitoring dashboards create --project="$HOROLOGY_GCP_PROJECT" --config-from-file=ops/gcp/monitoring/dashboard.json
+gcloud monitoring dashboards create --project="$HOROLOGY_GCP_PROJECT" --config-from-file=scripts/ops/gcp/monitoring/dashboard.json
 ```
 
 Open **Monitoring → Dashboards** in the selected project and choose **Horology services**. The dashboard ID is created for that project, so a dashboard URL from another installation will not work.
@@ -46,7 +46,7 @@ The dashboard contains:
 
 "Tool time" is measured inside our code (`duration_ms` in the services' JSON logs). Request latency is what Cloud Run saw, including cold starts. The gap between the two is startup, sign-in checks and MCP overhead.
 
-The definitions are versioned in `ops/gcp/monitoring/`:
+The definitions are versioned in `scripts/ops/gcp/monitoring/`:
 
 - `tool_duration_metric.yaml`: the `horology_tool_duration_ms` distribution;
 - `tool_calls_metric.yaml`: the `horology_tool_calls` counter, with an `error_category` label;
@@ -126,9 +126,9 @@ trace="projects/YOUR_PROJECT_ID/traces/TRACE_ID" OR jsonPayload.trace_id="TRACE_
 
 Two SQL queries join each tool log to its Cloud Run request log by trace id:
 
-- `ops/gcp/monitoring/latency_calls.sql`: one row per tool call over the last 24 hours, with total server time, time in our code, the remainder, and a rule-based reason.
-- `ops/gcp/monitoring/latency_summary.sql`: per tool over 7 days, with call and error counts, typical and slow totals, and typical time in our code.
-- `ops/gcp/monitoring/graph_warnings.sql`: document-graph warnings and errors over 7 days, from the service and the sync job: failed rows and documents, topic placement, AI retries (`AI request retry 1 of 2 after timeout`), each with its safe error category. Only logs written after the 2026-10-15 JSON logging change appear.
+- `scripts/ops/gcp/monitoring/latency_calls.sql`: one row per tool call over the last 24 hours, with total server time, time in our code, the remainder, and a rule-based reason.
+- `scripts/ops/gcp/monitoring/latency_summary.sql`: per tool over 7 days, with call and error counts, typical and slow totals, and typical time in our code.
+- `scripts/ops/gcp/monitoring/graph_warnings.sql`: document-graph warnings and errors over 7 days, from the service and the sync job: failed rows and documents, topic placement, AI retries (`AI request retry 1 of 2 after timeout`), each with its safe error category. Only logs written after the 2026-10-15 JSON logging change appear.
 
 Paste one into **Logging → Log Analytics** in your project, run it, then optionally save it in your own console. Times are measured at the server, so they leave out the network leg between the caller and the Cloud Run region; the live check below measures that. Tool calls made before the trace-id release have no match and say so.
 
@@ -165,11 +165,11 @@ Add `--search` (one paid embedding) or `--sync` (starts the sheet sync job) to i
 After editing a metric definition, update it in your project:
 
 ```bash
-gcloud logging metrics update horology_tool_duration_ms --project="$HOROLOGY_GCP_PROJECT" --config-from-file=ops/gcp/monitoring/tool_duration_metric.yaml
+gcloud logging metrics update horology_tool_duration_ms --project="$HOROLOGY_GCP_PROJECT" --config-from-file=scripts/ops/gcp/monitoring/tool_duration_metric.yaml
 ```
 
 ```bash
-gcloud logging metrics update horology_tool_calls --project="$HOROLOGY_GCP_PROJECT" --config-from-file=ops/gcp/monitoring/tool_calls_metric.yaml
+gcloud logging metrics update horology_tool_calls --project="$HOROLOGY_GCP_PROJECT" --config-from-file=scripts/ops/gcp/monitoring/tool_calls_metric.yaml
 ```
 
 To update a dashboard, first find the ID belonging to your project:
@@ -178,7 +178,7 @@ To update a dashboard, first find the ID belonging to your project:
 gcloud monitoring dashboards list --project="$HOROLOGY_GCP_PROJECT" --filter='displayName="Horology services"'
 ```
 
-Dashboard updates use an etag to avoid overwriting someone else's change. Describe the dashboard, copy its current `etag` into a temporary copy of `ops/gcp/monitoring/dashboard.json`, and update using that temporary file:
+Dashboard updates use an etag to avoid overwriting someone else's change. Describe the dashboard, copy its current `etag` into a temporary copy of `scripts/ops/gcp/monitoring/dashboard.json`, and update using that temporary file:
 
 ```bash
 gcloud monitoring dashboards describe DASHBOARD_ID --project="$HOROLOGY_GCP_PROJECT"

@@ -2,29 +2,11 @@
 
 Running, testing and connecting the local document-graph container. What it does and its tools: [document-graph architecture](https://github.com/Welladino/Horology/blob/main/docs/architecture/mcp/document-graph.md). Cloud deployment: [`../gcp/mcp_deployment.md`](../gcp/mcp_deployment.md).
 
-The local copy has **no sign-in** and serves one workspace (`DOCUMENT_GRAPH_WORKSPACE`, set it in `.env`). Its tools write documents and make paid embedding calls, so it must stay bound to `127.0.0.1`.
-
-**Setting up for the first time?** Use `./horology setup`: [local install](../setup/local_install.md). This page covers the container that can join the Hermes network. Both use port 8765, so run one at a time or give one another port.
+The local copy has **no sign-in** and serves one workspace (`HOROLOGY_WORKSPACE` in `scripts/ops/local/.env`). Its tools write documents and make paid embedding calls, so it must stay bound to `127.0.0.1`.
 
 ## Running it
 
-It's its own Compose project, `horology-document-graph-mcp`, configured by the private `mcp-servers/document-graph/.env` (`DATABASE_URL_POOLED` with the `horology_graph` login, `OPENROUTER_API_KEY`). With Hermes connectivity (start Hermes first):
-
-```bash
-docker compose -f mcp-servers/document-graph/compose.yaml -f mcp-servers/document-graph/compose.hermes-network.yaml up -d --build
-```
-
-Without Hermes:
-
-```bash
-docker compose -f mcp-servers/document-graph/compose.yaml up -d --build
-```
-
-Logs:
-
-```bash
-docker compose -f mcp-servers/document-graph/compose.yaml logs document-graph-mcp
-```
+`./horology setup` creates and starts it: [local install](../setup/local_install.md). To let Hermes reach it, and for logs, stopping and rebuilding, see [run all local services](../docker/running_all_services.md).
 
 ## Checking it's reachable only where intended
 

@@ -1,0 +1,18 @@
+# Added to compose.yaml by `./horology setup` when HOROLOGY_HERMES=yes in scripts/ops/local/.env.
+# Joins the MCP services to Hermes's Docker network, under the names its profiles use.
+services:
+  document-graph:
+    networks:
+      default:
+      hermes:
+        aliases: [document-graph-mcp]
+  gateway:
+    networks:
+      default:
+      hermes:
+        aliases: [horology-mcp-gateway]
+
+networks:
+  hermes:
+    external: true
+    name: horology_default

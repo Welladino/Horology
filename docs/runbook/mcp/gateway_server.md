@@ -2,7 +2,7 @@
 
 The gateway exposes fixed, policy-controlled Tavily, Firecrawl/Alexandria and private Pages publishing tools. It never receives a general provider API or SQL operation. Architecture and current tool boundaries: [Gateway](../../architecture/mcp/gateway.md).
 
-This page is the gateway-specific setup and troubleshooting guide. Use [Run all local services](../docker/running_all_services.md) for the normal three-project start/stop sequence; return here when creating gateway credentials, changing policy, applying its database migration or running its smoke test.
+This page covers the gateway's own settings and troubleshooting. It runs in the same Compose project as the document graph, and only starts when you ask for it. For stopping, logs and the rest, see [run all local services](../docker/running_all_services.md).
 
 ## First-time setup
 
@@ -20,30 +20,21 @@ The initializer creates ignored files and refuses to overwrite them:
 
 Fill the runtime values in `.env.local`. Use the dedicated `horology_gateway` Neon pooled connection for `GATEWAY_DATABASE_URL`; provider keys belong here, not in policy JSON or the root `.env`. `publish_synthesis` needs Google sign-in, so it works only from [a gateway in your cloud](../gcp/own_gateway.md) with [Cloudflare Pages](../gcp/cloudflare_pages.md) set up.
 
-Apply database migrations with the owner `DATABASE_URL`, not the gateway runtime login:
-
-```bash
-.venv/bin/alembic upgrade head
-```
+You also need `scripts/ops/local/.env`, because starting the gateway first creates its database tables: run [`./horology setup`](../setup/local_install.md) once.
 
 ## Start
 
-With Hermes already running:
+Paste this once per terminal, from the repository root. Without Hermes, leave out `-f scripts/ops/local/compose.hermes.yaml`:
 
 ```bash
-docker compose \
-  -f mcp-servers/mcp-gateway/compose.yaml \
-  -f mcp-servers/mcp-gateway/compose.hermes-network.yaml \
-  up -d --build
+services() { docker compose -p horology-local --env-file scripts/ops/local/.env -f scripts/ops/local/compose.yaml -f scripts/ops/local/compose.hermes.yaml "$@"; }
 ```
-
-Without Hermes:
 
 ```bash
-docker compose -f mcp-servers/mcp-gateway/compose.yaml up -d --build
+services up -d --build gateway
 ```
 
-The host endpoint is `http://127.0.0.1:8767/mcp`. Keep the loopback binding: local clients use a bearer credential and do not have the cloud Google sign-in boundary.
+The address is `http://127.0.0.1:8767/mcp`. Keep it on `127.0.0.1`: local clients use a bearer credential and do not have the cloud's Google sign-in.
 
 ## Add it to your workspace
 
@@ -57,8 +48,8 @@ Expected result: a cloud address shows **Online**. An address saved on the page 
 ## Verify
 
 ```bash
-docker compose -f mcp-servers/mcp-gateway/compose.yaml ps
-docker compose -f mcp-servers/mcp-gateway/compose.yaml logs --tail=100 gateway
+services ps gateway
+services logs --tail=100 gateway
 ```
 
 Run the existing-client smoke check, which calls status and does not spend provider credits:
@@ -70,16 +61,16 @@ Run the existing-client smoke check, which calls status and does not spend provi
 ## Stop
 
 ```bash
-docker compose -f mcp-servers/mcp-gateway/compose.yaml -f mcp-servers/mcp-gateway/compose.hermes-network.yaml down
+services stop gateway
 ```
 
-If it was started without the Hermes overlay, use only the base file for `down`.
+`./horology stop` also stops it, together with the document graph.
 
 ## Safety notes
 
 - Never use a Postgres owner login for the gateway.
 - A `policy.local.json` made before 28 December 2026 may still name `supabase_` tools. They no longer exist. Remove them from `access.tools`, or `gateway_status` keeps listing them.
-- Policy changes require a rebuild. Cloud uses the policy baked into the deployed image; local Compose mounts `policy.local.json`.
+- Policy changes require a rebuild. Cloud uses the policy baked into the deployed image; the local one mounts `policy.local.json`.
 - Tavily and Firecrawl quotas are shared across clients. Failed or ambiguous calls retain their reservations.
 - A local or cloud credential does not automatically authorize Pages publishing; that operation also checks the workspace project and Cloudflare Access configuration.
 - Cloud deployment, OAuth and secrets are covered by the [deployment runbook](../gcp/mcp_deployment.md).

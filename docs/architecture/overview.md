@@ -86,6 +86,6 @@ Agents never receive general database or provider credentials. Sheets and Drive 
 | `shared-runtime/` | Common database, OAuth, settings, logging and safe errors |
 | `alembic/` | Database schema and least-privilege roles |
 | `cloudbuild.yaml`, `.github/workflows/` | CI and release gates |
-| `ops/gcp/` | IAM, monitoring and cleanup configuration |
+| `scripts/ops/` | Running Horology: local Docker setup, computer runner, Hermes, Google Cloud, access and skill packaging |
 
 Standing pages describe current behavior. Dated reasoning lives in [planning documents](../planning/planning_documents.md), and commands belong in the [runbooks](../runbook/).

@@ -16,10 +16,10 @@ const NEON = 'postgresql://owner:ownersecret@ep-cool-sun-123.us-east-2.aws.neon.
 function computer(t, over = {}) {
   const root = mkdtempSync(join(tmpdir(), 'horology-setup-'))
   t.after(() => rmSync(root, {recursive: true, force: true}))
-  mkdirSync(join(root, 'ops/local'), {recursive: true})
-  copyFileSync(join(REPO, 'ops/local/.env.example'), join(root, 'ops/local/.env.example'))
+  mkdirSync(join(root, 'scripts/ops/local'), {recursive: true})
+  copyFileSync(join(REPO, 'scripts/ops/local/.env.example'), join(root, 'scripts/ops/local/.env.example'))
   const pc = {
-    root, calls: [], text: '', programs: ['git', 'python3', 'docker', 'claude', 'codex'], node: 22, answer: null, fail: null, logs: '', file: join(root, 'ops/local/.env'),
+    root, calls: [], text: '', programs: ['git', 'python3', 'docker', 'claude', 'codex'], node: 22, answer: null, fail: null, logs: '', file: join(root, 'scripts/ops/local/.env'),
     say: text => { pc.text += text + '\n' },
     ask: async () => pc.answer,
     python: () => pc.find('python3'),
@@ -65,6 +65,25 @@ test('setup asks for the Neon address first, then does the rest, and a rerun kee
   const before = readFileSync(pc.file, 'utf8')
   assert.equal(await pc.go('setup'), 0)
   assert.equal(readFileSync(pc.file, 'utf8'), before)
+})
+
+test('Hermes on this computer is joined only when the settings say so', async t => {
+  const pc = computer(t)
+  await pc.go('setup'); pc.paste(NEON)
+  await pc.go('setup')
+  assert.ok(!pc.calls.some(call => /compose\.hermes|docker network/.test(call)))
+
+  writeFileSync(pc.file, writeSettings(readFileSync(pc.file, 'utf8'), {HOROLOGY_HERMES: 'yes'}))
+  pc.fail = /network inspect/ // Hermes has not been set up yet
+  assert.equal(await pc.go('setup'), 0)
+  const network = pc.calls.indexOf('docker network create horology_default')
+  const up = pc.calls.findIndex(call => /compose\.yaml -f \S+compose\.hermes\.yaml up -d/.test(call))
+  assert.ok(network >= 0 && up > network)
+  pc.fail = null
+  await pc.go('setup')
+  assert.ok(!pc.calls.some(call => /network create/.test(call)))
+  await pc.go('stop')
+  assert.match(pc.calls.at(-1), /compose\.hermes\.yaml --profile gateway stop$/)
 })
 
 test('the graph gets its own login on the pooled host', () => {
