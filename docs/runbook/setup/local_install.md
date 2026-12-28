@@ -4,7 +4,7 @@
 
 ## What you get, and what needs the cloud
 
-| | On your computer | [Your own Google Cloud](../gcp/mcp_deployment.md) |
+| | On your computer | [Your own Google Cloud](../gcp/own_cloud.md) |
 | --- | --- | --- |
 | Record runs, reserve IDs, check register changes, look back on past runs | Yes | Yes |
 | Save and search notes agents write | Yes, with an OpenRouter key | Yes |
@@ -100,7 +100,7 @@ This removes the containers and leaves the data in Neon. Remove the connections 
 | Neon did not accept it, or could not sign in to the database | Copy the connection string from Neon again, with its password shown, and run `./horology database` |
 | The database already has a `horology_graph` login with another password | You used this Neon project before. Put the old `GRAPH_DB_PASSWORD` in `ops/local/.env`, or create a new Neon project |
 | The port is in use | Stop the other program, such as an older Horology container, or change `HOROLOGY_GRAPH_PORT` |
-| An agent says `needs_cloud` | Importing Drive documents and building topics need [your own Google Cloud](../gcp/mcp_deployment.md) |
+| An agent says `needs_cloud` | Importing Drive documents and building topics need [your own Google Cloud](../gcp/own_cloud.md) |
 | The skills were not installed | Install Python 3 and run setup again |
 
 To read the log:

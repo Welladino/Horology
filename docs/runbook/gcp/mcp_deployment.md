@@ -1,5 +1,7 @@
 # Deploy the MCP services to Cloud Run
 
+For maintainers: how the project's own copy is released. To run your own, use [run the document graph in your own Google Cloud](own_cloud.md).
+
 How the pieces fit: [Cloud architecture](https://github.com/Welladino/Horology/blob/main/docs/architecture/cloud/cloud-infrastructure.md) and [MCP services](https://github.com/Welladino/Horology/blob/main/docs/architecture/mcp/mcp-services.md). Building images: [Cloud Build](cloud_build.md). Profiles, post-deploy checks and build lookups: [operator access and checks](operator_checks.md). Why things are set up this way: the [notes index](https://github.com/Welladino/Horology/blob/main/docs/planning/notes/index/HOROLOGY_NOTES_INDEX.md).
 
 Project `horology-dev`, region `us-central1`, registry `us-central1-docker.pkg.dev/horology-dev/mcp-servers`. Pass `--project` and `--region` on every command.
@@ -23,7 +25,7 @@ Both services: 1 CPU, 512 MiB, concurrency 4, at most 1 instance, minimum 0, req
 | `document-graph` (runs as `document-graph@`) | `DATABASE_URL_POOLED` = `horology-graph-db:2`, `OPENROUTER_API_KEY` = `horology-graph-openrouter:2`, `GOOGLE_OAUTH_CLIENT_ID` / `_SECRET` = `horology-graph-google-client-id:1` / `-secret:1` | `DOCUMENT_GRAPH_OAUTH_ENABLED=true`, `DOCUMENT_GRAPH_PUBLIC_URL`, `GRAPH_SYNC_JOB`. Who may connect, and to which workspaces, is in the [users tables](../mcp/access.md). |
 | `document-graph-sync` job (runs as `document-graph-sync@`) | `DATABASE_URL_POOLED` = `horology-graph-db:2`, `OPENROUTER_API_KEY` = `horology-graph-openrouter:2` | `GRAPH_SYNC_JOB`; command `python -m graph_sync`, 60-minute task limit, no retries. Each workspace's spreadsheets come from the `workspaces` table. |
 
-Both services share one Google OAuth client, so one Audience test-user list covers both. Its redirect URIs are `https://mcp-gateway-366292507424.us-central1.run.app/auth/google/callback` and `https://document-graph-366292507424.us-central1.run.app/auth/google/callback`.
+Both services share one Google OAuth client, so one Audience test-user list covers both. Its redirect URIs are `https://YOUR_GATEWAY_HOST/auth/google/callback` and `https://YOUR_DOCUMENT_GRAPH_HOST/auth/google/callback`.
 
 Never put secret values in tracked files, command arguments or logs. Each runtime identity reads only its own secrets.
 

@@ -38,16 +38,9 @@ footer a:hover{color:#fff}
 .doc.wide{width:100%}
 .su{padding:0 var(--pad) 120px}
 .ag-box{position:relative;border:1px solid var(--line2);border-radius:14px;background:#0b0b0d;padding:8px}
-.ag-toggle{position:absolute;opacity:0;pointer-events:none}
 .ag-line{display:flex;align-items:flex-start;gap:8px}
 .ag-line code{flex:1;min-width:0;padding:11px 12px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13.5px;line-height:1.6;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ag-toggle:checked~.ag-line code{white-space:normal;overflow-wrap:anywhere}
 .ag-line .b{flex:none;min-height:42px;padding:0 18px;font-size:14px;border:0;cursor:pointer;font-family:inherit}
-.ag-more{display:block;padding:2px 12px 6px;color:var(--muted);font-size:13px;cursor:pointer;width:max-content}
-.ag-more:hover{color:var(--ink)}
-.ag-hide,.ag-toggle:checked~.ag-more .ag-show{display:none}
-.ag-toggle:checked~.ag-more .ag-hide{display:inline}
-.ag-toggle:focus-visible~.ag-more{outline:2px solid var(--lav);outline-offset:2px;border-radius:6px}
 
 .su-intro{padding:clamp(48px,9vh,96px) 0 clamp(28px,5vh,44px);max-width:900px}
 .su-intro h1{margin:14px 0 18px;font-size:clamp(44px,6.4vw,92px);line-height:1.03;font-weight:800;letter-spacing:-.04em}
@@ -58,12 +51,9 @@ footer a:hover{color:#fff}
 .doc.sp{padding-bottom:0}
 .sp>.sp-tags{list-style:none;margin:22px 0 32px;padding:0;display:flex;flex-wrap:wrap;gap:8px}
 .sp .ag-box{max-width:none}
-.sp .sp-flow{max-width:none}
 .sp .sp-b b{font-size:clamp(19px,1.8vw,23px)}
 .sp-tags li{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border:1px solid var(--line2);border-radius:999px;background:var(--card);color:var(--body);font-size:13.5px;font-weight:600}
 .sp-tags i{font-style:normal;font-size:13px}
-.sp-flow{margin-top:clamp(56px,8vh,88px);max-width:900px}
-.sp-flow>h2{margin:0;font-size:clamp(26px,2.6vw,34px);letter-spacing:-.025em}
 .sp-rows{position:relative;list-style:none;margin:22px 0 0;padding:0;border-top:1px solid var(--line)}
 .sp-rows::before{content:'';position:absolute;left:21px;top:48px;bottom:48px;width:2px;background:rgba(242,242,245,.7)}
 .sp-rows>li{position:relative;display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:clamp(16px,3vw,32px);align-items:center;padding:clamp(20px,3.4vh,30px) 0;border-bottom:1px solid var(--line)}
@@ -76,11 +66,8 @@ footer a:hover{color:#fff}
 .sp-rows .is-you .sp-who{border-color:#6b5a2a;color:#f0d27a;background:#2a2414}
 .sp-rows .is-both .sp-n{background:linear-gradient(135deg,#2b2745 50%,#2a2414 50%);border-color:#8a7a5a;color:var(--ink)}
 .sp-rows .is-both .sp-who{border-color:#8a7a5a;color:var(--ink)}
-.sp-rows .is-end .sp-n{background:#1f3a28;border-color:#3b6547;color:#a6e3b4}
-.sp-rows .is-end .sp-who{border-color:#3b6547;color:#a6e3b4}
-.sp-guide{margin:22px 0 0}.sp-guide a{color:var(--ink);font-weight:700;text-decoration:none}.sp-guide a:hover{color:var(--lav)}
 .sp-more{margin-top:clamp(72px,10vh,110px);padding-top:30px;border-top:1px solid var(--line)}
-.sp-more .k{margin:0 0 16px}
+.su section>.k{margin:0 0 16px}
 .scs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:8px}
 .sc{position:relative;display:grid;gap:10px;align-content:start;min-height:236px;padding:22px 24px;border:1px solid var(--line2);border-radius:22px;background:var(--card);color:var(--ink);text-decoration:none;transition:border-color .2s,transform .2s}
 .sc:hover{border-color:var(--lav);transform:translateY(-2px)}
@@ -216,7 +203,7 @@ footer a:hover{color:#fff}
 .tm-many .tm{padding:8px 12px;border-color:#4d4675;background:#1d1b2b}
 .tm-many .tm b{font-size:13px;font-weight:600}
 .tm-reach .tm{flex:1;min-width:180px;border-color:#3b6547;background:#16281d;text-align:left}
-/* The setup guide's two parts: the prompt pages' rows, which open to instructions beside a drawing */
+/* A setup guide's page: rows that open to instructions beside a drawing */
 .doc.gp{width:min(calc(1080px + 2 * var(--pad)),100%);padding-bottom:130px}
 .gp #steps{margin-top:clamp(48px,7vh,72px)}
 .gp #steps,.gp-stuck h2{font-size:clamp(26px,2.6vw,34px);letter-spacing:-.025em}

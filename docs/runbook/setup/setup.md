@@ -1,17 +1,17 @@
 # Set up Horology
 
-How to get your own Horology workspace: your own registers, folders and script, with Claude or Codex agents working in it. Part 1 is in the browser and takes about 10 minutes. Part 2 is on your computer and takes about 30.
+How to get your own Horology workspace: your own registers, folders and script, with Claude or Codex agents working in it. Getting your workspace happens in the browser and takes about 10 minutes. Connecting your agent happens on your computer and takes about 30.
 
-The [setup page on the site](https://horology.horology-1e6.workers.dev/setup/) shows the same steps with drawings, and is the easiest way through. In part 2 your agent follows [agent setup](agent_setup.md). This runbook has the detail, the by-hand options and the recovery steps. New to Horology? Read [How Horology works](how-horology-works.md) first, and [the skills](skills.md) for what you can ask the agents; the technical detail is in the [architecture overview](https://github.com/Welladino/Horology/blob/main/docs/architecture/overview.md).
+The [setup page on the site](https://horology.horology-1e6.workers.dev/setup/) shows the same steps with drawings, and is the easiest way through. When you connect your agent, it follows [agent setup](agent_setup.md). This runbook has the detail, the by-hand options and the recovery steps. New to Horology? Read [How Horology works](how-horology-works.md) first, and [the skills](skills.md) for what you can ask the agents; the technical detail is in the [architecture overview](https://github.com/Welladino/Horology/blob/main/docs/architecture/overview.md).
 
 ```mermaid
 flowchart TB
-  subgraph g1["Part 1, in the browser"]
+  subgraph g1["Get your workspace, in the browser"]
     s1["<b>1. Copy and publish the Pipeline</b><br/>The copy brings its script.<br/>Deploy it, allow access, sign in"]
     s2["<b>2. Create my workspace</b><br/>Copies the registers and templates,<br/>links them, turns on the triggers"]
     s3["<b>3. Add your folders</b><br/>One domain per area of work"]
   end
-  subgraph g2["Part 2, on your computer"]
+  subgraph g2["Connect your agent, on your computer"]
     s5["<b>4. Document graph and skills</b><br/>./horology database, then ./horology setup"]
     s6["<b>5. Connect Google</b><br/>Drive and Sheets in Claude or Codex"]
   end
@@ -24,7 +24,7 @@ flowchart TB
 ## What you need
 
 - A Google account. Use a browser window signed in to only that account, because Google's script pages often open the wrong one of two.
-- A Mac or Windows computer with Claude Code, Codex or both, for part 2. Linux works too.
+- A Mac or Windows computer with Claude Code, Codex or both, to connect your agent. Linux works too.
 - Git, Node.js 22 or later, Python 3 and Docker Desktop. `./horology check` shows which are missing.
 - A free [Neon](https://console.neon.tech) account, for the document graph's database.
 
@@ -42,7 +42,7 @@ You copy one Sheet, the starter Pipeline. Its script comes with it, and creates 
 
 The registers start empty. Decision and Document IDs start at 1, and the Pipeline's first item is ID 1. The Pipeline's Locations tab holds three example domains so you can see how rows fit together: `Software (Example)` with the product `My app (Example)`, `E-commerce (Example)` with the shop `My shop (Example)`, and `Newsletter (Example)` with no businesses, its folders straight under the root. The dropdowns offer only these until step 3.
 
-1. On [part 1 of the setup guide](https://horology.horology-1e6.workers.dev/setup/get-your-workspace/), press **Copy the Pipeline**, then **Make a copy**. If the page has no link yet, ask whoever invited you and choose **File → Make a copy**.
+1. On [Get your workspace](https://horology.horology-1e6.workers.dev/setup/get-your-workspace/), press **Copy the Pipeline**, then **Make a copy**. If the page has no link yet, ask whoever invited you and choose **File → Make a copy**.
 2. In your copy, choose **Extensions → Apps Script**, then **Deploy → New deployment**. The type is **Web app**, **Execute as** is **Me** and **Who has access** is **Anyone**. Press **Deploy**. Anyone can reach the address, but it only answers you (see [site bridge](../subscription-agents/site_bridge.md)).
 3. Press **Authorize access** and choose your account. Google says the app isn't verified, because it is your own copy. Press **Advanced**, then the **Go to** link, and allow everything it lists. Without all of it, the triggers or the sign-in fail later.
 4. Reload the Pipeline and choose **Extensions → Horology → Open Horology workspace**. Its button opens the workspace on the site with your address filled in. Sign in once with Google.
@@ -197,12 +197,12 @@ Agents reach two MCP services, and you run your own copies:
 | Document graph | Yes, for Pipeline runs | Claims and records each run. In your own Google Cloud, it also searches your Drive documents |
 | Gateway | No, add it when you want it | Capped web search and page reading, and publishing private pages |
 
-Start on your own computer. Agents on that computer (Claude Code, Codex and Hermes) can use the services straight away. Agents in the cloud can't reach your computer, and a local document graph doesn't read your Drive documents. For either, move to [your own Google Cloud](../gcp/mcp_deployment.md) later. It can use the same Neon database.
+Start on your own computer. Agents on that computer (Claude Code, Codex and Hermes) can use the services straight away. Agents in the cloud can't reach your computer, and a local document graph doesn't read your Drive documents. For either, move to [your own Google Cloud](../gcp/own_cloud.md) later. It can use the same Neon database.
 
 1. From your copy of this repository, run `./horology database`, then `./horology setup` ([details](local_install.md)). They save your Neon connection string, start the document graph and install the skills. It listens on `http://127.0.0.1:8765/mcp`, only on your computer, and has no sign-in. Never open the port to your network.
 2. Open the workspace's **MCP** page. On Document graph, select **Use http://127.0.0.1:8765/mcp**. For a service in your cloud, paste its `https://…/mcp` address and select **Save**.
 3. Copy the Claude Code or Codex command the page shows and run it in Terminal.
-4. In your cloud, share your files with the sync's service account and run it once: [add a workspace](../gcp/mcp_deployment.md#add-a-workspace).
+4. In your cloud, share your files with the sync's service account and run it once: [share your files with the sync](../gcp/own_cloud.md#7-share-your-files-with-the-sync).
 5. Optional: [the gateway](../mcp/gateway_server.md), at `http://127.0.0.1:8767/mcp`.
 
 Expected result: the MCP page shows the document graph as **On your computer**, and **Connect your agent** on the Set up page is done. A service in your cloud shows **Online** or **Offline**. Google can't reach your computer, so the page can't check a local service itself; a connected computer reports whether it reaches the document graph.

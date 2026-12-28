@@ -38,5 +38,31 @@ export const visuals = {
     win('Horology · MCP', `<b class="mk-h">Document graph</b><p>Running it on this computer?</p><p>${hit('Use http://127.0.0.1:8765/mcp', 2)}</p>`),
   first: () => win('Horology · Pipeline', `<div class="mk-row">${btn('New item', {main: true, n: 1})}</div>
 <div class="mk-group is-hit">${field('Agent type', 'Claude Code')}${field('Agent status', 'Ready')}${pin(2)}</div>`) +
-    win('Claude Code or Codex', `<p class="mk-say">run the Ready items${pin(3)}</p>`)
+    win('Claude Code or Codex', `<p class="mk-say">run the Ready items${pin(3)}</p>`),
+  runner: () => win('Claude Code or Codex', `<p class="mk-say">Connect this computer to my Horology workspace…${pin(1)}</p>`) +
+    win('accounts.google.com', `<b class="mk-h">Sign in to clasp</b>${lines(3)}<div class="mk-btns">${btn('Cancel')}${btn('Allow', {main: true, n: 2})}</div>`),
+  computer: () => win('Horology · Computers', `<b class="mk-h">Connect a computer</b><div class="mk-group is-hit">${field('Computer name', 'My laptop')}${field('Horology folder', '~/Horology')}${pin(1)}</div><div class="mk-btns is-left">${btn('Create connection command', {main: true, n: 2})}</div>`),
+  runs: () => terminal(`<p>$ (the command you copied)${pin(1)}</p><p class="is-ok">Runner connected. Waiting for runs…${pin(2)}</p>`),
+  agents: () => win('Horology · Computers', `<b class="mk-h">My laptop</b><div class="mk-list"><span>Claude Code <em class="is-ok">Use</em>${pin(1)}</span><span>Codex <em class="is-ok">Use</em></span></div><div class="mk-list"><span class="is-hit">Local runs <em class="is-ok">On</em>${pin(2)}</span></div>`),
+  hermes: () => win('Claude Code or Codex', `<p class="mk-say">Add Hermes to my Horology setup…${pin(2)}</p>
+<div class="mk-list"><span>Docker <em class="is-ok">Running</em></span><span>This computer <em class="is-ok">Connected</em>${pin(1)}</span><span>Settings files <em class="is-ok">Created</em></span></div>`),
+  keys: () => win('Settings file', `${field('Key', '••••••••••••', 1)}${field('Key', '••••••••••••')}`) + win('Claude Code or Codex', `<p class="mk-say">The keys are in.${pin(2)}</p>`),
+  hermesready: () => win('Claude Code or Codex', `<div class="mk-list"><span>Coordinator <em class="is-ok">Running</em>${pin(1)}</span><span>Operator <em class="is-ok">Running</em></span><span>Explorer <em class="is-ok">Running</em></span></div>`) +
+    win('Horology · Computers', `<div class="mk-list"><span class="is-hit">Hermes <em class="is-ok">Ready</em>${pin(2)}</span></div>`),
+  gcproject: () => win('console.cloud.google.com', `<div class="mk-row is-split"><b class="mk-h">Select a project</b>${btn('New project', {main: true, n: 1})}</div>${field('Project name', 'Horology')}`) +
+    win('Billing', `<div class="mk-list"><span>Billing account <em class="is-ok">Linked</em>${pin(2)}</span><span>Budgets &amp; alerts <em class="is-ok">1 budget</em>${pin(3)}</span></div>`),
+  gcprompt: () => win('Claude Code or Codex', `<p class="mk-say">Move my Horology document graph to my own Google Cloud…${pin(1)}</p>`) +
+    win('accounts.google.com', `<b class="mk-h">Sign in to Google Cloud SDK</b>${lines(3)}<div class="mk-btns">${btn('Cancel')}${btn('Allow', {main: true, n: 2})}</div>`),
+  gcsignin: () => win('Google Auth Platform · Audience', `${field('User type', 'External · Testing', 1)}${field('Test users', 'you@example.com', 2)}`) +
+    win('Google Auth Platform · Clients', `${field('Application type', 'Web application')}${field('Authorized redirect URI', 'https://document-graph-….run.app/auth/google/callback', 3)}<div class="mk-group is-hit">${field('Client ID', '…apps.googleusercontent.com')}${field('Client secret', '••••••••')}${pin(4)}</div>`),
+  gckeys: () => win('openrouter.ai', `<b class="mk-h">API keys</b><div class="mk-btns is-left">${btn('Create key', {main: true, n: 1})}</div>`) +
+    win('Settings file', field('OPENROUTER_API_KEY', '••••••••••••', 2)) + terminal(`<p>Paste the client ID</p><p>Paste the client secret${pin(3)}</p>`),
+  gcbuild: () => win('Claude Code or Codex', `<p class="mk-say">The keys are saved.${pin(1)}</p><div class="mk-list"><span>Service <em class="is-ok">Running</em></span><span>Without signing in <em class="is-ok">Refused</em>${pin(2)}</span></div><p>https://document-graph-….run.app/mcp</p>`),
+  gcshare: () => win('Drive · Share', `<div class="mk-list"><span>Document Index <em>Editor</em>${pin(1)}</span><span>Pipeline <em>Viewer</em>${pin(2)}</span><span>Decision Register <em>Viewer</em></span><span>📁 Research <em>Viewer</em></span></div>`) +
+    win('Horology · MCP', `<b class="mk-h">Document graph</b>${field('Address', 'https://document-graph-….run.app/mcp', 3)}<div class="mk-btns">${btn('Save', {main: true})}</div>`) +
+    win('Claude Code or Codex', `<div class="mk-list"><span>horology-document-graph <em class="is-ok">Connected</em>${pin(4)}</span></div>`),
+  update: () => win('Horology', `<div class="mk-row">${btn('↑ Update', {main: true, n: 1})}${btn('Set up')}</div>`) + win('Claude Code or Codex', `<p class="mk-say">Update my Horology workspace…${pin(2)}</p>`),
+  script: () => win('accounts.google.com', `<b class="mk-h">Sign in to clasp</b>${lines(3)}<div class="mk-btns">${btn('Cancel')}${btn('Allow', {main: true, n: 1})}</div>`) +
+    win('script.google.com/home/usersettings', `<div class="mk-list"><span class="is-hit">Google Apps Script API <em class="is-ok">On</em>${pin(2)}</span></div>`) + win('Project Settings', field('Script ID', '1AbC…xyz', 3)),
+  sheets: () => win('Horology · Set up', `<div class="mk-row is-split"><b class="mk-h">Check your Sheets</b>${btn('Check now', {main: true, n: 1})}</div><div class="mk-list"><span>Pipeline · Goals: Owner</span></div><div class="mk-btns is-left">${btn('Add missing', {main: true, n: 2})}</div>`)
 }

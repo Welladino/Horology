@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {existsSync, mkdtempSync, readFileSync, rmSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {join} from 'node:path'
-import {AGENT_GUIDE, REF, generate, readGuide, readPosts, readSetup, render, slugify, topBar} from '../pages.mjs'
+import {AGENT_GUIDE, REF, generate, readGuide, readPosts, render, slugify, topBar} from '../pages.mjs'
 
 const out = mkdtempSync(join(tmpdir(), 'horology-pages-')) + '/'
 const {files} = generate(out)
@@ -89,34 +89,18 @@ test('the agent guide covers the whole setup, from git clone to updating, and ev
   assert.match(all['index.html'].replace('<!--site-foot-->', ''), /href="\/setup\/"/)
 })
 
-test('the setup page has a card for each prompt, and each prompt has its own page with the prompt and what happens', () => {
-  const {layers} = readSetup(), setup = files['setup/index.html']
-  const guide = readFileSync(new URL('../../' + AGENT_GUIDE, import.meta.url), 'utf8')
-  assert.ok(layers.length >= 2)
-  for (const layer of layers) {
-    assert.ok(setup.includes('href="/setup/' + layer.id + '/"'), layer.id + ': a card on /setup/')
-    const html = files['setup/' + layer.id + '/index.html']
-    assert.ok(html, layer.id + ': its page')
-    assert.ok(html.includes('data-copy="' + layer.id + '-prompt"'), layer.id + ': copy button')
-    assert.equal((html.match(/<li class="is-/g) || []).length, layer.flow.length, layer.id + ': one row per step')
-    assert.ok(!html.slice(html.indexOf('sp-more')).includes('href="/setup/' + layer.id + '/"'), layer.id + ': not listed among the other prompts')
-    assert.ok(layer.prompt.includes(AGENT_GUIDE), layer.id + ': the prompt names the agent guide')
-    assert.equal(layer.flow.at(-1).who, 'end', layer.id + ': the flow ends with its result')
-    const section = layer.prompt.match(/"([^"]+)" section/)
-    if (section) assert.ok(guide.includes('\n## ' + section[1] + '\n'), layer.id + ': the guide has a section ' + section[1])
-  }
-})
-
 test('the setup guide: a page for each part, a row that opens for each step, and copy buttons that find their text', () => {
   const {meta, parts} = readGuide(), hub = files['setup/index.html']
-  assert.equal(parts.length, 2)
+  const agentGuide = readFileSync(new URL('../../' + AGENT_GUIDE, import.meta.url), 'utf8')
+  assert.deepEqual(parts.slice(0, 2).map(p => p.id), ['get-your-workspace', 'connect-your-agent'])
+  assert.ok(hub.indexOf('/setup/connect-your-agent/"') < hub.indexOf('id="add-later"') && hub.indexOf('id="add-later"') < hub.indexOf('/setup/' + parts[2].id + '/"'), 'the main two come first')
   for (const [i, part] of parts.entries()) {
     const html = files['setup/' + part.id + '/index.html']
     assert.ok(hub.includes('href="/setup/' + part.id + '/"'), part.id + ': a card on /setup/')
-    assert.ok(part.where && part.time && part.intro && part.expect.length, part.id)
+    assert.ok(part.label && part.where && part.time && part.intro && part.expect.length, part.id)
     assert.ok(part.stuck?.steps.length, part.id + ': its own questions')
     assert.deepEqual([...html.matchAll(/class="sp-n" aria-hidden="true">(\d+)</g)].map(m => Number(m[1])), part.steps.map((_, n) => n + 1))
-    assert.ok(html.includes(parts[i + 1] ? 'class="go-setup" href="/setup/' + parts[i + 1].id + '/"' : 'class="go-setup" href="/setup/#after-setup"'), part.id + ': the way on')
+    assert.ok(html.includes(i === 0 ? 'class="go-setup" href="/setup/' + parts[1].id + '/"' : 'class="go-setup" href="/setup/#add-later"'), part.id + ': the way on')
     for (const step of part.steps) {
       assert.ok(step.todo.length && step.time && step.visual && step.who && step.short, step.title)
       const block = html.slice(html.indexOf('<details id="' + step.id + '"')).split('</details>')[0]
@@ -125,9 +109,14 @@ test('the setup guide: a page for each part, a row that opens for each step, and
     for (const [, id] of html.matchAll(/data-copy="([^"]+)"/g)) assert.ok(ids(html).has(id), id)
     assert.equal(ids(html).size, [...html.matchAll(/ id="/g)].length, part.id + ': no id twice')
   }
-  assert.equal(new Set(parts.flatMap(p => p.steps.map(s => s.id))).size, parts.flatMap(p => p.steps).length, 'step ids are unique')
-  const prompt = parts.flatMap(p => p.steps).flatMap(s => s.extras).find(e => e.kind === 'prompt').text
-  assert.ok(prompt.includes('https://github.com/Welladino/Horology') && prompt.includes(AGENT_GUIDE))
+  for (const part of parts.slice(1)) {
+    const prompts = part.steps.flatMap(s => s.extras).filter(e => e.kind === 'prompt').map(e => e.text)
+    assert.equal(prompts.length, 1, part.id + ': one prompt')
+    assert.ok(prompts[0].includes(AGENT_GUIDE), part.id + ': the prompt names the agent guide')
+    const section = prompts[0].match(/"([^"]+)" section/)
+    assert.equal(!!section, part !== parts[1], part.id)
+    if (section) assert.ok(agentGuide.includes('\n## ' + section[1] + '\n'), part.id + ': the guide has a section ' + section[1])
+  }
   assert.ok(existsSync(new URL('../../' + AGENT_GUIDE, import.meta.url)))
   assert.ok(hub.includes('href="https://github.com/Welladino/Horology/blob/' + REF + '/' + AGENT_GUIDE + '"'))
   assert.ok(existsSync(new URL('../public/copy.js', import.meta.url)))

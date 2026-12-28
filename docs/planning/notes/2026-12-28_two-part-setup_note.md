@@ -18,6 +18,8 @@
 - **The site's `/setup/` is the one guide, with a page for each part.** Steps are rows that open, marked as your turn, your agent's or together. It doesn't track progress, because it can't see the reader's Sheets. The workspace's Set up page does.
 - **The workspace's Set up page is not a second checklist.** It shows the three results it can check in the Sheets (your files, your folders, your agent's address), in the guide's style, each with a button to where it is done and a **Check** button. Repairs appear only when needed. It stays because the site can't see anyone's Sheets.
 - **Updating is a prompt too.** A script one release behind puts **Update** in the top bar, in place of the old banner. Its prompt works for someone with no clone, because clasp is connected during the first update. A script two behind still gets the full page, with the same steps.
+- **Every guide has one format.** The optional guides open step by step with drawings, like the main two. Cards are grouped as **Start here** and **Add later, if you want** instead of being numbered parts. `content/setup.md` is gone.
+- **Google Cloud has a guide.** It puts only the document graph in the owner's project, reusing the local install's database and login. The commands follow the maintainers' deployment, but no one has run the whole route in a new project.
 - **Windows is supported** through `horology.cmd` and one shared way of finding programs (`scripts/setup/programs.mjs`).
 
 ## Rationale

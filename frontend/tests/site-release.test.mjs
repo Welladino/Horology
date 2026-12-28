@@ -26,7 +26,7 @@ test('the script and the site carry the release in release.json', () => {
 })
 
 test('the update prompt is the same in the workspace, the site and the agent runbook', () => {
-  for (const file of ['../content/setup.md', '../../docs/runbook/setup/agent_setup.md']) {
+  for (const file of ['../content/setup-guide.md', '../../docs/runbook/setup/agent_setup.md']) {
     const text = readFileSync(new URL(file, import.meta.url), 'utf8')
     assert.ok(text.includes(UPDATE_PROMPT), file)
     assert.match(text, /^## Updating$|^# Keep it up to date$/m)

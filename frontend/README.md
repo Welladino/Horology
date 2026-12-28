@@ -21,7 +21,7 @@ An explicit request creates one queued ticket per item in Script Properties unde
 
 ## Set up
 
-The Set up page (`#setup`, `src/views/Setup.vue`) opens from the **Set up** button in the top bar, which shows a progress ring and the count of steps done. It shows the three steps the workspace can check (your files, your folders, your agent), in the style of the setup guide, each with a button to where it is done and a **Check** button. Fixes such as removing the example rows appear only when needed. It calls `getSetupStatus`, `copySetupFiles`, `removeSetupExamples`, `updateSetupDropdowns`, `getSheetCheck` and `addMissingSheetParts`; the top bar calls `getSetupProgress`. The guide is on the site's `/setup/` pages (`content/setup-guide.md` and `content/setup.md`), and explanations are in the blog.
+The Set up page (`#setup`, `src/views/Setup.vue`) opens from the **Set up** button in the top bar, which shows a progress ring and the count of steps done. It shows the three steps the workspace can check (your files, your folders, your agent), in the style of the setup guide, each with a button to where it is done and a **Check** button. Fixes such as removing the example rows appear only when needed. It calls `getSetupStatus`, `copySetupFiles`, `removeSetupExamples`, `updateSetupDropdowns`, `getSheetCheck` and `addMissingSheetParts`; the top bar calls `getSetupProgress`. The guide is on the site's `/setup/` pages (`content/setup-guide.md` and `content/setup-guide.md`), and explanations are in the blog.
 
 ## Knowledge and shared UI
 

@@ -1,10 +1,11 @@
 ---
 title: Set up your own Horology
-description: Get your workspace in the browser, then let your agent set up your computer. Every step, with what Google shows you along the way.
+description: Get your workspace in the browser, then let your agent set up your computer. Every step, with what you'll see along the way.
 starter: https://docs.google.com/spreadsheets/d/19ciRikNHLVL4mnOaK3UB_xranGwebFTRYyD-0NSpXFo/copy
 ---
 
 # Get your workspace
+Label: Do this first
 Where: In your browser
 Time: About 10 minutes
 Expect: 🌐 | In your browser | Nothing to install.
@@ -93,6 +94,7 @@ Press **Create my workspace** again. It copies only what's left. If the same fil
 Nothing is lost. Open your Pipeline Sheet and carry on from the step you were on.
 
 # Connect your agent
+Label: Then this
 Where: On your computer
 Time: About 30 minutes
 Expect: 💻 | A Mac or Windows computer | With Claude Code or Codex.
@@ -173,3 +175,240 @@ Skills load when a session starts. Close the session and start a new one. If the
 
 ## I closed everything halfway
 Nothing is lost. Paste the prompt again and your agent works out what's already done.
+
+# Run agents on your computer
+Label: Optional
+Where: On your computer
+Time: About 10 minutes
+Expect: 🐍 | Needs Python 3 | Your agent checks it.
+Expect: 🔒 | It only reaches out | Nothing on the internet can connect in to your computer.
+Intro: Press **Request run** in the workspace, even from your phone, and this computer starts the agent.
+
+## Prepare this computer
+Who: both
+Short: Your agent sets up Python and signs in to your workspace's script.
+Visual: runner
+Time: 3 minutes
+1. Open Claude Code or Codex, paste this and send it.
+2. If your browser opens, sign in with your workspace's Google account and press **Allow**.
+
+Prompt: Connect this computer to my Horology workspace so I can start runs from it. Follow the "Run agents on this computer" section of docs/runbook/setup/agent_setup.md in ~/Horology, one step at a time, and stop whenever you need me.
+
+## Create a connection command
+Who: you
+Short: Name this computer in the workspace and copy its command.
+Visual: computer
+Time: 2 minutes
+1. In Horology, open **Computers**. Enter a name for this computer and **~/Horology** as the Horology folder.
+2. Press **Create connection command**, then **Copy command**.
+
+Link: Open Computers | /app/#computers
+
+Note: The command works once, for 10 minutes. If it runs out, create another.
+
+## Start the runner
+Who: you
+Short: Paste the command into Terminal and leave it open.
+Visual: runs
+Time: 2 minutes
+1. Open a **new** Terminal window and paste the command. Leave that window open.
+2. Wait for **Runner connected. Waiting for runs…** Within a minute, Computers shows it as **Connected**.
+
+Note: Start it yourself instead of asking your agent. It has to keep running after your agent's session ends.
+
+## Choose its agents
+Who: you
+Short: Pick which agents may start here, then turn it on.
+Visual: agents
+Time: 2 minutes
+1. On **Computers**, press **Use** beside each agent it found, then **Save**.
+2. Turn on the **Local runs** switch.
+
+Done: Request run on a Ready item now starts it on this computer.
+
+# If you get stuck
+
+## I restarted my computer
+The runner stops with its Terminal window. On **Computers**, open this computer and use **Command to restart the runner**.
+
+## It never says connected
+The command may have run out. Create a new one and paste it into a new Terminal window.
+
+# Add Hermes
+Label: Optional
+Where: On your computer
+Time: About 30 minutes
+Expect: 🐳 | Needs Docker Desktop | And this computer connected first.
+Expect: 🔑 | Your own keys | You add them yourself. Your agent tells you which, but never types them.
+Intro: Horology's own agents, running in Docker on your computer. There are three, each limited to its own kind of work.
+
+## Prepare Hermes
+Who: both
+Short: Your agent checks Docker and creates the settings files.
+Visual: hermes
+Time: 10 minutes
+1. [Run agents on your computer](/setup/run-agents-on-your-computer/) first, if you haven't. Hermes starts through it.
+2. Open Claude Code or Codex, paste this and send it.
+
+Prompt: Add Hermes to my Horology setup. Follow the "Add Hermes" section of docs/runbook/setup/agent_setup.md in ~/Horology, one step at a time, and stop whenever you need me.
+
+## Add your keys
+Who: you
+Short: Fill in the keys each agent needs, in the files it opens for you.
+Visual: keys
+Time: 10 minutes
+1. Your agent opens each settings file and names the keys it needs. Paste them in and save.
+2. Tell your agent the keys are in.
+
+Warn: Keys go in the files, never in the chat with your agent.
+
+## Let your agent start it
+Who: both
+Short: It builds the three agents and checks them.
+Visual: hermesready
+Time: 10 minutes
+1. Your agent builds and starts Coordinator, Operator and Explorer. The first time is the slowest.
+2. In Horology, open **Computers** and check that Hermes shows as **Ready**.
+
+Link: Open Computers | /app/#computers
+
+Done: Hermes can take Ready items from your Pipeline.
+
+# If you get stuck
+
+## Hermes isn't ready
+Open Docker Desktop and check that it's running. Then ask your agent to run the Add Hermes steps again. Your keys stay as they are.
+
+# Add Google Cloud
+Label: Optional
+Where: In your browser and on your computer
+Time: About an hour
+Expect: 💳 | Needs a payment card | Google asks for one. One person's use is usually small, but it isn't guaranteed to be free.
+Expect: 🗄 | Your records stay | It uses the same Neon database.
+Expect: 🔒 | Only people you add | Everyone signs in with Google.
+Intro: Put your document graph in your own Google Cloud. Agents in the cloud can then reach it, and it can search your Drive documents.
+
+## Create a Google Cloud project
+Who: you
+Short: A project of your own, with billing and a budget alert.
+Visual: gcproject
+Time: 10 minutes
+1. In the Google Cloud console, open the project picker and press **New project**. Name it Horology.
+2. Open **Billing** and link a billing account.
+3. In **Budgets & alerts**, create a budget, so Google emails you before a cost surprises you.
+
+Link: Open Google Cloud | https://console.cloud.google.com
+
+## Paste the prompt
+Who: both
+Short: Your agent prepares the project and tells you what it needs.
+Visual: gcprompt
+Time: 10 minutes
+1. Open Claude Code or Codex, paste this and send it.
+2. When your browser opens, sign in to Google as the project's owner.
+
+Prompt: Move my Horology document graph to my own Google Cloud. Pull the latest code in ~/Horology, then follow the "Add Google Cloud" section of docs/runbook/setup/agent_setup.md in it, one step at a time. Stop whenever you need me, and before anything that costs money.
+
+## Create the Google sign-in
+Who: you
+Short: It lets your service check who is connecting.
+Visual: gcsignin
+Time: 10 minutes
+1. In **Google Auth Platform**, press **Get started**. Choose **External** and leave it in **Testing**.
+2. Under **Audience**, add your own email as a test user.
+3. Under **Clients**, create a **Web application** client. Paste the redirect address your agent gives you.
+4. Keep the client ID and client secret on screen for the next step.
+
+Link: Open Google Auth Platform | https://console.cloud.google.com/auth/overview
+
+## Save your keys
+Who: you
+Short: They go straight into your project's Secret Manager.
+Visual: gckeys
+Time: 5 minutes
+1. Create a key at [openrouter.ai](https://openrouter.ai/keys) and add some credit. It pays for reading and searching your documents.
+2. Open the settings file your agent names, paste the key beside **OPENROUTER_API_KEY** and save.
+3. Run the two commands your agent gives you in your own terminal. Paste the client ID, then the client secret. Both stay hidden.
+
+Warn: Don't paste any of these into the chat with your agent.
+
+## Let your agent build it
+Who: both
+Short: It builds the service, starts it and checks the sign-in.
+Visual: gcbuild
+Time: 15 minutes
+1. Tell your agent the keys are saved. It builds and starts the service.
+2. It checks that the address refuses anyone who hasn't signed in, then gives you the address.
+
+## Share your files and connect
+Who: you
+Short: Choose what it may read, then switch your agents over.
+Visual: gcshare
+Time: 10 minutes
+1. In Drive, share your Document Index with the address your agent gives you, as **Editor**.
+2. Share the Pipeline, the Decision Register and each folder you want searched as **Viewer**.
+3. In Horology, open **MCP**, paste the new address and press **Save**.
+4. Start a new session, connect with the command on that page and sign in with Google.
+
+Link: Open MCP | /app/#mcp
+
+Done: Your agents can search your documents, from this computer or the cloud.
+
+# If you get stuck
+
+## Google says redirect_uri_mismatch
+The redirect address in your client must match exactly. Copy it from your agent again and save the client.
+
+## Google says access is blocked
+Add your email as a test user under **Audience** in Google Auth Platform.
+
+## I want to go back
+Ask your agent to move the document graph back to this computer. Your records are in Neon, so nothing is lost. It can then remove the cloud copy, so it stops costing anything.
+
+# Keep it up to date
+Label: When you see Update
+Where: On your computer
+Time: About 5 minutes
+Expect: 🔗 | Nothing moves | Your address, sign-in and Sheets stay the same.
+Expect: ⏳ | Longer the first time | Your agent connects to your script once.
+Intro: When **Update** appears in the workspace's top bar, your agent can bring everything up to date.
+
+## Paste the prompt
+Who: both
+Short: Your agent gets the new release and installs what it needs.
+Visual: update
+Time: 2 minutes
+1. In the workspace, press **Update** and copy the prompt, or copy it here.
+2. Open Claude Code or Codex, paste it and send it.
+
+Prompt: Update my Horology workspace. If ~/Horology does not exist, clone https://github.com/Welladino/Horology there. Then follow the "Updating" section of docs/runbook/setup/agent_setup.md in it, one step at a time, and stop whenever you need me.
+
+## Connect your script
+Who: you
+Short: The first time only. It lets your agent send the new code.
+Visual: script
+Time: 3 minutes
+1. When your browser opens, sign in with your workspace's Google account and press **Allow**.
+2. Open Apps Script's settings and turn on **Google Apps Script API**.
+3. In your Pipeline, choose **Extensions**, then **Apps Script**. Open **Project Settings** and copy the **Script ID** into the chat.
+
+Link: Open Apps Script settings | https://script.google.com/home/usersettings
+
+Note: The Script ID isn't a secret. Your agent remembers it, so later updates skip this step.
+
+## Check your Sheets
+Who: you
+Short: A release may need a new tab or column.
+Visual: sheets
+Time: 1 minute
+1. Reload the workspace and open **Set up**. Under **Check your Sheets**, press **Check now**.
+2. If it lists anything, press **Add missing**. It only adds, and never moves or deletes.
+
+Link: Open Set up | /app/#setup
+
+Done: You're up to date, and Update is gone from the top bar.
+
+# If you get stuck
+
+## Update is still there
+Reload the page. If it stays, ask your agent whether the last command finished, and to run the Updating steps again.

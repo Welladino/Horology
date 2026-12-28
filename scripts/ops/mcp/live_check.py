@@ -9,10 +9,10 @@ timing, then lines up each call with the services' own Cloud Run and tool logs.
     .venv/bin/python scripts/ops/mcp/live_check.py --sync     # + start the sheet sync job
 
 Results print as a table and append to reports/live-checks.jsonl (git-ignored).
-Log matching uses `gcloud --configuration=horology-view` (read-only). On another
-machine, create it with `gcloud auth login` and
+The services' addresses and the log matching come from
+`gcloud --configuration=horology-view` (read-only). On another machine, create it with `gcloud auth login` and
 `gcloud config configurations create horology-view --account=EMAIL --project=horology-dev`;
-without it the calls still run and only the tool-side columns stay empty.
+without it the check can't start.
 """
 import argparse
 import asyncio
@@ -40,8 +40,8 @@ REPORT = ROOT / "reports" / "live-checks.jsonl"
 PROJECT, REGION = "horology-dev", "us-central1"
 CALLBACK_PORT = 8976
 SERVICES = {
-    "mcp-gateway": {"url": "https://mcp-gateway-366292507424.us-central1.run.app/mcp", "scope": "gateway"},
-    "document-graph": {"url": "https://document-graph-366292507424.us-central1.run.app/mcp", "scope": "graph"},
+    "mcp-gateway": {"scope": "gateway"},
+    "document-graph": {"scope": "graph"},
 }
 
 
@@ -110,6 +110,18 @@ async def wait_for_callback():
     if result.get("error") or not result.get("code"):
         raise RuntimeError(f"Sign-in did not complete: {result.get('error') or 'no code returned'}")
     return AuthorizationCodeResult(code=result["code"], state=result["state"])
+
+
+def service_url(name):
+    """The service's MCP address, from the public address in its own Cloud Run settings."""
+    try:
+        out = subprocess.run(  # nosec B603 B607: fixed gcloud command as an argument list, no shell; gcloud is found on PATH by design
+            ["gcloud", "--configuration=horology-view", "run", "services", "describe", name, f"--project={PROJECT}",
+             f"--region={REGION}", "--format=json"], capture_output=True, text=True, check=True)
+    except (FileNotFoundError, subprocess.CalledProcessError):
+        sys.exit(f"Could not read the address of {name}. Sign in with: gcloud --configuration=horology-view auth login")
+    env = json.loads(out.stdout)["spec"]["template"]["spec"]["containers"][0]["env"]
+    return next(e["value"] for e in env if e["name"].endswith("_PUBLIC_URL")).rstrip("/") + "/mcp"
 
 
 def auth_for(name):
@@ -208,6 +220,8 @@ async def main():
     parser.add_argument("--search", action="store_true", help="also call search_documents (one paid embedding)")
     parser.add_argument("--sync", action="store_true", help="also start the Document Index sync job")
     args = parser.parse_args()
+    for name, spec in SERVICES.items():
+        spec["url"] = service_url(name)
     since = now_iso()
     gateway = [("gateway_status (1st)", "gateway_status", {}), ("gateway_status (2nd)", "gateway_status", {}),
                ("supabase_list_schema (1st)", "supabase_list_schema", {"schema": "public"}),

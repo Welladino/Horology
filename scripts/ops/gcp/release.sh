@@ -18,7 +18,6 @@ PROJECT="horology-dev"
 REGION="us-central1"
 REPOSITORY="mcp-servers"
 REGISTRY="${REGION}-docker.pkg.dev/${PROJECT}/${REPOSITORY}"
-SERVICE_URL_SUFFIX="366292507424.${REGION}.run.app"
 DEPLOY_CONFIG="horology"
 ADMIN_CONFIG="horology-admin"
 SYNC_JOB="document-graph-sync"
@@ -254,9 +253,27 @@ expect_status() {
   fi
 }
 
+# Prints a service's public address, which it carries in its own settings.
+service_url() {
+  if [[ "${DRY_RUN}" == 1 ]]; then
+    printf 'https://%s.example\n' "$1"
+    return 0
+  fi
+  gcloud --configuration="${DEPLOY_CONFIG}" run services describe "$1" --project="${PROJECT}" \
+    --region="${REGION}" --format=json | python3 -c '
+import json, sys
+env = json.load(sys.stdin)["spec"]["template"]["spec"]["containers"][0]["env"]
+print(next(e["value"] for e in env if e["name"].endswith("_PUBLIC_URL")).rstrip("/"))
+'
+}
+
 verify() {
-  local svc="$1" base="https://$1-${SERVICE_URL_SUFFIX}"
+  local svc="$1" base
   step "Check ${svc}"
+  if ! base="$(service_url "${svc}")"; then
+    note "  FAIL couldn't read the address of ${svc}"
+    return 1
+  fi
   expect_status 200 "OAuth discovery" "${base}/.well-known/oauth-authorization-server" \
     && expect_status 401 "anonymous MCP" -X POST "${base}/mcp" -H 'Content-Type: application/json' -d '{}'
 }

@@ -82,7 +82,7 @@ const steps=computed(()=>{
     {key:'folders',title:'Add an area you work on',done:done.folders===true,who:'Your turn',...foldersNext.value},
     {key:'mcp',title:'Connect your agent',done:done.mcp===true,who:'Together',
       ...(data.value.mcp?.url?{line:'Agents record their runs at '+data.value.mcp.url+'.'}
-        :{line:'Part 2 of the guide. Your agent sets up your computer, then you save its address on the MCP page.',button:'Open part 2',href:'/setup/connect-your-agent/',more:'Open MCP',moreRun:()=>emit('navigate','MCP')})}]
+        :{line:'The guide walks you through it. Your agent sets up your computer, then you save its address on the MCP page.',button:'Open the guide',href:'/setup/connect-your-agent/',more:'Open MCP',moreRun:()=>emit('navigate','MCP')})}]
 })
 // A script before this check doesn't report triggers, so nothing is offered that it lacks.
 const triggersOff=computed(()=>data.value?.triggers===false&&data.value?.progress?.steps?.files===true)

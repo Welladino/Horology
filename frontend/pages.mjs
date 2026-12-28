@@ -1,7 +1,6 @@
 // The site's reading pages, written as plain HTML when Vite starts or builds (runbook: docs/runbook/setup/landing_page.md).
 //   /blog/      content/blog/*.md: how Horology works, written for the site
-//   /setup/     content/setup-guide.md: a card for each of the guide's two parts, which have a page each (drawings: setup-visuals.mjs)
-//   /setup/…/   content/setup.md: the prompts for after setup
+//   /setup/     content/setup-guide.md: a card for each guide, which has a page of its own (drawings: setup-visuals.mjs)
 //   /privacy/   content/privacy.md
 // These are written for people trying Horology; the detailed runbooks stay in docs/runbook/ on GitHub, and the setup
 // page links to them. When a setup step changes, update content/setup-guide.md with its runbook. The pages load no app code: only landing.css and the fonts. Generated files are ignored by Git.
@@ -148,48 +147,11 @@ ${setUpRow}
 </div>`})
 }
 
-// The prompts for after setup: content/setup.md, a stack of prompts to paste into Claude Code or Codex. Each "# " section is one
-// prompt: Lede: and Short: say what it's for, Prompt: is the text, Expect: lines are "icon | bold | rest", and
-// "- who | title | line" items (who: agent, you, both or end) say what happens, in order.
-// Each points the agent at a section of the agent guide.
-const WHO = {agent: 'Your agent', you: 'Your turn', both: 'Together', end: 'Done'}
-export function readSetup(file = FRONT + 'content/setup.md') {
-  const {meta, body} = frontMatter(readFileSync(file, 'utf8'))
-  const layers = body.split(/^# /m).slice(1).map(chunk => {
-    const lines = chunk.split('\n'), title = lines.shift().trim()
-    const layer = {title, id: slugify(title), expect: [], flow: []}
-    for (const line of lines) {
-      const key = line.match(/^(Lede|Short|Prompt): (.+)$/)
-      if (key) layer[key[1].toLowerCase()] = key[2].trim()
-      else if (line.startsWith('Expect: ')) layer.expect.push(line.slice(8).split(' | ').map(t => t.trim()))
-      else if (line.startsWith('- ')) {
-        const [who, step, text] = line.slice(2).split(' | ').map(t => t.trim())
-        if (!WHO[who]) throw Error('setup.md: "' + title + '": unknown who "' + who + '"')
-        layer.flow.push({who, step, text})
-      }
-    }
-    if (!layer.prompt || !layer.flow.length) throw Error('setup.md: "' + title + '" needs Prompt: and at least one step')
-    return layer
-  })
-  return {meta, layers}
-}
-
-// The setup index: a card for each prompt, with how its steps split between your agent and you.
-const minutes = layer => (layer.expect.find(e => e[0] === '⏱') || [])[1] || ''
-const steps = layer => layer.flow.filter(f => f.who !== 'end')
-function setupCard(layer) {
-  const all = steps(layer), share = who => all.filter(f => f.who === who).length
-  const parts = [share('agent') && share('agent') + ' by your agent', share('both') && share('both') + ' together', share('you') && share('you') + ' by you'].filter(Boolean).join(' · ')
-  return `<a class="sc" href="/setup/${layer.id}/">
-<b class="sc-t">${escape(layer.title)}</b>
-<span class="sc-why">${escape(layer.short || '')}</span>
-<span class="sc-viz"><span class="sc-bar" aria-hidden="true">${all.map(f => `<i class="is-${f.who}"></i>`).join('')}</span><span>${all.length} steps · ${escape(parts)}${minutes(layer) ? ' · ' + escape(minutes(layer).replace(/\.$/, '').toLowerCase()) : ''}</span></span>
-<span class="sc-go" aria-hidden="true">→</span>
-</a>`
-}
+const WHO = {agent: 'Your agent', you: 'Your turn', both: 'Together'}
 
 // The guide: content/setup-guide.md. "# " starts a part, which gets its own page, and "## " a step: a row that opens.
-// A part has Where:, Time:, Intro: and Expect: lines. A step has Who: and Short: for its row, Time: and Visual:.
+// A part has Label:, Where:, Time:, Intro: and Expect:
+// lines. The first two parts are the setup everyone does, and the rest are cards under Add later. A step has Who: and Short: for its row, Time: and Visual:.
 // Numbered lines are the step's instructions, and the drawing's markers use the same numbers. Button: starter is the
 // copy button, Link: "label | address" a button, Prompt: a prompt to copy, Command: "name | command", and Note:, Warn:
 // and Done: are boxes. A section without Where: holds questions that open, on the page of the part before it.
@@ -201,7 +163,7 @@ export function readGuide(file = FRONT + 'content/setup-guide.md') {
     const [head, ...steps] = chunk.split(/^## /m), lines = head.split('\n'), title = lines.shift().trim()
     const key = name => (lines.find(l => l.startsWith(name + ': ')) || '').slice(name.length + 2).trim()
     const expect = lines.filter(l => l.startsWith('Expect: ')).map(l => l.slice(8).split(' | ').map(t => t.trim()))
-    return {title, id: slugify(title), where: key('Where'), time: key('Time'), intro: key('Intro'), expect, steps: steps.map(readStep), stuck: null}
+    return {title, id: slugify(title), label: key('Label'), where: key('Where'), time: key('Time'), intro: key('Intro'), expect, steps: steps.map(readStep), stuck: null}
   })
   parts.forEach((part, i) => { if (!part.where) parts[i - 1].stuck = part })
   return {meta, parts: parts.filter(part => part.where)}
@@ -255,35 +217,36 @@ ${step.extras.map((e, i) => guideExtra(e, step, i, starter)).join('\n')}
 
 const tags = expect => `<ul class="sp-tags" aria-label="What to expect">${expect.map(([icon, bold, rest]) => `<li title="${escape(rest || '')}"><i aria-hidden="true">${icon}</i>${escape(bold.replace(/\.$/, ''))}</li>`).join('')}</ul>`
 
-// /setup/: a card for each part, then the prompts for after setup.
-function partCard(part, i) {
+// /setup/: the two guides everyone needs, then the ones to add later.
+const MAIN = 2
+function partCard(part) {
   return `<a class="sc" href="/setup/${part.id}/">
-<span class="sc-n">Part ${i + 1}</span>
+<span class="sc-n">${escape(part.label)}</span>
 <b class="sc-t">${escape(part.title)}</b>
 <span class="sc-why">${inline(part.intro)}</span>
-<span class="sc-viz"><span class="sc-bar" aria-hidden="true">${part.steps.map(s => `<i class="is-${s.who}"></i>`).join('')}</span><span>${part.steps.length} steps · ${escape(part.where.toLowerCase())} · ${escape(part.time.toLowerCase())}</span></span>
+<span class="sc-viz"><span class="sc-bar" aria-hidden="true">${part.steps.map(s => `<i class="is-${s.who}"></i>`).join('')}</span><span>${part.steps.length} steps · ${escape(part.time.toLowerCase())}</span></span>
 <span class="sc-go" aria-hidden="true">→</span>
 </a>`
 }
 function setupPage() {
-  const {meta, parts} = readGuide(), {layers} = readSetup()
+  const {meta, parts} = readGuide()
   return page({title: meta.title, description: meta.description, section: 'setup', body: `<div class="su">
-<header class="su-intro"><h1>Set up <em>your own.</em></h1><p>Two parts. You get your workspace in the browser first, then your agent sets up your computer. You can stop after the first and carry on another day.</p></header>
-<nav class="scs" aria-label="Parts">
-${parts.map(partCard).join('\n')}
-</nav>
-<section class="sp-more" id="after-setup"><h2 class="k">After setup</h2><nav class="scs" aria-label="Prompts for after setup">
-${layers.map(setupCard).join('\n')}
+<header class="su-intro"><h1>Set up <em>your own.</em></h1><p>Two guides get you going. You get your workspace in the browser first, then your agent sets up your computer. You can stop after the first and carry on another day.</p></header>
+<section id="start-here"><h2 class="k">Start here</h2><nav class="scs" aria-label="Start here">
+${parts.slice(0, MAIN).map(partCard).join('\n')}
 </nav></section>
-<p class="su-fine">Want to see exactly what your agent follows? Read <a href="${GUIDE_URL}">its instructions</a>. The runbooks on GitHub cover every option, including <a href="${repoFile('docs/runbook/setup/setup.md')}">setup</a>, <a href="${repoFile('docs/runbook/subscription-agents/local_runner.md')}">the computer runner</a> and <a href="${repoFile('docs/runbook/docker/hermes_setup.md')}">Hermes</a>.</p>
+<section class="sp-more" id="add-later"><h2 class="k">Add later, if you want</h2><nav class="scs" aria-label="Add later">
+${parts.slice(MAIN).map(partCard).join('\n')}
+</nav></section>
+<p class="su-fine">Want to see exactly what your agent follows? Read <a href="${GUIDE_URL}">its instructions</a>. The runbooks on GitHub cover every option, including <a href="${repoFile('docs/runbook/setup/setup.md')}">setup</a>, <a href="${repoFile('docs/runbook/subscription-agents/local_runner.md')}">the computer runner</a>, <a href="${repoFile('docs/runbook/docker/hermes_setup.md')}">Hermes</a> and <a href="${repoFile('docs/runbook/gcp/own_cloud.md')}">Google Cloud</a>.</p>
 </div>`})
 }
 
-// One part's page: what to expect, its steps as rows joined by a line, questions, then the way on.
+// One guide's page: what to expect, its steps as rows joined by a line, questions, then the way on.
 function setupPartPage(part, i, parts, starter) {
-  const next = parts[i + 1]
-  return page({title: part.title, description: part.intro, section: 'setup', scripts: ['/copy.js'], body: `<div class="w doc sp gp">
-<p class="crumbs"><a href="/setup/">Set up</a> · Part ${i + 1} of ${parts.length}</p>
+  const next = i + 1 < MAIN ? parts[i + 1] : null
+  return page({title: part.title, description: part.intro.replace(/\*\*/g, ''), section: 'setup', scripts: ['/copy.js'], body: `<div class="w doc sp gp">
+<p class="crumbs"><a href="/setup/">Set up</a> · ${escape(part.label)}</p>
 <h1>${escape(part.title)}</h1>
 <p class="lede">${inline(part.intro)}</p>
 ${tags([['⏱', part.time], ...part.expect])}
@@ -295,34 +258,7 @@ ${part.steps.map((step, n) => guideStep(step, n + 1, starter)).join('\n')}
 </section>
 ${part.stuck ? `<section class="gp-stuck" id="${part.stuck.id}"><h2>${escape(part.stuck.title)}</h2>
 ${part.stuck.steps.map(q => `<details id="${q.id}"><summary>${escape(q.title)}</summary><p>${inline(q.text.trim())}</p></details>`).join('\n')}</section>` : ''}
-<a class="go-setup" href="${next ? '/setup/' + next.id + '/' : '/setup/#after-setup'}"><span><span class="k">${next ? 'Next, part ' + (i + 2) : 'What next'}</span><b>${next ? escape(next.title) : 'More your agent can do'}</b></span><span class="row-go" aria-hidden="true">→</span></a>
-</div>`})
-}
-
-// One prompt's page: a hero, the prompt to copy, what to expect, then what happens as rows joined by a line.
-function setupLayerPage(layer, all) {
-  const id = layer.id, section = layer.prompt.match(/"([^"]+)" section/)
-  const guide = GUIDE_URL + (section ? '#' + slugify(section[1]) : '')
-  const others = all.filter(l => l !== layer)
-  return page({title: layer.title, description: layer.short || layer.lede || layer.title, section: 'setup', scripts: ['/copy.js'], body: `<div class="w doc sp">
-<h1>${escape(layer.title)}</h1>
-<p class="lede">${escape(layer.lede || layer.short || '')}</p>
-${layer.expect.length ? tags(layer.expect) : ''}
-<div class="ag-box">
-<input type="checkbox" id="${id}-all" class="ag-toggle">
-<div class="ag-line"><code id="${id}-prompt">${escape(layer.prompt)}</code><button type="button" class="b b1" data-copy="${id}-prompt">Copy</button></div>
-<label for="${id}-all" class="ag-more"><span class="ag-show">Show the whole prompt</span><span class="ag-hide">Show less</span></label>
-</div>
-<section class="sp-flow" aria-labelledby="${id}-what">
-<h2 id="${id}-what">What happens</h2>
-<ol class="sp-rows">
-${layer.flow.map((f, n) => `<li class="is-${f.who}"><span class="sp-n" aria-hidden="true">${f.who === 'end' ? '✓' : String(n + 1).padStart(2, '0')}</span><span class="sp-b"><b>${escape(f.step)}</b><span>${escape(f.text)}</span></span><span class="sp-who">${WHO[f.who]}</span></li>`).join('\n')}
-</ol>
-<p class="sp-guide"><a href="${guide}">Every step your agent follows, and what it never does →</a></p>
-</section>
-</div>
-<div class="su">
-<nav class="sp-more" aria-label="Other setup prompts"><p class="k">Other prompts</p><div class="scs is-small">${others.map(setupCard).join('\n')}</div></nav>
+<a class="go-setup" href="${next ? '/setup/' + next.id + '/' : '/setup/#add-later'}"><span><span class="k">${next ? escape(next.label) : 'What next'}</span><b>${next ? escape(next.title) : 'See what else you can add'}</b></span><span class="row-go" aria-hidden="true">→</span></a>
 </div>`})
 }
 
@@ -348,8 +284,6 @@ export function generate(out = FRONT) {
   write('setup/index.html', setupPage())
   const guide = readGuide()
   guide.parts.forEach((part, i) => write('setup/' + part.id + '/index.html', setupPartPage(part, i, guide.parts, guide.meta.starter)))
-  const {layers} = readSetup()
-  for (const layer of layers) write('setup/' + layer.id + '/index.html', setupLayerPage(layer, layers))
   write('privacy/index.html', privacyPage())
   const inputs = Object.fromEntries(Object.keys(files).map(path => [path.replace(/\/index\.html$/, '').replace(/\//g, '-'), out + path]))
   return {inputs, files}

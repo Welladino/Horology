@@ -5,7 +5,7 @@
 
 ## Context
 
-The [Agent Register MCP tab](https://docs.google.com/spreadsheets/d/1BBZNwuGodU6JlrCk-09L7aZ2BqOBED6Vir0vpDMiJoo/edit#gid=687144154) proposed 23 access rows across Firecrawl/Alexandria, Drive, Supabase, Tavily, GitHub and future DataForSEO. Personal plugin approval settings are not a reliable boundary for which tools and resources an agent may use, so subscription agents needed a server that enforces it.
+The [Agent Register MCP tab](https://docs.google.com/spreadsheets/d/SPREADSHEET_ID/edit#gid=687144154) proposed 23 access rows across Firecrawl/Alexandria, Drive, Supabase, Tavily, GitHub and future DataForSEO. Personal plugin approval settings are not a reliable boundary for which tools and resources an agent may use, so subscription agents needed a server that enforces it.
 
 ## Decisions
 
