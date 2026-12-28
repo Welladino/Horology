@@ -2,6 +2,8 @@
 
 Who may use which MCP server, and which workspaces each person can open, live in Neon, in the `access` schema (`users`, `workspaces`, `workspace_members`, `user_mcp_access`, `mcp_servers`). Manage them with `scripts/ops/mcp/access.py`, which uses the owner connection (`DATABASE_URL` in the root `.env`, as for migrations). Running services pick up a change within 5 minutes. Design: [brief](https://github.com/Welladino/Horology/blob/main/docs/planning/research/2026-10-16_users-workspaces-and-mcp-access_research.md).
 
+These commands are for the maintainers' own copy, which keeps `DATABASE_URL` in the root `.env`. If you followed [your own Google Cloud](../gcp/own_cloud.md), use its short `access` command instead. To add teammates to it, follow [host Horology for a team](../gcp/host_a_team.md).
+
 Run from the repository root:
 
 ```bash
@@ -10,7 +12,7 @@ Run from the repository root:
 
 ## Add a person
 
-1. Google Auth Platform → Audience (`horology-dev`) → Test users → **Add users**. Keep publishing status **Testing** (at most 100 test users).
+1. Google Auth Platform → Audience → Test users → **Add users**. Keep publishing status **Testing** (at most 100 test users).
 2. Add them, put them in a workspace and grant the servers they need:
 
 ```bash
@@ -18,7 +20,7 @@ Run from the repository root:
 ```
 
 ```bash
-.venv/bin/dotenv run -- .venv/bin/python scripts/ops/mcp/access.py member add person@example.com welladino
+.venv/bin/dotenv run -- .venv/bin/python scripts/ops/mcp/access.py member add person@example.com WORKSPACE
 ```
 
 ```bash

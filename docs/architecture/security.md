@@ -19,6 +19,7 @@ Horology is designed for one person or a small trusted group, but it still separ
 
 - Horology is not a general multi-tenant product. Workspace creation, account grants, connector setup and Cloudflare provisioning still need an operator.
 - A small group is expected to share trust in the same Sheets and Drive folders. Google permissions remain the primary control for those files.
+- When one person [hosts the services for a team](../runbook/gcp/host_a_team.md), each person's graph data is filtered by workspace in code, not by the database. The host controls the database and can read all of it.
 - Native Google Drive, GitHub or other platform connectors are outside the gateway's policy and budget enforcement. Their scopes must be reviewed in the platform that provides them.
 - Local document-graph mode has no application authentication. Its localhost-only binding is therefore a required boundary. It also refuses requests whose `Host` or `Origin` isn't this computer or the Hermes network, so a web page can't reach it by pointing its own domain at `127.0.0.1` (DNS rebinding).
 - Gateway provider budgets are shared across clients, not allocated per workspace or person.
@@ -28,7 +29,7 @@ Horology is designed for one person or a small trusted group, but it still separ
 
 ## Operator checklist
 
-1. Keep private files and `hermes-data/` out of Git and build contexts.
+1. Keep private files, including the real `.env` files under `hermes/`, out of Git and build contexts.
 2. Grant only the required Google account, workspace and MCP service access.
 3. Use the dedicated runtime database roles; run Alembic with the owner connection only.
 4. Keep local MCP ports on loopback and Cloud Run services behind their configured OAuth flow.

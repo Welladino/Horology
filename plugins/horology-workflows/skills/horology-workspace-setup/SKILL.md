@@ -1,13 +1,13 @@
 ---
 name: horology-workspace-setup
-description: Add or change the workspace's domains, businesses (entities) and Drive folders, and keep the Pipeline's Locations, Templates and Registers tabs in step. Offers choices, shows the folder tree it will create, creates the folders only after the founder agrees, and adds their Locations rows. Use when the founder asks to add a domain or business, add or reorganise folders, mark folders for agents, or set up a new workspace.
+description: Add or change the workspace's domains, businesses (entities) and Drive folders, and keep the Pipeline's Locations, Templates and Registers tabs in step. Offers choices, shows the folder tree it will create, creates the folders only after the user agrees, and adds their Locations rows. Use when the user asks to add a domain or business, add or reorganise folders, mark folders for agents, or set up a new workspace.
 ---
 
 # Workspace setup
 
 ## When to use
 
-The founder wants to change where work lives: "add a domain for our new product", "add a business under this domain", "I need a research folder for X", "mark this folder for the agents", or setting up a workspace from scratch. Not for Pipeline items (use `horology-supervisor` or `horology-capture-triage`) or for writing a new template (use `horology-template`).
+The user wants to change where work lives: "add a domain for our new product", "add a business under this domain", "I need a research folder for X", "mark this folder for the agents", or setting up a workspace from scratch. Not for Pipeline items (use `horology-supervisor` or `horology-capture-triage`) or for writing a new template (use `horology-template`).
 
 ## Required context and locations
 
@@ -38,13 +38,13 @@ Start with:
 
 1. Read the four tabs. For a new domain or entity, check it isn't a near-duplicate of an existing one (case, spelling, plural) and ask if it might be.
 2. Work out the folders through choices:
-   - **Where:** for a new domain, next to the existing domains' root folders (the parent of an existing Hub folder in Drive), unless the founder names another place. For anything else, under the domain or entity folder it belongs to.
+   - **Where:** for a new domain, next to the existing domains' root folders (the parent of an existing Hub folder in Drive), unless the user names another place. For anything else, under the domain or entity folder it belongs to.
    - **Which folders:** offer the standard set first, then "pick from it" and "my own":
      - `01_Strategy` (Node) with `01_Direction` and `02_Plans` (Agent output)
      - `02_Research` (Node) with `01_Marketing`, `02_Tech` and `03_Product` (Agent output)
      - `03_Brand_and_Identity` (Agent reference)
    - **Numbering:** continue the parent folder's existing numbers, e.g. `04_` after `03_`.
-   - **Type and Purpose** for each folder; offer a one-line Purpose the founder can accept or change.
+   - **Type and Purpose** for each folder; offer a one-line Purpose the user can accept or change.
 3. **Show the plan before doing anything:** the folder tree, marking which folders exist and which are new, with each one's Type, then the Locations rows to be added. For example:
 
    ```
@@ -56,14 +56,14 @@ Start with:
 
    Ask: create it as shown, change something, or cancel.
 4. **After a clear yes**, create only the new folders shown, parents first, and note each folder's link.
-5. Add the Locations rows: parents before children, after the domain's existing rows. Fill every column; Location is the new folder's link. Change other rows only when the founder asked for that change and confirmed it.
+5. Add the Locations rows: parents before children, after the domain's existing rows. Fill every column; Location is the new folder's link. Change other rows only when the user asked for that change and confirmed it.
 6. For Templates or Registers changes, show the row first, then write it after a yes.
 7. Read back what you wrote: no duplicate Domain, Entity and Name; every Parent exists; the Domains tab now lists the new domain or entity. The Domains tab is a formula; never write to it.
 
 ## Decision and permission boundaries
 
-- This is the only skill that creates folders, and only the folders in a tree the founder has just approved. Never move, rename, delete or share Drive folders or files.
-- To rename a folder or domain, ask the founder to rename it in Drive, then run **Horology workspace → Folders → Check Drive & update Locations**, which updates Name and Parent. A domain or entity renamed in Locations also needs the same change on its existing Pipeline Master, Decision Register and Document Index rows: list those rows and offer to update them, and change them only after a yes. Existing ClickUp task links remain attached to their Pipeline IDs.
+- This is the only skill that creates folders, and only the folders in a tree the user has just approved. Never move, rename, delete or share Drive folders or files.
+- To rename a folder or domain, ask the user to rename it in Drive, then run **Horology workspace → Folders → Check Drive & update Locations**, which updates Name and Parent. A domain or entity renamed in Locations also needs the same change on its existing Pipeline Master, Decision Register and Document Index rows: list those rows and offer to update them, and change them only after a yes. Existing ClickUp task links remain attached to their Pipeline IDs.
 - Don't create Pipeline items or change their status.
 
 ## Output requirements

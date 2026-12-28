@@ -6,7 +6,7 @@ version: 4
 
 # Who may change things.
 actors:
-  founder: The founder, editing the sheet or answering in a session.
+  user: The user, editing the sheet or answering in a session.
   capture: horology-capture-triage, recording new or updated items.
   planner: horology-planner, acting only on Agent status Plan rows.
   supervisor: horology-supervisor (dispatch and item modes) and the specialists it runs.
@@ -39,11 +39,11 @@ fields:
     set_by: [planner]
 
 # Type chooses the route an item's runs take. Both routes start with a Stage 1 specialist document in
-# Drive plus Steps rows (founder, 04/11/2026). The investigation route reviews that Stage 1 proposal at
-# Stage 2 before the Stage 3 deliverable and Stage 4 synthesis. The implementation route was decided by
-# the founder: Stage 1 is the implementation plan, Stage 3 the implementation and its Implementation
-# report, Stage 4 Completed with that report as the record (a page made from it only on the founder's request,
-# 04/11/2026), with Status In progress until then and no Stage 2; a founder choice it needs is an Implementation question, which links the Stage 1 document.
+# Drive plus Steps rows (decided 04/11/2026). The investigation route reviews that Stage 1 proposal at
+# Stage 2 before the Stage 3 deliverable and Stage 4 synthesis. On the implementation
+# route, Stage 1 is the implementation plan, Stage 3 the implementation and its Implementation
+# report, Stage 4 Completed with that report as the record (a page made from it only on the user's request,
+# 04/11/2026), with Status In progress until then and no Stage 2; a user choice it needs is an Implementation question, which links the Stage 1 document.
 routes:
   investigation: {types: [Idea, Research, Direction, Plan], stages: [Stage 1, Stage 2, Stage 3, Stage 4]}
   implementation: {types: [Feature, Enhancement, Refactor, Fix], stages: [Stage 1, Stage 3, Stage 4]}
@@ -53,16 +53,16 @@ statuses:
   Parked: {meaning: Deliberately deferred, with a revisit trigger, stages: [Stage 0, Stage 1, Stage 2, Stage 3, Stage 4]}
   Researching: {meaning: An authorised investigation or deliverable is in progress (investigation route), stages: [Stage 1, Stage 3]}
   In progress: {meaning: An implementation-route run is planning (Stage 1) or implementing (Stage 3), stages: [Stage 1, Stage 3]}
-  Awaiting decision: {meaning: Work is ready for the founder's review, stages: [Stage 2, Stage 3, Stage 4]}
-  Approved: {meaning: The founder accepted a Stage 1 proposal; the Stage 3 deliverable is next, stages: [Stage 3]}
-  Rework: {meaning: The founder asked for changes; instructions are on the decision, stages: [Stage 1, Stage 3]}
-  Completed: {meaning: "Workflow complete: the Stage 4 synthesis, or on the implementation route the Implementation report, was saved (the founder can still reopen it from its decision); implementations finished before 04/11/2026 ended at Stage 3", stages: [Stage 3, Stage 4]}
+  Awaiting decision: {meaning: Work is ready for the user's review, stages: [Stage 2, Stage 3, Stage 4]}
+  Approved: {meaning: The user accepted a Stage 1 proposal; the Stage 3 deliverable is next, stages: [Stage 3]}
+  Rework: {meaning: The user asked for changes; instructions are on the decision, stages: [Stage 1, Stage 3]}
+  Completed: {meaning: "Workflow complete: the Stage 4 synthesis, or on the implementation route the Implementation report, was saved (the user can still reopen it from its decision); implementations finished before 04/11/2026 ended at Stage 3", stages: [Stage 3, Stage 4]}
   Rejected: {meaning: Not pursued; history kept, stages: [Stage 2, Stage 3, Stage 4]}
 
 stages:
   Stage 0: Capture
   Stage 1: A specialist document in Drive (Research, Direction, Plan or Technical Assessment template) plus Steps rows; the investigation and proposal, or on the implementation route the implementation plan
-  Stage 2: Founder decision (investigation route only)
+  Stage 2: User decision (investigation route only)
   Stage 3: Specialist deliverable; on the implementation route, the implementation and its Implementation report Google Doc
   Stage 4: Visual synthesis of the Stage 3 deliverable (on the implementation route, the Implementation report, with a page made from it only on request); the item is Completed, and its Specialist deliverable decision can reopen it
 
@@ -76,19 +76,19 @@ transitions:
     when: A new idea, request or parked proposal is recorded.
 
   - id: park
-    actor: founder
+    actor: user
     from: {Status: [Inbox, Rework]}
     to: {Status: Parked, Agent status: No action}
-    when: The founder defers the item and sets a revisit trigger.
+    when: The user defers the item and sets a revisit trigger.
 
   - id: unpark
-    actor: founder
+    actor: user
     from: {Status: Parked}
     to: {Status: Inbox}
     when: The revisit trigger is met.
 
   - id: request-plan
-    actor: founder
+    actor: user
     from: {Agent status: No action, Status: [Inbox, Rework, Approved]}
     to: {Agent status: Plan}
     when: The item needs scoping or splitting before it can run.
@@ -100,11 +100,11 @@ transitions:
     when: The planner has written a sharper Next step or Steps. It never sets Ready.
 
   - id: select
-    actor: founder
+    actor: user
     from: {Agent status: [No action, Plan], Status: [Inbox, Rework, Approved, In progress], Agent type: [Claude Code, Codex, ChatGPT Work, Hermes]}
     to: {Agent status: Ready, Stage: [Stage 1, Stage 3]}
     when: >-
-      The founder chooses Agent type and Run location and selects the item for a run. ChatGPT Work is Cloud
+      The user chooses Agent type and Run location and selects the item for a run. ChatGPT Work is Cloud
       only; Hermes is Local only. Manual and Unassigned items are never Ready. In progress applies to
       implementation-route items whose run failed or stopped.
 
@@ -133,11 +133,10 @@ transitions:
     from: {Status: In progress, Stage: Stage 3}
     to: {Status: Completed, Stage: Stage 4, Review stage: Specialist deliverable, Agent status: No action}
     when: >-
-      Every Steps row is Done or Skipped, the work is committed and pushed, no founder decision is needed,
-      and in the same run the Implementation report Google Doc is saved to the Document Index (decided by the
-      founder on 04/11/2026). No page is made by default; the synthesis specialist makes one from the report
-      only when the founder asks, with no Document Index row and no status change. As for synthesize-stage-3, the run
-      proposes a Specialist deliverable decision and makes it the Current decision ID; the founder can
+      Every Steps row is Done or Skipped, the work is committed and pushed, no user decision is needed,
+      and in the same run the Implementation report Google Doc is saved to the Document Index (decided on 04/11/2026). No page is made by default; the synthesis specialist makes one from the report
+      only when the user asks, with no Document Index row and no status change. As for synthesize-stage-3, the run
+      proposes a Specialist deliverable decision and makes it the Current decision ID; the user can
       accept it or reopen the item from it (see open_review).
 
   - id: raise-implementation-question
@@ -145,7 +144,7 @@ transitions:
     from: {Status: In progress, Stage: [Stage 1, Stage 3]}
     to: {Status: Awaiting decision, Stage: Stage 3, Review stage: Implementation question, Agent status: No action}
     when: >-
-      The run needs a founder choice. It stops with a proposed decision and Options rows, as for any proposal;
+      The run needs a user choice. It stops with a proposed decision and Options rows, as for any proposal;
       the work done so far stays committed and pushed, the Steps rows show what is left, and the decision's
       Research Links name the item's Stage 1 document in Drive.
 
@@ -153,7 +152,7 @@ transitions:
     actor: supervisor
     from: {Status: Researching, Stage: Stage 1}
     to: {Status: Awaiting decision, Stage: Stage 2, Review stage: Investigation proposal, Agent status: No action}
-    when: The investigation is saved and its proposed decision is ready for the founder.
+    when: The investigation is saved and its proposed decision is ready for the user.
 
   - id: synthesize-stage-3
     actor: [supervisor, synthesis]
@@ -163,38 +162,38 @@ transitions:
       In the same Stage 3 run, the specialist deliverable is saved to the Document Index and the visual
       synthesis to the Synthesis folder (a Stage 4 HTML page has no Document Index row; the Pages tab lists it).
       The run also proposes a Specialist deliverable decision (accept, rework, park) and makes it the Current
-      decision ID. The item is Completed straight away (decided by the founder on 03/11/2026, Decision 15);
-      the founder can accept that decision, or reopen the item from it with rework or park (see open_review).
+      decision ID. The item is Completed straight away (decided on 03/11/2026, Decision 15);
+      the user can accept that decision, or reopen the item from it with rework or park (see open_review).
 
   - id: run-failed
     actor: supervisor
     from: {Status: [Researching, In progress]}
     to: {Agent status: No action}
-    when: The run failed or was released; Status stays Researching or In progress and the Runs row explains why. The founder decides whether to select it again.
+    when: The run failed or was released; Status stays Researching or In progress and the Runs row explains why. The user decides whether to select it again.
 
   - id: accept-stage-1
-    actor: [founder, sync]
+    actor: [user, sync]
     from: {Status: Awaiting decision, Review stage: Investigation proposal}
     to: {Status: Approved, Stage: Stage 3, Agent status: Ready}
     when: The decision is accepted. Manual items get No action instead of Ready.
 
   - id: accept-stage-3
-    actor: [founder, sync]
+    actor: [user, sync]
     from: {Status: [Completed, Awaiting decision], Stage: Stage 4, Review stage: Specialist deliverable}
     to: {Status: Completed, Stage: Stage 4, Agent status: No action}
     when: >-
-      The founder accepts the Stage 3 deliverable (or the implementation and its report) after seeing its
+      The user accepts the Stage 3 deliverable (or the implementation and its report) after seeing its
       Stage 4 synthesis or page. The item is already Completed, so nothing changes; Awaiting decision covers
       items that reached Stage 4 before 03/11/2026.
 
   - id: resume-implementation
-    actor: [founder, sync]
+    actor: [user, sync]
     from: {Status: Awaiting decision, Review stage: Implementation question}
     to: {Status: In progress, Stage: Stage 3, Agent status: Ready}
-    when: The founder answers the Implementation question; the item resumes at Stage 3 Ready for its platform. Manual items get No action instead of Ready.
+    when: The user answers the Implementation question; the item resumes at Stage 3 Ready for its platform. Manual items get No action instead of Ready.
 
   - id: rework
-    actor: [founder, sync]
+    actor: [user, sync]
     from: {Status: [Awaiting decision, Completed]}
     to: {Status: Rework, Stage: [Stage 1, Stage 3], Agent status: Ready}
     when: >-
@@ -203,40 +202,40 @@ transitions:
       applies only to an open Stage 4 review (open_review).
 
   - id: decide-park
-    actor: [founder, sync]
+    actor: [user, sync]
     from: {Status: [Awaiting decision, Completed]}
     to: {Status: Parked, Stage: [Stage 2, Stage 3, Stage 4], Agent status: No action}
     when: The decision is parked. Completed applies only to an open Stage 4 review (open_review).
 
   - id: decide-reject
-    actor: [founder, sync]
+    actor: [user, sync]
     from: {Status: [Awaiting decision, Completed]}
     to: {Status: Rejected, Stage: [Stage 2, Stage 3, Stage 4], Agent status: No action}
     when: The decision is rejected. Completed applies only to an open Stage 4 review (open_review).
 
   - id: reject
-    actor: founder
+    actor: user
     from: {Status: [Inbox, Parked]}
     to: {Status: Rejected}
-    when: The founder drops an item without a review round.
+    when: The user drops an item without a review round.
 
   - id: reopen
-    actor: founder
+    actor: user
     from: {Status: Rejected}
     to: {Status: Inbox, Stage: Stage 0}
-    when: The founder reopens rejected work.
+    when: The user reopens rejected work.
 
   - id: revise
-    actor: [founder, sync]
+    actor: [user, sync]
     from: {Status: [Approved, Rework, Parked, Rejected, Completed]}
     to: {Status: [Approved, Rework, Parked, Rejected, Completed, In progress], Stage: [Stage 1, Stage 2, Stage 3, Stage 4], Agent status: [Ready, No action]}
     when: >-
-      The founder revises the item's current, already decided decision on the decision page (for example
+      The user revises the item's current, already decided decision on the decision page (for example
       Approved to Parked). The item moves as the new outcome would have moved it from review; see revise below.
 
 # Decision Register status values and the transition each one triggers.
 decisions:
-  proposed: {meaning: Drafted by an agent; waiting for the founder}
+  proposed: {meaning: Drafted by an agent; waiting for the user}
   accepted: {triggers: [accept-stage-1, accept-stage-3, resume-implementation]}
   rework: {triggers: [rework], requires: Rework instructions}
   parked: {triggers: [decide-park]}
@@ -251,7 +250,7 @@ open_review:
   - {Status: Completed, Stage: Stage 4, Review stage: Specialist deliverable}
 
 # Revising a decided decision. The decision row keeps its Decision ID: Status becomes the new outcome,
-# the founder's reason is appended to Reason (rework: Rework instructions) and Review source records it.
+# the user's reason is appended to Reason (rework: Rework instructions) and Review source records it.
 # A new review round still gets a new Decision row.
 revise:
   transition: revise
@@ -273,7 +272,7 @@ runs:
 
 # Permanent register IDs. Parallel runs write the same registers, so IDs are never taken from the sheet.
 register_ids:
-  pipeline: {allocated_by: Add Pipeline item form, lock: Apps Script script lock}
+  pipeline: {allocated_by: New item form, lock: Apps Script script lock}
   decision: {allocated_by: reserve_id, register: Decision Register Master, column: Decision ID}
   document: {allocated_by: reserve_id, register: Document Index, column: Document ID}
   proposal: {allocated_by: reserve_id, register: Pipeline Proposals tab, column: Proposal ID, note: no Pipeline ID or run ID; rows are only added, so no check_register_write}
@@ -307,17 +306,17 @@ tabs:
     written_by: [supervisor]
 
 # Order between items. Depends on is a Pipeline Master column of Pipeline IDs, comma-separated (blank: none).
-# A Ready item runs only when every item it lists is Completed (founder, 08/12/2026). Clearing the cell
-# runs it now. The founder, the planner when it splits work, and capture when it records follow-on work fill it.
+# A Ready item runs only when every item it lists is Completed (decided 08/12/2026). Clearing the cell
+# runs it now. The user, the planner when it splits work, and capture when it records follow-on work fill it.
 dependencies:
   column: Depends on
   format: Pipeline IDs, comma-separated
   done_when: {Status: Completed}
-  set_by: [founder, planner, capture]
+  set_by: [user, planner, capture]
   dispatch: Ready rows whose Depends on lists an item that is not Completed are skipped and reported as waiting on it.
 
-# Goals stay in the founder's own tool; a goal is a distinct Goal link on Pipeline Master (founder, 10/12/2026).
-# Agents suggest work as Proposals rows; the founder approves or rejects on the workspace's Goals page,
+# Goals stay in the user's own tool; a goal is a distinct Goal link on Pipeline Master (decided 10/12/2026).
+# Agents suggest work as Proposals rows; the user approves or rejects on the workspace's Goals page,
 # which alone changes Status, Decided, Reason and Pipeline ID (google_appscript/pipeline-decisions/src/Goals.js).
 goals:
   link_column: Goal link
@@ -327,14 +326,14 @@ goals:
     columns: [Proposal ID, Created, Source, Kind, Goal link, Domain, Entity, Title, Why, Evidence, Suggested type, Suggested agent, Pipeline ID, Status, Decided, Reason]
     Status: [Proposed, Approved, Rejected]
     added_by: [strategist, watcher]
-    decided_by: founder
+    decided_by: user
     kinds:
       Gap: Approval adds an Inbox item with the proposal's Goal link and records its Pipeline ID.
       New item: Approval adds an Inbox item with the proposal's Goal link and records its Pipeline ID.
       Risk: Approval only acknowledges it.
       Missing link: Approval writes the Goal link onto the item in Pipeline ID, unless it has a different one.
-      New watcher: Approval gives the founder a watcher-setup prompt; the app can't create schedules.
-      Pause watcher: Approval gives the founder a watcher-setup prompt to pause the named watcher.
+      New watcher: Approval gives the user a watcher-setup prompt; the app can't create schedules.
+      Pause watcher: Approval gives the user a watcher-setup prompt to pause the named watcher.
     rejected: Suggested again only when its evidence changed since Decided; Why says what changed.
   Goals:
     workbook: Pipeline
@@ -349,11 +348,11 @@ document_links:
   Change note: One to three lines on what changed from the document it supersedes, written by whoever supersedes it.
   Based on: Document IDs, comma-separated, of the documents this one was built from. The sync adds informed_by links.
 
-# Founder-only rules every actor follows.
+# User-only rules every actor follows.
 rules:
-  - Only the founder makes an item Ready, directly or through a decision (accept or rework), and only the founder chooses Agent type and Run location and decides.
+  - Only the user makes an item Ready, directly or through a decision (accept or rework), and only the user chooses Agent type and Run location and decides.
   - Agents never record a decision as accepted, parked or rejected.
   - Each platform runs only rows whose Agent type is that platform. Manual rows are never run by agents.
   - ChatGPT Work rows use Run location Cloud and are claimed by the Codex supervisor harness. Hermes rows use Run location Local and are claimed by Operator as Hermes; Coordinator only dispatches them through Kanban.
   - Ready selects the stated next step only. Only an implementation-route Type (Feature, Enhancement, Refactor, Fix) authorises implementation; investigation-route items never do.
-  - Graph Inclusion on the Document Index is the founder's. Agents add new rows with it FALSE and never set it TRUE or change a value already there.
+  - Graph Inclusion on the Document Index is the user's. Agents add new rows with it FALSE and never set it TRUE or change a value already there.

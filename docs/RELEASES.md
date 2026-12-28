@@ -27,6 +27,8 @@ cd google_appscript/pipeline-decisions && npm install && npm run update
 - **Add any MCP service:** the MCP page has a list of your own services, with the commands to connect Claude and Codex. The gateway is no longer a fixed entry; an address you saved for it moves to your list.
 - **Google Cloud guide:** steps and a prompt for running the document graph in your own project.
 - **Gateway and Cloudflare Pages guides:** optional steps for running your own gateway in your Google Cloud, and for giving agents' pages a private link through it. A gateway that publishes pages now needs `CLOUDFLARE_ACCOUNT_ID`.
+- **Hosting for a team:** a guide for one person to run the document graph and gateway for teammates, each with their own workspace.
+- **"User" instead of "founder":** in the skills, the docs and the reasons the script adds to the Decision Register. Older rows keep their wording. Update the script and reinstall the skills to get it.
 - **No Supabase tools in the gateway:** they are removed. Use Supabase's own connector instead.
 - **Watchers use your gateway:** a watcher that can reach your gateway searches with it first, and falls back to Claude's or Codex's own web search. Existing watchers keep their old prompt until you ask your agent to update them.
 - **Update button:** when your script is behind, **Update** appears in the top bar with a prompt your agent can follow, even if you've only set up in the browser.

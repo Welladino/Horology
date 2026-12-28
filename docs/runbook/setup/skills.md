@@ -1,6 +1,6 @@
 # Horology skills and how to use them
 
-A skill is a set of instructions an agent follows for one kind of job. Horology has 15, in four plugins, installed in Claude and Codex ([Claude](../subscription-agents/claude_skills.md), [Codex](../subscription-agents/codex_setup.md)). You don't need to remember them: talk to the agent in plain words and it picks the skill from what you ask. This page lists them so you know what's possible and what to say. How the pieces fit together: [How Horology works](how-horology-works.md).
+A skill is a set of instructions an agent follows for one kind of job. Horology has 17, in four plugins, installed in Claude and Codex ([Claude](../subscription-agents/claude_skills.md), [Codex](../subscription-agents/codex_setup.md)). You don't need to remember them: talk to the agent in plain words and it picks the skill from what you ask. This page lists them so you know what's possible and what to say. How the pieces fit together: [How Horology works](how-horology-works.md).
 
 ## How a skill gets chosen
 
@@ -47,6 +47,7 @@ The supervisor picks these for you. Name one when you want that kind of work and
 | **horology-security-review** | Is this repository or system safe? What are the risks? | "Run a security review of the gateway repo" | Prioritised findings with evidence and suggested fixes; never changes code |
 | **horology-gtm** | Who is the customer, how to position it, which channels first | "Work out the go-to-market for the cap brand" | A go-to-market recommendation with a first test |
 | **horology-marketing-strategy** | A marketing plan once the go-to-market direction is agreed | "Turn the agreed GTM into a marketing plan" | Audience, messaging pillars, channels, campaigns, budget assumptions, metrics |
+| **horology-synthesis-artifacts** | A page or visual briefing of a finished deliverable | "Make the Stage 4 page for item 42" | An HTML page or visual document in the Synthesis folder |
 | **horology-content-planner** | What to publish, when, and the drafts | "Plan a month of newsletter content" · "Draft the launch post" | A content calendar, briefs and draft copy |
 
 They go in a natural order: research or a technical assessment to answer a question; go-to-market before a marketing plan; a marketing plan before content. If you ask for a later step without the earlier one, the specialist says so and recommends the earlier step.

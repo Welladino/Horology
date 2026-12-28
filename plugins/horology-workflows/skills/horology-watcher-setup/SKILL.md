@@ -1,6 +1,6 @@
 ---
 name: horology-watcher-setup
-description: Set up, change, pause or remove a scheduled agent — a watcher that checks something on a regular cadence (competitor launches, campaigns, prices, mentions, releases), reports back and proposes follow-up work, or a schedule for the digest, planner, strategist, a periodic security review or the document-graph sync. Offers choices, writes a self-contained prompt, creates the schedule on Claude or Codex after the founder agrees, and records it on the Watchers tab of the Agent Register. Use when the founder asks to watch, monitor or track something regularly, or to run one of those agents on a schedule.
+description: Set up, change, pause or remove a scheduled agent — a watcher that checks something on a regular cadence (competitor launches, campaigns, prices, mentions, releases), reports back and proposes follow-up work, or a schedule for the digest, planner, strategist, a periodic security review or the document-graph sync. Offers choices, writes a self-contained prompt, creates the schedule on Claude or Codex after the user agrees, and records it on the Watchers tab of the Agent Register. Use when the user asks to watch, monitor or track something regularly, or to run one of those agents on a schedule.
 ---
 
 # Watcher setup
@@ -16,16 +16,16 @@ Every scheduled agent is a row on the **Watchers** tab plus a scheduled task on 
 | **Watcher** | Checks something, reports only what's new since its last report, records the report, and may suggest follow-up work as rows on the Pipeline's Proposals tab. Never acts on what it finds. | Built from [the watcher prompt](references/prompt.md) |
 | **Digest** | Writes the daily report card | "Use the horology-digest skill to write today's digest." |
 | **Planner** | Scopes or splits the Pipeline rows set to Plan | "Use the horology-planner skill to plan the Pipeline items set to Plan." |
-| **Strategy** | Compares the goals with the Pipeline and adds proposals for the founder to approve on the Goals page | "Use the horology-strategist skill to review my goals and propose what's missing, at most <Proposal cap> proposals." |
+| **Strategy** | Compares the goals with the Pipeline and adds proposals for the user to approve on the Goals page | "Use the horology-strategist skill to review my goals and propose what's missing, at most <Proposal cap> proposals." |
 | **Security review** | A read-only review of one named repository, compared with the last review | "Use the horology-security-review skill for a periodic security review of <repository>, branch <branch>; save it as the skill describes." |
 | **Graph sync** | Starts the Document Index sync into the document graph | "Use the horology-document-graph skill to start the Document Index sync with sync_graph, then report what it started." |
 
-Running the supervisor on Ready items is deliberately not a type: Pipeline work starts only when the founder asks.
+Running the supervisor on Ready items is deliberately not a type: Pipeline work starts only when the user asks.
 
 ## Required context and locations
 
 - Read [domains, folders and templates](../horology-capture-triage/references/locations.md). A watcher reads the domain's **Agent reference** folders when its job needs them, and saves to an **Agent output** folder.
-- The Agent Register is linked on the Pipeline's **Registers** tab. Its **Watchers** tab has: ID, Name, Type, Domain, Entity, Goal link, What to watch, Agent reference, Report folder, Proposal cap, Connectors, Schedule, Timezone, Platform, Status, Prompt, Schedule reference. Goal link is optional: a **goal watcher** serves one goal (the goal's link in the founder's own tool); a **topic watcher** leaves it blank and watches a subject that outlives any one goal. Proposal cap is the most proposals one run may add (10 if blank). If either column is missing, add it to the right of Entity and Report folder respectively, and say so. Map columns by header name. For types other than Watcher, What to watch, Agent reference and Report folder may stay blank; the skill the prompt names knows where to read and save.
+- The Agent Register is linked on the Pipeline's **Registers** tab. Its **Watchers** tab has: ID, Name, Type, Domain, Entity, Goal link, What to watch, Agent reference, Report folder, Proposal cap, Connectors, Schedule, Timezone, Platform, Status, Prompt, Schedule reference. Goal link is optional: a **goal watcher** serves one goal (the goal's link in the user's own tool); a **topic watcher** leaves it blank and watches a subject that outlives any one goal. Proposal cap is the most proposals one run may add (10 if blank). If either column is missing, add it to the right of Entity and Report folder respectively, and say so. Map columns by header name. For types other than Watcher, What to watch, Agent reference and Report folder may stay blank; the skill the prompt names knows where to read and save.
 - The prompt is built from [the watcher prompt](references/prompt.md).
 - Scheduling:
   - **Claude:** a routine, in Anthropic's cloud, at most hourly. Create it with `/schedule` in a Claude Code session, the Routines page at claude.ai/code/routines, or the desktop app's Routines.
@@ -52,7 +52,7 @@ A watcher that searches the web uses the Horology gateway first when it can, bec
 
 - **Is it connected?** Call `gateway_status`, which is free. If it answers, offer the gateway as the likely choice and name what it adds for this job.
 - **Can the scheduled run reach it?** The run needs the gateway among its own connectors. A Claude routine and a Codex task on the web run in the cloud, so they need a gateway with an `https` address; one on `127.0.0.1` works only for a task that runs on that computer. If the run can't reach it, leave it out and say so.
-- **What it costs:** its credits are shared by all the founder's agents, 50 a day and 500 a month for each of Tavily and Firecrawl unless its policy says otherwise. A search or a page is 1 credit, a product or trend lookup is 5. Give the watcher a credit limit per run that fits its schedule (10 is the default) and show it in the plan.
+- **What it costs:** its credits are shared by all the user's agents, 50 a day and 500 a month for each of Tavily and Firecrawl unless its policy says otherwise. A search or a page is 1 credit, a product or trend lookup is 5. Give the watcher a credit limit per run that fits its schedule (10 is the default) and show it in the plan.
 - **No gateway:** the watcher uses the platform's own web search. Don't hold up the setup for it.
 
 For an existing watcher, offer to add the gateway as a change: update the prompt, the task's connectors and the row together.
@@ -64,15 +64,15 @@ For an existing watcher, offer to add the gateway as a change: update the prompt
 3. **Show the plan before doing anything:** the Watchers row, the full prompt (a watcher's from [the watcher prompt](references/prompt.md), filled in; another type's from the table above), the schedule and the connectors. Ask: set it up as shown, change something, or cancel.
 4. After a yes:
    1. Add the row with Status **Draft** and the next ID, so the prompt can name its own row.
-   2. Create the scheduled task with the prompt, the schedule, the connectors and, on Claude, the model. In Claude Code use `/schedule`; in Codex ask to create a standalone scheduled task. If this session can't create it, give the founder the prompt and the exact steps, and leave the row as Draft.
+   2. Create the scheduled task with the prompt, the schedule, the connectors and, on Claude, the model. In Claude Code use `/schedule`; in Codex ask to create a standalone scheduled task. If this session can't create it, give the user the prompt and the exact steps, and leave the row as Draft.
    3. Write the task's link or ID to **Schedule reference** and set Status **Active**.
-5. Offer a first run now (Run now on the routine, or run the Codex task once) so the founder sees a report straight away.
+5. Offer a first run now (Run now on the routine, or run the Codex task once) so the user sees a report straight away.
 6. For a change, pause or removal: show the row and what changes, then update the task the same way and the row to match (Paused keeps the task but turns it off; removal deletes the task and sets Status Paused with a note, keeping the row as history).
 
 ## Decision and permission boundaries
 
-- Create, change or delete a scheduled task only after the founder approves the plan shown in this conversation.
-- A watcher reports, and suggests. Its prompt must not create Pipeline items, change other rows, send messages or publish anything; if a finding needs action, it adds a proposal (within its cap) or says so in the report, and the founder decides on the Goals page. The other types do only what their skill allows.
+- Create, change or delete a scheduled task only after the user approves the plan shown in this conversation.
+- A watcher reports, and suggests. Its prompt must not create Pipeline items, change other rows, send messages or publish anything; if a finding needs action, it adds a proposal (within its cap) or says so in the report, and the user decides on the Goals page. The other types do only what their skill allows.
 - Don't schedule the supervisor to run Ready items.
 - Don't create folders; use `horology-workspace-setup` for a missing one.
 

@@ -1,4 +1,4 @@
-// Finding and starting other programs, the same way on Mac, Linux and Windows. No shell is used except for
+// Finding and starting other programs, the same way on Mac and Windows. No shell is used except for
 // Windows' .cmd files (npm installs npx and codex as those), which only cmd.exe can start.
 import {spawnSync} from 'node:child_process'
 import {accessSync, constants, realpathSync, statSync} from 'node:fs'

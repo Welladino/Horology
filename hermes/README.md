@@ -9,7 +9,7 @@ This folder contains the reviewed, Git-tracked configuration for the Coordinator
 See the [Modal sandbox runbook](../docs/runbook/docker/modal_sandbox.md) for
 Explorer's isolation model, setup, verification and artifact handling.
 
-Live sessions, databases, logs, caches and generated gateway files stay in the Docker volume `horology-hermes-data`. The old ignored `hermes-data/` directory is retained as a rollback copy for now.
+Live sessions, databases, logs, caches and generated gateway files stay in the Docker volume `horology-hermes-data`.
 
 ## Set up on a new machine
 
@@ -30,8 +30,8 @@ again. The script will:
 1. build and start the pinned Hermes image;
 2. create Operator and Explorer if they are missing;
 3. install the tracked profile identities, descriptions and configuration;
-4. install the shared Horology skills for Coordinator and Operator, remove the
-   subscription-agent supervisor from both, install the Hermes-only
+4. install the shared Horology skills for Coordinator and Operator, with the
+   supervisor's Hermes instructions, install the Hermes-only
    Coordinator and read-only Composio skills for Coordinator, and install the
    write-capable Composio guide for Operator;
 5. copy the local ignored credentials into the appropriate profiles; and
@@ -47,12 +47,22 @@ dashboard credentials, sessions and OAuth tokens are never restored from Git.
 
 ## Local credential files
 
-- `.env` at the repository root supplies Docker Compose values.
-- `hermes/.env` supplies Coordinator's provider and connector values.
-- `hermes/operator/.env` supplies Operator's provider and connector values.
-- `hermes/explorer/.env` supplies Explorer's provider and Modal values.
+| File | Value | Needed? |
+| --- | --- | --- |
+| `.env` (repository root) | `DASHBOARD_PASSWORD` | Yes. Choose a long one |
+| | `PUID`, `PGID` | On a Mac, from `id -u` and `id -g` |
+| | `CRON_SWEEP_RO_DATABASE_URL` | Leave the example value. The job that reads it is paused, but Compose needs it to be set |
+| All three profile files | `OPENROUTER_API_KEY` | Yes. It pays for the models |
+| `hermes/.env` and `hermes/operator/.env` | `HOROLOGY_GRAPH_URL` | Yes. [Which address to use](../docs/runbook/docker/hermes_setup.md#4-add-local-credentials) |
+| | `COMPOSIO_HOROLOGY` | Yes, for Google Sheets and Drive ([Composio](../docs/runbook/mcp/composio.md)) |
+| `hermes/.env` (Coordinator) | `COMPOSIO_COORDINATOR_URL` | Yes, the read-only session |
+| `hermes/operator/.env` (Operator) | `COMPOSIO_OPERATOR_URL` | Yes, the session that can write |
+| | `TAVILY_API_KEY` | For Operator's web search |
+| | `HOROLOGY_GATEWAY_URL` | Only if you run [the gateway](../docs/runbook/gcp/own_gateway.md) |
+| | `GITHUB_MCP_TOKEN` | Only for reading GitHub. Use a read-only token |
+| `hermes/explorer/.env` (Explorer) | `MODAL_TOKEN_ID`, `MODAL_TOKEN_SECRET` | Yes, to run code ([Modal](../docs/runbook/docker/modal_sandbox.md)) |
 
-All three real files are ignored. Only their `.env.example` templates are
+All four real files are ignored. Only their `.env.example` templates are
 tracked.
 
 After intentionally changing a tracked profile file, rerun the bootstrap to

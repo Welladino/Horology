@@ -22,7 +22,7 @@ import PhoneRow from '../components/mobile/PhoneRow.vue'
 import {isMobile} from '../composables/useMobile'
 import {PhArrowClockwise,PhArrowRight,PhArrowUpRight,PhCaretLeft,PhCheck,PhCheckCircle,PhCopy,PhFunnelSimple,PhGraph,PhLightbulb,PhPencilSimple,PhPulse,PhSparkle,PhTarget,PhWarningCircle,PhX} from '@phosphor-icons/vue'
 
-// Goals stay in the founder's own tool; a goal is Done when every item is finished or its tool says so. One page with three cards, like Knowledge: Goals (each goal's
+// Goals stay in the user's own tool; a goal is Done when every item is finished or its tool says so. One page with three cards, like Knowledge: Goals (each goal's
 // work, by Goal link), Proposals (what agents suggest) and Activity (what scheduled agents did, from
 // the sheets). A goal's Trace opens its work in lanes (#goals/trace-<goal id>).
 const props=defineProps({page:{type:String,default:''},focus:{type:String,default:''}})

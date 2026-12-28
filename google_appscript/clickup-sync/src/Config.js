@@ -11,7 +11,7 @@ const SYNC_CONFIG = {
 const STATUS_MAP = {inbox:'backlogs', parked:'blocked', researching:'open',
   'in progress':'open', 'awaiting decision':'review', approved:'open', rework:'backlogs',
   rejected:'rejected'};
-// Completed still posts notebook updates; the founder closes the ClickUp task.
+// Completed still posts notebook updates; the user closes the ClickUp task.
 const COMMENT_ONLY_STATUSES = {completed:true};
 
 function config() {

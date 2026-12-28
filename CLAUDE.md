@@ -24,7 +24,7 @@ Runbooks should state purpose, prerequisites, exact commands, expected result, h
 
 Do not add a person's live Google Sheet, Drive folder, Apps Script web-app URL, email, OAuth credential or other private identifier to public documentation or a distributable skill. Use placeholders and explain how a user finds the value in their own workspace.
 
-The Pipeline's **Locations** tab defines each user's Drive structure. Never hard-code the founder's folder names as required schema. Agents follow the Location URLs and folder types recorded there.
+The Pipeline's **Locations** tab defines each user's Drive structure. Never hard-code the user's folder names as required schema. Agents follow the Location URLs and folder types recorded there.
 
 ## Skills and releases
 
@@ -36,14 +36,14 @@ Skill source lives under:
 
 Installed plugins and uploaded archives are distributions, not source. When workflow state changes, update the canonical `workflow.yaml`, affected skills, tests and standing diagrams together. Supporting files such as `references/workflow.yaml` must remain inside every package that needs them.
 
-Subscription-agent business outputs go to the user's Drive and registers. The supervisor records run claims and outcomes through the document graph. A Stage 3 specialist deliverable is followed by Stage 4 synthesis in the same run before founder review.
+Subscription-agent business outputs go to the user's Drive and registers. The supervisor records run claims and outcomes through the document graph. A Stage 3 specialist deliverable is followed by Stage 4 synthesis in the same run before user review.
 
 ## Working safely
 
 - Keep secrets in Secret Manager or ignored private environment files. Root `.env` is not a common bucket for service credentials.
 - Do not give an agent arbitrary SQL or provider access when a fixed, bounded MCP tool can express the operation.
 - Do not expose local MCP ports beyond `127.0.0.1`.
-- Do not edit `hermes-data/config.yaml` while Hermes is running; use the Hermes CLI because the process may overwrite direct edits.
+- Change Hermes settings in the tracked files under `hermes/`, then rerun `scripts/ops/hermes/bootstrap.sh`. Do not edit the copies inside its Docker volume; the running process and the next bootstrap may overwrite them.
 - Treat native Drive, GitHub and other platform connectors as separate permission boundaries; gateway policy does not constrain them.
 - Preserve permanent Pipeline, Decision and Document IDs. Do not infer identity from row position or title.
 - Verify external-integration claims hands-on before documenting them as current.

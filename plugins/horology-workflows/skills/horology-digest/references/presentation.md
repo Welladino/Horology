@@ -30,4 +30,4 @@ Charts and diagrams belong in the Stage 4 synthesis artifact (`horology-synthesi
 - Headings and table headers explain the structure without extra sections.
 - Read back the headings, lists, tables and links. Look for empty list items, leftover placeholders and lost content.
 - When layout matters, look at a rendered preview. If you can't, say so: the document's structure alone doesn't prove how it looks.
-- If the platform can't produce the native structure, say so and use a format the founder agrees to. Never deliver imitation formatting silently.
+- If the platform can't produce the native structure, say so and use a format the user agrees to. Never deliver imitation formatting silently.

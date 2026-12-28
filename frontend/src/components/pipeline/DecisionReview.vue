@@ -24,7 +24,7 @@ const outcomes = [
 const outcomeHints = {accepted:'Adopt the selected option.', rework:'Send it back with instructions.', parked:'Set it aside to revisit later.', rejected:'Do not pursue this.'}
 const norm = text => String(text || '').trim().replace(/\s+/g,' ').toLowerCase()
 const formOpen = computed(() => props.record.editable || revising.value)
-// The options the founder chooses between. A decision without Options rows offers its proposal.
+// The options the user chooses between. A decision without Options rows offers its proposal.
 const options = computed(() => props.record.options?.length ? props.record.options :
   props.record.proposal ? [{code:'PROPOSAL', context:props.record.proposal, recommended:true, figures:[]}] : [])
 const optionName = code => code === 'PROPOSAL' ? 'Proposal' : code === 'OTHER' ? 'Another option' : 'Option ' + code

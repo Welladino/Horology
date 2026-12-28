@@ -11,9 +11,9 @@ for Coordinator and Operator so that their permissions stay different:
 - **Explorer** has no Composio connection. Keep credentials and business data
   out of its disposable code-execution environment.
 
-The Composio dashboard defines what a session is allowed to use. Hermes stores
-the returned MCP URL in its tracked profile configuration and reads the
-Composio API key from the profile's ignored `.env` file.
+The Composio dashboard defines what a session is allowed to use. Hermes reads
+the returned MCP URL and the Composio API key from the profile's ignored
+`.env` file.
 
 ## Before adding a service
 

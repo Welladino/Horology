@@ -1,13 +1,13 @@
 ---
 name: horology-digest
-description: Daily report card for the founder as a Google Doc — Pipeline counts by status, what finished since the last digest with key findings and recommendations, what's waiting on the founder, and health and knowledge-graph checks. Use on a daily schedule or when asked for a digest or status report. Reports only; changes no work.
+description: Daily report card for the user as a Google Doc — Pipeline counts by status, what finished since the last digest with key findings and recommendations, what's waiting on the user, and health and knowledge-graph checks. Use on a daily schedule or when asked for a digest or status report. Reports only; changes no work.
 ---
 
 # Digest
 
 ## When to use
 
-A scheduled daily run, or when the founder asks "what happened?", "give me the digest" or a status report. The digest reads and reports; it doesn't run, plan or decide anything.
+A scheduled daily run, or when the user asks "what happened?", "give me the digest" or a status report. The digest reads and reports; it doesn't run, plan or decide anything.
 
 ## Required context and locations
 
@@ -21,7 +21,7 @@ A scheduled daily run, or when the founder asks "what happened?", "give me the d
 
 1. Find the previous digest in the Document Index (Document Type report, title starting "Horology digest"). The period runs from its date to now; if there is none, use the last 24 hours.
 2. Gather the data for each section in [what to check](references/checks.md).
-3. For each item finished in the period, open its output documents and pull the key finding and the recommendation in a sentence or two each. Don't copy whole sections; the founder should be able to skip opening most reports.
+3. For each item finished in the period, open its output documents and pull the key finding and the recommendation in a sentence or two each. Don't copy whole sections; the user should be able to skip opening most reports.
 4. Write the digest as a new Google Doc titled "Horology digest — YYYY-MM-DD", in the Agent output folder for digests in Locations, under the domain that holds the registers (the domain of the Pipeline's Sheet row). If there is none, use that domain's root folder and say in the digest that a digests folder should be added; this is the one exception to asking first, because digests run unattended. Use a digest template from the Templates tab if there is one.
 5. The base content, in this order:
    - **Report card:** counts of Pipeline items by Status, by Agent status and by Agent type, and per domain; Ready and Plan counts stand out.
@@ -35,7 +35,7 @@ A scheduled daily run, or when the founder asks "what happened?", "give me the d
 ## Decision and permission boundaries
 
 - Report only. Don't change Pipeline rows, claims, decisions or Graph Inclusion; recommend the action instead.
-- Don't send email or messages unless the founder's request includes it; a scheduled send belongs to code (Apps Script or the GCP API), not this skill.
+- Don't send email or messages unless the user's request includes it; a scheduled send belongs to code (Apps Script or the GCP API), not this skill.
 - Don't invent findings. If an output can't be opened, say so and link it.
 
 ## Output requirements

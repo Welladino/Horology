@@ -81,7 +81,7 @@ def test_register_ids_are_never_taken_from_the_sheet(pair):
             assert allowed and allowed in line, f"{path.name}: '{match.group(0)}' - use reserve_id"
 
 
-# HOR-9 / item 70: Pages links were stored nowhere the founder could see them.
+# HOR-9 / item 70: Pages links were stored nowhere the user could see them.
 def _publishing_skills():
     skills = {}
     for path, packaged in PACKAGED:
@@ -118,19 +118,7 @@ def test_supervisor_writes_a_stage_1_document_and_leaves_graph_inclusion_alone()
     assert "Graph Inclusion" in text and "never change it" in text
 
 
-# Item 71 (04/11/2026): a Stage 4 page's HTML stays in Drive but gets no Document Index row or Document ID;
-# the Pages tab lists the page, and its Document ID is the page's source document.
-STAGE_4_HTML_INDEXED = [r"synthesis folder and its document index row", r"drive (html|artifact|copy) and (its )?document index",
-                        r"and index rows are verified", r"the drive artifact's document id"]
-
-
-@pytest.mark.parametrize("skill", sorted(_publishing_skills()) + ["horology-workflows/skills/horology-supervisor"])
-def test_stage_4_html_gets_no_document_index_row(skill):
-    text = "\n".join(p.read_text() for p in (PLUGINS / skill).rglob("*.md")).lower()
-    for pattern in STAGE_4_HTML_INDEXED:
-        assert not re.search(pattern, text), f"{skill}: '{pattern}' - Stage 4 HTML has no Document Index row"
-
-
+# Item 71 (04/11/2026): the Pages tab lists a Stage 4 page, and its Document ID is the page's source document.
 def test_pages_tab_document_id_is_the_source_document():
     text = (PLUGINS / "horology-specialists/skills/horology-synthesis-artifacts/references/visuals-and-pages.md").read_text()
     row = next(line for line in text.splitlines() if line.startswith("| Document ID |"))

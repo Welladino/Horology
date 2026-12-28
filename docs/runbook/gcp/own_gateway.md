@@ -18,7 +18,7 @@ The easiest way through is the [gateway page of the setup guide](https://horolog
 
 [Your own Google Cloud](own_cloud.md) is set up. The gateway uses the same project, sign-in client and database.
 
-Run everything from the Horology folder, in a Mac or Linux terminal, or Git Bash on Windows. `PROJECT_ID`, `PROJECT_NUMBER` and `YOUR_EMAIL` are the same as in [the Google Cloud runbook](own_cloud.md#before-you-start).
+Run everything from the Horology folder, in Terminal on a Mac, or Git Bash on Windows. `PROJECT_ID`, `PROJECT_NUMBER` and `YOUR_EMAIL` are the same as in [the Google Cloud runbook](own_cloud.md#before-you-start).
 
 ## 1. Allow its sign-in address
 

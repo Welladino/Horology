@@ -24,7 +24,7 @@ The gateway is not part of this. It is optional, and you can [add it to this pro
 - An [OpenRouter](https://openrouter.ai) key with some credit, saved as `OPENROUTER_API_KEY` in `ops/local/.env`. It pays for reading and searching documents.
 - The [gcloud CLI](https://cloud.google.com/sdk/docs/install), signed in with `gcloud auth login` as the project's owner.
 
-Run everything from the Horology folder, in a Mac or Linux terminal, or Git Bash on Windows. Replace the capitals:
+Run everything from the Horology folder, in Terminal on a Mac, or Git Bash on Windows. Replace the capitals:
 
 | Placeholder | Where to find it |
 | --- | --- |
@@ -195,6 +195,10 @@ It can read anything you share with it, so share only the folders you want searc
 5. Stop the copy on this computer with `./horology stop`.
 
 **Expected result:** the MCP page shows the document graph as **Online**, and the Document Index's **Graph Sync Status** column fills in.
+
+## Add teammates
+
+One copy can serve a small team, with a separate workspace for each person. Follow [host Horology for a team](host_a_team.md).
 
 ## Update to a new release
 

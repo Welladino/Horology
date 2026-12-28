@@ -16,7 +16,7 @@ Agents never hold a Cloudflare key. They call `publish_synthesis` on [your gatew
 - A [Cloudflare](https://dash.cloudflare.com/sign-up) account with **Zero Trust** turned on. Choose a team name and the **Free** plan. Cloudflare asks for payment details, but doesn't charge for that plan.
 - Node.js 22 or later.
 
-Run everything from the Horology folder, in a Mac or Linux terminal, or Git Bash on Windows. `PROJECT_ID`, `PROJECT_NUMBER`, `YOUR_EMAIL` and `WORKSPACE` are the same as in [the Google Cloud runbook](own_cloud.md#before-you-start). Also replace:
+Run everything from the Horology folder, in Terminal on a Mac, or Git Bash on Windows. `PROJECT_ID`, `PROJECT_NUMBER`, `YOUR_EMAIL` and `WORKSPACE` are the same as in [the Google Cloud runbook](own_cloud.md#before-you-start). Also replace:
 
 | Placeholder | Where to find it |
 | --- | --- |

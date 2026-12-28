@@ -431,7 +431,7 @@ test('web review accepts a different option and applies the Pipeline transition 
   assert.equal(result.saved,true);
   assert.equal(result.applied,true);
   assert.equal(w.register.rows[1][8],'accepted');
-  assert.match(w.register.rows[1][7], /Founder reason for Option C/);
+  assert.match(w.register.rows[1][7], /User reason for Option C/);
   assert.equal(w.pipeline.rows[1][2],'Approved');
   assert.equal(w.pipeline.rows[1][3],'Stage 3');
 });
@@ -526,7 +526,7 @@ test('a decided current decision can be revised: Approved item parked from the p
   const result = w.ctx.reviseDecisionReview({decisionId:'1',version:record.version,action:'parked',note:'No pilot yet.'});
   assert.equal(result.transition, 'revise');
   assert.equal(w.register.rows[1][8], 'parked');
-  assert.match(w.register.rows[1][7], /Founder revised accepted to parked on \d\d\/\d\d\/\d{4}: No pilot yet\.$/);
+  assert.match(w.register.rows[1][7], /User revised accepted to parked on \d\d\/\d\d\/\d{4}: No pilot yet\.$/);
   assert.match(w.register.rows[1][12], /revise .* parked$/);
   assert.deepEqual(w.pipeline.rows[1].slice(2, 6), ['Parked', 'Stage 2', 'Investigation proposal', 'No action']);
   assert.ok(w.pipeline.rows[1][8] instanceof Date);

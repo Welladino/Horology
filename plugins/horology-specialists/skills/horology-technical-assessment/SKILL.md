@@ -1,6 +1,6 @@
 ---
 name: horology-technical-assessment
-description: Investigate a selected software change before committing to implementation. Inspect the target repo, derive and answer investigation questions, compare technical options and costs, and save a Stage 1 assessment for a founder decision. Usually run by horology-supervisor; use directly only when this skill is named.
+description: Investigate a selected software change before committing to implementation. Inspect the target repo, derive and answer investigation questions, compare technical options and costs, and save a Stage 1 assessment for a user decision. Usually run by horology-supervisor; use directly only when this skill is named.
 ---
 
 # Technical assessment
@@ -16,7 +16,7 @@ Use for Stage 1 evaluation of a code-related Pipeline item on the investigation 
 - Read [output and linking rules](references/output.md) when saving the assessment or filling the ratings table.
 - Resolve the permanent numeric Pipeline ID and bounded question from the request. Map live Master headers by name; columns may move. External ID is optional. Domain and Entity come from the Domains tab.
 - Read Link type, URL, and GitHub branch. Verify the repository remote, target branch, and inspected commit before making code claims. Do not assume the current checkout is the requested branch or switch a dirty checkout to inspect it. Use read-only Git revision reads or an available matching checkout when appropriate. Report inaccessible branch/source evidence and clarify an ambiguous target.
-- Agent type Manual means founder-led exploration, skipped by scheduled agents even if Ready. Ready is a selection signal, not an automatic launch. Explicit user assignments can select work directly.
+- Agent type Manual means user-led exploration, skipped by scheduled agents even if Ready. Ready is a selection signal, not an automatic launch. Explicit user assignments can select work directly.
 
 ## Workflow
 
@@ -26,13 +26,13 @@ Use for Stage 1 evaluation of a code-related Pipeline item on the investigation 
 4. Compare each credible option against what exists today: expected benefit, one-off implementation and migration effort, direct/provider costs, recurring usage, maintenance, integration, reversibility, reliability, access/security constraints, and vendor dependence where material. State workload assumptions, currency/units, evidence date, and unknowns. A library being free does not make integration free; Unknown is not zero.
 5. Explain Low / Medium / High or Unknown effort and uncertainty ratings. Use bounded estimates only when evidence supports them; do not invent precise hours or prices. Uncertainty means unresolved facts affecting feasibility, behaviour, cost, or validation. Recommend proceed, further investigation, or park with reasons and a revisit trigger when useful.
 6. Copy the Technical Assessment template from the Templates tab into the Agent output folder for technical research. Adapt depth to the change. Fill native tables, derive the top summary and ratings table from the same evidence, and link supporting evidence. Save the document and register links according to output.md.
-7. Set Pipeline Awaiting decision only when the selected assessment is ready for founder review. Leave material blockers visible. Draft a proposed decision only when the requested workflow includes one. Stop at assessment; an accepted decision can separately authorise a Stage 3 plan, which goes to Drive first from the template that fits, with a repo doc only where the [linking rules](../horology-research/references/linking.md) allow one.
+7. Set Pipeline Awaiting decision only when the selected assessment is ready for user review. Leave material blockers visible. Draft a proposed decision only when the requested workflow includes one. Stop at assessment; an accepted decision can separately authorise a Stage 3 plan, which goes to Drive first from the template that fits, with a repo doc only where the [linking rules](../horology-research/references/linking.md) allow one.
 
 ## Decision and permission boundaries
 
 - Do not implement fixes, install project libraries, run deployments/migrations, provision paid services, or execute live/provider-cost tests merely to prepare the assessment.
 - Use existing evidence and safe read-only inspection. Explain evidence gaps instead of claiming tests or live configuration were checked when they were not.
-- The founder decides proceed, rework, park, or reject. Recommendations, ratings, Type, and Ready are not acceptance.
+- The user decides proceed, rework, park, or reject. Recommendations, ratings, Type, and Ready are not acceptance.
 - Preserve document and decision history. Small corrections update a document; substantive rework retains the prior revision and links its replacement. Never claim proposed register columns or graph imports already exist.
 
 ## Output requirements

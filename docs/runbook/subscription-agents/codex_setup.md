@@ -6,16 +6,16 @@ Horology has four plugins, matching the source folders under `plugins/`. Skills 
 | --- | ---: |
 | `horology-tools` | 1 |
 | `horology-document-graph` | 1 |
-| `horology-workflows` | 7 |
+| `horology-workflows` | 8 |
 | `horology-specialists` | 7 |
 
-The workflow plugin contains capture-triage, digest, planner, supervisor, template, watcher-setup and workspace-setup. The specialist plugin includes Stage 4 synthesis alongside research, technical, security, GTM, marketing and content skills. The obsolete `welladino-*` skill copies were removed from the workflow release. Platform-generated internal package names may differ from visible names; preserve backend identities on updates.
+The workflow plugin contains capture-triage, digest, planner, strategist, supervisor, template, watcher-setup and workspace-setup. The specialist plugin includes Stage 4 synthesis alongside research, technical, security, GTM, marketing and content skills. The obsolete `welladino-*` skill copies were removed from the workflow release. Platform-generated internal package names may differ from visible names; preserve backend identities on updates.
 
 ## Connections and verification
 
 Install the account plugins and complete Google sign-in for the two MCP connections. Google Drive/Docs/Sheets and optional ClickUp remain separate workflow dependencies. Native ChatGPT MCP registration is required for the hosted connections: a bundled HTTPS MCP declaration alone can produce a desktop-only plugin.
 
-For a smoke test in fresh local and cloud chats, check the 16 expected skills, then call `gateway_status` and a bounded `list_documents`. The current gateway status contains 11 callable tools plus the `tavily_advanced_search` permission; the document graph contains 19 tools. Avoid paid searches, scraping, embeddings, graph writes, syncs and run claims for connectivity checks.
+For a smoke test in fresh local and cloud chats, check the 17 expected skills, then call `gateway_status` and a bounded `list_documents`. The current gateway status contains 11 callable tools plus the `tavily_advanced_search` permission; the document graph contains 21 tools. Avoid paid searches, scraping, embeddings, graph writes, syncs and run claims for connectivity checks.
 
 ## Existing local CLI connections
 

@@ -1,13 +1,13 @@
 ---
 name: horology-template
-description: Create a new document template for the agents, or revise an existing one, as a Google Doc in the workspace's templates folder, then ask whether to add or update its row on the Pipeline's Templates tab. Use when the founder wants a kind of document (a brief, a report, a checklist, a review) that agents should produce in a consistent shape.
+description: Create a new document template for the agents, or revise an existing one, as a Google Doc in the workspace's templates folder, then ask whether to add or update its row on the Pipeline's Templates tab. Use when the user wants a kind of document (a brief, a report, a checklist, a review) that agents should produce in a consistent shape.
 ---
 
 # Template
 
 ## When to use
 
-The founder asks for a new template ("make a template for competitor briefs") or a change to one ("add a risks section to the Plan template"). Not for filling a template for a Pipeline item (the specialists do that) or for folders (use `horology-workspace-setup`).
+The user asks for a new template ("make a template for competitor briefs") or a change to one ("add a risks section to the Plan template"). Not for filling a template for a Pipeline item (the specialists do that) or for folders (use `horology-workspace-setup`).
 
 ## Required context and locations
 
@@ -21,7 +21,7 @@ Ask one question at a time, offering short numbered choices built from what you'
 
 1. What the document is for, and which decision or work it supports.
 2. Who reads it, and which specialists would produce it (research, GTM, marketing, content, technical assessment, security review, or a new use).
-3. The sections: propose a list based on the purpose and the closest existing template; the founder keeps, drops, renames or adds sections.
+3. The sections: propose a list based on the purpose and the closest existing template; the user keeps, drops, renames or adds sections.
 4. For a revision: what changes, and whether to edit the template itself or start a new version alongside it.
 
 ## Workflow
@@ -39,11 +39,11 @@ Ask one question at a time, offering short numbered choices built from what you'
    3. Not now
 
    For a row, propose the Template name, the Location (the Doc's link) and a one-line Use that tells a specialist when to pick it, then write it after a yes.
-5. If a specialist should always use this template rather than choosing it by its Use line, tell the founder: that's a change to the specialist's skill, not to the sheet.
+5. If a specialist should always use this template rather than choosing it by its Use line, tell the user: that's a change to the specialist's skill, not to the sheet.
 
 ## Decision and permission boundaries
 
-- Templates are originals: never fill one with real content, and edit an existing one only when the founder asked for that template to change.
+- Templates are originals: never fill one with real content, and edit an existing one only when the user asked for that template to change.
 - Create only the one Doc agreed in the outline. Don't move, rename or delete other files.
 - Don't add the template to the Document Index or the document graph.
 

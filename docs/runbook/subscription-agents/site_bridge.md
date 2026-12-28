@@ -4,7 +4,7 @@
 
 Let the Horology site's `/app/` page (the Cloudflare Worker, or `npm run dev` locally) open your own workspace. This is the only way to open the workspace: the script itself no longer serves it. The site holds no data. Your browser calls your Pipeline's Apps Script web app directly. The script checks that you are its owner, gives the browser a 12-hour session, and answers only the workspace's own functions.
 
-**Extensions → Horology — Pipeline decisions → Open Horology workspace** in the Pipeline, and the script's own web app address, both show an **Open Horology** link to the site's `/app/` with your script's address filled in. The first time on each browser, choose **Sign in with Google** there.
+**Extensions → Horology → Open Horology workspace** in the Pipeline, and the script's own web app address, both show an **Open Horology** link to the site's `/app/` with your script's address filled in. The first time on each browser, choose **Sign in with Google** there.
 
 How it works: [Apps Script projects, Site bridge](../../architecture/subscription-agents/apps-script.md#site-bridge). Code: `google_appscript/pipeline-decisions/src/Bridge.js`.
 

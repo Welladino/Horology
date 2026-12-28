@@ -1,4 +1,4 @@
-/* What each founder decision does to its Pipeline item.
+/* What each user decision does to its Pipeline item.
  * Mirrors the decision transitions in workflow.yaml (horology-capture-triage
  * references); a Python test checks the two agree. "REVIEW" means the Pipeline
  * stage corresponding to Review stage. Agent status Ready applies only to agent rows.

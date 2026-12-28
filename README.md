@@ -1,91 +1,100 @@
 # Horology
 
-Horology is an operating system for an individual or a small trusted group that wants AI agents to do useful, repeatable work without building a multi-user software platform.
+**A work queue for AI agents, with a set process and a memory of what you've decided.**
 
-It uses subscriptions you may already pay for—Claude, ChatGPT and Codex—and gives those agents a shared workflow, carefully scoped tools and durable memory. Google Sheets is the everyday control surface and workflow database. Google Drive holds source material and deliverables. Apps Script provides a small, usable web interface. Neon Postgres holds protected machine-facing data such as search indexes, run history, access records and shared usage controls.
+You write down a question or a piece of work. Claude or Codex researches it, saves the result in your Google Drive and proposes what to do next. You accept it, ask for changes, park it or reject it, and the next piece of work can start from what you already know.
 
-Horology is not a hosted SaaS product, an autonomous company, or a replacement for human decisions. It is a repository of skills, services and operating conventions that you configure for your own workspace.
+[Open the site](https://horology.horology-1e6.workers.dev/) · [Try the demo](https://horology.horology-1e6.workers.dev/demo/) with sample data · [Set up your own](https://horology.horology-1e6.workers.dev/setup/)
+
+## Why this exists
+
+Horology is an experiment in using AI better at work. It tests two things:
+
+1. **How well agents handle real work** such as research, planning and code changes when they have a clear process to follow, records to keep and a person who makes the decisions.
+2. **How far everyday tools can go as the backend.** Google Sheets and Apps Script do the job a server and its database would normally do.
+
+It uses the Claude and Codex subscriptions you may already have. It is not a hosted service. Everyone runs their own copy, in their own accounts.
 
 ## How it fits together
 
 ```mermaid
 flowchart LR
-  person["<b>You</b><br/>Capture work and make decisions"]
-  sheets["<b>Google Sheets</b><br/>Pipeline and registers"]
-  agents["<b>Subscription agents</b><br/>Claude, ChatGPT and Codex"]
-  drive["<b>Google Drive</b><br/>References, templates and deliverables"]
-  apps["<b>Apps Script</b><br/>Workspace UI and small automations"]
-  mcp["<b>Restricted MCP services</b><br/>Tools and searchable memory"]
-  neon[("<b>Neon Postgres</b><br/>Run history, graph, access and quotas")]
-  person --> sheets
-  sheets --> agents
+  person["<b>You</b><br/>Add work and make decisions"]
+  site["<b>Website</b><br/>Vue, on Cloudflare"]
+  script["<b>Apps Script</b><br/>In your Google account"]
+  sheets["<b>Google Sheets</b><br/>Pipeline, decisions and documents"]
+  agents["<b>Your agents</b><br/>Claude, ChatGPT, Codex or Hermes, with Horology's skills"]
+  drive["<b>Google Drive</b><br/>Your material and finished work"]
+  graphmcp["<b>Document graph</b><br/>MCP service for runs and past research"]
+  neon[("<b>Neon Postgres</b>")]
+  gateway["<b>Gateway, optional</b><br/>MCP service for web search and private pages"]
+
+  person --> site --> script --> sheets
+  person --> agents
+  agents --> sheets
   agents --> drive
-  agents --> mcp
-  apps --> sheets
-  mcp --> neon
-  person --> apps
+  agents --> graphmcp --> neon
+  agents -.-> gateway
 ```
 
-The normal loop is simple:
+A piece of work moves like this:
 
-1. Add an idea or question to the Pipeline.
-2. Mark it for Claude or Codex and ask the supervisor to run it.
-3. The supervisor chooses the right specialist skills, reads existing context and creates deliverables in Drive.
-4. Review the proposed decision in the Decision Register. Accept it, request rework, park it or reject it.
-5. Selected documents can later be copied into the document graph so future work starts with what is already known.
+1. **Add it** to the Pipeline, and choose which agent should take it.
+2. **Start it** by asking the supervisor to run what's ready. It claims the item, picks the right specialists and checks their work.
+3. **Read the result** in your Drive, with the evidence and a proposed decision.
+4. **Decide.** Accepting it lets the agent write the full piece. Asking for changes sends it back with your instructions.
+5. **Keep it.** Documents you choose go into the document graph, so later work can find them.
 
-Nothing starts merely because a row exists. A person selects the work, starts the agent session and accepts the decision.
+Agents never accept their own proposals. You can also link work to your goals, and set up watchers that check something on a schedule and report what's new. [How Horology works](docs/runbook/setup/how-horology-works.md) explains it all with diagrams.
 
-## The workspace you control
+## What I've learned so far
 
-The Pipeline workbook is more than a task list. Its tabs configure the workspace:
+- **Sheets make a good first backend.** They were quick to build on, and you can open one and see or fix anything. The limits come later, with more code, more columns and more agents writing at the same time.
+- **Agents need a real database for some things.** Two runs working at once took the same record numbers, and one overwrote the other's rows. Claiming work and handing out numbers now happen in Neon.
+- **Apps Script makes setup harder.** It can't be installed with one command like the rest. Each person copies a Sheet, publishes its script, gets past Google's warnings and updates their own copy later.
+- **The website outgrew Apps Script.** It used to be served from there. As the project grew, it moved to a Cloudflare Worker, and the script now only looks after your Sheets and Drive.
+- **A team can't share one Pipeline yet.** One person can [host the services for a team](docs/runbook/gcp/host_a_team.md), but everyone has their own Pipeline, so teammates don't see each other's work or research.
 
-- **Master** is the work queue and lifecycle record.
-- **Locations** describes your own Drive folder tree. Folder names are not built into Horology; agents follow the Drive links and folder types in this tab.
-- **Domains** is derived from the root and entity folders in Locations.
-- **Templates** lists the documents agents may copy.
-- **Registers** points to the Decision Register, Document Index and Agent Register.
+**Where it might go next.** Horology already uses Neon and Google Cloud, so a later version may move the records from Sheets to Neon, with a proper server in place of Apps Script. That would mean fewer parts to set up, and it would make a shared team workspace possible. Nothing is planned in detail yet.
 
-The related workbooks have separate jobs: the Decision Register preserves each review round, the Document Index records deliverables and graph-sync state, and the Agent Register describes scheduled agents and the MCP tools they may use. See [Workspace records](docs/architecture/subscription-agents/workspace-records.md) for every workbook and tab.
+## Set it up
 
-## Why there is still a database
+You need a Google account, a free [Neon](https://neon.tech) account, Docker, and Claude Code or Codex.
 
-Sheets and Drive stay understandable and editable by a non-developer. Neon handles data that is safer or more useful behind a service boundary:
+| Step | Where | Time |
+| --- | --- | --- |
+| [Get your workspace](https://horology.horology-1e6.workers.dev/setup/get-your-workspace/) | In your browser | About 10 minutes |
+| [Connect your agent](https://horology.horology-1e6.workers.dev/setup/connect-your-agent/) | On your computer | About 30 minutes |
 
-- document passages, embeddings, topics and entity relationships;
-- agent claims, completion records and synchronized change history;
-- workspace membership and hashed OAuth records;
-- shared provider budgets, cache entries and publishing configuration.
+The [setup guide](https://horology.horology-1e6.workers.dev/setup/) shows every step with drawings, and gives your agent prompts for the technical parts. The [setup runbook](docs/runbook/setup/setup.md) has the same steps in more detail.
 
-Agents do not receive a general database login. They use fixed MCP tools with workspace checks, bounded inputs and safe outputs. Provider credentials and other secrets stay in Secret Manager or private environment files, not in Sheets, skills or the repository.
+Add these later, if you want them:
 
-## Who this is for
+- [Your own Google Cloud](docs/runbook/gcp/own_cloud.md), so agents can search your Drive documents and run in the cloud
+- [Your own gateway](docs/runbook/gcp/own_gateway.md), for web search with a spending limit
+- [Cloudflare Pages](docs/runbook/gcp/cloudflare_pages.md), for private links to pages agents make
+- [Hosting for a team](docs/runbook/gcp/host_a_team.md), so teammates don't need their own database or cloud
+- [The computer runner](docs/runbook/subscription-agents/local_runner.md), to start agents from the website
+- [Hermes](docs/runbook/docker/hermes_setup.md), a local agent that runs in Docker
 
-Horology is a good fit when one person—or a small group with shared trust—wants a visible queue, reusable agent skills and retained research while continuing to use ordinary AI subscriptions.
+## Who it's for
 
-It is not currently designed for unrelated customers sharing one installation. Setup still needs an operator; each AI platform installs skills differently; some skill references are still workspace-specific; Sheet changes reach Neon on a later sync; and Hermes does not yet perform the complete Sheets-and-Drive workflow used by subscription agents. Cloudflare Pages publishing also needs administrator provisioning before a workspace can use it. See [Security and trust boundaries](docs/architecture/security.md) for the guarantees and gaps.
+Horology suits one person, or a small team that trusts each other, who are comfortable following technical steps. It is not built for unrelated customers sharing one installation. [Security and trust boundaries](docs/architecture/security.md) says what is protected and what isn't.
 
-## Start here
+Agents never get a database login or your service keys. They use a fixed set of tools, and secrets stay in Secret Manager or private files on your computer. Access to your Sheets and Drive comes from Claude's or Codex's own Google connection, which you control.
 
-- New user: [How Horology works](docs/runbook/setup/how-horology-works.md), then [Set up a workspace](docs/runbook/setup/setup.md): your workspace in the browser first, then `./horology setup` on your computer ([local install](docs/runbook/setup/local_install.md)).
-- Operator: [Architecture overview](docs/architecture/overview.md), then [Run all local services](docs/runbook/docker/running_all_services.md).
-- Workflow operator: [Operate the subscription-agent workflow](docs/runbook/subscription-agents/workflow_operations.md).
-- Contributor: [Repository documentation rules](CLAUDE.md) and [tests and audits](docs/runbook/testing/running_tests_and_audits.md).
+## Find your way around
 
-## Repository map
-
-| Path | Purpose |
+| Path | What's in it |
 | --- | --- |
-| `plugins/` | Source for the workflow, specialist and MCP-access skills distributed to Claude and Codex |
-| `frontend/` | Vue workspace source, the public landing page and sample demo ([runbook](docs/runbook/setup/landing_page.md)) |
-| `google_appscript/` | Pipeline workspace, decision handling and optional ClickUp synchronization |
-| `mcp-servers/` | Restricted gateway and document-graph services |
-| `document-graph-core/` | Graph, search, entity, topic and run logic shared by the service and sync job |
-| `jobs/document-graph-sync/` | On-demand Sheets/Drive-to-Neon synchronization |
-| `shared-runtime/` | Common authentication, database, logging, error and URL-safety code |
-| `alembic/` | Neon database migrations |
-| `docs/architecture/` | Current system design and trust boundaries |
-| `docs/runbook/` | Step-by-step operating instructions |
-| `docs/planning/` | Dated research and implementation history |
+| `frontend/` | The website, setup guide, demo and workspace ([runbook](docs/runbook/setup/landing_page.md)) |
+| `google_appscript/` | The workspace script, and an optional ClickUp sync |
+| `plugins/` | The skills agents follow |
+| `mcp-servers/` | The document graph and the gateway |
+| `document-graph-core/` | Search, topics, entities and run records |
+| `jobs/document-graph-sync/` | Copies chosen documents and Sheet records into Neon |
+| `shared-runtime/` | Sign-in, database, logging and error code the services share |
+| `alembic/` | Database migrations |
+| `docs/` | [Architecture](docs/architecture/overview.md), [runbooks](docs/runbook/) and [planning notes](docs/planning/planning_documents.md) |
 
-`./horology setup` starts the document graph on your computer, with its records in your own Neon database ([local install](docs/runbook/setup/local_install.md)). Searching your Drive documents needs [your own Google Cloud](docs/runbook/gcp/mcp_deployment.md). The stack below is for Hermes and the gateway. It is optional and split into three Compose projects: Hermes, the document graph and the gateway. Root `docker compose up -d` starts Hermes only. For a fresh machine, use the [reproducible Hermes bootstrap](hermes/README.md). Follow the [complete runbook](docs/runbook/docker/running_all_services.md) to start, verify or stop all three.
+Changing the code? Start with the [repository rules](CLAUDE.md) and [tests and audits](docs/runbook/testing/running_tests_and_audits.md). What changed in each release is in [RELEASES.md](docs/RELEASES.md).

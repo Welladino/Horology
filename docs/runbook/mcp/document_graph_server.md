@@ -2,7 +2,7 @@
 
 Running, testing and connecting the local document-graph container. What it does and its tools: [document-graph architecture](https://github.com/Welladino/Horology/blob/main/docs/architecture/mcp/document-graph.md). Cloud deployment: [`../gcp/mcp_deployment.md`](../gcp/mcp_deployment.md).
 
-The local copy has **no sign-in** and serves one workspace (`DOCUMENT_GRAPH_WORKSPACE`, default `welladino`). Its tools write documents and make paid embedding calls, so it must stay bound to `127.0.0.1`.
+The local copy has **no sign-in** and serves one workspace (`DOCUMENT_GRAPH_WORKSPACE`, set it in `.env`). Its tools write documents and make paid embedding calls, so it must stay bound to `127.0.0.1`.
 
 **Setting up for the first time?** Use `./horology setup`: [local install](../setup/local_install.md). This page covers the container that can join the Hermes network. Both use port 8765, so run one at a time or give one another port.
 

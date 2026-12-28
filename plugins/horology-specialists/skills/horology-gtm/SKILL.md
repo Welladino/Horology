@@ -1,6 +1,6 @@
 ---
 name: horology-gtm
-description: Go-to-market for a selected Pipeline item — who the customer is, positioning, which channels to use first and in what order, and what would make someone pay. Produces a recommendation for the founder to decide on. Use for the path from "product exists" to "people are paying", not for copy or campaign execution. Usually run by horology-supervisor; use directly only when this skill is named.
+description: Go-to-market for a selected Pipeline item — who the customer is, positioning, which channels to use first and in what order, and what would make someone pay. Produces a recommendation for the user to decide on. Use for the path from "product exists" to "people are paying", not for copy or campaign execution. Usually run by horology-supervisor; use directly only when this skill is named.
 ---
 
 # Go-to-market
@@ -31,7 +31,7 @@ A Pipeline question about the path to paying customers: target segment, position
 - Don't invent product details, customers, metrics or market data. Mark assumptions as assumptions.
 - Produce recommendations only: no sending, publishing, outreach or spend.
 - Flag product, engineering or pricing questions as out of scope rather than answering them.
-- The founder decides. Keep the recommendation proposed until an explicit choice.
+- The user decides. Keep the recommendation proposed until an explicit choice.
 
 ## Output requirements
 

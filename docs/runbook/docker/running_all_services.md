@@ -18,7 +18,7 @@ You need Docker Desktop or Docker Engine with Compose v2.
 Prepare the private configuration:
 
 - root `.env` for the Hermes dashboard, host UID/GID and the optional read-only sweep connection;
-- `hermes-data/.env` for the model/provider settings created by Hermes setup;
+- `hermes/.env`, `hermes/operator/.env` and `hermes/explorer/.env` for each Hermes profile's keys;
 - `mcp-servers/document-graph/.env` for its Neon and embedding settings;
 - `mcp-servers/mcp-gateway/.env.local` and `config/policy.local.json` for the gateway.
 
@@ -138,7 +138,7 @@ After all three projects are down, remove the shared network only if you no long
 docker network rm horology_default
 ```
 
-Do not add `--volumes` casually. Hermes state lives in the repository's ignored `hermes-data/` bind mount; deleting that directory removes local configuration, sessions and other runtime state. MCP business data remains in Neon.
+Do not add `--volumes` casually. Hermes state lives in the Docker volumes `horology-hermes-data` and `horology-hermes-workspace`; deleting them removes its sessions, sign-ins and trusted checkouts. MCP business data remains in Neon.
 
 ## Run an MCP service without Hermes
 
@@ -154,5 +154,5 @@ docker compose -f mcp-servers/mcp-gateway/compose.yaml up -d --build
 - **External network not found:** run `docker network create horology_default`, then repeat the `up` command.
 - **Port already in use:** use `docker compose ... ps` to check whether an older project is already running. Stop that exact project before retrying.
 - **Hermes cannot reach an MCP service:** recreate that service with both its base and `compose.hermes-network.yaml` files.
-- **Configuration changed but behavior did not:** rebuild the relevant MCP image. For Hermes settings, use the Hermes CLI; the running process can overwrite direct edits to `hermes-data/config.yaml`.
+- **Configuration changed but behavior did not:** rebuild the relevant MCP image. For Hermes settings, edit the tracked files under `hermes/` and rerun `./scripts/ops/hermes/bootstrap.sh`.
 - **A service exits immediately:** inspect its logs and confirm its own environment file exists. Do not move service credentials into the root `.env`.

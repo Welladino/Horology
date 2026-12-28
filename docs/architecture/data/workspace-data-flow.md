@@ -11,7 +11,7 @@ This page follows one subscription-agent Pipeline item from capture through revi
 
 ```mermaid
 sequenceDiagram
-  actor Founder
+  actor User
   participant Agent as Supervisor and specialists
   participant Graph as Document-graph connector
   participant Neon
@@ -19,7 +19,7 @@ sequenceDiagram
   participant Drive
   participant Job as Graph sync job
 
-  Founder->>Agent: Run a Ready Pipeline item
+  User->>Agent: Run a Ready Pipeline item
   Agent->>Graph: claim_item(Pipeline ID)
   Graph->>Neon: Save run claim immediately
   Graph-->>Agent: Run ID or claim refused
@@ -29,7 +29,7 @@ sequenceDiagram
   Agent->>Graph: finish_run(run ID, outcome and notes)
   Graph->>Neon: Save run outcome immediately
   Note over Sheets,Neon: Sheet changes have not yet been copied to Neon
-  Founder->>Graph: Request sync_graph (or operator runs job)
+  User->>Graph: Request sync_graph (or operator runs job)
   Graph->>Job: Start job for the workspace
   Job->>Sheets: Read the three Master records
   Job->>Neon: Update copies, field events and run outputs
@@ -43,12 +43,12 @@ sequenceDiagram
 | Stage | Main new or changed records |
 | --- | --- |
 | 0 — Capture | A Pipeline Master row gets a permanent numeric Pipeline ID, scope and next question. Capture alone does not start an agent run. |
-| 1 — Investigation | The agent's run claim and outcome go to Neon through the connector. Evidence and a proposal are saved to Drive, Document Index and, when needed, Decision Register. The Pipeline moves to founder review. |
-| 2 — Decision | The founder's choice is stored in Decision Register. The Pipeline decisions Apps Script applies the corresponding Pipeline transition when the decision is saved in the web workspace; direct Sheet edits need its edit trigger or an explicit apply. |
+| 1 — Investigation | The agent's run claim and outcome go to Neon through the connector. Evidence and a proposal are saved to Drive, Document Index and, when needed, Decision Register. The Pipeline moves to user review. |
+| 2 — Decision | The user's choice is stored in Decision Register. The Pipeline decisions Apps Script applies the corresponding Pipeline transition when the decision is saved in the web workspace; direct Sheet edits need its edit trigger or an explicit apply. |
 | 3 — Specialist deliverable | A new authorised deliverable is saved to Drive and Document Index under the same Pipeline ID. Earlier documents remain unless a replacement is explicitly marked as superseding them. |
-| 4 — Synthesis | The supervisor calls the synthesis specialist in the same Stage 3 run. Its visual briefing is saved and indexed before the item returns for founder review. |
+| 4 — Synthesis | The supervisor calls the synthesis specialist in the same Stage 3 run. Its visual briefing is saved in Drive and the item is Completed. The deliverable's decision stays open, so the user can accept it or reopen the item. |
 
-The Pipeline ID joins an item to its decisions, indexed documents and run history. Decision IDs, Document IDs, Drive file IDs and Goal links are separate identifiers. New Pipeline IDs come from the workspace's Add Pipeline item form, under the Pipeline script's lock; the Pipeline view warns if an ID appears on more than one row. New Decision and Document IDs come from the document graph's `reserve_id`, so parallel runs never share one, and every register write is checked for ownership first ([register IDs](../mcp/document-graph.md#register-ids)). Every write, by an agent or an Apps Script, finds its row by ID immediately before writing, never by row position. See the [workflow stages](../subscription-agents/workflow.md#stages) for the allowed status moves.
+The Pipeline ID joins an item to its decisions, indexed documents and run history. Decision IDs, Document IDs, Drive file IDs and Goal links are separate identifiers. New Pipeline IDs come from the workspace's **New item** form, under the Pipeline script's lock; the Pipeline view warns if an ID appears on more than one row. New Decision and Document IDs come from the document graph's `reserve_id`, so parallel runs never share one, and every register write is checked for ownership first ([register IDs](../mcp/document-graph.md#register-ids)). Every write, by an agent or an Apps Script, finds its row by ID immediately before writing, never by row position. See the [workflow stages](../subscription-agents/workflow.md#stages) for the allowed status moves.
 
 ## What enters the document graph
 

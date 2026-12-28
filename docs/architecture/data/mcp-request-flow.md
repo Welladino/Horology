@@ -8,7 +8,7 @@ This page shows how an agent reaches Horology's two MCP services and what each s
 
 The OAuth records in `gateway_auth.records` and `graph_auth.records` store client registrations and hashed codes/tokens. An issued token record associates its `client_id` with the verified email and grant. The gateway's access-token claims contain the email and grant ID. The document graph also stores a workspace claim and checks membership on each request.
 
-**Current enforcement differs from the design rule:** the database permits several `access.workspace_members` rows for one user. The gateway checks that the email is active and has the `gateway` grant, but its token has no workspace claim. The new `publish_synthesis` tool resolves the email's sole active membership on each call and refuses zero or multiple memberships; other gateway tools remain on the shared policy and budget. The document graph checks the token's workspace membership. Keeping one membership per email across all services is currently an operating rule, not a database constraint.
+**Current enforcement differs from the design rule:** the database permits several `access.workspace_members` rows for one user. The gateway checks that the email is active and has the `gateway` grant, but its token has no workspace claim. The `publish_synthesis` tool resolves the email's sole active membership on each call and refuses zero or multiple memberships; other gateway tools remain on the shared policy and budget. The document graph checks the token's workspace membership. Keeping one membership per email across all services is currently an operating rule, not a database constraint.
 
 ## Cloud agent request
 
@@ -56,7 +56,7 @@ Agents do not receive Neon credentials. They call the MCP tools; each service us
 
 ## Local Docker difference
 
-The local gateway bearer credential identifies calls as `local-bearer`; it has no verified Google email. The local document graph uses its configured `DOCUMENT_GRAPH_WORKSPACE` (currently `welladino`) instead of a signed-in token workspace. The one-email-one-workspace rule therefore applies to the cloud Google sign-in path, not automatically to local bearer calls.
+The local gateway bearer credential identifies calls as `local-bearer`; it has no verified Google email. The local document graph uses its configured `DOCUMENT_GRAPH_WORKSPACE` (from `HOROLOGY_WORKSPACE`, set by `./horology setup`) instead of a signed-in token workspace. The one-email-one-workspace rule therefore applies to the cloud Google sign-in path, not automatically to local bearer calls.
 
 ## If budgets become workspace-specific
 

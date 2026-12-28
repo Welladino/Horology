@@ -31,7 +31,7 @@ Turning an agreed go-to-market direction into a marketing plan: who to reach, wh
 - Don't invent audience data, results or budgets. Mark assumptions.
 - Plans only: no publishing, posting, sending, ad spend or account changes.
 - If the work drifts into choosing the market or channels from scratch, stop and recommend `horology-gtm`.
-- The founder decides. Keep the plan proposed until an explicit choice.
+- The user decides. Keep the plan proposed until an explicit choice.
 
 ## Output requirements
 

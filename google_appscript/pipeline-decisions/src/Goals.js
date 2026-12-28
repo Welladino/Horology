@@ -41,7 +41,7 @@ function proposalFields(row) {
     pipelineId: text('Pipeline ID').trim(), status: text('Status').trim() || 'Proposed'};
 }
 
-// The prompt the founder pastes into Claude or Codex for an approved watcher proposal: the app
+// The prompt the user pastes into Claude or Codex for an approved watcher proposal: the app
 // can't create schedules.
 function watcherPrompt(p) {
   const what = p.kind === 'Pause watcher' ? 'pause or change the watcher it names' : 'set up a new watcher';

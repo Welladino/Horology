@@ -1,6 +1,6 @@
 ---
 name: horology-security-review
-description: Read-only security review of a repository or system named in a Pipeline item — dependency alerts, secrets, authentication and access, configuration, CI and infrastructure settings — with prioritised findings and suggested fixes. Produces an analysis for the founder; never changes code or settings. Usually run by horology-supervisor; use directly only when this skill is named.
+description: Read-only security review of a repository or system named in a Pipeline item — dependency alerts, secrets, authentication and access, configuration, CI and infrastructure settings — with prioritised findings and suggested fixes. Produces an analysis for the user; never changes code or settings. Usually run by horology-supervisor; use directly only when this skill is named.
 ---
 
 # Security review
@@ -38,7 +38,7 @@ A Pipeline item asking whether something is secure, what the security risks are,
 - Don't run exploit attempts against live systems or probe internal or metadata addresses.
 - Don't copy secret values into documents, tickets or chat; name where they are instead.
 - Report alert lists as samples when the tool returns a bounded number; never as the total.
-- The founder decides what to fix and when.
+- The user decides what to fix and when.
 
 ## Output requirements
 

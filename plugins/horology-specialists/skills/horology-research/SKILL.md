@@ -35,9 +35,9 @@ Agent status is No action, Plan or Ready; Agent type is Claude Code, Codex, Manu
 
 
 - Research tags alone do not authorize recurring research. A requested research test is not acceptance of its recommendation.
-- The founder chooses proceed, revise, further research, park, or reject. Record **accepted** and the actual decision date only after an explicit choice.
+- The user chooses proceed, revise, further research, park, or reject. Record **accepted** and the actual decision date only after an explicit choice.
 - Do not invent scores, observed outcomes, approvals, dates, or commitments. Do not expand a pilot into implementation.
-- Research completion alone does not authorize creating goals or tasks in the founder's goals tool, or graph-synced flags.
+- Research completion alone does not authorize creating goals or tasks in the user's goals tool, or graph-synced flags.
 
 ## Output requirements
 
@@ -53,4 +53,4 @@ Agent status is No action, Plan or Ready; Agent type is Claude Code, Codex, Manu
 - Check native headings, lists, table headers, readable spacing, and removal of leftover placeholders. When layout matters, inspect a rendered preview or disclose that it was unavailable.
 - Confirm the document has no inserted images or charts; comparisons and figures are native tables (see the presentation rules).
 - Inspect destinations after ambiguous write failures before retrying.
-- Confirm recommendations remain proposed until the founder explicitly chooses, and distinguish saved work from pending writes.
+- Confirm recommendations remain proposed until the user explicitly chooses, and distinguish saved work from pending writes.

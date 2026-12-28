@@ -1,6 +1,6 @@
 # Alembic / Neon Workflow
 
-How the document-graph database (Neon Postgres: `documents`, `document_links`, `run_log`) is migrated and connected to. Design rationale is in [`docs/planning/notes/2026-08-05_horology-founding-decisions_note.md`](https://github.com/Welladino/Horology/blob/main/docs/planning/notes/2026-08-05_horology-founding-decisions_note.md) — this doc is the practical how-to only.
+How Horology's Neon Postgres database is changed and connected to. For a normal install you don't need this page: `./horology setup` applies the migrations. It is for people changing the schema, or running migrations by hand. Design: [data model](../../architecture/data/data-model.md).
 
 ## One-time setup
 
@@ -22,7 +22,7 @@ Install from `requirements-dev.lock.txt` (the full pinned set, direct + transiti
 Neon gives you two connection strings for the same database:
 
 - **Direct** (no `-pooler` in the hostname) — used for **Alembic migrations only**. Transaction-mode pooling (see below) doesn't support everything a migration may need (e.g. `CREATE INDEX CONCURRENTLY`, session-level `SET`).
-- **Pooled** (`-pooler` in the hostname, PgBouncer in transaction mode) — used by Hermes's own runtime doc-graph queries later (via MCP). Short-lived queries from an agent are exactly the case a transaction pooler is for.
+- **Pooled** (`-pooler` in the hostname, PgBouncer in transaction mode) — used by the running services and the sync job, whose queries are short.
 
 Both go in `.env` (gitignored, never committed — copy from `.env.example` and fill in real values):
 
@@ -31,7 +31,7 @@ DATABASE_URL=postgresql://user:password@ep-xxx.region.aws.neon.tech/dbname?sslmo
 DATABASE_URL_POOLED=postgresql://user:password@ep-xxx-pooler.region.aws.neon.tech/dbname?sslmode=require
 ```
 
-`alembic/env.py` reads `DATABASE_URL` (the direct one) automatically — nothing to configure per-run. `DATABASE_URL_POOLED` isn't used by Alembic; it's there so it's ready when the doc-graph MCP tool is wired up.
+`alembic/env.py` reads `DATABASE_URL` (the direct one) automatically — nothing to configure per-run. Alembic doesn't use `DATABASE_URL_POOLED`.
 
 ## Running migrations
 
@@ -72,13 +72,7 @@ Then edit the generated file's `upgrade()`/`downgrade()` functions, and run `ale
 
 ## Schema reference
 
-Current tables (as of `20260805_001_create_document_graph.py`):
-
-- **`documents`** — `doc_type` constrained to `recommendation | content | analysis | report`; `supersedes_id` self-references `documents.id` for version history (a doc chain, not just a timestamp).
-- **`document_links`** — `from_doc_id` / `to_doc_id` / `relation` (free-text, e.g. `informed_by`, `supersedes`, `contradicts`, `references`) — the traversable graph structure between documents.
-- **`run_log`** — one row per supervisor/subagent run: `agent`, `goal`, `summary`, optionally linked to the `document_id` it produced. The human-readable audit trail, distinct from the documents themselves. Since `20261016_007` it is the execution history's run record (claim, status, skills used, steps done); see [Data](https://github.com/Welladino/Horology/blob/main/docs/architecture/data/data-model.md).
-
-No `document_embeddings` table yet — semantic search over documents is deliberately deferred (see founding-decisions note) until document volume actually makes structural filtering (by `doc_type`, date, etc.) insufficient.
+Every schema and table is described in the [data model](../../architecture/data/data-model.md).
 
 ## Gateway quota ledger
 

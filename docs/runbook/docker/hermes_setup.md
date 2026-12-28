@@ -70,9 +70,25 @@ The first run creates the ignored local credential files and then stops:
 
 ### 4. Add local credentials
 
-Fill the required values in those four files. Follow
-[`hermes/README.md`](../../../hermes/README.md) for which credentials belong in
-each profile.
+Fill in those four files.
+[`hermes/README.md`](../../../hermes/README.md#local-credential-files) lists
+each value, who needs it and which are optional.
+
+**The document graph's address** (`HOROLOGY_GRAPH_URL`) depends on where yours
+runs:
+
+- **In your own Google Cloud:** the `https://…/mcp` address on the workspace's
+  **MCP** page. This is the route the maintained configuration uses.
+- **On this computer, from `./horology setup`:** `http://document-graph-mcp:8765/mcp`.
+  Hermes runs in its own Docker network, so join the two after step 5, and
+  again whenever `./horology setup` rebuilds the document graph:
+
+  ```bash
+  docker network connect --alias document-graph-mcp horology_default horology-local-document-graph-1
+  ```
+
+  This local route has not been tested from start to finish. If the connection
+  fails, use a document graph in your Google Cloud.
 
 The real `.env` files are ignored by Git. Never place PATs, OAuth tokens, API
 keys or passwords in tracked YAML, `.env.example` files or documentation.
@@ -159,8 +175,6 @@ source-clone step for the user.
 
 ## Current maintained configuration
 
-Current as of **27 October 2026**.
-
 ### Runtime
 
 - `docker-compose.yml` builds `horology-hermes:v0.22.5-modal` from
@@ -185,25 +199,20 @@ Current as of **27 October 2026**.
   [Modal sandbox runbook](modal_sandbox.md) for setup, verification, task input
   and artifact export.
 
-The retired `gtm-manager`, `marketing-executive`, `code-sentinel` and empty
-`turns-test` profiles, plus their persona index, were moved out of Hermes'
-active profile directory. Their recoverable local archive is
-`hermes-data/archives/retired-profiles-20261023-172653/`.
-
 ### Connections
 
 | Connection | Profile | Boundary |
 |---|---|---|
-| Document graph | Coordinator | Deployed HTTPS MCP with OAuth; read-only search, document, entity, topic and run-history tools only |
-| Document graph and restricted gateway | Operator | Deployed HTTPS MCPs with OAuth; gateway selects 13 tools and excludes `publish_synthesis` |
+| Document graph | Coordinator | Your own MCP service, at `HOROLOGY_GRAPH_URL`; read-only search, document, entity, topic and run-history tools only |
+| Document graph and restricted gateway | Operator | Deployed HTTPS MCPs with OAuth; all 11 gateway tools, including `publish_synthesis` for Stage 4 pages |
 | GitHub MCP | Operator | Read-only GitHub information through a fine-grained PAT |
 | Git | Trusted `/workspace` checkout | Clone, fetch and pull only; it does not provide GitHub write access |
 | Composio | Coordinator | Read-only Google workspace inspection |
 | Composio | Operator | Approved Google Workspace reads and writes allowed by its Session Config |
 
-The founder must complete Coordinator's document-graph OAuth login before the
+The user must complete Coordinator's document-graph OAuth login before the
 live status check. Explorer's implementation-route smoke check separately
-waits for the founder-provided GitHub hook; do not copy Operator credentials
+waits for the user-provided GitHub hook; do not copy Operator credentials
 into Explorer to bypass it.
 
 The bundled GitHub skill remains disabled until a maintained replacement is
@@ -307,8 +316,8 @@ also refreshes project-owned skills.
 
 ## MCP connections and workflow limits
 
-The document graph and restricted gateway use their deployed HTTPS endpoints
-with interactive OAuth. Their server policies determine the workspace, tools
+The document graph and restricted gateway use the addresses in your `.env`
+files. In your own Google Cloud, both ask for Google sign-in. Their server policies determine the workspace, tools
 and budgets. GitHub uses a fine-grained PAT from Operator's ignored `.env`.
 Google Workspace uses separate hosted Composio sessions: read-only for
 Coordinator and selectively write-capable for Operator.

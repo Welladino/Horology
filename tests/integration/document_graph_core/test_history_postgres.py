@@ -85,7 +85,7 @@ def test_the_records_pass_records_changes_and_outputs(database):
         first = await history.apply_records(WS, [item("52")], [], [])
         assert first["items"] == 1 and first["item_events"] == 0
 
-        # The founder makes it Ready; a run claims it; the agent changes its status.
+        # The user makes it Ready; a run claims it; the agent changes its status.
         await history.apply_records(WS, [item("52", agent_status="Ready", stage="Stage 1")], None, None)
         run = await history.claim(WS, 52, "Claude Code")
         assert run["claimed"] is True
@@ -105,7 +105,7 @@ def test_the_records_pass_records_changes_and_outputs(database):
         assert counts["index_outputs"] == 1 and counts["agent_outputs"] == 1
         await history.finish(WS, run_id, "done", ["horology-research"])
 
-        # The founder sends it back to the Inbox from review: no transition allows that.
+        # The user sends it back to the Inbox from review: no transition allows that.
         await history.apply_records(WS, [item("52", status="Inbox", stage="Stage 2", review_stage="Stage 1")],
                                     [{**decision, "status": "accepted", "data": {"Decision ID": "D-3", "x": 1}}],
                                     [index_row])

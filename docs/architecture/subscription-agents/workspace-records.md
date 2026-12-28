@@ -12,14 +12,14 @@ The Pipeline is the main control surface. Work is selected here, but a row never
 | --- | --- |
 | **Master** | One row per work item. It holds the permanent Pipeline ID, title, domain and optional entity, Type (which chooses the investigation or implementation route), lifecycle status and stage, review state, agent platform, a one-line next question, linked repository, a **Goal link** to the goal the item serves in the user's own goals tool, and document/decision references. An optional **Depends on** column lists the Pipeline IDs that must be Completed before the item runs; agents skip it until then. |
 | **Steps** | One row per planned step of an item: Pipeline ID, Step, Task, Specialist and Status (Planned, Done or Skipped). The planner writes them, or the item's own Stage 1 run on either route writes its steps when none are open, beside its Stage 1 Drive document; the item's run marks each one Done. Rows join Master by Pipeline ID, never by position. Older items may still keep a numbered list in Next step, which the run and the decision page read the same way. |
-| **Proposals** | Work agents suggest: one row per proposal with a permanent Proposal ID (shown as P-n, reserved with the document graph's `reserve_id`), Created, Source (the strategist or a watcher), Kind (Gap, New item, Risk, Missing link, New watcher, Pause watcher), Goal link, Domain, Entity, Title, Why, Evidence, Suggested type and agent, Pipeline ID, Status (Proposed, Approved, Rejected), Decided and Reason. Agents only add rows; the founder decides on the workspace's Goals page, which sets the rest. |
+| **Proposals** | Work agents suggest: one row per proposal with a permanent Proposal ID (shown as P-n, reserved with the document graph's `reserve_id`), Created, Source (the strategist or a watcher), Kind (Gap, New item, Risk, Missing link, New watcher, Pause watcher), Goal link, Domain, Entity, Title, Why, Evidence, Suggested type and agent, Pipeline ID, Status (Proposed, Approved, Rejected), Decided and Reason. Agents only add rows; the user decides on the workspace's Goals page, which sets the rest. |
 | **Goals** | A read-only snapshot of each goal (Goal link, Name, Due, Status, Read on), written by the strategist when it reads the goal from the user's own tool. The Goals page uses it for names and due dates. |
 | **Locations** | The workspace's Drive folder directory. This is the source of truth for where agents read and write; the repository does not prescribe folder names or a fixed tree. |
 | **Domains** | A derived view of the root folders and entity folders in Locations. Agents use it as the valid list of domains and entities. Add or change the corresponding Locations row instead of editing this tab directly. |
 | **Templates** | Links to document templates and a short description of when each is appropriate. Agents copy templates; they do not modify the originals. Stage 1 documents use the Research, Direction, Plan or Technical Assessment template; an implementation-route item's Stage 3 record uses the Implementation report template. |
 | **Registers** | Links to the Pipeline and the other three workbooks, with a short statement of each register's role. |
 | **Read Me** | Field definitions and operating rules for the workbook. |
-| **_ClickUp Sync** | Internal state for the founder's personal ClickUp integration; absent in other workspaces. It is not the everyday editing surface. |
+| **_ClickUp Sync** | Internal state for the maintainer's personal ClickUp integration; absent in other workspaces. It is not the everyday editing surface. |
 
 ### Locations controls Drive
 
@@ -53,7 +53,7 @@ Research Links holds Drive files only: Google Docs, Sheets or Slides, or an HTML
 | **Master** | One row per decision, keyed by Decision ID. |
 | **Options** | One row per option of a decision: Decision ID, Code (A, B, C), Summary, Recommended (`Yes` on one option) and optional Key figures, one per line. The agent that drafts a proposal writes them; the decision page shows them as cards. A decision without Options rows falls back to the option codes written in its Decision text. |
 
-The founder can **revise** an item's current decision after it was applied, for example Approved to Parked, from the decision page while no run or review is open on the item. The row keeps its Decision ID; Status becomes the new outcome, the reason is appended to Reason and the Pipeline item moves as that outcome would have moved it from review (`revise` in `workflow.yaml`).
+The user can **revise** an item's current decision after it was applied, for example Approved to Parked, from the decision page while no run or review is open on the item. The row keeps its Decision ID; Status becomes the new outcome, the reason is appended to Reason and the Pipeline item moves as that outcome would have moved it from review (`revise` in `workflow.yaml`).
 
 ## Document Index
 
@@ -63,11 +63,11 @@ A target repository gets a repo doc as well only when it already keeps its own d
 
 The graph columns are explicit controls:
 
-- **Graph Inclusion** chooses whether the document may enter searchable memory. It is the founder's choice: agents add rows with it FALSE and never change it.
+- **Graph Inclusion** chooses whether the document may enter searchable memory. It is the user's choice: agents add rows with it FALSE and never change it.
 - **Graph Sync Status** reports pending, synced, not shared, too long or another error.
 - **Graph Document ID** and **Last Synced Revision** show what was imported.
 
-The **Pages** tab lists every private Cloudflare Pages copy so the founder can find a page without asking an agent or opening Cloudflare: Pipeline ID, Document ID, Title, Description, URL, Published and Run ID. Document ID is the page's source document: the Stage 3 deliverable, or the Implementation report on the implementation route (blank when the page has no indexed source). The skill that publishes writes the row after a verified deployment, using the URL the publish result returned; a redeploy to the same address updates its row. The page's HTML is kept in the Synthesis folder so it can be republished, but it has no Document Index row or Document ID of its own; the source document is the record, and the page is a viewing copy. Documents 24, 33, 40 and 45 were such HTML rows and were removed on 04/11/2026; their IDs stay retired.
+The **Pages** tab lists every private Cloudflare Pages copy so the user can find a page without asking an agent or opening Cloudflare: Pipeline ID, Document ID, Title, Description, URL, Published and Run ID. Document ID is the page's source document: the Stage 3 deliverable, or the Implementation report on the implementation route (blank when the page has no indexed source). The skill that publishes writes the row after a verified deployment, using the URL the publish result returned; a redeploy to the same address updates its row. The page's HTML is kept in the Synthesis folder so it can be republished, but it has no Document Index row or Document ID of its own; the source document is the record, and the page is a viewing copy. Documents 24, 33, 40 and 45 were such HTML rows and were removed on 04/11/2026; their IDs stay retired.
 
 The workbook also contains controlled entity-type definitions and a reviewable list of extracted entities. Sync is on demand, so Drive and the Sheet may be newer than Neon's searchable copy.
 
@@ -97,4 +97,4 @@ The register documents expected access, while service policy and code enforce th
 | Searchable passages and derived graph | Neon document graph |
 | Provider credentials | Secret Manager or private environment |
 
-Apps Script supplies a lightweight interface over these records: add a Pipeline item, browse the folder tree, reconcile Drive names and parents, and apply or revise decisions. It does not turn the Sheets into a multi-tenant application.
+The website is the everyday interface over these records, through the owner's own Apps Script. Only the owner can open it, so people who share a Pipeline work in the Sheets directly. It does not turn the Sheets into a multi-tenant application.

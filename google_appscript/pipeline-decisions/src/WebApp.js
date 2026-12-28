@@ -150,7 +150,7 @@ function bulletPoints(text) {
 }
 
 // Option codes already written into Decision text are hints, not a new data source.
-// The full proposal and evidence are always shown so the founder can assess the wording.
+// The full proposal and evidence are always shown so the user can assess the wording.
 function proposalOptions(text) {
   const value = String(text || '');
   const found = [], seen = {};
@@ -320,7 +320,7 @@ function submitDecisionReview(request) {
       if (note) {
         const label = selected ? 'Option ' + code : 'another option';
         write(tables.register, decision, 'Reason',
-          originalReason + (originalReason ? '\n\n' : '') + 'Founder reason for ' + label + ': ' + note);
+          originalReason + (originalReason ? '\n\n' : '') + 'User reason for ' + label + ': ' + note);
       }
     } else if (action === 'rework') {
       if (!note) throw Error('Add rework instructions.');
@@ -328,7 +328,7 @@ function submitDecisionReview(request) {
     } else {
       if (!note) throw Error('Add a reason for this outcome.');
       write(tables.register, decision, 'Reason',
-        originalReason + (originalReason ? '\n\n' : '') + 'Founder ' + action + ': ' + note);
+        originalReason + (originalReason ? '\n\n' : '') + 'User ' + action + ': ' + note);
     }
     if (tables.register.headers.includes('Review source')) {
       const source = 'Horology decision web page · ' + new Date().toISOString() +
@@ -361,7 +361,7 @@ function submitDecisionReview(request) {
 
 /* Revise the item's current, already decided decision (workflow.yaml revise), for example
  * Approved to Parked. The decision row keeps its ID; Status becomes the new outcome and the
- * founder's reason is appended. The Pipeline item moves in the same call.
+ * user's reason is appended. The Pipeline item moves in the same call.
  */
 function reviseDecisionReview(request) {
   if (!DECISIONS_CONFIG.ENABLE_WRITES) throw Error('Decision writes are disabled.');
@@ -396,7 +396,7 @@ function reviseDecisionReview(request) {
     }
     if (action === 'rework') write(tables.register, decision, 'Rework instructions', note);
     const reason = String(decision.data.Reason || '').trim();
-    write(tables.register, decision, 'Reason', reason + (reason ? '\n\n' : '') + 'Founder revised ' +
+    write(tables.register, decision, 'Reason', reason + (reason ? '\n\n' : '') + 'User revised ' +
       before + ' to ' + label + ' on ' + displayDate(today()) +
       ': ' + note);
     if (tables.register.headers.includes('Review source')) {

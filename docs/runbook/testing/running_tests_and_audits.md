@@ -50,13 +50,39 @@ Without those variables, integration tests are skipped, not failed.
 .venv/bin/python -m pytest tests/system -q
 ```
 
-They need Docker running and `.env` populated, and are skipped when Docker isn't up. They build and start the stack and leave it running.
+They need Docker running and Hermes set up ([Hermes setup](../docker/hermes_setup.md)), plus `mcp-servers/document-graph/.env`, and are skipped otherwise. They build and start the stack and leave it running. They use port 8765, so run `./horology stop` first if your own document graph is running.
 
-### Everything
+### All the Python tests above
 
 ```bash
 .venv/bin/python -m pytest tests/ -q
 ```
+
+### The website, scripts, computer runner and setup command
+
+These live beside their code. None of them call Google, ClickUp or Cloudflare. Run each from the repository root:
+
+```bash
+(cd frontend && npm run ci)
+```
+
+```bash
+(cd google_appscript/pipeline-decisions && npm test)
+```
+
+```bash
+(cd google_appscript/clickup-sync && npm test)
+```
+
+```bash
+(cd scripts/ops/local_worker && ../../../.venv/bin/python -m unittest discover -s tests)
+```
+
+```bash
+node --test scripts/setup/tests/setup.test.mjs
+```
+
+GitHub runs all of these on every push except the website's, which Cloudflare runs before publishing. `npm run setup` and `npm run update` also run the `pipeline-decisions` tests before they push.
 
 ### As Cloud Build sees the source
 
@@ -109,10 +135,13 @@ It writes `reports/security/summary.md`, replaced on every run, with each tool's
 
 ## GitHub Actions
 
-`.github/workflows/ci.yml` runs on every push and pull request (and by hand from the Actions tab). It runs the same gates as Cloud Build in three parallel jobs:
+`.github/workflows/ci.yml` runs on every push and pull request (and by hand from the Actions tab). It runs the same gates as Cloud Build, plus install checks, in parallel jobs:
 
-- **Tests, Bandit and pip-audit:** `scripts/ci/check.sh` against a Postgres service container. All migrations run from empty, and an unexpected skip fails the job.
+- **Tests, Bandit and pip-audit:** the setup command's tests, then `scripts/ci/check.sh` against a Postgres service container. All migrations run from empty, and an unexpected skip fails the job.
 - **Source:** Trivy secrets and misconfigurations, plus gitleaks over the **whole Git history**, which Cloud Build can't scan.
+- **Apps Script and computer runner:** both script suites and the runner's tests, with fakes for Google, ClickUp and the agents.
+- **Install:** a real `./horology setup` on GitHub's Linux machines, Intel/AMD and Arm ([below](#check-a-real-install)).
+- **Windows:** the setup and update commands' tests and the skill install.
 - **Images:** for each of the two images, a build, the image contract check, then Trivy for vulnerabilities, secrets and licences.
 
 The system (Docker stack) tests skip there: they need the stack's `.env` files. Nothing in the workflow deploys or uses a production credential; the token is read-only, scanners run as pinned Docker images, and GitHub's own actions are pinned to commits.
@@ -148,7 +177,7 @@ Docker images install the shared runtime and `document-graph-core` from the shar
 
 ## Check a real install
 
-GitHub Actions runs this on Intel/AMD and Arm Linux. It needs Docker, Node.js 22 or later, Python 3 and, for `--agents`, Claude Code:
+Horology is supported on Mac and Windows. GitHub Actions runs this check on its Linux machines, because Docker runs the same Linux containers on both. It uses Intel/AMD and Arm, to match Windows PCs and newer Macs. The setup itself isn't checked automatically on a Mac, so run this by hand on one before a release. It needs Docker, Node.js 22 or later, Python 3 and, for `--agents`, Claude Code:
 
 ```bash
 bash scripts/ci/check_install.sh --agents

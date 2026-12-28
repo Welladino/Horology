@@ -1,32 +1,10 @@
-"""
-Container-level health/isolation test for the full Horology Docker
-Compose projects (Hermes and the independent document-graph MCP).
+"""The real Hermes and document-graph containers: they start, stay on this computer and stay separate.
 
-Covers:
-- Both independently started containers reach a running state
-- The document graph MCP server is reachable only through a localhost port binding
-- The document graph MCP server ARE reachable from inside the hermes container (the
-  internal Docker network works, matching how Hermes actually connects)
-- Hermes has exactly one host mount (hermes-data/), no others
-- No container is running --privileged
-- The Hermes dashboard requires auth (a bare request gets redirected,
-  not served)
+Drives `docker compose` against the real stack, so it needs Docker running and the private .env files
+(Hermes set up with scripts/ops/hermes/bootstrap.sh). Skipped without them, as in CI. It checks the
+containers, not what the tools do: that is covered by the unit and integration tests.
 
-Unlike tests/unit/ (mocked, no Docker required), THIS suite
-requires Docker Desktop running and `.env` populated with real
-credentials - it drives the real `docker compose` CLI, same commands
-used by hand throughout this project's development. Skipped
-automatically if Docker isn't available or the stack fails to start,
-rather than failing with a confusing low-level error.
-
-Does NOT test real tool behavior (e.g. that write_document really
-writes to Neon) - that's the "real end-to-end integration test" tier,
-a separate, not-yet-built piece of work. This tier only proves the
-containers themselves build, start, and stay correctly isolated from
-each other and the host - the same properties verified by hand after
-every docker-compose.yml change this project has made.
-
-Source under test: docker-compose.yml and mcp-servers/document-graph/compose*.yaml
+Covers docker-compose.yml and mcp-servers/document-graph/compose*.yaml.
 """
 import json
 import subprocess
@@ -36,7 +14,7 @@ import httpx
 import pytest
 
 from support.paths import REPO as REPO_ROOT  # noqa: E402
-COMPOSE_FILE = REPO_ROOT / "docker-compose.yml"
+
 
 
 def _docker_available() -> bool:
@@ -70,25 +48,19 @@ requires_docker = pytest.mark.skipif(
 def running_stack():
     """Bring the real stack up once for this module's tests, leave it
     running afterward (does NOT tear down - this project's containers
-    are meant to stay up; tests shouldn't stop something the founder may
+    are meant to stay up; tests shouldn't stop something the user may
     be actively using)."""
-    if not (REPO_ROOT / ".env").exists():
-        pytest.skip(".env not found - container tests need real credentials to build/start the stack.")
-
     # Both MCP overlays share this network independently of Hermes's project name.
     inspected = subprocess.run(["docker", "network", "inspect", "horology_default"], capture_output=True, timeout=10)
     if inspected.returncode != 0:
         subprocess.run(["docker", "network", "create", "horology_default"], capture_output=True, timeout=10, check=True)
-    # Ensure the official Hermes image is available on fresh machines.
-    image = subprocess.run(["docker", "image", "inspect", "nousresearch/hermes-agent:latest"], capture_output=True, timeout=10)
-    if image.returncode != 0:
-        subprocess.run(["docker", "pull", "nousresearch/hermes-agent:latest"], capture_output=True, timeout=300, check=True)
     graph_files = ["-f", "mcp-servers/document-graph/compose.yaml", "-f", "mcp-servers/document-graph/compose.hermes-network.yaml"]
     build = _compose(*graph_files, "build", timeout=300)
     if build.returncode != 0:
         pytest.fail(f"docker compose build failed:\n{build.stderr}")
 
-    up = _compose("up", "-d", timeout=120)
+    # On a new machine this also downloads the pinned Hermes image and builds ours from it.
+    up = _compose("up", "-d", timeout=900)
     if up.returncode != 0:
         pytest.fail(f"docker compose up failed:\n{up.stderr}")
 
@@ -148,12 +120,14 @@ class TestContainersHealthy:
 
 @requires_docker
 class TestMountIsolation:
-    def test_hermes_has_exactly_one_mount_scoped_to_hermes_data(self, running_stack):
-        info = _container_inspect("horology-hermes")
-        mounts = info["Mounts"]
-        assert len(mounts) == 1, f"hermes has {len(mounts)} mounts, expected exactly 1: {mounts}"
-        assert mounts[0]["Destination"] == "/opt/data"
-        assert mounts[0]["Source"].endswith("hermes-data")
+    def test_hermes_sees_only_its_volumes_and_the_output_folder(self, running_stack):
+        """The output folder is the only part of this computer Hermes can reach."""
+        mounts = {m["Destination"]: m for m in _container_inspect("horology-hermes")["Mounts"]}
+        assert set(mounts) == {"/opt/data", "/workspace", "/workspace/output"}
+        for destination, volume in (("/opt/data", "horology-hermes-data"), ("/workspace", "horology-hermes-workspace")):
+            assert (mounts[destination]["Type"], mounts[destination]["Name"]) == ("volume", volume)
+        output = mounts["/workspace/output"]
+        assert output["Type"] == "bind" and output["Source"].endswith("/hermes/hermes-output")
 
     @pytest.mark.parametrize(
         "container_name", ["horology-document-graph-mcp"]
@@ -173,7 +147,6 @@ class TestNetworkIsolation:
                               headers={"Accept": "application/json, text/event-stream"}, timeout=5)
         assert response.status_code == 400
 
-
     def test_document_graph_mcp_reachable_from_hermes_container(self, running_stack):
         result = subprocess.run(
             ["docker", "exec", "horology-hermes", "curl", "-sS", "--max-time", "5",
@@ -191,7 +164,6 @@ class TestNetworkIsolation:
             f"Unexpected response reaching document-graph-mcp from hermes container: "
             f"stdout={result.stdout!r} stderr={result.stderr!r}"
         )
-
 
 
 @requires_docker

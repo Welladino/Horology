@@ -25,7 +25,7 @@ flowchart TB
   end
   watchers["<b>Watchers</b><br/>Scheduled agents that check something<br/>regularly and write a report"]
   dg[("<b>Document graph</b><br/>Searchable memory of what's been<br/>researched and decided")]
-  scripts["<b>Apps Scripts</b><br/>Apply your decisions, add items by form,<br/>keep folders in step"]
+  scripts["<b>Website and script</b><br/>Add items, record decisions,<br/>manage folders"]
   you --> pipeline
   you --> decisions
   pipeline -- "Ready work" --> supervisor
@@ -64,7 +64,7 @@ flowchart TB
 | **Drive folders**           | Grouped by domain (a business, product or area). Each folder in Locations has a type: **Hub** (a domain's root), **Node** (holds other folders), **Agent reference** (read for context), **Agent output** (agents save here), **Others** (not for agents)             | You create them; agents only save into Agent output folders          |
 | **Skills**                  | The instructions each agent follows, installed in Claude and Codex                                                                                                                                                                                                    | Maintained in this repository                                        |
 | **Document graph**          | A searchable store of past research and decisions, so agents build on what's known instead of starting over                                                                                                                                                           | Agents write to it; the sync job copies in documents you mark for it |
-| **Apps Scripts**            | The Pipeline script serves the Horology workspace, applies decisions and checks Locations against Drive. The founder's personal ClickUp Sync script, not part of the standard setup, comments on linked ClickUp tasks. | Web saves run on demand |
+| **Website and script** | The website is where you add work, decide and manage folders. It reaches your Sheets through the Apps Script that came with your Pipeline, which only answers you. | You |
 
 ## How a piece of work moves
 
@@ -146,6 +146,7 @@ You talk to one agent, the **supervisor**, unless you name another. It reads the
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Supervisor           | Runs Ready items, one session each; reports what ran and what it found                                                                            |
 | Planner              | Turns a vague item (Agent status Plan) into a sharp question or steps on the Steps tab                                                                    |
+| Strategist | Compares your goals with the Pipeline and proposes the work that's missing |
 | Capture and triage   | Records ideas and requests as Pipeline rows, without duplicates                                                                                   |
 | Research             | Answers a bounded question with sources, options and a recommendation                                                                             |
 | Technical assessment | Decides whether and how to build a software change: options, cost, effort, uncertainty                                                            |
@@ -170,11 +171,11 @@ The same tab holds the other agents you can run on a schedule, each marked in it
 
 ## Your part, day to day
 
-1. **Add work** with **Horology workspace → Add Pipeline item**, by typing a row into Master, or by asking an agent to capture it.
+1. **Add work** with **New item** on the Pipeline page, by typing a row into Master, or by asking an agent to capture it.
 2. **Mark what's next:** Plan for items that need scoping, Ready for items to run.
-3. **Start a run:** "run the Ready items" in Claude Code, Codex or Hermes Coordinator. ChatGPT Work is selected in the Pipeline and started by Codex.
+3. **Start a run:** "run the Ready items" in Claude Code, Codex or Hermes Coordinator. ChatGPT Work is selected in the Pipeline and started by Codex. With a [connected computer](../subscription-agents/local_runner.md), you can press **Request run** on the item instead.
 4. **Read the results** in your Agent output folders, or ask the supervisor for a summary.
-5. **Decide** in the Decision Register. Rework needs instructions; the item goes back to Ready with them.
-6. **Keep your material current:** put the documents you want agents to use in Agent reference folders, and add new folders to Locations (then **Horology workspace → Folders → Check Drive & update Locations**).
+5. **Decide** on the Decisions page. Rework needs instructions; the item goes back to Ready with them.
+6. **Keep your material current:** put the documents you want agents to use in Agent reference folders, and add new folders on the Folders page.
 
-The daily digest tells you what finished and what's waiting on you, so you don't need to check the sheets for that. Watcher reports land in their report folders on their own schedule.
+If you schedule the daily digest, it tells you what finished and what's waiting on you, so you don't need to check the sheets for that. Watcher reports land in their report folders on their own schedule.

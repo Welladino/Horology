@@ -1,4 +1,4 @@
-/* The Goals page, from Sheet rows. Goals stay in the founder's own tool (ClickUp, Notion, a Doc): a goal here is a
+/* The Goals page, from Sheet rows. Goals stay in the user's own tool (ClickUp, Notion, a Doc): a goal here is a
  * distinct Goal link on Pipeline Master, with the items that point to it. Names and due dates come from the
  * Pipeline's Goals tab, a read-only snapshot the strategist writes when it reads each goal. */
 import {goalKey, loadPage, snippet, str, tableRows, unique} from './rows.js'

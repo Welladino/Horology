@@ -42,6 +42,6 @@ There are 17 skills: eight workflows (supervisor, planner, strategist, digest, c
 In a new cloud session (or a new local Claude Code session, where they show as `anthropic-skills:horology-*`):
 
 - The `horology-*` skills are listed.
-- With both connectors on: `gateway_status` (11 callable tools plus the `tavily_advanced_search` permission) and `list_documents`. Neither makes paid calls. The document graph lists 19 tools.
+- With both connectors on: `gateway_status` (11 callable tools plus the `tavily_advanced_search` permission) and `list_documents`. Neither makes paid calls. The document graph lists 21 tools.
 
 If a tool or skill appears twice, an old Horology plugin is still installed on your account: remove it under Customize → Plugins.

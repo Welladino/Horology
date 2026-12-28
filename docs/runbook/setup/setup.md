@@ -24,7 +24,7 @@ flowchart TB
 ## What you need
 
 - A Google account. Use a browser window signed in to only that account, because Google's script pages often open the wrong one of two.
-- A Mac or Windows computer with Claude Code, Codex or both, to connect your agent. Linux works too.
+- A Mac or Windows computer with Claude Code, Codex or both, to connect your agent.
 - Git, Node.js 22 or later, Python 3 and Docker Desktop. `./horology check` shows which are missing.
 - A free [Neon](https://console.neon.tech) account, for the document graph's database.
 
@@ -35,7 +35,7 @@ You copy one Sheet, the starter Pipeline. Its script comes with it, and creates 
 | Starter file | What it is |
 |---|---|
 | Horology — Pipeline (starter) | Work items (Master), with the Locations, Domains, Templates, Registers and Read Me tabs |
-| Horology — Decision Register (starter) | Founder decisions, one row per review round |
+| Horology — Decision Register (starter) | User decisions, one row per review round |
 | Horology — Document Index (starter) | Every document, by Pipeline ID, with entity types for the document graph |
 | Horology — Agent Register (starter) | Watchers (scheduled agents and their prompts) and MCP access |
 | Research, Direction, Plan, Decision fields, Technical Assessment, Implementation report — Template | The document templates agents copy |
@@ -236,7 +236,7 @@ The workspace's **Goals** page lists each goal with its items and progress. **Tr
 
 The Pipeline needs the **Proposals** and **Goals** tabs for this. The starter Pipeline has them; in an older workbook, **Set up → Check your Sheets → Add missing** adds them.
 
-ClickUp Sync, which posts status and milestone comments back to linked ClickUp tasks, is the founder's personal integration and isn't part of this setup. It's documented in [Apps Script runbook → ClickUp Sync](../subscription-agents/clasp.md#clickup-sync).
+ClickUp Sync, which posts status and milestone comments back to linked ClickUp tasks, is the maintainer's personal integration and isn't part of this setup. It's documented in [Apps Script runbook → ClickUp Sync](../subscription-agents/clasp.md#clickup-sync).
 
 ## Checklist
 

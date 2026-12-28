@@ -41,7 +41,7 @@ Pass `skills: ["horology-supervisor"]`. A second task for the same item is still
 safe while its claim is live: Operator must stop when `claim_item` returns
 `claimed: false`.
 
-**Started from the workspace app.** When the founder presses Request run, the
+**Started from the workspace app.** When the user presses Request run, the
 local runner claims the run as Hermes/Local and sends Coordinator a one-shot
 message naming one Pipeline ID and its run ID. Dispatch that item only, with the
 same open-task check. Give the Operator task the prompt:
@@ -81,9 +81,9 @@ state according to item mode.
 Use Kanban state for live Hermes task progress and the supervisor's status mode
 for durable run history. Coordinator may call the document graph's read-only
 `list_runs` and `get_item_history`; it must not use write tools. Report running,
-finished, failed and founder-attention items as the supervisor requires.
+finished, failed and user-attention items as the supervisor requires.
 
-The live end-to-end implementation path requires Explorer's founder-provided
-GitHub hook, and status mode requires Coordinator's founder-provided read-only
+The live end-to-end implementation path requires Explorer's user-provided
+GitHub hook, and status mode requires Coordinator's user-provided read-only
 document-graph connection. Tests may verify the routing contract without those
 credentials; never weaken the adapter or copy credentials into a Kanban task.

@@ -111,7 +111,7 @@ diff -ru src "$compare_dir/src"
 
 ## Pipeline decisions
 
-Bound to the Pipeline workbook. **Extensions → Horology — Pipeline decisions → Open Horology workspace** opens the private web app. The founder removed its time trigger; web decisions apply immediately, while the edit trigger can process direct human edits if still installed. Apps Script/API writers must call `applyDecisions` explicitly. `installTriggers` would recreate both the edit and time triggers, so do not run it unless that behavior is wanted.
+Bound to the Pipeline workbook. Its menu under **Extensions** has one entry, **Open Horology workspace**, which links to the workspace on the site. Decisions made there apply at once. For decisions typed into the Decision Register, `installTriggers` adds a trigger on edits and a check every 10 minutes. **Create my workspace** runs it for a new owner, and `stopTriggers` removes both. Apps Script and API writers should call `applyDecisions` themselves.
 
 ### Deploy the web page after a change
 
@@ -120,7 +120,7 @@ Bound to the Pipeline workbook. **Extensions → Horology — Pipeline decisions
 1. From `google_appscript/pipeline-decisions`, run `npm run update`. It runs the tests, pushes, and runs `clasp update-deployment` on the deployment saved in `.horology.json` (or the script's only versioned deployment), with the description "Horology release N" from `release.json`. The same deployment keeps the workspace URL and the Extensions menu link valid; a *new* deployment would get a new URL.
 2. If the push is skipped because the live `appsscript.json` differs, compare it with the repository's before running `npm run update -- --force`, which overwrites the live one.
 3. In the workspace, open **Set up → Check your Sheets**. It lists tabs and columns the release reads that a workbook lacks (for example the Decision Register's **Options** tab or the Pipeline's **Steps** tab); **Add missing** adds them at the end.
-4. Expected result: open the workspace from **Extensions → Horology — Pipeline decisions → Open Horology workspace**. A proposed decision with Options rows shows one card per row with the recommended one marked; an item with Steps rows shows **Planned steps**; a decided current decision on an Approved, Parked, Rejected, Rework or Completed item shows **Revise this decision**.
+4. Expected result: open the workspace from **Extensions → Horology → Open Horology workspace**. A proposed decision with Options rows shows one card per row with the recommended one marked; an item with Steps rows shows **Planned steps**; a decided current decision on an Approved, Parked, Rejected, Rework or Completed item shows **Revise this decision**.
    Then check the loading behaviour:
    - The Decisions list appears with the page, with no separate "Loading decisions…" step.
    - Opening a decision or item shows "Loading …" briefly, and the address bar ends in `#decision/<ID>` or `#item/<ID>`; the browser's Back button returns to the list.
@@ -151,7 +151,7 @@ Standalone. In the project's **Project Settings → Script Properties**:
 | `WORKSPACE_URL` | Optional. Your Horology workspace link, added to each comment |
 | `PIPELINE_SHEET_ID` | The user's Pipeline workbook ID, found between `/d/` and `/edit` in its URL |
 
-ClickUp Sync is the founder's personal integration, not part of the standard setup. Map an existing task by placing its full `https://app.clickup.com/t/...` URL in that Pipeline row's **Goal link** cell. Goal links to other tools are skipped. AI can suggest a match, but confirm the task before saving its URL. Unlinked rows are ignored; this script does not create tasks. Several Pipeline items can share one task: each posts its own comment headed `Pipeline <ID> · <title>`, and the sync leaves a shared task's ClickUp status alone.
+ClickUp Sync is the maintainer's personal integration, not part of the standard setup. Map an existing task by placing its full `https://app.clickup.com/t/...` URL in that Pipeline row's **Goal link** cell. Goal links to other tools are skipped. AI can suggest a match, but confirm the task before saving its URL. Unlinked rows are ignored; this script does not create tasks. Several Pipeline items can share one task: each posts its own comment headed `Pipeline <ID> · <title>`, and the sync leaves a shared task's ClickUp status alone.
 
 Then, in the editor:
 

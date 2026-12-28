@@ -24,7 +24,7 @@ Pick the market the question is about. Compare markets with separate calls, one 
 
 ## Private pages
 
-Use a page when the founder will look at or click through the result: a dashboard, a set of linked pages, a visual briefing. Writing people will edit stays a Google Doc and tables stay Sheets. The page's source document in the Document Index is the record; the HTML is kept in Drive so it can be republished, with no Document Index row of its own, and the Pages link is a viewing copy.
+Use a page when the user will look at or click through the result: a dashboard, a set of linked pages, a visual briefing. Writing people will edit stays a Google Doc and tables stay Sheets. The page's source document in the Document Index is the record; the HTML is kept in Drive so it can be republished, with no Document Index row of its own, and the Pages link is a viewing copy.
 
 - **Call:** `publish_synthesis(pipeline_id, html, assets, page)`. `html` becomes `index.html`. `assets` are extra files as `{path, base64}` with relative paths (`about.html`, `items/66.html`, `app.js`, `data/runs.json`, `assets/style.css`, `assets/chart.svg`). Allowed types: `.html`, `.js`, `.json`, `.css`, `.svg`, `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`.
 - **Limits:** 64 extra files and 8 MiB in all; `index.html` and each `.html`, `.js` or `.json` file at most 2 MiB. Paths starting with `_` (`_worker.js`, `_headers`, `_redirects`, `_routes.json`) or `functions/`, hidden files and `..` are refused, so a page cannot change how Pages serves or runs code.

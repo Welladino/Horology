@@ -5,7 +5,8 @@ Horology combines human-readable workspace records with subscription agents and 
 ```mermaid
 flowchart LR
   person["You or your small group<br/>Select work and make decisions"]
-  workspace["Sheets and Apps Script<br/>Visible workflow and lightweight UI"]
+  site["Website<br/>Vue workspace on Cloudflare"]
+  workspace["Sheets and Apps Script<br/>Work records, and the script that serves them"]
   agents["Subscription agents<br/>Claude, ChatGPT and Codex skills"]
   drive["Google Drive<br/>References, templates and deliverables"]
   services["Restricted MCP services<br/>Gateway and document graph"]
@@ -14,7 +15,9 @@ flowchart LR
   providers["External providers<br/>Tavily, Firecrawl, Cloudflare"]
   neon[("Neon Postgres<br/>Graph, runs, access, quotas and cache")]
 
-  person --> workspace --> agents
+  person --> site --> workspace
+  person --> agents
+  agents --> workspace
   agents --> drive
   agents --> services
   hermes --> services
@@ -30,7 +33,7 @@ flowchart LR
   classDef service fill:#fef7e0,stroke:#f9ab00,color:#7a4f01
   classDef storage fill:#e0f2f1,stroke:#00796b,color:#00695c
   class person human
-  class workspace,drive workspaceStyle
+  class site,workspace,drive workspaceStyle
   class agents,hermes runtime
   class services,syncjob service
   class providers,neon storage
@@ -44,7 +47,8 @@ The diagram intentionally shows the major path rather than every connection. The
 | --- | --- |
 | Sheets | Live workflow state and understandable registers. The Pipeline's Locations tab defines each user's Drive structure. |
 | Drive | Canonical source material, templates and finished deliverables. |
-| Apps Script | A small private UI for adding and editing items, reviewing decisions and reconciling folder metadata. |
+| Website | The workspace people use: Pipeline, goals, decisions, knowledge, folders, computers and MCP addresses. One static site serves everyone and holds no user data. |
+| Apps Script | Each owner's private backend. It reads and writes their Sheets, applies decisions and manages folders. |
 | Skills | Reusable instructions that tell a subscription agent how to plan, supervise, research and produce a deliverable. |
 | Gateway | Fixed external tools, shared budgets, URL/output limits and protected Pages publishing. |
 | Document graph | Workspace discovery, run claims/history and searchable retained knowledge. |
@@ -59,7 +63,7 @@ Agents never receive general database or provider credentials. Sheets and Drive 
 | --- | --- |
 | [Workspace records](subscription-agents/workspace-records.md) | Every workbook and tab, including user-configurable Locations |
 | [Subscription-agent workflow](subscription-agents/workflow.md) | Workflow states, stages, skills and human review |
-| [Apps Script](subscription-agents/apps-script.md) | Private workspace interface and optional ClickUp updates |
+| [Apps Script](subscription-agents/apps-script.md) | The workspace, its script, and optional ClickUp updates |
 | [Workspace data flow](data/workspace-data-flow.md) | When work reaches Sheets, Drive and Neon |
 | [MCP request flow](data/mcp-request-flow.md) | Identity, tool calls and service writes to Neon |
 | [Data model](data/data-model.md) | Neon schemas, roles and migrations |
@@ -74,7 +78,8 @@ Agents never receive general database or provider credentials. Sheets and Drive 
 | Path | Component |
 | --- | --- |
 | `plugins/` | Workflow, specialist and MCP-access skill sources |
-| `google_appscript/` | Pipeline workspace and optional ClickUp sync |
+| `frontend/` | Website, setup guide, demo and workspace |
+| `google_appscript/` | The workspace script and optional ClickUp sync |
 | `mcp-servers/` | Gateway and document-graph entry points |
 | `document-graph-core/` | Shared graph domain services and repositories |
 | `jobs/document-graph-sync/` | On-demand workbook and document sync |

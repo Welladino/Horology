@@ -53,7 +53,7 @@ function pipelineDependencies(rows) {
   return out;
 }
 
-// Goal link: the goal, in whatever tool the founder uses, that the item serves.
+// Goal link: the goal, in whatever tool the user uses, that the item serves.
 const GOAL_LINK = 'Goal link';
 function goalLink(data) { return String(data[GOAL_LINK] || '').trim(); }
 

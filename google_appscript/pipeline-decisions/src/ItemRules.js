@@ -30,7 +30,7 @@ function itemRoute(type) {
   return IMPLEMENTATION_TYPES.includes(String(type || '').trim()) ? 'implementation' : 'investigation';
 }
 
-/* The Statuses from which the founder may make an item Ready (select in workflow.yaml).
+/* The Statuses from which the user may make an item Ready (select in workflow.yaml).
  * An implementation-route item In progress can be selected again after its run failed or stopped.
  */
 function readyStatuses(type) {
@@ -88,7 +88,7 @@ function itemValues(form, domains, options, ids, today) {
   return {errors, values};
 }
 
-// Goal link: blank, or one https address (the goal in the founder's own tool).
+// Goal link: blank, or one https address (the goal in the user's own tool).
 function goalLinkError(value) {
   const link = String(value || '').trim();
   if (!link) return '';

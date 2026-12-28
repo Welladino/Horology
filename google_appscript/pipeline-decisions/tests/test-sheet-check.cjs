@@ -24,7 +24,7 @@ function book(bookId, tabs) {
   return {tabs, getId:()=>bookId, getUrl:()=>link(bookId), getNumSheets:()=>Object.keys(tabs).length,
     getSheetByName:n=>tabs[n]||null, insertSheet:(n)=>(tabs[n]=sheet([], 26))}
 }
-// Header rows as they are in the founder's workspace.
+// Header rows as they are in the user's workspace.
 const live = () => ({
   [id('P')]: book(id('P'), {
     Master: sheet(['ID','Title','Domain','Entity','Type','Status','Stage','Review stage','Agent status','Agent type','Run location','Planner output','Summary / Why','Next step / Research question','Revisit trigger','Depends on','Document count','Current decision ID','External ID','Goal link','Created','Updated','Link type','URL','GitHub branch']),
@@ -60,7 +60,7 @@ function load(books, owned) {
 }
 const plain = v => JSON.parse(JSON.stringify(v))
 
-// The founder's workspace has everything this release needs.
+// The user's workspace has everything this release needs.
 let books = live(), ctx = load(books, ()=>true)
 let check = plain(ctx.getSheetCheck())
 assert.equal(check.missing, 0, JSON.stringify(check.books.filter(b=>b.tabs.length)))
