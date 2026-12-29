@@ -50,6 +50,7 @@
   .sheet-clear,.sheet-close{flex:none;height:44px;border:0;border-radius:9px;background:none;color:#ededf1;font-size:14px;font-weight:600}
   .sheet-clear{padding:0 10px}
   .sheet-close{width:44px;display:grid;place-items:center;padding:0}
+  .sheet-foot{flex:none;display:flex;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #34343c}.app-shell.app-shell .sheet-foot .button{flex:1;justify-content:center;min-height:44px;border-radius:9px;font-size:14px;font-weight:700}
   .app-shell.app-shell .sheet-body{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 16px calc(24px + env(safe-area-inset-bottom))}
   /* The sheet's heading and close button replace the panel's own. */
   .app-shell.app-shell .is-sheet :is(.detail-panel-head h2,.detail-panel-head .eyebrow,.agents-back,.folder-detail-title,.folder-check>h2),.app-shell.app-shell .sheet-body>div>.eyebrow:first-child,.app-shell.app-shell .sheet-body .fb-head :is(.eyebrow,h2),.app-shell.app-shell .sheet-body>h2{display:none}
@@ -81,8 +82,7 @@
   .app-shell.app-shell .is-sheet .sheet-body .filter-set legend{padding:0 0 2px;color:#f0f0f3;font-size:14px;font-weight:700}
   .app-shell.app-shell .is-sheet .sheet-body .filter-set label{display:flex;align-items:center;gap:12px;min-height:40px;margin:0;padding:0;border:0;background:none;color:#d6d6dc;font-size:14px;font-weight:400}
   .app-shell.app-shell .is-sheet .sheet-body .filter-set input{flex:none;width:18px;height:18px;margin:0;accent-color:#f5f5f5}
-  .app-shell.app-shell .is-sheet .filter-set :is(.gl-count,.em-f-count,.ks-f-count){margin-left:auto;color:var(--ph-sub);font-size:12px}
-  .app-shell.app-shell .is-sheet .em-f-help{min-height:44px;margin:0;padding:0;font-size:14px}
+  .app-shell.app-shell .is-sheet .filter-set .fg-count{color:var(--ph-sub);font-size:12px}
   .app-shell.app-shell .sheet-body .gl-search{width:100%;height:44px;margin:0 0 10px}
 
   /* Knowledge's record drawer opens from the bottom too. */
@@ -148,8 +148,6 @@
   .ph-link{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;color:#cfc8ff;font-size:14px;font-weight:600}
 
   .app-shell.app-shell :is(.knowledge-warning,.goals-note,.pages-warning){margin:12px 0 0;padding:12px 16px;border:0;border-radius:12px;background:#3a2f1c;color:#ffe2ad;font-size:14px;line-height:1.45}
-  .app-shell.app-shell .kn-older{flex-wrap:nowrap}
-  .app-shell.app-shell .kn-older .button{flex:none;border-color:#8a7347;background:none;color:inherit;padding:0 12px}
 
   /* ---------- item and decision ---------- */
   .app-shell.app-shell .detail-chips{padding:10px 0 4px}

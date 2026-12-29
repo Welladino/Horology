@@ -23,6 +23,8 @@ const Goals = lazy(() => import('./Goals.vue'))
 import IconAction from '../components/ui/IconAction.vue'
 import PanelButton from '../components/ui/PanelButton.vue'
 import PagePanel from '../components/layout/PagePanel.vue'
+import FilterGroups from '../components/ui/FilterGroups.vue'
+import {picked,useFilters} from '../composables/useFilters'
 import WorkTable from '../components/pipeline/WorkTable.vue'
 import StatusMenu from '../components/pipeline/StatusMenu.vue'
 import {needLinks,refreshLinks} from '../composables/useLinks'
@@ -43,9 +45,8 @@ import {releaseState,scriptRelease} from '../features/release'
 import {errorText,toast} from '../composables/useToasts'
 import {PhArrowClockwise,PhArrowLeft,PhDotsThreeVertical,PhFunnelSimple,PhPencilSimple,PhCheck,PhPlus,PhBookOpen,PhMagnifyingGlass,PhGraph,PhKanban} from '@phosphor-icons/vue'
 const {area,rows,detail,requestedId,worker,busy,refreshing,mutating,error,statusError,load,mutate,refreshStatus,invalidateLists} = useWorkspace()
-const search = ref(''), auxiliarySearch=ref(''), filter = ref('All items'), activeSection = ref('Pipeline'), creating = ref(false), editing = ref(false)
-const emptyFilters=()=>({Domain:'',Type:'',Status:'',Entity:'','Agent status':'','Agent type':'','Run location':'',Stage:'','Review stage':''})
-const filters=ref(emptyFilters()),fullTextIds=ref([])
+const search = ref(''), auxiliarySearch=ref(''), activeSection = ref('Pipeline'), creating = ref(false), editing = ref(false)
+const filters=useFilters('All items'),fullTextIds=ref([])
 // List or Board, remembered for each page.
 // Item and decision pages fill the window: content scrolls beside a full-height panel.
 // Pages that load their own data, outside the Pipeline and Decisions lists.
@@ -60,14 +61,14 @@ async function loadSetupProgress(){try{const p=await call('getSetupProgress');se
 watch([setupProgress,activeSection],()=>{setupBar.value=setupProgress.value?.created===false&&activeSection.value!=='Setup'?{run:()=>navigate('Setup')}:null})
 function setupChanged(progress){if(setupProgress.value?.created===false&&progress.created)invalidateLists();setupProgress.value=progress}
 const splitView=computed(()=>activeSection.value==='Computers' || activeSection.value==='Goals' || !OTHER_PAGES.includes(activeSection.value) && (creating.value || (!!detail.value && !busy.value)))
-const filterOpen=ref(false),groupLimits=ref({}),collapsed=ref({})
+const groupLimits=ref({}),collapsed=ref({})
 // Phones start with every group closed. Wider screens start with the open work showing and finished work closed.
 const FINISHED=/^(completed|parked|rejected|accepted)$/i
 const isCollapsed=name=>collapsed.value[name]??(isMobile.value||FINISHED.test(name))
 const isOpen=name=>!isCollapsed(name)||!!search.value.trim()
 const toggleGroup=name=>{collapsed.value[name]=!isCollapsed(name)}
-watch(area,()=>{collapsed.value={};filterOpen.value=false;filters.value=emptyFilters();filter.value='All items'})
-watch([search,filter,activeSection,()=>JSON.stringify(filters.value)],()=>{groupLimits.value={}})
+watch(area,()=>{collapsed.value={};filters.open=false;filters.set()})
+watch([search,activeSection,()=>filters.applied],()=>{groupLimits.value={}})
 // Pipeline rows carry the long text search looks in. An older script sends short rows, so it searches for us.
 let searchTimer=0,searchVersion=0
 watch([search,activeSection],()=>{clearTimeout(searchTimer);const version=++searchVersion;fullTextIds.value=[];if(activeSection.value!=='Pipeline'||!search.value.trim()||rows.value[0]?.searchText)return;searchTimer=setTimeout(async()=>{try{const ids=await call('searchPipelineItems',search.value);if(version===searchVersion)fullTextIds.value=ids}catch(_){}},250)})
@@ -77,7 +78,7 @@ const decisionFilters=[['Domain','domain'],['Entity','entity'],['Review stage','
 const filterDefs=computed(()=>area.value==='Decisions'?decisionFilters:pipelineFilters)
 const quickFilters=computed(()=>area.value==='Decisions'?['All items','Needs your review','Decided']:['All items','Ready to run','Awaiting decision'])
 const filterOptions=field=>[...new Set(rows.value.map(row=>String(row[field]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b))
-function quickMatch(row,choice=filter.value){
+function quickMatch(row,choice){
   if(choice==='All items')return true
   if(area.value==='Decisions')return choice==='Needs your review'?!!row.editable:String(row.status||'').toLowerCase()!=='proposed'
   return choice==='Ready to run'?row['Agent status']==='Ready':row.Status==='Awaiting decision'
@@ -85,12 +86,13 @@ function quickMatch(row,choice=filter.value){
 const ready = computed(()=>rows.value.filter(r=>r['Agent status']==='Ready').length)
 const waiting = computed(()=>rows.value.filter(r=>r.Status==='Awaiting decision').length)
 const proposedDecisions = computed(()=>rows.value.filter(r=>String(r.status||'').toLowerCase()==='proposed').length)
-const visible = computed(()=>rows.value.filter(row=> {
+const matching=state=>rows.value.filter(row=> {
   const matches = [row.ID || row.id,row.Title || row.title,row.Status || row.status,row.Domain || row.domain,row['Agent type'],row.summary]
     .join(' ').toLowerCase().includes(search.value.toLowerCase())
   const fullText=area.value==='Pipeline'&&(row.searchText?matchesSearch(row,search.value):fullTextIds.value.includes(row.ID))
-  return (matches||fullText) && quickMatch(row) && filterDefs.value.every(([label,field])=>!filters.value[label]||String(row[field]||'').trim()===filters.value[label])
-}))
+  return (matches||fullText) && quickMatch(row,state.quick) && filterDefs.value.every(([label,field])=>picked(state,label,[String(row[field]||'').trim()]))
+})
+const visible=computed(()=>matching(filters.applied)),toShow=computed(()=>filters.open?matching(filters.draft).length:0)
 const DECISION_ORDER=['proposed','rework','accepted','parked','rejected'],placeOf=s=>{const i=DECISION_ORDER.indexOf(s.toLowerCase());return i<0?99:i}
 const decisionStatuses=computed(()=>[...new Set(rows.value.map(row=>String(row.status||'').trim()).filter(Boolean))].sort((a,b)=>placeOf(a)-placeOf(b)||a.localeCompare(b)))
 const statusGroups=computed(()=>{const grouped={};visible.value.forEach(row=>{const key=area.value==='Decisions'?(row.status||'Unspecified'):(row.Status||'Unspecified');(grouped[key]||=[]).push(row)});const order=area.value==='Decisions'?decisionStatuses.value:['Inbox','Researching','In progress','Awaiting decision','Rework','Approved','Parked','Completed','Rejected'];return Object.entries(grouped).sort(([a],[b])=>(order.indexOf(a)<0?99:order.indexOf(a))-(order.indexOf(b)<0?99:order.indexOf(b))||a.localeCompare(b))})
@@ -142,13 +144,11 @@ async function review(method,input){await mutate(method,input);refreshLinks({fre
 function navigate(section,id,push=true,{focus='',back=false}={}) {id=id?String(id):'';if(section==='Goals'&&!goalsPageOk(id)||section==='Knowledge'&&!KNOWLEDGE_PAGES.includes(id))id='';const from=here(),to={section,id,focus};
   if(push&&!back){if(isRecord(section,id,focus)){if(!same(from,to))trail.value.push(from)}else trail.value=[]}
   if(!push){if(trail.value.length&&same(trail.value.at(-1),to))trail.value.pop();else trail.value=[]}
-  menu.value=null;searchOpen.value=false;activeSheet.value?.close();knowledgeFocus.value=focus;if(section==='Knowledge')knowledgePage.value=id;if(section==='Goals')goalsPage.value=id;creating.value=false;editing.value=false;search.value='';filter.value='All items';activeSection.value=section;auxiliarySearch.value='';if(push&&globalThis.history&&globalThis.location?.hash!=='#'+routeHash(section,id))history.pushState(null,'','#'+routeHash(section,id));if(!OTHER_PAGES.includes(section)) load(section,id)}
+  menu.value=null;searchOpen.value=false;activeSheet.value?.close();knowledgeFocus.value=focus;if(section==='Knowledge')knowledgePage.value=id;if(section==='Goals')goalsPage.value=id;creating.value=false;editing.value=false;search.value='';activeSection.value=section;auxiliarySearch.value='';if(push&&globalThis.history&&globalThis.location?.hash!=='#'+routeHash(section,id))history.pushState(null,'','#'+routeHash(section,id));if(!OTHER_PAGES.includes(section)) load(section,id)}
 function fromHash(hash){const match=String(hash||'').replace(/^#/,'').match(/^(item|decision|pipeline|decisions|folders|knowledge|goals|computers|agents|mcp|pages|setup|add)(?:\/([\w-]{1,40}))?$/);if(!match){navigate('Pipeline',undefined,false);return}const [_,view,id]=match;if(view==='add'){navigate('Pipeline',undefined,false);creating.value=true}else navigate(view==='item'||view==='pipeline'?'Pipeline':view==='decision'||view==='decisions'?'Decisions':view==='folders'?'Folders':view==='agents'||view==='computers'?'Computers':view==='mcp'?'MCP':view==='pages'?'Pages':view==='setup'?'Setup':view==='goals'?'Goals':'Knowledge',id,false)}
 function goBack(){if(editing.value){editing.value=false;return}if(creating.value){creating.value=false;return}returnBack()}
 function itemSaved(id){toast.success('Item saved.');editing.value=false;invalidateLists();load('Pipeline',id);refreshLinks({fresh:true})}
 function created(result){toast.success('Added to the Pipeline.');creating.value=false;invalidateLists();navigate('Pipeline',result.id)}
-function toggleFilter(key,value){filters.value[key]=filters.value[key]===value?'':value}
-const filtersOn=computed(()=>Object.values(filters.value).filter(Boolean).length+(filter.value==='All items'?0:1))
 // Phones: Search in the dock shows the field above the page's content. Hiding it clears the search.
 const searchBox=ref(null)
 const searchable=computed(()=>['Pipeline','Decisions'].includes(activeSection.value)?!detail.value&&!creating.value&&!editing.value:['Knowledge','Folders','Pages'].includes(activeSection.value))
@@ -158,11 +158,10 @@ watch(searchOpen,async open=>{if(!open){search.value='';auxiliarySearch.value=''
 const phoneTitle=computed(()=>pageBar.value?.title||(activeSection.value==='Setup'?'Set up':activeSection.value))
 const phoneDetail=computed(()=>creating.value?'New item':editing.value?'Edit item '+(detail.value?.ID||''):area.value==='Pipeline'?'Item '+(detail.value?.ID||''):'Decision '+(detail.value?.id||''))
 const listDock=computed(()=>[
-  {label:'Filters',icon:PhFunnelSimple,count:filtersOn.value,run:()=>{filterOpen.value=true}},
+  {label:'Filters',icon:PhFunnelSimple,count:filters.on,run:()=>{filters.open=true}},
   {label:'Search',icon:PhMagnifyingGlass,pressed:searchOpen.value,run:toggleSearch},
   {label:'Refresh',icon:PhArrowClockwise,disabled:busy.value||refreshing.value||mutating.value,run:()=>{load(area.value,undefined,{fresh:true});refreshLinks({fresh:true})}},
   area.value==='Pipeline'&&{label:'New item',icon:PhPlus,run:()=>{creating.value=true}}])
-function clearFilters(){filters.value=emptyFilters();filter.value='All items'}
 // The links between records load once the first list or record is on screen.
 watch(busy,on=>{if(!on&&(rows.value.length||detail.value))needLinks()})
 onMounted(()=>{loadSetupProgress();loadGoalsWaiting();fromHash(globalThis.location?.hash);globalThis.addEventListener?.('hashchange',()=>fromHash(globalThis.location.hash))})
@@ -185,7 +184,7 @@ onMounted(()=>{loadSetupProgress();loadGoalsWaiting();fromHash(globalThis.locati
     <Mcp v-else-if="activeSection==='MCP'" @navigate="navigate($event)" />
     <Pages v-else-if="activeSection==='Pages'" :search-query="auxiliarySearch" @item="navigate('Pipeline',$event)" @goal="navigate('Goals','trace-'+$event)" @document="navigate('Knowledge','',true,{focus:'document:'+$event})" />
     <Setup v-else-if="activeSection==='Setup'" @navigate="navigate($event)" @progress="setupChanged" />
-    <SecondaryBar v-else-if="!detail && !creating && !editing" :title="area" :subtitle="area==='Pipeline' ? 'A clear view of the work moving forward.' : 'Review proposals and decide what happens next.'"><PanelButton v-if="!busy && (rows.length || !error)" filters :count="filtersOn" :open="filterOpen" @click="filterOpen=true"/><IconAction label="Refresh" :disabled="busy || refreshing || mutating" @click="load(area,undefined,{fresh:true});refreshLinks({fresh:true})"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction><IconAction v-if="area==='Pipeline'" label="New item" @click="creating=true"><PhPlus :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
+    <SecondaryBar v-else-if="!detail && !creating && !editing" :title="area" :subtitle="area==='Pipeline' ? 'A clear view of the work moving forward.' : 'Review proposals and decide what happens next.'"><PanelButton v-if="!busy && (rows.length || !error)" filters :count="filters.on" :open="filters.open" @click="filters.open=true"/><IconAction label="Refresh" :disabled="busy || refreshing || mutating" @click="load(area,undefined,{fresh:true});refreshLinks({fresh:true})"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction><IconAction v-if="area==='Pipeline'" label="New item" @click="creating=true"><PhPlus :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
     <SecondaryBar v-else-if="!OTHER_PAGES.includes(activeSection)" :title="creating ? 'New Pipeline item' : editing ? 'Edit Pipeline item' : (detail?.Title || detail?.title || area)" :phone="phoneDetail" :heading="!creating && !editing && !!detail" :subtitle="creating ? 'Capture work for the Pipeline.' : editing ? 'Update this Pipeline item.' : area+' details'" :back="editing ? 'Back to item' : 'Back to '+(!creating && cameFrom || area)" :back-disabled="mutating" @back="goBack"><IconAction v-if="area==='Decisions' && detail?.pipelineId && !creating && !editing" :label="'Open Pipeline item '+detail.pipelineId" :disabled="mutating" @click="navigate('Pipeline',String(detail.pipelineId))"><PhKanban :size="18" aria-hidden="true"/></IconAction><IconAction v-if="traceId" label="Trace in Knowledge" :disabled="mutating" @click="trace"><PhGraph :size="18" aria-hidden="true"/></IconAction><IconAction v-if="detail && area==='Pipeline' && !editing && !creating" label="Edit item" :disabled="mutating" @click="editing=true"><PhPencilSimple :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
     <div v-if="!OTHER_PAGES.includes(activeSection)" class="page-content" :class="{'workspace-list-page':!detail && !creating && !editing}">
       <NewPipelineItem v-if="creating" @cancel="creating=false" @created="created" />
@@ -196,11 +195,12 @@ onMounted(()=>{loadSetupProgress();loadGoalsWaiting();fromHash(globalThis.locati
       <EmptyState v-else-if="error && (requestedId || !rows.length)" :title="requestedId ? 'This record could not be opened' : 'Could not load '+area" description="The notification has the details."><BaseButton @click="load(area,requestedId,{fresh:true})">Try again</BaseButton></EmptyState>
       <template v-else-if="detail"><ItemDetail v-if="area==='Pipeline'" :item="detail" :worker="worker" :busy="mutating" :status-error="statusError" @run="mutate('requestLocalRun',$event)" @release="mutate('releaseLocalRun',$event)" @decision="navigate('Decisions',$event)" @item="navigate('Pipeline',$event)" @refresh="refreshStatus" @edit="editing=true" @trace="trace" @linked="openLinked"/><DecisionReview v-else :key="detail.id" :record="detail" :busy="mutating" @save="review('submitDecisionReview',$event)" @revise="review('reviseDecisionReview',$event)" @item="navigate('Pipeline',$event)" @trace="trace" @linked="openLinked"/></template>
       <template v-else>
-        <PagePanel v-model:open="filterOpen" :title="area" :subtitle="area==='Pipeline' ? 'Choose which items the list shows. Changes apply right away.' : 'Choose which decisions the list shows. Changes apply right away.'" filters :count="filtersOn" :numbers="numbers" :done="'Show '+visible.length+(area==='Pipeline' ? (visible.length===1 ? ' item' : ' items') : (visible.length===1 ? ' decision' : ' decisions'))" @clear="clearFilters"><fieldset class="filter-set"><legend>Quick filters</legend><label v-for="choice in quickFilters" :key="choice"><input type="radio" :name="area+'-quick-filter'" :checked="filter===choice" @change="filter=choice"/>{{choice}}</label></fieldset><template v-for="[label,field] in filterDefs" :key="label"><fieldset v-if="filterOptions(field).length" class="filter-set"><legend>{{label}}</legend><label v-for="value in filterOptions(field)" :key="value"><input type="checkbox" :checked="filters[label]===value" @change="toggleFilter(label,value)"/>{{value}}</label></fieldset></template></PagePanel>
+        <PagePanel v-model:open="filters.open" :title="area" subtitle="Choose what the list shows, then press Show. You can pick more than one in each group." :filters="filters" :numbers="numbers" :show="'Show '+toShow+(area==='Pipeline' ? ' item' : ' decision')+(toShow===1 ? '' : 's')">
+          <FilterGroups :filters="filters" :name="area" :quick="quickFilters.map(q=>[q,q])" :groups="filterDefs.map(([label,field])=>[label,filterOptions(field).map(v=>[v])])"/></PagePanel>
         <div class="workspace-list-content">
           <template v-if="isMobile"><PhoneGroup v-for="[name,items] in statusGroups" :key="name" v-slot="{item:r}" :name="name" :items="items" :open="!isCollapsed(name)" :force="!!search.trim()" @toggle="toggleGroup(name)"><div class="ph-pair"><PhoneRow :title="r.Title || r.title || 'Untitled'" @click="navigate(area,r.ID || r.id)"><MetaChip v-if="r.Domain || r.domain" :value="r.Domain || r.domain" tone="domain"/><MetaChip :value="'#'+(r.ID || r.id)" tone="id"/><template v-if="r['Agent type'] && r['Agent type']!=='Unassigned'"><MetaChip :value="r['Agent type']"/><MetaChip :value="r['Agent status'] || 'No action'" tone="status"/></template><MetaChip v-else-if="/^(plan|ready)$/i.test(r['Agent status'] || '')" :value="r['Agent status']" tone="status"/><MetaChip v-if="r.waitingOn?.length" :value="'Waiting on #'+r.waitingOn.join(', #')" tone="status"/></PhoneRow><button v-if="area==='Pipeline'" type="button" class="ph-change" :aria-label="'Change status of '+(r.Title||'#'+r.ID)" :disabled="!!savingRow[r.ID]" @click="openMenu(r,['Status','Agent status','Agent type'])"><PhDotsThreeVertical :size="22" weight="bold" aria-hidden="true"/></button></div></PhoneGroup></template>
           <WorkTable v-if="!isMobile && visible.length" :area="area" :groups="statusGroups" :open="isOpen" :limits="groupLimits" :saving="savingRow" @change="openMenu" @toggle="toggleGroup" @more="(name,n)=>{groupLimits[name]=n}" @record="(section,id)=>navigate(section,id)" @goal="navigate('Goals','trace-'+$event)"/>
-          <EmptyState v-if="!visible.length && !error" :title="rows.length ? 'No matching records' : 'Nothing here yet'" :description="rows.length ? 'Try another search or filter.' : 'Records from your workspace will appear here.'"><BaseButton v-if="rows.length" @click="search='';clearFilters()">Clear filters</BaseButton></EmptyState>
+          <EmptyState v-if="!visible.length && !error" :title="rows.length ? 'No matching records' : 'Nothing here yet'" :description="rows.length ? 'Try another search or filter.' : 'Records from your workspace will appear here.'"><BaseButton v-if="rows.length" @click="search='';filters.set()">Clear filters</BaseButton></EmptyState>
         </div>
         <MobileDock :label="area+' options'" :actions="listDock"/>
       </template>

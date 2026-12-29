@@ -7,6 +7,8 @@ import {statusTone} from '../features/statusTone'
 import EmptyState from '../components/ui/EmptyState.vue'
 import LoadingState from '../components/ui/LoadingState.vue'
 import SecondaryBar from '../components/layout/SecondaryBar.vue'
+import PagePanel from '../components/layout/PagePanel.vue'
+import PanelButton from '../components/ui/PanelButton.vue'
 import IconAction from '../components/ui/IconAction.vue'
 import MetaChip from '../components/ui/MetaChip.vue'
 import KnowledgeLaneGraph from '../components/knowledge/KnowledgeLaneGraph.vue'
@@ -21,7 +23,7 @@ import MobileDock from '../components/mobile/MobileDock.vue'
 import {isMobile,searchOpen,toggleSearch} from '../composables/useMobile'
 import PhoneGroup from '../components/mobile/PhoneGroup.vue'
 import PhoneRow from '../components/mobile/PhoneRow.vue'
-import {PhCheck,PhFiles,PhMagnifyingGlass,PhMinus,PhGraph,PhTreeStructure,PhArrowClockwise,PhArrowUpRight,PhX} from '@phosphor-icons/vue'
+import {PhCheck,PhInfo,PhFiles,PhMagnifyingGlass,PhMinus,PhGraph,PhTreeStructure,PhArrowClockwise,PhArrowUpRight,PhX} from '@phosphor-icons/vue'
 
 const props=defineProps({searchQuery:{type:String,default:''},focusId:{type:String,default:''},page:{type:String,default:''},cameFrom:{type:String,default:''}})
 const emit=defineEmits(['open-item','open-decision','navigate','page','return'])
@@ -39,9 +41,10 @@ const selectedId=ref(''),closeButton=ref(null),drawer=ref(null),collapsed=ref({}
 const isCollapsed=group=>collapsed.value[group]??isMobile.value
 const toggleGroup=group=>{collapsed.value[group]=!isCollapsed(group)}
 const titles={item:'Pipeline',decision:'Decisions',document:'Documents'}
-const olderOnly=ref(false)
+const olderOnly=ref(false),infoOpen=ref(false)
 const olderCount=computed(()=>data.value.nodes.filter(node=>node.olderSources?.length).length)
 watch(olderCount,n=>{if(!n)olderOnly.value=false})
+const numbers=computed(()=>{const of=type=>data.value.nodes.filter(node=>node.type===type).length;return [['Pipeline items',of('item')],['Decisions',of('decision')],['Documents',of('document')]]})
 const matches=computed(()=>data.value.nodes.filter(node=>(!olderOnly.value||node.olderSources?.length)&&`${node.label} ${node.id} ${node.status||''} ${node.workType||''} ${node.documentType||''}`.toLowerCase().includes(props.searchQuery.toLowerCase())))
 const nodeLabel=id=>data.value.nodes.find(node=>node.id===id)?.label||'Linked record'
 const shortId=id=>String(id||'').replace(/^[^:]+:/,'#')
@@ -92,6 +95,7 @@ function onKeydown(event){if(!selectedId.value)return;if(event.key==='Escape'){e
 async function load(fresh=false){const existing=getCachedView('knowledge');loading.value=!existing;refreshing.value=!!existing;error.value='';try{const result=await loadKnowledge(call,fresh);data.value=result;setCachedView('knowledge',result);if(pendingOpen){const id=pendingOpen;pendingOpen='';openRecord(id)}if(selectedId.value&&!result.nodes.some(node=>node.id===selectedId.value))selectedId.value=''}catch(e){error.value=e?.message||String(e)||'Could not load workspace relationships.';toast.error(error.value,{action:{label:'Try again',run:()=>load(true)}})}finally{loading.value=false;refreshing.value=false}}
 // Phones: Entities and Documents have their own dock, with their filters.
 const dock=computed(()=>[
+  {label:'Information',icon:PhInfo,count:olderCount.value,countLabel:'to look at',run:()=>{infoOpen.value=true}},
   {label:'Search',icon:PhMagnifyingGlass,pressed:searchOpen.value,run:toggleSearch},
   {label:'Refresh',icon:PhArrowClockwise,disabled:loading.value||refreshing.value,run:()=>load(true)}])
 onMounted(()=>{document.addEventListener('keydown',onKeydown);load(false);needLinks()})
@@ -100,13 +104,13 @@ watch(()=>selected.value?.id,()=>{titleTip.value=null;nextTick(()=>{titleClipped
 </script>
 
 <template>
-<div><SecondaryBar :title="viewInfo[1]" :subtitle="viewInfo[2]" :back="view==='records' && cameFrom ? 'Back to '+cameFrom : ''" @back="emit('return')"><span v-if="!loading && view==='records'" class="secondary-section-label">{{matches.length}} {{matches.length===1?'record':'records'}}</span><span id="kn-bar-slot" class="kn-bar-slot"></span><IconAction label="Refresh" :disabled="loading || refreshing" @click="view==='records' ? load(true) : sub?.load()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
+<div><SecondaryBar :title="viewInfo[1]" :subtitle="viewInfo[2]" :back="view==='records' && cameFrom ? 'Back to '+cameFrom : ''" @back="emit('return')"><span v-if="!loading && view==='records'" class="secondary-section-label">{{matches.length}} {{matches.length===1?'record':'records'}}</span><BaseButton v-if="view==='records' && olderOnly" @click="olderOnly=false">Show all records</BaseButton><PanelButton v-if="!loading && view==='records'" :open="infoOpen" :alert="!!olderCount" @click="infoOpen=true"/><span id="kn-bar-slot" class="kn-bar-slot"></span><IconAction label="Refresh" :disabled="loading || refreshing" @click="view==='records' ? load(true) : sub?.load()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
   <section class="knowledge-page page-content" :class="{'workspace-list-page':view!=='records'}">
     <Transition name="kn-swap" mode="out-in">
     <EntityMap v-if="view==='entities'" ref="sub" key="entities" :search-query="searchQuery" @navigate="emit('navigate',$event)"/>
     <KnowledgeSync v-else-if="view==='documents'" ref="sub" key="documents" :search-query="searchQuery" @navigate="emit('navigate',$event)" @open-record="openRecord"/>
     <div v-else key="records">
-    <p v-if="olderCount" class="knowledge-warning kn-older" role="status"><span>{{olderCount}} {{olderCount===1?'record is':'records are'}} built on a document that now has a newer version.</span><BaseButton :aria-pressed="olderOnly" @click="olderOnly=!olderOnly">{{olderOnly?'Show all records':'Show them'}}</BaseButton></p>
+    <PagePanel v-model:open="infoOpen" title="Records" :subtitle="viewInfo[2]" :numbers="numbers"><template v-if="olderCount" #about><div class="pp-row"><p><b>Older sources</b>{{olderCount}} {{olderCount===1?'record is':'records are'}} built on a document that now has a newer version.</p><BaseButton @click="olderOnly=!olderOnly;infoOpen=false">{{olderOnly?'Show all records':olderCount===1?'Show it':'Show them'}}</BaseButton></div></template></PagePanel>
     <EmptyState v-if="error && !data.nodes.length && !loading" title="Knowledge could not load" description="The notification has the details."><BaseButton @click="load(true)">Try again</BaseButton></EmptyState>
     <p v-if="refreshing" class="hint" role="status">Updating relationships…</p>
     <LoadingState v-if="loading" label="Loading workspace relationships…" />
@@ -145,7 +149,6 @@ watch(()=>selected.value?.id,()=>{titleTip.value=null;nextTick(()=>{titleClipped
 <style scoped>
 .knowledge-page{max-width:none;padding:25px 34px 70px}.knowledge-view-tabs{display:flex;gap:8px;margin-bottom:20px}.knowledge-view-tabs button[aria-pressed=true]{background:#f5f5f5;color:#17171b;border-color:#fff}.knowledge-count{color:#b7b7bf;font-size:12px}.knowledge-record-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}.knowledge-warning{padding:12px;margin-bottom:10px;background:#423629;color:#e6cd9b;border-radius:7px}.knowledge-drawer-body h3{font-size:14px;margin:25px 0 8px}.knowledge-drawer-body p{font-size:12px}.knowledge-drawer-links{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:19px}.knowledge-drawer-links a{font-size:12px}.kn-goal-line{margin:14px 0 0;font-size:12.5px!important;color:#d0d0d8}.kn-goal-tool{color:#8e8e98;font-size:11.5px}.kn-goal-trace{padding:0;border:0;background:none;color:#d8ccff;text-decoration:underline;text-decoration-color:#5b4f86;text-underline-offset:3px;font:inherit;font-size:12px;cursor:pointer}.knowledge-edge-list{color:#bfc1c8;font-size:12px;line-height:1.6;padding-left:18px}@media(max-width:600px){.knowledge-page{padding:18px 16px 50px}}
 .knowledge-record-chips{margin-top:6px}
-.kn-older{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .kn-older-note{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:16px 0 0}.kn-older-note p{margin:0;flex:1;min-width:220px;line-height:1.55}
 .kn-versions{display:grid;gap:8px}.kn-versions h3{margin-bottom:0}
 .kn-graph-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border:1px solid #34343c;border-radius:10px;background:#1a1a1e}

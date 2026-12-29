@@ -10,6 +10,8 @@ import EmptyState from '../ui/EmptyState.vue'
 import DocCard from '../ui/DocCard.vue'
 import SheetPanel from '../layout/SheetPanel.vue'
 import PagePanel from '../layout/PagePanel.vue'
+import FilterGroups from '../ui/FilterGroups.vue'
+import {picked as hasPick,useFilters} from '../../composables/useFilters'
 import PanelButton from '../ui/PanelButton.vue'
 import MobileDock from '../mobile/MobileDock.vue'
 import {isMobile,searchOpen,toggleSearch} from '../../composables/useMobile'
@@ -26,7 +28,7 @@ import {PhArrowClockwise,PhArrowsClockwise,PhCircleNotch,PhCornersIn,PhFunnelSim
 const props=defineProps({searchQuery:{type:String,default:''}})
 const emit=defineEmits(['navigate'])
 const data=ref(null),loading=ref(true)
-const domain=ref(''),kind=ref(''),filterOpen=ref(false),focusId=ref(null),cellKey=ref(''),panel=ref('lens'),opened=ref(new Set()),drawerOpen=ref(false)
+const filters=useFilters(''),focusId=ref(null),cellKey=ref(''),panel=ref('lens'),opened=ref(new Set()),drawerOpen=ref(false)
 const drawer=ref(null),closeButton=ref(null)
 const task=useGraphTask(t=>{if(t.kind==='map')load()})
 const LENS_TOP=8
@@ -57,16 +59,17 @@ const tint=(hex,a)=>{const n=parseInt(hex.slice(1),16);return `rgba(${n>>16&255}
 const relText=(r,out)=>out?r:PASSIVE[r]||r
 const byPassages=(a,b)=>(b.passages||0)-(a.passages||0)
 
-// Filters, in a side panel like the Pipeline's. Domain keeps relationships with an end named in that
+// The filters. Domain keeps relationships with an end named in that
 // domain's documents; entity type keeps relationships with an end of that type.
-const inDomain=(n,d=domain.value)=>!d||(n.domains||[]).includes(d)
+const inDomain=(n,state=filters.applied)=>hasPick(state,'Domain',n.domains||[]),ofKind=(n,state=filters.applied)=>hasPick(state,'Entity type',[n.bucket])
 const domains=computed(()=>[...new Set(nodes.value.flatMap(n=>n.domains||[]))].sort())
-const domainCount=d=>nodes.value.filter(n=>inDomain(n,d)).length
-const kindCount=t=>nodes.value.filter(n=>n.bucket===t&&inDomain(n)).length
-const toggle=(field,value)=>{field.value=field.value===value?'':value}
-function clearFilters(){domain.value='';kind.value=''}
-const scoped=computed(()=>links.value.filter(l=>{const ends=[byId.value[l.source],byId.value[l.target]]
-  return (!domain.value||ends.some(n=>inDomain(n)))&&(!kind.value||ends.some(n=>n.bucket===kind.value))}))
+const domainCount=d=>nodes.value.filter(n=>(n.domains||[]).includes(d)).length
+const kindCount=t=>nodes.value.filter(n=>n.bucket===t&&inDomain(n,filters.draft)).length
+const linksFor=state=>links.value.filter(l=>{const ends=[byId.value[l.source],byId.value[l.target]]
+  return ends.some(n=>inDomain(n,state))&&ends.some(n=>ofKind(n,state))})
+const scoped=computed(()=>linksFor(filters.applied))
+const showText=computed(()=>{if(!filters.open)return '';const map=!isMobile.value&&links.value.length,n=map?linksFor(filters.draft).length:nodes.value.filter(n=>inDomain(n,filters.draft)&&ofKind(n,filters.draft)).length;return 'Show '+n+(map?' relationship'+(n===1?'':'s'):n===1?' entity':' entities')})
+const pickedText=(group,word)=>{const picks=filters.applied.picks[group];return picks?.length?word+picks.join(', '):''}
 const relUsed=computed(()=>relations.value.filter(r=>scoped.value.some(l=>l.relation===r)))
 
 // The entity open in the drawer, if any.
@@ -197,7 +200,7 @@ function onKeydown(event){
   if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}
   else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
 }
-watch([domain,kind],()=>{if(drawerOpen.value&&panel.value!=='about')closeDrawer()})
+watch(()=>filters.applied,()=>{if(drawerOpen.value&&panel.value!=='about')closeDrawer()})
 const about=computed(()=>drawerOpen.value&&panel.value==='about')
 const drawerHead=computed(()=>about.value?['ENTITIES','How this map is made']:cell.value?['RELATIONSHIPS',cellKey.value.replace('|',' → ')]:['ENTITY',focus.value?.name||''])
 
@@ -224,18 +227,17 @@ defineExpose({load})
 const picked=ref(null)
 const phoneGroups=computed(()=>{
   const q=props.searchQuery.trim().toLowerCase()
-  return types.value.filter(t=>!kind.value||kind.value===t).map(t=>[t.charAt(0).toUpperCase()+t.slice(1),nodes.value.filter(n=>n.bucket===t&&inDomain(n)&&(!q||(n.name+' '+(n.aliases||'')).toLowerCase().includes(q)))]).filter(g=>g[1].length)
+  return types.value.filter(t=>hasPick(filters.applied,'Entity type',[t])).map(t=>[t.charAt(0).toUpperCase()+t.slice(1),nodes.value.filter(n=>n.bucket===t&&inDomain(n)&&(!q||(n.name+' '+(n.aliases||'')).toLowerCase().includes(q)))]).filter(g=>g[1].length)
 })
 const connections=n=>{const c=links.value.filter(l=>l.source===n.id||l.target===n.id).length;return data.value.hasLinks?c+(c===1?' connection':' connections'):n.documents+(n.documents===1?' document':' documents')}
 const phoneEntity=computed(()=>byId.value[picked.value]||null)
 const phoneLinks=computed(()=>links.value.filter(l=>l.source===picked.value||l.target===picked.value).sort(byPassages).map(l=>{const text=relText(l.relation,l.source===picked.value);return {other:byId.value[l.source===picked.value?l.target:l.source],text:text.charAt(0).toUpperCase()+text.slice(1)}}))
 const phoneDocs=computed(()=>phoneEntity.value?.sources||[])
 const dock=computed(()=>[
-  {label:'Filters',icon:PhFunnelSimple,count:filtersOn.value,run:()=>{filterOpen.value=true}},
+  {label:'Filters',icon:PhFunnelSimple,count:filters.on,run:()=>{filters.open=true}},
   {label:'Search',icon:PhMagnifyingGlass,pressed:searchOpen.value,run:toggleSearch},
   {label:'Refresh',icon:PhArrowClockwise,disabled:loading.value,run:()=>load()},
   {label:mapBusy.value?'Loading…':'Load links',icon:PhArrowsClockwise,disabled:!task.computer.value?.graph||task.busy.value||task.asking.value,run:()=>task.request('map')}])
-const filtersOn=computed(()=>(domain.value?1:0)+(kind.value?1:0))
 </script>
 
 <template>
@@ -243,13 +245,12 @@ const filtersOn=computed(()=>(domain.value?1:0)+(kind.value?1:0))
     <Teleport v-if="!isMobile" defer to="#kn-bar-slot">
       <BaseButton variant="primary" class="button--ink" :disabled="!task.computer.value?.graph || task.busy.value || task.asking.value" :title="mapLine" @click="task.request('map')">
         <PhCircleNotch v-if="mapBusy" class="em-spin" :size="15" aria-hidden="true"/><PhArrowsClockwise v-else :size="15" aria-hidden="true"/> {{mapBusy ? 'Loading…' : 'Load relationships'}}</BaseButton>
-      <PanelButton v-if="data" filters :count="filtersOn" :open="filterOpen" @click="filterOpen=true"/>
+      <PanelButton v-if="data" filters :count="filters.on" :open="filters.open" @click="filters.open=true"/>
     </Teleport>
 
-    <PagePanel v-if="data" v-model:open="filterOpen" title="Entities" subtitle="Choose which entities the map shows. Changes apply right away." filters :count="filtersOn" @clear="clearFilters">
-      <fieldset v-if="domains.length" class="filter-set"><legend>Domain</legend><label v-for="d in domains" :key="d"><input type="checkbox" :checked="domain===d" @change="toggle(domain,d)"/><span class="em-f-name">{{d}}</span><span class="em-f-count">{{domainCount(d)}}</span></label></fieldset>
-      <fieldset v-if="nodes.length" class="filter-set"><legend>Entity type</legend><template v-for="t in types" :key="t"><label v-if="kindCount(t)"><input type="checkbox" :checked="kind===t" @change="toggle(kind,t)"/><i class="em-f-dot" :style="{background:typeColour(t)}"></i><span class="em-f-name">{{t}}</span><span class="em-f-count">{{kindCount(t)}}</span></label></template></fieldset>
-      <button type="button" class="em-f-help" @click="filterOpen=false;explain()"><PhQuestion :size="15" aria-hidden="true"/>How this map is made</button>
+    <PagePanel v-if="data" v-model:open="filters.open" title="Entities" subtitle="Choose what the map shows, then press Show. You can pick more than one in each group." :filters="filters" :show="showText">
+      <FilterGroups :filters="filters" name="entities" :groups="[['Domain',domains.map(d=>[d,domainCount(d)])],['Entity type',types.filter(kindCount).map(t=>[t,kindCount(t),typeColour(t)])]]"/>
+      <template #about><div class="pp-row"><p><b>How this map is made</b>What the sync reads, how it matches names, and how to read the map.</p><BaseButton @click="filters.open=false;explain()">Read more</BaseButton></div></template>
     </PagePanel>
     <div class="workspace-list-content em-main">
       <LoadingState v-if="loading" label="Loading entities…"/>
@@ -271,7 +272,7 @@ const filtersOn=computed(()=>(domain.value?1:0)+(kind.value?1:0))
         <EmptyState v-if="!data.hasLinks" title="No relationships loaded" description="Select Load relationships in the bar above. Your connected computer reads how these entities relate from the document graph."/>
         <template v-else>
           <section class="em-stage" aria-label="Matrix of entity types">
-            <header class="em-stage-head"><h3>Which kinds of things connect</h3><span>{{scoped.length}} relationships{{domain?' in '+domain:''}}{{kind?' touching '+kind:''}} · click a cell for its pairs</span><button type="button" class="em-help" @click="explain"><PhQuestion :size="14" aria-hidden="true"/>How this is made</button></header>
+            <header class="em-stage-head"><h3>Which kinds of things connect</h3><span>{{scoped.length}} relationships{{pickedText('Domain',' in ')}}{{pickedText('Entity type',' touching ')}} · click a cell for its pairs</span><button type="button" class="em-help" @click="explain"><PhQuestion :size="14" aria-hidden="true"/>How this is made</button></header>
             <div class="em-axes">
               <span class="em-axis em-axis-top">To · entity type</span>
               <span class="em-axis em-axis-left">From · entity type</span>
@@ -533,13 +534,8 @@ button.em-c:hover,.em-c.on{border-color:#fff}
 .em-quad-rel h5 small{margin-left:auto;color:#9aa3ad;font-weight:500}
 .em-quad-rel.none h5{color:#7d7d86;font-weight:500}
 @media(max-width:600px){.em-quads{grid-template-columns:1fr}}
-/* filter side panel: the Pipeline's, with counts and type colours */
-.filter-set label .em-f-name{flex:1;min-width:0}
-.em-f-count{color:#7d7d86;font-size:11px}
-.em-f-dot{width:8px;height:8px;border-radius:50%;flex:none}
-.em-f-help,.em-help{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:0;color:#c9bfff;font-size:12px;font-weight:600}
-.em-f-help{margin-top:18px}
-.em-f-help:hover,.em-help:hover{color:#fff;text-decoration:underline}
+.em-help{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:0;color:#c9bfff;font-size:12px;font-weight:600}
+.em-help:hover{color:#fff;text-decoration:underline}
 .em-help{font-size:11.5px}
 /* how the map is made */
 .em-about-lead{margin:0;color:#d4d4d8;font-size:13px;line-height:1.55}

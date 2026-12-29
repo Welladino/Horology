@@ -31,8 +31,8 @@
   .page-panel .sheet-close{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:#f5f5f5;color:#17171b}.page-panel .sheet-close:hover{background:#d4d4d8}
   .page-panel .sheet-body{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:20px 24px 24px}
   .page-panel .sheet-foot{flex:none;display:flex;justify-content:flex-end;gap:8px;padding:14px 24px;border-top:1px solid #3a3a42}
-  .page-panel .pp-filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:22px 28px;align-items:start}.page-panel .pp-filters>:is(.gl-search,.em-f-help){grid-column:1/-1;justify-self:start}
-  .page-panel .filter-set{gap:4px;margin:0;padding:0;border:0}.page-panel .filter-set legend{padding:0 0 6px;font-size:13.5px}.page-panel .filter-set label{min-height:28px;font-size:13.5px}
+  .page-panel .pp-filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:22px 28px;align-items:start}.page-panel .pp-filters>.gl-search{grid-column:1/-1;justify-self:start}
+  .page-panel .filter-set{gap:4px;margin:0;padding:0;border:0}.page-panel .filter-set legend{padding:0 0 6px;color:#f5f5f5;font-size:13.5px}.page-panel .filter-set label{min-height:28px;color:#dcdce2;font-size:13.5px}
 
   /* ---------- lined tables ---------- */
   .wt-wrap{padding-top:6px;overflow-x:auto}
@@ -60,7 +60,7 @@
   /* Lists reach the window's edges on pages that have cards or notes above them. */
   .app-shell .knowledge-page:not(.workspace-list-page) .wt-wrap{margin-inline:-16px}
   .app-shell .detail-split-main.is-lists{padding:0 0 40px}.app-shell .detail-split-main>.goals-note{margin:16px 16px 0}.app-shell .is-lists>.goals-empty{padding:6px 16px}
-  .app-shell .ks-main{gap:0}.app-shell .ks-bar{padding:6px 16px}.app-shell .ks-run{padding-inline:16px;border-top:1px solid #3a3a42}
+  .app-shell .ks-main{gap:0}.app-shell .ks-bar{padding:6px 16px}
   /* The agents on each computer: the same headings and chips. */
   .app-shell .agents-table thead th{padding:7px 18px;border:solid #3a3a42;border-width:1px 0 1px 1px;background:#1a1a1e;color:#aaaab4;font-size:12px;font-weight:600;letter-spacing:0;text-transform:none}.app-shell .agents-table thead th:first-child{border-left:0}
   .app-shell .agents-table tbody :is(th,td){border-color:#3a3a42}.app-shell .agents-page .status-badge{padding:3px 9px;border:0;font-size:12.5px;line-height:1.4}

@@ -22,7 +22,7 @@ cd google_appscript/pipeline-decisions && npm install && npm run update
 - **Change Agent status from the list:** choose Plan or Ready, or set it back to No action before a run starts.
 - **Choose the agent from the list:** pick Claude Code, Codex, ChatGPT Work, Hermes, Manual or no agent. An item an agent is working on keeps its agent.
 - **One look for every list:** on a computer, lists are grouped, with column headings inside each group and coloured status chips.
-- **One pop-up for filters and numbers:** the Filters button at the top of a list opens both, so lists use the whole width. Pages without filters have an information button there.
+- **One pop-up for filters and information:** the Filters button at the top of a list opens both, so lists use the whole width. You can pick more than one choice in each group, and the list changes when you press Show. Pages without filters have an information button there.
 - **Proposals and Activity in the menu:** each opens straight from the workspace menu, like Entities and Documents. The cards that led to them are gone.
 - **Created date:** the Pipeline list shows when each item was added.
 - **Connected work:** goals, items, decisions, documents and pages link to each other.

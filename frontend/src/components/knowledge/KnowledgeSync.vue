@@ -12,17 +12,19 @@ import LoadingState from '../ui/LoadingState.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import SheetPanel from '../layout/SheetPanel.vue'
 import PagePanel from '../layout/PagePanel.vue'
+import FilterGroups from '../ui/FilterGroups.vue'
+import {picked as hasPick,useFilters} from '../../composables/useFilters'
 import MobileDock from '../mobile/MobileDock.vue'
 import {isMobile,searchOpen,toggleSearch} from '../../composables/useMobile'
 import PhoneGroup from '../mobile/PhoneGroup.vue'
 import PhoneRow from '../mobile/PhoneRow.vue'
-import {PhArrowClockwise,PhArrowUpRight,PhArrowsClockwise,PhCheck,PhCircleNotch,PhCopy,PhDesktop,PhFunnelSimple,PhMagnifyingGlass,PhMinus} from '@phosphor-icons/vue'
+import {PhArrowClockwise,PhArrowUpRight,PhArrowsClockwise,PhCheck,PhCircleNotch,PhCopy,PhFunnelSimple,PhMagnifyingGlass,PhMinus} from '@phosphor-icons/vue'
 
 // Which Document Index rows go into the document graph (the Graph Inclusion column) and how each
 // fared in the last sync. Including or skipping writes the sheet; a sync then imports what changed.
 const props=defineProps({searchQuery:{type:String,default:''}})
 const emit=defineEmits(['navigate','open-record'])
-const data=ref(null),loading=ref(true),saving=ref(false),filter=ref('all'),chosen=ref(new Set())
+const data=ref(null),loading=ref(true),saving=ref(false),chosen=ref(new Set())
 const task=useGraphTask(()=>load())
 
 const rows=computed(()=>data.value?.rows||[])
@@ -30,23 +32,22 @@ const counts=computed(()=>({all:rows.value.length,included:rows.value.filter(r=>
   skipped:rows.value.filter(r=>!r.included).length,problems:rows.value.filter(problem).length,
   synced:rows.value.filter(r=>r.included&&r.status==='synced').length,waiting:rows.value.filter(r=>r.included&&r.status!=='synced'&&!problem(r)).length}))
 const FILTERS=[['all','All documents'],['included','Included'],['skipped','Skipped'],['problems','Problems']]
-// The filter side panel, like the Pipeline's: a quick filter plus the Document Index's own columns.
+// The filters are a quick choice plus the Document Index's own columns.
 const FIELDS=[['Type','type'],['Domain','domain'],['Entity','entity']]
-const filterOpen=ref(false),picks=ref({type:'',domain:'',entity:''})
+const filters=useFilters('all')
 const optionsOf=field=>[...new Set(rows.value.map(r=>String(r[field]||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b))
-const togglePick=(field,value)=>{picks.value={...picks.value,[field]:picks.value[field]===value?'':value}}
-function clearFilters(){filter.value='all';picks.value={type:'',domain:'',entity:''}}
-const shown=computed(()=>{
+const matching=({quick,...state})=>{
   const q=props.searchQuery.trim().toLowerCase()
-  return rows.value.filter(r=>filter.value==='all'||filter.value==='included'&&r.included||filter.value==='skipped'&&!r.included||filter.value==='problems'&&problem(r))
-    .filter(r=>FIELDS.every(([,f])=>!picks.value[f]||String(r[f]||'').trim()===picks.value[f]))
+  return rows.value.filter(r=>quick==='all'||quick==='included'&&r.included||quick==='skipped'&&!r.included||quick==='problems'&&problem(r))
+    .filter(r=>FIELDS.every(([,f])=>hasPick(state,f,[String(r[f]||'').trim()])))
     .filter(r=>!q||[r.id,r.title,r.type,r.domain,r.entity,r.status].join(' ').toLowerCase().includes(q))
-})
+}
+const shown=computed(()=>matching(filters.applied)),toShow=computed(()=>filters.open?matching(filters.draft).length:0)
 // The checkbox in a group's headings selects that whole group.
 const allIn=list=>list.every(r=>chosen.value.has(r.id)),someIn=list=>list.some(r=>chosen.value.has(r.id))
 function toggleAll(list){const next=new Set(chosen.value),all=allIn(list);list.forEach(r=>all?next.delete(r.id):next.add(r.id));chosen.value=next}
 function toggle(id){const next=new Set(chosen.value);next.has(id)?next.delete(id):next.add(id);chosen.value=next}
-watch([filter,picks],()=>{chosen.value=new Set()})
+watch(()=>filters.applied,()=>{chosen.value=new Set()})
 
 async function load(){
   try{const result=await call('getGraphSync');data.value=result;task.settle(result.task)}
@@ -88,11 +89,10 @@ const pickedRow=computed(()=>rows.value.find(r=>r.id===picked.value)||null)
 const syncGroups=computed(()=>[['Needs a fix',problem],['Waiting for the next sync',r=>r.included&&r.status!=='synced'&&!problem(r)],['In the graph',r=>r.included&&r.status==='synced'],['Skipped',r=>!r.included]].map(([name,test])=>[name,shown.value.filter(test)]).filter(g=>g[1].length))
 function showLinks(){const id=picked.value;picked.value='';emit('open-record','document:'+id)}
 const dock=computed(()=>[
-  {label:'Filters',icon:PhFunnelSimple,count:filtersOn.value,run:()=>{filterOpen.value=true}},
+  {label:'Filters',icon:PhFunnelSimple,count:filters.on,run:()=>{filters.open=true}},
   {label:'Search',icon:PhMagnifyingGlass,pressed:searchOpen.value,run:toggleSearch},
   {label:'Refresh',icon:PhArrowClockwise,disabled:loading.value,run:()=>load()},
   {label:syncBusy.value?'Syncing…':'Sync now',icon:PhArrowsClockwise,disabled:!canRun.value||task.busy.value||task.asking.value,run:()=>task.request('sync')}])
-const filtersOn=computed(()=>Object.values(picks.value).filter(Boolean).length+(filter.value==='all'?0:1))
 const numbers=computed(()=>{const c=counts.value;return [['Included',c.included,'of '+c.all+' documents'],['In the graph',c.synced,'Synced and searchable'],['Waiting',c.waiting,'Picked up on the next sync'],['Problems',c.problems,c.problems?'Need a fix before they sync':'Nothing to fix',c.problems?'negative':'']]})
 </script>
 
@@ -101,45 +101,37 @@ const numbers=computed(()=>{const c=counts.value;return [['Included',c.included,
     <Teleport v-if="!isMobile" defer to="#kn-bar-slot">
       <BaseButton variant="primary" class="button--ink" :disabled="!canRun || task.busy.value || task.asking.value" :title="taskLine" @click="task.request('sync')">
         <PhCircleNotch v-if="syncBusy" class="ks-spin" :size="15" aria-hidden="true"/><PhArrowsClockwise v-else :size="15" aria-hidden="true"/> {{syncBusy ? 'Syncing…' : 'Sync now'}}</BaseButton>
-      <PanelButton v-if="data" filters :count="filtersOn" :open="filterOpen" @click="filterOpen=true"/>
+      <PanelButton v-if="data" filters :count="filters.on" :open="filters.open" @click="filters.open=true"/>
     </Teleport>
     <LoadingState v-if="loading" label="Loading the Document Index…"/>
     <template v-else-if="data">
-      <PagePanel v-model:open="filterOpen" title="Documents" subtitle="Choose which documents the list shows. Changes apply right away." filters :count="filtersOn" :numbers="numbers" :done="'Show '+shown.length+(shown.length===1 ? ' document' : ' documents')" @clear="clearFilters">
-        <fieldset class="filter-set"><legend>Quick filters</legend><label v-for="[key,label] in FILTERS" :key="key"><input type="radio" name="ks-quick-filter" :checked="filter===key" @change="filter=key"/><span class="ks-f-name">{{label}}</span><span class="ks-f-count">{{counts[key]}}</span></label></fieldset>
-        <template v-for="[label,field] in FIELDS" :key="field"><fieldset v-if="optionsOf(field).length" class="filter-set"><legend>{{label}}</legend><label v-for="value in optionsOf(field)" :key="value"><input type="checkbox" :checked="picks[field]===value" @change="togglePick(field,value)"/><span class="ks-f-name">{{value}}</span></label></fieldset></template>
+      <PagePanel v-model:open="filters.open" title="Documents" subtitle="Choose what the list shows, then press Show. You can pick more than one in each group." :filters="filters" :numbers="numbers" :show="'Show '+toShow+(toShow===1 ? ' document' : ' documents')">
+        <FilterGroups :filters="filters" name="documents" :quick="FILTERS.map(([key,label])=>[key,label,counts[key]])" :groups="FIELDS.map(([label,field])=>[label,optionsOf(field).map(v=>[v]),field])"/>
+        <template #about>
+          <div class="pp-row"><p><b>Running the sync</b>{{taskLine}}</p><BaseButton v-if="!task.computer.value" @click="filters.open=false;emit('navigate','Computers')">Connect a computer</BaseButton><BaseButton @click="copyText(GRAPH_PROMPTS.sync,'Sync prompt')"><PhCopy :size="15" aria-hidden="true"/> Copy prompt</BaseButton></div>
+          <div v-if="safeLink(data.sheetUrl)" class="pp-row"><p><b>Document Index</b>The Google Sheet this list comes from.</p><a class="ks-sheet" :href="data.sheetUrl" target="_blank" rel="noopener">Open the Document Index <PhArrowUpRight :size="14" aria-hidden="true"/></a></div>
+        </template>
       </PagePanel>
 
       <div v-if="isMobile" class="workspace-list-content">
         <EmptyState v-if="!rows.length" title="No documents yet" description="Documents agents save are listed in the Document Index, and show here."/>
         <template v-else>
-          <p class="ph-text">{{counts.synced}} of {{counts.all}} are in the graph.{{counts.problems ? ` ${counts.problems} ${counts.problems===1 ? 'needs' : 'need'} a fix.` : ''}}</p>
-          <div v-if="!canRun || task.current.value?.kind==='sync'" class="ph-note" role="status"><span>{{taskLine}}</span><BaseButton v-if="!canRun" @click="copyText(GRAPH_PROMPTS.sync,'Sync prompt')">Copy prompt</BaseButton></div>
           <PhoneGroup v-for="[name,list] in syncGroups" :key="name" v-slot="{item:r}" :name="name" :items="list" :force="!!searchQuery.trim()"><PhoneRow :title="r.title" :detail="problem(r) ? statusOf(r)[0] : [r.id,r.type].filter(Boolean).join(', ')" :badge="r.included ? 'Included' : 'Skipped'" :tone="r.included ? 'positive' : 'muted'" @click="picked=r.id"/></PhoneGroup>
           <EmptyState v-if="!shown.length" title="No matching documents" description="Try another search or filter."/>
-          <a v-if="safeLink(data.sheetUrl)" class="ph-link" :href="data.sheetUrl" target="_blank" rel="noopener">Open the Document Index</a>
         </template>
       </div>
       <div v-else class="workspace-list-content ks-main">
-        <div class="ks-bar">
-          <div v-if="chosen.size" class="ks-bulk" role="toolbar" aria-label="Selected documents">
+        <div v-if="chosen.size" class="ks-bar">
+          <div class="ks-bulk" role="toolbar" aria-label="Selected documents">
             <span>{{chosen.size}} selected</span>
             <BaseButton :disabled="saving" @click="setIncluded([...chosen],true)"><PhCheck :size="15" aria-hidden="true"/> Include</BaseButton>
             <BaseButton :disabled="saving" @click="setIncluded([...chosen],false)"><PhMinus :size="15" aria-hidden="true"/> Skip</BaseButton>
             <button type="button" class="ks-link" @click="chosen=new Set()">Clear</button>
           </div>
-          <span v-else class="ks-shown">{{shown.length}} {{shown.length===1?'document':'documents'}}</span>
-          <a v-if="safeLink(data.sheetUrl)" class="ks-sheet" :href="data.sheetUrl" target="_blank" rel="noopener">Open the Document Index <PhArrowUpRight :size="14" aria-hidden="true"/></a>
         </div>
 
         <EmptyState v-if="!rows.length" title="No documents yet" description="Documents agents save are listed in the Document Index, and show here."/>
         <div v-else>
-          <div class="ks-run" role="status">
-            <PhCircleNotch v-if="syncBusy" class="ks-spin" :size="15" aria-hidden="true"/><PhDesktop v-else :size="15" aria-hidden="true"/>
-            <span class="ks-run-line">{{taskLine}}</span>
-            <button v-if="!task.computer.value" type="button" class="ks-link" @click="emit('navigate','Computers')">Connect a computer</button>
-            <BaseButton class="ks-prompt" @click="copyText(GRAPH_PROMPTS.sync,'Sync prompt')"><PhCopy :size="15" aria-hidden="true"/> Copy prompt</BaseButton>
-          </div>
           <ListTable v-if="shown.length" :groups="syncGroups" :columns="COLUMNS" :min="1040" :row-key="r=>r.id" :tone="name=>GROUP_TONE[name]" :selected="r=>chosen.has(r.id)" :step="rows.length" @pick="r=>emit('open-record','document:'+r.id)">
             <template #head="{label,rows:list}"><input v-if="label==='Select'" type="checkbox" :checked="allIn(list)" :indeterminate.prop="someIn(list) && !allIn(list)" aria-label="Select every document in this group" @change="toggleAll(list)"/><template v-else>{{label}}</template></template>
             <template #default="{row:r}">
@@ -151,7 +143,7 @@ const numbers=computed(()=>{const c=counts.value;return [['Included',c.included,
               <td><b class="wt-chip" :class="'tone-'+(SYNC_TONE[statusOf(r)[1]])">{{statusOf(r)[0]}}</b><span v-if="pending(r)" class="wt-sub">{{r.included ? 'Added' : 'Removed'}} on the next sync</span><span v-else-if="r.status==='synced' && r.revision" class="wt-sub">Revision {{r.revision}}</span></td>
             </template>
           </ListTable>
-          <p v-if="!shown.length" class="ks-none">Nothing matches. <button type="button" class="ks-link" @click="clearFilters">Clear filters</button></p>
+          <p v-if="!shown.length" class="ks-none">Nothing matches. <button type="button" class="ks-link" @click="filters.set()">Clear filters</button></p>
         </div>
       </div>
     </template>
@@ -166,12 +158,6 @@ const numbers=computed(()=>{const c=counts.value;return [['Included',c.included,
 <style scoped>
 .ks{display:block}
 .ks-main{display:flex;flex-direction:column;gap:14px}
-.ks-f-name{flex:1;min-width:0}.ks-f-count{color:#7d7d86;font-size:11px}
-.ks-shown{color:#8e8e98;font-size:12px}
-/* the run line sits in the table, above the headers, with Copy prompt */
-.ks-run{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 14px;background:#17171b;border-bottom:1px solid #2a2a30;color:#a4a4af;font-size:12px}
-.ks-run-line{flex:1;min-width:200px}
-.ks-prompt{margin-left:auto}
 .ks-link{border:0;background:none;padding:0;color:#c9bfff;font-size:12px;font-weight:600;text-decoration:underline}
 .ks-spin{animation:ks-spin 1s linear infinite}@keyframes ks-spin{to{transform:rotate(360deg)}}
 .ks-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;min-height:36px}

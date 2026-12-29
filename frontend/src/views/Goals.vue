@@ -8,6 +8,8 @@ import SecondaryBar from '../components/layout/SecondaryBar.vue'
 import IconAction from '../components/ui/IconAction.vue'
 import PanelButton from '../components/ui/PanelButton.vue'
 import PagePanel from '../components/layout/PagePanel.vue'
+import FilterGroups from '../components/ui/FilterGroups.vue'
+import {picked,useFilters} from '../composables/useFilters'
 import BaseButton from '../components/ui/BaseButton.vue'
 import ListTable from '../components/ui/ListTable.vue'
 import LoadingState from '../components/ui/LoadingState.vue'
@@ -35,7 +37,7 @@ const activity=ref(null),activityBusy=ref(false),activityError=ref('')
 const trace=ref(null),traceBusy=ref(false),traceError=ref(''),showRejected=ref(false),traceSelected=ref('')
 const selectedGoal=ref(''),selectedProposal=ref(''),selectedAgent=ref(''),showPrompt=ref(false)
 const mode=ref(''),acting=ref(false),edit=ref({}),reason=ref(''),prompt=ref('')
-const filterOpen=ref(false),goalQuick=ref('Not done'),goalFilters=ref({}),proposalQuick=ref('Waiting for you'),proposalFilters=ref({}),search=ref('')
+const goalFilters=useFilters('Not done'),proposalFilters=useFilters('Waiting for you'),infoOpen=ref(false)
 const ITEM_TYPES=['Idea','Research','Direction','Plan','Feature','Enhancement','Refactor','Fix']
 const AGENTS=['Unassigned','Claude Code','Codex','ChatGPT Work','Hermes','Manual']
 const ADDS_ITEM=['Gap','New item']
@@ -98,23 +100,21 @@ const GOAL_GROUPS=[['Due',g=>[dueBucket(g)]],['Domain',g=>g.domains||[]],['Tool'
 const PROPOSAL_GROUPS=[['Kind',p=>[p.kind]],['Goal',p=>[p.goalLink&&goalByLink(p.goalLink)?p.goalName:'No goal']],['From',p=>[p.source||'An agent']],['Domain',p=>[p.domain].filter(Boolean)]]
 const goalQuickMatch=(g,q)=>q==='Not done'?g.state!=='done':q==='Done'?g.state==='done':true
 const proposalQuickMatch=(p,q)=>q==='Waiting for you'?p.status==='Proposed':q==='Approved'?p.status==='Approved':q==='Rejected'?p.status==='Rejected':true
-const words=computed(()=>search.value.toLowerCase().split(/\s+/).filter(Boolean))
-const textMatch=text=>words.value.every(w=>text.toLowerCase().includes(w))
-const shownGoals=computed(()=>goals.value.filter(g=>goalQuickMatch(g,goalQuick.value)&&GOAL_GROUPS.every(([l,f])=>!goalFilters.value[l]||f(g).includes(goalFilters.value[l]))&&textMatch([g.name,g.tool,g.link,...g.items.map(i=>i.title)].join(' '))))
-const shownProposals=computed(()=>proposals.value.filter(p=>proposalQuickMatch(p,proposalQuick.value)&&PROPOSAL_GROUPS.every(([l,f])=>!proposalFilters.value[l]||f(p).includes(proposalFilters.value[l]))&&textMatch([p.title,p.why,p.label,p.source].join(' '))))
+const textMatch=(search,text)=>search.toLowerCase().split(/\s+/).every(w=>text.toLowerCase().includes(w))
+const goalsFor=s=>goals.value.filter(g=>goalQuickMatch(g,s.quick)&&GOAL_GROUPS.every(([l,f])=>picked(s,l,f(g)))&&textMatch(s.search,[g.name,g.tool,g.link,...g.items.map(i=>i.title)].join(' ')))
+const shownGoals=computed(()=>goalsFor(goalFilters.applied))
+const proposalsMatching=s=>proposals.value.filter(p=>proposalQuickMatch(p,s.quick)&&PROPOSAL_GROUPS.every(([l,f])=>picked(s,l,f(p)))&&textMatch(s.search,[p.title,p.why,p.label,p.source].join(' ')))
+const shownProposals=computed(()=>proposalsMatching(proposalFilters.applied))
+// What the Show button in the pop-up will show.
+const showLabel=computed(()=>{const [n,word]=sub.value==='goals'?[goalsFor(goalFilters.draft).length,' goal']:[proposalsMatching(proposalFilters.draft).length,' proposal'];return 'Show '+n+word+(n===1?'':'s')})
 function options(list,groups,label,quick){
   const f=groups.find(g=>g[0]===label)[1],counts={}
   list.filter(quick).forEach(x=>f(x).forEach(v=>{counts[v]=(counts[v]||0)+1}))
   return Object.keys(counts).sort().map(v=>[v,counts[v]])
 }
-const goalOptions=label=>options(goals.value,GOAL_GROUPS,label,g=>goalQuickMatch(g,goalQuick.value))
-const proposalOptions=label=>options(proposals.value,PROPOSAL_GROUPS,label,p=>proposalQuickMatch(p,proposalQuick.value))
+const goalOptions=label=>options(goals.value,GOAL_GROUPS,label,g=>goalQuickMatch(g,goalFilters.draft.quick))
+const proposalOptions=label=>options(proposals.value,PROPOSAL_GROUPS,label,p=>proposalQuickMatch(p,proposalFilters.draft.quick))
 const quickCount=(list,match,q)=>list.filter(x=>match(x,q)).length
-// Each group holds one choice; choosing it again clears it.
-function toggleGoal(label,value){goalFilters.value={...goalFilters.value,[label]:goalFilters.value[label]===value?'':value}}
-function toggleProposal(label,value){proposalFilters.value={...proposalFilters.value,[label]:proposalFilters.value[label]===value?'':value}}
-function clearFilters(){search.value='';if(sub.value==='goals'){goalQuick.value='Not done';goalFilters.value={}}else{proposalQuick.value='Waiting for you';proposalFilters.value={}}}
-
 const goal=computed(()=>goals.value.find(g=>g.key===selectedGoal.value)||null)
 const proposal=computed(()=>proposals.value.find(p=>p.id===selectedProposal.value)||null)
 const proposalGoal=computed(()=>proposal.value?.goalLink?goalByLink(proposal.value.goalLink):null)
@@ -130,7 +130,7 @@ const traceEdges=computed(()=>{const ids=new Set(traceNodes.value.map(n=>n.id));
 const rejectedCount=computed(()=>(trace.value?.nodes||[]).filter(n=>n.type==='proposal'&&n.status==='Rejected').length)
 
 // Leaving a list closes its row and clears the search, except to look at a goal's trace and come back.
-watch(()=>props.page,(now,old)=>{if(!traceId.value){if(!old)selectedGoal.value='';if(old==='proposals')selectedProposal.value='';if(old==='activity')selectedAgent.value='';search.value=''}mode.value='';prompt.value='';if(traceId.value)loadTrace()})
+watch(()=>props.page,(now,old)=>{if(!traceId.value){if(!old)selectedGoal.value='';if(old==='proposals')selectedProposal.value='';if(old==='activity')selectedAgent.value='';goalFilters.applied.search='';proposalFilters.applied.search=''}mode.value='';prompt.value='';if(traceId.value)loadTrace()})
 watch(selectedProposal,()=>{mode.value='';reason.value='';prompt.value=''})
 watch(selectedAgent,()=>{showPrompt.value=false})
 
@@ -138,7 +138,7 @@ function openGoal(g){selectedGoal.value=g.key;emit('page','')}
 function openTrace(g){emit('page','trace-'+g.id)}
 function openProposal(p){selectedProposal.value=p.id;emit('page','proposals')}
 function openAgent(a){selectedAgent.value=a.id+a.name;emit('page','activity')}
-function proposalsFor(g){proposalQuick.value='Waiting for you';proposalFilters.value={Goal:g?g.name:'No goal'};selectedProposal.value='';emit('page','proposals')}
+function proposalsFor(g){proposalFilters.set({picks:{Goal:[g?g.name:'No goal']}});selectedProposal.value='';emit('page','proposals')}
 function selectTraceNode(n){
   traceSelected.value=n.id
   if(n.type==='proposal')openProposal(proposals.value.find(p=>p.id===n.recordId)||{id:n.recordId})
@@ -170,9 +170,9 @@ const approveLabel=p=>p.kind==='Risk'?'Got it':p.kind==='Missing link'?'Link it'
 const pausePrompt=a=>'Use the horology-watcher-setup skill to pause the scheduled agent "'+a.name+'"'+(a.id?' (Watchers row '+a.id+')':'')+' and set its row to Paused.'
 const title=computed(()=>sub.value==='goals'?'Goals':sub.value==='proposals'?'Proposals':sub.value==='activity'?'Activity':sub.value==='trace'?(trace.value?.goal.name||'Goal trace'):'Goals')
 const subtitle=computed(()=>sub.value==='goals'?'Every goal linked from the Pipeline, with its progress and proposals.':sub.value==='proposals'?'What agents suggest. Approve to add it to the Pipeline Inbox.':sub.value==='activity'?'Your scheduled agents, what they reported and what they suggested.':sub.value==='trace'?(trace.value?[trace.value.goal.tool,trace.value.goal.due?'due '+trace.value.goal.due:'',trace.value.goal.done+' of '+trace.value.goal.total+' items done'].filter(Boolean).join(' · '):''):'Where your work is heading, what agents suggest, and what they\'ve been doing.')
-const filtersOn=computed(()=>{if(!['goals','proposals'].includes(sub.value))return 0;const [picked,quick,first]=sub.value==='goals'?[goalFilters.value,goalQuick.value,'Not done']:[proposalFilters.value,proposalQuick.value,'Waiting for you'];return Object.values(picked).filter(Boolean).length+(quick===first?0:1)+(search.value.trim()?1:0)})
+const listFilters=computed(()=>sub.value==='proposals'?proposalFilters:goalFilters)
 const dock=computed(()=>[
-  ['goals','proposals'].includes(sub.value)&&{label:'Filters',icon:PhFunnelSimple,count:filtersOn.value,run:()=>{filterOpen.value=true}},
+  ['goals','proposals'].includes(sub.value)&&{label:'Filters',icon:PhFunnelSimple,count:listFilters.value.on,run:()=>{listFilters.value.open=true}},
   {label:'Refresh',icon:PhArrowClockwise,disabled:busy.value||refreshing.value,run:refresh}])
 // Phones: one row for each goal, proposal, agent and traced record.
 const STATE_TONE={ok:'positive',late:'attention',paused:'muted'}
@@ -182,7 +182,7 @@ const proposalBadge=p=>p.status==='Proposed'?[p.kind,KIND_TONE[p.kind]||'domain'
 const GOAL_COLUMNS=[['Goal'],['Status',125],['Due',115],['Progress',200],['Items',80],['Proposals',125],['Actions',195]]
 const PROPOSAL_COLUMNS=[['ID',90],['Proposal'],['Kind',145],['Goal',190],['From',170],['Created',115],['Actions',110]]
 const AGENT_COLUMNS=[['ID',90],['Agent'],['Type',140],['Serves',180],['Schedule',150],['Last report',115],['Proposals',160],['Status',155]]
-const goalGroups=computed(()=>[['Not done',[...shownGoals.value.filter(g=>g.state!=='done'),...(goalQuick.value!=='Done'&&data.value?[{key:'no-goal',none:true}]:[])]],['Done',shownGoals.value.filter(g=>g.state==='done')]].filter(g=>g[1].length))
+const goalGroups=computed(()=>[['Not done',[...shownGoals.value.filter(g=>g.state!=='done'),...(goalFilters.applied.quick!=='Done'&&data.value?[{key:'no-goal',none:true}]:[])]],['Done',shownGoals.value.filter(g=>g.state==='done')]].filter(g=>g[1].length))
 const proposalGroups=computed(()=>['Proposed','Approved','Rejected',...new Set(shownProposals.value.map(p=>p.status).filter(v=>!['Proposed','Approved','Rejected'].includes(v)))].map(name=>[name,shownProposals.value.filter(p=>p.status===name)]).filter(g=>g[1].length))
 const agentGroups=computed(()=>['overdue','none','ontime','active','paused','draft'].map(state=>[AGENT_STATE[state][0],agents.value.filter(a=>a.state===state)]).filter(g=>g[1].length))
 const agentBadge=a=>AGENT_STATE[a.state][0]+(a.state==='overdue'?' '+a.overdueDays+(a.overdueDays===1?' day':' days'):'')
@@ -203,7 +203,7 @@ const numbers=computed(()=>{
 </script>
 
 <template>
-  <SecondaryBar :title="title" :phone="sub==='trace' ? 'Trace' : ''" :heading="sub==='trace'" :subtitle="subtitle" :back="sub==='trace' ? 'Back to '+(cameFrom || 'Goals') : ''" @back="cameFrom ? emit('return') : emit('page','')"><PanelButton v-if="numbers" :filters="sub!=='activity'" :count="filtersOn" :open="filterOpen" @click="filterOpen=true"/><IconAction label="Refresh" :disabled="busy || refreshing" @click="refresh()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
+  <SecondaryBar :title="title" :phone="sub==='trace' ? 'Trace' : ''" :heading="sub==='trace'" :subtitle="subtitle" :back="sub==='trace' ? 'Back to '+(cameFrom || 'Goals') : ''" @back="cameFrom ? emit('return') : emit('page','')"><PanelButton v-if="numbers" :filters="sub!=='activity'" :count="listFilters.on" :open="sub==='activity' ? infoOpen : listFilters.open" @click="sub==='activity' ? infoOpen=true : listFilters.open=true"/><IconAction label="Refresh" :disabled="busy || refreshing" @click="refresh()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
   <div class="page-content goals-page">
     <LoadingState v-if="busy" label="Loading goals…"/>
     <EmptyState v-else-if="error && !data" title="Goals could not load" description="The notification has the details."><BaseButton @click="load(true)">Try again</BaseButton></EmptyState>
@@ -228,20 +228,14 @@ const numbers=computed(()=>{
           <p v-if="refreshing" class="hint" role="status">Updating goals…</p>
           <p v-if="sub==='proposals' && !data.hasProposalsTab" class="goals-note">The Pipeline workbook has no Proposals tab yet. Add one with the columns in the setup guide.</p>
           <template v-if="sub!=='activity'">
-            <PagePanel v-model:open="filterOpen" :title="title" :subtitle="sub==='goals' ? 'Choose which goals the list shows. Changes apply right away.' : 'Choose which proposals the list shows. Changes apply right away.'" filters :count="filtersOn" :numbers="numbers" :done="'Show '+(sub==='goals' ? shownGoals.length+(shownGoals.length===1 ? ' goal' : ' goals') : shownProposals.length+(shownProposals.length===1 ? ' proposal' : ' proposals'))" @clear="clearFilters">
-              <input v-model="search" class="gl-search" type="search" :placeholder="sub==='goals'?'Search goals and their items':'Search proposals'" aria-label="Search"/>
-              <template v-if="sub==='goals'">
-                <fieldset class="filter-set"><legend>Quick filters</legend><label v-for="q in GOAL_QUICK" :key="q"><input type="radio" name="goals-quick" :checked="goalQuick===q" @change="goalQuick=q"/>{{q}}<span class="gl-count">{{quickCount(goals,goalQuickMatch,q)}}</span></label></fieldset>
-                <template v-for="[label] in GOAL_GROUPS" :key="label"><fieldset v-if="goalOptions(label).length" class="filter-set"><legend>{{label}}</legend><label v-for="[value,count] in goalOptions(label)" :key="value"><input type="checkbox" :checked="goalFilters[label]===value" @change="toggleGoal(label,value)"/>{{value}}<span class="gl-count">{{count}}</span></label></fieldset></template>
-              </template>
-              <template v-else>
-                <fieldset class="filter-set"><legend>Quick filters</legend><label v-for="q in PROPOSAL_QUICK" :key="q"><input type="radio" name="proposals-quick" :checked="proposalQuick===q" @change="proposalQuick=q"/>{{q}}<span class="gl-count">{{quickCount(proposals,proposalQuickMatch,q)}}</span></label></fieldset>
-                <template v-for="[label] in PROPOSAL_GROUPS" :key="label"><fieldset v-if="proposalOptions(label).length" class="filter-set"><legend>{{label}}</legend><label v-for="[value,count] in proposalOptions(label)" :key="value"><input type="checkbox" :checked="proposalFilters[label]===value" @change="toggleProposal(label,value)"/>{{value}}<span class="gl-count">{{count}}</span></label></fieldset></template>
-              </template>
+            <PagePanel v-model:open="listFilters.open" :title="title" subtitle="Choose what the list shows, then press Show. You can pick more than one in each group." :filters="listFilters" :numbers="numbers" :show="showLabel">
+              <input v-model="listFilters.draft.search" class="gl-search" type="search" :placeholder="sub==='goals'?'Search goals and their items':'Search proposals'" aria-label="Search" @keydown.enter="listFilters.apply()"/>
+              <FilterGroups v-if="sub==='goals'" :filters="goalFilters" name="goals" :quick="GOAL_QUICK.map(q=>[q,q,quickCount(goals,goalQuickMatch,q)])" :groups="GOAL_GROUPS.map(([l])=>[l,goalOptions(l)])"/>
+              <FilterGroups v-else :filters="proposalFilters" name="proposals" :quick="PROPOSAL_QUICK.map(q=>[q,q,quickCount(proposals,proposalQuickMatch,q)])" :groups="PROPOSAL_GROUPS.map(([l])=>[l,proposalOptions(l)])"/>
             </PagePanel>
             <div class="workspace-list-content">
               <template v-if="sub==='goals'">
-                <template v-if="isMobile"><PhoneRow v-for="g in shownGoals" :key="g.key" :title="g.name" :detail="(g.due ? 'Due '+g.due+', ' : '')+progressText(g)" :badge="g.state==='done' ? 'Done' : 'Not done'" :tone="g.state==='done' ? 'positive' : 'muted'" @click="selectedGoal=g.key"/><PhoneRow v-if="goalQuick!=='Done'" title="No goal" :detail="data.noGoal.count+(data.noGoal.count===1 ? ' item' : ' items')+', '+data.noGoal.waiting+(data.noGoal.waiting===1 ? ' proposal' : ' proposals')+' waiting'" :still="!data.noGoal.waiting" @click="data.noGoal.waiting && proposalsFor(null)"/></template>
+                <template v-if="isMobile"><PhoneRow v-for="g in shownGoals" :key="g.key" :title="g.name" :detail="(g.due ? 'Due '+g.due+', ' : '')+progressText(g)" :badge="g.state==='done' ? 'Done' : 'Not done'" :tone="g.state==='done' ? 'positive' : 'muted'" @click="selectedGoal=g.key"/><PhoneRow v-if="goalFilters.applied.quick!=='Done'" title="No goal" :detail="data.noGoal.count+(data.noGoal.count===1 ? ' item' : ' items')+', '+data.noGoal.waiting+(data.noGoal.waiting===1 ? ' proposal' : ' proposals')+' waiting'" :still="!data.noGoal.waiting" @click="data.noGoal.waiting && proposalsFor(null)"/></template>
                 <ListTable v-else-if="goalGroups.length" :groups="goalGroups" :columns="GOAL_COLUMNS" :min="1100" :row-key="g=>g.key" :tone="name=>name==='Done'?'positive':'muted'" :selected="g=>!g.none && selectedGoal===g.key" @pick="g=>g.none ? data.noGoal.waiting && proposalsFor(null) : selectedGoal=g.key" v-slot="{row:g}">
                   <template v-if="g.none"><td class="wt-main"><b class="wt-title">No goal</b><span class="wt-sub">Topic-watcher proposals and items with no Goal link</span></td><td>—</td><td>—</td><td>—</td><td>{{data.noGoal.count}}</td>
                     <td><button v-if="data.noGoal.waiting" type="button" class="wt-link" @click.stop="proposalsFor(null)">{{data.noGoal.waiting}} waiting</button><template v-else>—</template></td><td></td></template>
@@ -273,7 +267,7 @@ const numbers=computed(()=>{
 
           <!-- Activity: scheduled agents and their reports, from the sheets. -->
           <template v-else>
-            <PagePanel v-if="!isMobile && numbers" v-model:open="filterOpen" :title="title" :subtitle="subtitle" :numbers="numbers"/>
+            <PagePanel v-if="!isMobile && numbers" v-model:open="infoOpen" :title="title" :subtitle="subtitle" :numbers="numbers"/>
             <LoadingState v-if="activityBusy && !activity" label="Reading the Agent Register…"/>
             <EmptyState v-else-if="activityError && !activity" title="Activity could not load" :description="activityError"><BaseButton @click="loadActivity(true)">Try again</BaseButton></EmptyState>
             <template v-else-if="activity">
@@ -390,7 +384,6 @@ const numbers=computed(()=>{
 .pr-goal{display:inline-flex;align-items:center;gap:4px;color:#d8ccff;font-size:12px}
 .pr-source{color:#a4a4af;font-size:11.5px}
 .gl-search{width:100%;height:36px;padding:0 10px;border:1px solid #41414a;border-radius:8px;background:#141417;color:#ececf0;font:inherit;font-size:12.5px}
-.gl-count{margin-left:auto;color:#8e8e98;font-size:11.5px}
 .mini{display:flex;height:6px;border-radius:999px;overflow:hidden;background:#26262b;width:120px}.mini i{display:block}
 .xlink{padding:0;border:0;background:none;color:#d8ccff;text-decoration:underline;text-decoration-color:#5b4f86;text-underline-offset:3px;font:inherit;font-size:12px;cursor:pointer}
 .gl-h{display:flex;justify-content:space-between;align-items:baseline;margin:0;padding:18px 16px 6px;font-size:14px;color:#f0f0f3}.gl-h small{font-weight:400;color:#a4a4af;font-size:12px}
