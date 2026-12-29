@@ -5,11 +5,16 @@ import StatusBadge from '../ui/StatusBadge.vue'
 import MetaChip from '../ui/MetaChip.vue'
 import SheetText from '../ui/SheetText.vue'
 import SheetPanel from '../layout/SheetPanel.vue'
+import PanelClose from '../layout/PanelClose.vue'
+import PanelOpener from '../layout/PanelOpener.vue'
 import MobileDock from '../mobile/MobileDock.vue'
+import NextStep from './NextStep.vue'
 import ConnectedWork from './ConnectedWork.vue'
+import {isMobile} from '../../composables/useMobile'
 import {safeLink} from '../../features/api'
+import {sameAsDone,splitNextStep} from '../../features/nextStep'
 import {runBlockReason,runLabels,runStuck} from '../../features/runState'
-import {PhArrowClockwise,PhArrowRight,PhArrowUpRight,PhCheck,PhGitBranch,PhGraph,PhHourglassMedium,PhLink,PhListChecks,PhPencilSimple,PhQuestion,PhRobot,PhScales,PhTable,PhWarning} from '@phosphor-icons/vue'
+import {PhArrowClockwise,PhArrowRight,PhArrowUpRight,PhCheck,PhGitBranch,PhGraph,PhHourglassMedium,PhLink,PhListChecks,PhPencilSimple,PhQuestion,PhRobot,PhTable,PhWarning} from '@phosphor-icons/vue'
 const props = defineProps({item:Object,worker:Object,busy:Boolean,statusError:String})
 const emit = defineEmits(['run','release','decision','refresh','item','edit','trace','linked'])
 // Stage names from workflow.yaml's stages, shortened for the tracker.
@@ -29,9 +34,10 @@ const brief = computed(()=>props.item['Summary / Why'] || '')
 const briefLong = computed(()=>brief.value.length > BRIEF_FOLD)
 const stepDone = step => /^(done|complete|completed)$/i.test(String(step.status || '').trim())
 const nextStep = computed(()=>(props.item.steps || []).find(step => !stepDone(step)))
+const showSteps = computed(()=>!!props.item.steps?.length && !sameAsDone(props.item.steps,splitNextStep(props.item['Next step / Research question']).done))
 const awaiting = computed(()=>props.item.Status === 'Awaiting decision')
-// Phones: the run panel is a sheet, opened from the dock.
-const panelOpen = ref(false)
+// Phones: the run panel is a sheet, opened from the dock. On wider screens its X closes it (`shut`).
+const panelOpen = ref(false), shut = ref(false)
 const dock = computed(()=>[
   {label:'Agent run',icon:PhRobot,run:()=>{panelOpen.value=true}},
   {label:'Edit',icon:PhPencilSimple,disabled:props.busy,run:()=>emit('edit')},
@@ -39,58 +45,62 @@ const dock = computed(()=>[
 const workerLabel = computed(()=>!props.worker ? 'Run status unavailable' : !props.worker.enabled ? 'Local runs are off' : props.worker.online ? 'Runner connected' : request.value && ['claimed','reserved'].includes(request.value.state) ? 'No recent runner check-in' : 'Runner not connected')
 </script>
 <template>
-  <div class="detail-split">
+  <div class="detail-split" :class="{'no-panel':shut}"><PanelOpener :show="shut" @open="shut=false">Agent run</PanelOpener>
     <div class="detail-split-main">
-      <div class="detail-chips"><StatusBadge :value="item.Status || 'Not set'"/><MetaChip v-if="item.Domain" :value="item.Domain" tone="domain"/><MetaChip :value="'#'+item.ID" tone="id"/><MetaChip v-if="item.Type" :value="item.Type"/><MetaChip v-if="item['Agent type'] && item['Agent type']!=='Unassigned'" :value="item['Agent type']"/></div>
+      <div class="detail-chips"><StatusBadge :value="item.Status || 'Not set'"/><MetaChip v-if="item.Domain" :value="item.Domain" tone="domain"/><MetaChip v-if="item.Entity" :value="item.Entity"/><MetaChip v-if="isMobile && item.Type" :value="item.Type"/></div>
       <ol v-if="stageIndex>=0" class="stage-track" aria-label="Workflow stage" :style="{'--progress':stageIndex/(stages.length-1)}">
         <li v-for="([name,label],index) in stages" :key="name" :style="{'--at':index/(stages.length-1)}" :class="{'is-done':index<stageIndex,'is-current':index===stageIndex}" :aria-current="index===stageIndex ? 'step' : undefined"><b>{{name}}</b><span>{{label}}</span></li>
       </ol>
       <p v-else-if="item.Stage" class="decision-for">{{item.Stage}}</p>
       <ConnectedWork kind="item" :id="item.ID" :disabled="busy" @open="$emit('linked',$event)"/>
 
-      <section class="light-list item-sections" aria-labelledby="brief-heading">
-        <div class="light-section"><span class="eyebrow">THE BRIEF</span><h3 id="brief-heading">Purpose and scope</h3>
-          <div class="brief-text" :class="{'is-folded':briefLong && !briefOpen}"><SheetText :text="brief" empty="No summary has been added yet."/></div>
-          <button v-if="briefLong" class="text-toggle" type="button" :aria-expanded="briefOpen" @click="briefOpen=!briefOpen">{{briefOpen ? 'Show less' : 'Show full brief'}}</button></div>
+      <section class="page-section next-section" aria-labelledby="next-heading">
+        <h3 id="next-heading">Next step</h3>
+        <NextStep :text="item['Next step / Research question']" empty="Define the next step in the Pipeline sheet before running work."/>
+        <p v-if="item['Revisit trigger']" class="next-revisit"><b>Revisit when</b> <span class="sheet-text">{{item['Revisit trigger']}}</span></p>
+        <div v-if="awaiting && item['Current decision ID']" class="decision-banner is-waiting">
+          <span class="decision-banner-icon" aria-hidden="true"><PhWarning :size="17"/></span>
+          <span><b>Decision {{item['Current decision ID']}} needs your review</b>Review the options and evidence before choosing the next direction.</span>
+          <BaseButton variant="primary" @click="$emit('decision',item['Current decision ID'])">Open decision <PhArrowRight :size="15" aria-hidden="true"/></BaseButton>
+        </div>
       </section>
 
-      <section class="light-list item-sections" aria-labelledby="next-heading">
-        <div class="light-section"><span class="eyebrow">WHAT HAPPENS NEXT</span><h3 id="next-heading">Next step</h3>
-          <SheetText :text="item['Next step / Research question']" empty="Define the next step in the Pipeline sheet before running work."/>
-          <p v-if="item['Revisit trigger']" class="next-revisit"><b>Revisit when</b> <span class="sheet-text">{{item['Revisit trigger']}}</span></p></div>
-        <div v-if="item.steps?.length" class="light-subhead"><span class="eyebrow">PLANNED STEPS</span><span class="step-count">{{item.steps.filter(stepDone).length}} of {{item.steps.length}} done</span></div>
-        <ol v-if="item.steps?.length" class="step-rows" aria-label="Planned steps">
+      <div class="page-columns">
+        <section v-if="showSteps" class="page-section" aria-labelledby="steps-heading">
+          <h3 id="steps-heading">Planned steps <small>{{item.steps.filter(stepDone).length}} of {{item.steps.length}} done</small></h3>
+          <ol class="step-rows" aria-labelledby="steps-heading">
           <li v-for="step in item.steps" :key="step.number" :class="{'is-done':stepDone(step),'is-next':step===nextStep}">
             <span class="step-number" aria-hidden="true"><PhCheck v-if="stepDone(step)" :size="13"/><template v-else>{{step.number}}</template></span>
             <span class="step-body"><span class="sheet-text">{{step.task}}</span><small>{{[step.status || 'Planned', step.specialist].filter(Boolean).join(' · ')}}</small></span>
             <span v-if="stepDone(step)" class="option-tag option-tag--recommended">Done</span><span v-else-if="step===nextStep" class="option-tag option-tag--selected">Up next</span>
           </li>
         </ol>
-        <div class="decision-banner" :class="{'is-waiting':awaiting,'is-empty':!item['Current decision ID']}">
-          <span class="decision-banner-icon" aria-hidden="true"><PhWarning v-if="awaiting" :size="17"/><PhCheck v-else-if="item['Current decision ID']" :size="17"/><PhScales v-else :size="17"/></span>
-          <span v-if="item['Current decision ID']"><b>{{awaiting ? 'Decision '+item['Current decision ID']+' needs your review' : 'Decision '+item['Current decision ID']}}</b>{{awaiting ? 'Review the options and evidence before choosing the next direction.' : 'The current decision for this item.'}}</span>
-          <span v-else><b>No decision needed yet</b>Nothing is waiting for your review.</span>
-          <BaseButton v-if="item['Current decision ID']" @click="$emit('decision',item['Current decision ID'])">Open decision <PhArrowRight :size="15" aria-hidden="true"/></BaseButton>
-        </div>
-      </section>
+        </section>
+        <section class="page-section" aria-labelledby="brief-heading"><h3 id="brief-heading">Purpose and scope</h3>
+          <div class="brief-text" :class="{'is-folded':briefLong && !briefOpen}"><SheetText :text="brief" empty="No summary has been added yet."/></div>
+          <button v-if="briefLong" class="text-toggle" type="button" :aria-expanded="briefOpen" @click="briefOpen=!briefOpen">{{briefOpen ? 'Show less' : 'Show full brief'}}</button>
+        </section>
+      </div>
 
-      <section v-if="item.dependsOn?.length || item.neededBy?.length" class="light-list item-links" aria-label="Order of work">
-        <template v-for="[label,list,icon] in [['DEPENDS ON',item.dependsOn,PhHourglassMedium],['NEEDED BY',item.neededBy,PhArrowRight]]" :key="label"><template v-if="list?.length">
-          <h3 class="light-list-title"><span class="eyebrow">{{label}}</span></h3>
+      <div class="page-columns">
+      <section v-if="item.dependsOn?.length || item.neededBy?.length" class="page-section item-links" aria-label="Order of work">
+        <template v-for="[label,list,icon] in [['Depends on',item.dependsOn,PhHourglassMedium],['Needed by',item.neededBy,PhArrowRight]]" :key="label"><template v-if="list?.length">
+          <h3>{{label}}</h3>
           <button v-for="dep in list" :key="dep.id" type="button" class="dep-link" :disabled="!dep.status" @click="$emit('item',dep.id)"><span class="link-icon" aria-hidden="true"><component :is="icon" :size="15"/></span><span class="dep-title">#{{dep.id}} {{dep.title}}</span><span class="link-host"><StatusBadge v-if="dep.status" :value="dep.status"/><PhArrowUpRight v-if="dep.status" :size="13" aria-hidden="true"/></span></button>
         </template></template>
         <p v-if="item.dependsOn?.length" class="dep-note">{{item.waitingOn?.length ? 'Agents won\'t run this item until each item it depends on is Completed.' : 'Everything this item depends on is Completed.'}} Change the list in the Pipeline sheet's Depends on column.</p>
       </section>
 
-      <section v-if="links.length" class="light-list item-links" aria-labelledby="item-links-heading">
-        <h3 id="item-links-heading" class="light-list-title"><span class="eyebrow">LINKS</span></h3>
+      <section v-if="links.length" class="page-section item-links" aria-labelledby="item-links-heading">
+        <h3 id="item-links-heading">Links</h3>
         <a v-for="[label,url,icon] in links" :key="label" :href="url" target="_blank" rel="noopener"><span class="link-icon" aria-hidden="true"><component :is="icon" :size="15"/></span>{{label}}<span class="link-host">{{label==='Pipeline row' ? 'Open in Sheets' : linkHost(url)}} <PhArrowUpRight :size="13" aria-hidden="true"/></span></a>
       </section>
+      </div>
     </div>
 
-    <SheetPanel class="detail-panel" label="Agent run" :open="panelOpen" @close="panelOpen=false">
+    <SheetPanel v-show="isMobile || !shut" class="detail-panel" label="Agent run" :open="panelOpen" @close="panelOpen=false">
       <div class="detail-panel-inner">
-        <header class="detail-panel-head"><span class="eyebrow">AGENT EXECUTION</span><h2>Agent run</h2></header>
+        <header class="detail-panel-head"><span class="eyebrow">AGENT EXECUTION</span><h2>Agent run</h2><PanelClose @click="shut=true"/></header>
         <div class="detail-panel-body">
           <section class="panel-section">
             <dl class="panel-facts"><dt>Agent</dt><dd>{{item['Agent type'] || 'Unassigned'}}</dd><dt>Runs on</dt><dd>{{item['Run location'] || 'Local'}}</dd><dt>Agent status</dt><dd>{{item['Agent status'] || 'Not ready'}}</dd></dl>
@@ -120,7 +130,7 @@ const workerLabel = computed(()=>!props.worker ? 'Run status unavailable' : !pro
             <p v-else class="panel-hint">No run has been requested from the workspace yet.</p>
           </section>
           <section class="panel-section"><span class="eyebrow">DETAILS</span>
-            <dl class="panel-facts"><dt>Status</dt><dd>{{item.Status || 'Not set'}}</dd><dt>Stage</dt><dd>{{item.Stage || 'Not set'}}</dd><dt>Domain</dt><dd>{{item.Domain || 'Not set'}}</dd><template v-if="item.Entity"><dt>Entity</dt><dd>{{item.Entity}}</dd></template><template v-if="item['Review stage']"><dt>Review stage</dt><dd>{{item['Review stage']}}</dd></template><template v-if="item['Link type']"><dt>Link type</dt><dd>{{item['Link type']}}</dd></template><template v-if="item.Created"><dt>Created</dt><dd>{{item.Created}}</dd></template><template v-if="item.Updated"><dt>Updated</dt><dd>{{item.Updated}}</dd></template></dl>
+            <dl class="panel-facts"><template v-if="item.Type"><dt>Type</dt><dd>{{item.Type}}</dd></template><template v-if="item['Review stage']"><dt>Review stage</dt><dd>{{item['Review stage']}}</dd></template><template v-if="item['Link type']"><dt>Link type</dt><dd>{{item['Link type']}}</dd></template><template v-if="item.Created"><dt>Created</dt><dd>{{item.Created}}</dd></template><template v-if="item.Updated"><dt>Updated</dt><dd>{{item.Updated}}</dd></template></dl>
           </section>
           <p class="panel-hint">Requests use the agent assigned in your Pipeline sheet. Requesting a run does not approve a decision. Status refreshes automatically while this item is open.</p>
         </div>

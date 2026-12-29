@@ -102,8 +102,8 @@ function dateParts(value) {
 }
 // Unknown due dates sort last.
 function dueOrder(value) { const p = dateParts(value); return p ? p[0] * 10000 + p[1] * 100 + p[2] : 99999999 }
-function dateOf(value) { const p = dateParts(value); return p && new Date(p[0], p[1] - 1, p[2]) }
-function dayText(date) {
+export function dateOf(value) { const p = dateParts(value); return p && new Date(p[0], p[1] - 1, p[2]) }
+export function dayText(date) {
   const pad = n => String(n).padStart(2, '0')
   return date ? pad(date.getDate()) + '/' + pad(date.getMonth() + 1) + '/' + date.getFullYear() : ''
 }

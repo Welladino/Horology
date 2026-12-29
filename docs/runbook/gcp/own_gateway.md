@@ -118,11 +118,11 @@ The gateway stops at 50 credits a day and 500 a month for each service, shared b
 
 ## 6. Connect your agents
 
-1. On the workspace's **MCP** page, under **Your own services**, select **Add service** and enter `https://mcp-gateway-PROJECT_NUMBER.us-central1.run.app/mcp`. Leave **It needs a token or key** unticked.
+1. On the workspace's **MCP** page, under **Gateway**, select **Set it up**, enter `https://mcp-gateway-PROJECT_NUMBER.us-central1.run.app/mcp` and select **Save**.
 2. Run the connection command it shows, start a new session and sign in with `YOUR_EMAIL`.
 3. Ask your agent to call `gateway_status`, then try one search if you added a key.
 
-**Expected result:** the MCP page shows the service as **Online**, and `gateway_status` lists its tools. It lists every tool, including those without a key.
+**Expected result:** the MCP page shows the gateway as **Online**, and `gateway_status` lists its tools. It lists every tool, including those without a key.
 
 ## If something fails
 
@@ -148,4 +148,4 @@ gcloud run services update mcp-gateway --project=PROJECT_ID --region=us-central1
 gcloud run services delete mcp-gateway --project=PROJECT_ID --region=us-central1
 ```
 
-Delete the keys in Tavily and Firecrawl, and remove the service on the **MCP** page. Your records aren't affected.
+Delete the keys in Tavily and Firecrawl, and clear the gateway's address on the **MCP** page. Your records aren't affected.

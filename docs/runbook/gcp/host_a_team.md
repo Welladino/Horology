@@ -77,7 +77,7 @@ Share only the folders you want searched. In the Document Index, set the **Works
 
 ## 4. Teammate: connect your agent
 
-1. On the workspace's **MCP** page, paste the document graph's address and select **Save**. If you use the gateway, add it with **Add service**.
+1. On the workspace's **MCP** page, paste the document graph's address and select **Save**. If you use the gateway, save its address under **Gateway**.
 2. Get the skills. You don't need `./horology setup`, which would start a copy of your own:
 
    ```bash

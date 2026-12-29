@@ -20,6 +20,9 @@ def main(google_clasp_auth=None):
             failures.append(name)
     for name in NAMES:
         value = os.getenv(name, "")
+        if name == "HOROLOGY_WORKER_GOOGLE_OAUTH" and not value and not google_clasp_auth:
+            print(name + ": not needed, the workspace checks this computer's own token")
+            continue
         if name == "HOROLOGY_WORKER_GOOGLE_OAUTH" and google_clasp_auth:
             try:
                 with open(os.path.expanduser(google_clasp_auth)) as file:

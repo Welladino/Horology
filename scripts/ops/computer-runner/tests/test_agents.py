@@ -97,6 +97,8 @@ class DeepCheckTests(unittest.TestCase):
         out = ("claude.ai Horology-tools: https://mcp-gateway-1.run.app/… - ! Needs authentication\n"
                "claude.ai Horology-document-graph: https://document-graph-1.run.app/… - ✗ Failed to connect\n")
         self.assertEqual([l["level"] for l in agents.mcp_lines(out, lambda n: n, "claude.mcp")], ["bad", "warn"])
+        local = "gateway: http://127.0.0.1:8767/mcp (HTTP) - \u2714 Connected"
+        self.assertEqual([l["level"] for l in agents.mcp_lines(local, lambda n: n, "claude.mcp")], ["bad", "ok"])
 
     def test_codex_connections_read_auth_status_not_the_word_oauth(self):
         import json

@@ -35,14 +35,13 @@ export const visuals = {
   database: () => win('console.neon.tech', `<div class="mk-row is-split"><b class="mk-h">my-horology</b>${btn('Connect', {main: true, n: 2})}</div>${field('Connection string', 'postgresql://••••••••')}`) +
     terminal(`<p>$ ./horology database</p><p>Paste your Neon connection string and press Enter. It stays hidden: ${pin(3)}</p><p class="is-ok">It works and is saved on this computer.</p>`),
   finish: () => win('Claude Code or Codex', `<p class="mk-say">The database is saved.${pin(1)}</p><p class="is-ok">The document graph is running.</p>`) +
-    win('Horology · MCP', `<b class="mk-h">Document graph</b><p>Running it on this computer?</p><p>${hit('Use http://127.0.0.1:8765/mcp', 2)}</p>`),
+    win('Horology · MCP', `<b class="mk-h">Document graph</b>${field('Address', 'http://127.0.0.1:8765/mcp')}<p>${hit('Use this computer\'s', 2)}</p>`),
   first: () => win('Horology · Pipeline', `<div class="mk-row">${btn('New item', {main: true, n: 1})}</div>
-<div class="mk-group is-hit">${field('Agent type', 'Claude Code')}${field('Agent status', 'Ready')}${pin(2)}</div>`) +
+<div class="mk-group is-hit">${field('Agent', 'Claude Code')}${field('Agent status', 'Ready')}${pin(2)}</div>`) +
     win('Claude Code or Codex', `<p class="mk-say">run the Ready items${pin(3)}</p>`),
-  runner: () => win('Claude Code or Codex', `<p class="mk-say">Connect this computer to my Horology workspace…${pin(1)}</p>`) +
-    win('accounts.google.com', `<b class="mk-h">Sign in to clasp</b>${lines(3)}<div class="mk-btns">${btn('Cancel')}${btn('Allow', {main: true, n: 2})}</div>`),
+  runner: () => win('Claude Code or Codex', `<p class="mk-say">Connect this computer to my Horology workspace…${pin(1)}</p>`),
   computer: () => win('Horology · Computers', `<b class="mk-h">Connect a computer</b><div class="mk-group is-hit">${field('Computer name', 'My laptop')}${field('Horology folder', '~/Horology')}${pin(1)}</div><div class="mk-btns is-left">${btn('Create connection command', {main: true, n: 2})}</div>`),
-  runs: () => terminal(`<p>$ (the command you copied)${pin(1)}</p><p class="is-ok">Runner connected. Waiting for runs…${pin(2)}</p>`),
+  runs: () => terminal(`<p>$ (the command you copied)${pin(1)}</p><p class="is-ok">Runner connected.${pin(2)}</p>`),
   agents: () => win('Horology · Computers', `<b class="mk-h">My laptop</b><div class="mk-list"><span>Claude Code <em class="is-ok">Use</em>${pin(1)}</span><span>Codex <em class="is-ok">Use</em></span></div><div class="mk-list"><span class="is-hit">Local runs <em class="is-ok">On</em>${pin(2)}</span></div>`),
   hermes: () => win('Claude Code or Codex', `<p class="mk-say">Add Hermes to my Horology setup…${pin(2)}</p>
 <div class="mk-list"><span>Docker <em class="is-ok">Running</em></span><span>This computer <em class="is-ok">Connected</em>${pin(1)}</span><span>Settings files <em class="is-ok">Created</em></span></div>`),
@@ -77,7 +76,7 @@ export const visuals = {
   gwsignin: () => win('Google Auth Platform · Clients', `<div class="mk-list"><span>Horology${pin(1)}</span></div>${field('Authorized redirect URI', 'https://mcp-gateway-….run.app/auth/google/callback', 2)}<div class="mk-btns">${btn('Save', {main: true})}</div>`) +
     win('Claude Code or Codex', `<div class="mk-list"><span>Service <em class="is-ok">Running</em></span><span>Without signing in <em class="is-ok">Refused</em>${pin(3)}</span></div>`),
   gwkeys: () => win('API keys', `<div class="mk-list"><span>Tavily <em>Web search</em>${pin(1)}</span><span>Firecrawl <em>Reading pages</em></span></div>`) + terminal(`<p>Paste the Tavily key${pin(2)}</p>`),
-  gwconnect: () => win('Horology · MCP', `<b class="mk-h">Your own services</b>${field('Address', 'https://mcp-gateway-….run.app/mcp', 1)}`) +
+  gwconnect: () => win('Horology · MCP', `<b class="mk-h">Gateway</b>${field('Address', 'https://mcp-gateway-….run.app/mcp', 1)}`) +
     win('Claude Code or Codex', `<div class="mk-list"><span>Gateway <em class="is-ok">Connected</em>${pin(2)}</span></div>`),
   update: () => win('Horology', `<div class="mk-row">${btn('↑ Update', {main: true, n: 1})}${btn('Set up')}</div>`) + win('Claude Code or Codex', `<p class="mk-say">Update my Horology workspace…${pin(2)}</p>`),
   script: () => win('accounts.google.com', `<b class="mk-h">Sign in to clasp</b>${lines(3)}<div class="mk-btns">${btn('Cancel')}${btn('Allow', {main: true, n: 1})}</div>`) +

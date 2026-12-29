@@ -15,7 +15,7 @@ onBeforeUnmount(()=>{if(pageBar.value===mine)pageBar.value=null})
 </script>
 <template>
   <h2 v-if="isMobile && heading" class="ph-title">{{title}}</h2>
-  <header v-else-if="!isMobile" class="secondary-bar" :class="{'has-back':back}"><button v-if="back" class="secondary-back" type="button" :aria-label="back" :data-tooltip="back" :disabled="backDisabled" @click="$emit('back')"><PhArrowLeft :size="18" aria-hidden="true"/></button><div class="secondary-bar-heading"><h1>{{title}}</h1><p v-if="subtitle">{{subtitle}}</p></div><div class="secondary-bar-actions"><slot /></div></header>
+  <header v-else-if="!isMobile" class="secondary-bar" :class="{'has-back':back}"><button v-if="back" class="secondary-back" type="button" :aria-label="back" :data-tooltip="back" :disabled="backDisabled" @click="$emit('back')"><PhArrowLeft :size="18" aria-hidden="true"/></button><div class="secondary-bar-heading"><h1>{{title}}</h1><p v-if="subtitle">{{subtitle}}</p></div><div class="secondary-bar-actions"><span id="panel-slot" class="kn-bar-slot"></span><slot /></div></header>
   <div v-if="setupBar && !setupBarDismissed && !back" class="setup-bar" role="status">
     <span><b>Finish setting up.</b> Your registers and templates aren't in your Drive yet.</span>
     <BaseButton @click="setupBar.run()">Open Set up</BaseButton>

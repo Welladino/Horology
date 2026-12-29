@@ -86,13 +86,13 @@ Walk them through the workspace's **Set up** page. It checks each step itself.
 
 1. If step 1 still shows **Create my workspace**, they press it first. If it lists files that could not be copied, pressing it again copies only what's left.
 2. **Add your folders.** Ask what their areas of work are (a product, a shop, a newsletter). Their turn: add each on the **Folders** page, then remove the example rows.
-3. **Save the document graph's address.** Their turn: on the **MCP** page, select **Use http://127.0.0.1:8765/mcp**. Cloud sessions can't reach it, and it doesn't search Drive documents. Both need [their own Google Cloud](#add-google-cloud), with billing. Offer it only if they ask.
+3. **Save the document graph's address.** Their turn: on the **MCP** page, under **Document graph**, press **Set it up**, then **Use this computer's**. Cloud sessions can't reach it, and it doesn't search Drive documents. Both need [their own Google Cloud](#add-google-cloud), with billing. Offer it only if they ask.
 
 For the skills in the Claude app rather than Claude Code, see [Claude skills](../subscription-agents/claude_skills.md).
 
 ## 6. First run
 
-1. Their turn: on the **Pipeline** page, press **New item** and give it a small research question. Then open it, press **Edit**, set **Agent type** to the program they use (a new item starts as Unassigned) and **Agent status** to **Ready**.
+1. Their turn: on the **Pipeline** page, press **New item** and give it a small research question. Then open it, press **Edit**, set **Agent** to the program they use (a new item starts as Unassigned) and **Agent status** to **Ready**.
 2. Their turn: start a new session, which loads the skills and connections, and say "run the Ready items".
 
 **Check:** the result waits in **Decisions**.
@@ -103,13 +103,13 @@ Finish with a short summary: what's done, what's still waiting, and how to updat
 
 The person asks for this with a prompt naming this section. It lets **Request run** in the workspace start Claude Code, Codex or Hermes on this computer. Details and recovery: [computer runner](../subscription-agents/local_runner.md).
 
-1. In `~/Horology`: `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`. The runner signs in with clasp: in `google_appscript/pipeline-decisions`, run `npm install`, then `npx clasp show-authorized-user`. If it doesn't name the workspace's owner, run `npx clasp login`. **Their turn:** sign in with that account and press **Allow**.
-2. **Their turn:** in the workspace, open **Computers**, enter a name for this computer and `~/Horology` as the Horology folder, and press **Create connection command**, then **Copy command**. The code in it works once, for 10 minutes.
+1. In `~/Horology`: `python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`.
+2. **Their turn:** in the workspace, open **Computers**, press **Connect a computer**, enter a name for this computer and `~/Horology` as the Horology folder, and press **Create connection command**, then **Copy command**. The code in it works once, for 10 minutes.
 3. **Their turn:** paste it into a **new** Terminal window and leave that window open. Don't run it yourself: the runner must keep running after this session ends. If it prints a document-graph sign-in link, they open it.
-4. **Check:** they see `Runner connected. Waiting for runs…`, and within a minute the computer shows as **Connected**.
-5. **Their turn:** press **Use** beside each agent it found (or **Copy a prompt to find it** and give you the prompt), **Save**, then turn on the **Local runs** switch.
+4. **Check:** they see `Runner connected`, and within a minute the computer shows as **Connected**.
+5. **Their turn:** open each agent they want and press **Use** beside the location it found (or **Copy a prompt to find it** and give you the prompt), then turn on the **Local runs** switch.
 
-After a restart, the computer's card has **Command to restart the runner**.
+After a restart, the start command is on the computer's card.
 
 ## Add Hermes
 
@@ -145,7 +145,7 @@ The person asks for this with a prompt naming this section. The gateway gives ag
 2. **Their turn:** add the redirect address in step 1 to their Google sign-in client.
 3. Run steps 2 to 4. Step 2 sends the login straight to Secret Manager without showing it. Don't read `scripts/ops/local/.env` any other way. Both checks in step 3 must match. If the second isn't `401`, delete the service at once.
 4. Ask which of Tavily and Firecrawl they want. Neither is fine. **Their turn:** save each key with step 5's first command in their own terminal. Never ask for a key in the chat. Then run the other two.
-5. **Their turn:** add the service on the **MCP** page, run its command and sign in.
+5. **Their turn:** save the address under **Gateway** on the **MCP** page, run its command and sign in.
 
 **Check:** `gateway_status` works in a new session. Try a search only if they added a key, because it spends a credit.
 

@@ -22,7 +22,17 @@ cd google_appscript/pipeline-decisions && npm install && npm run update
 - **Change Agent status from the list:** choose Plan or Ready, or set it back to No action before a run starts.
 - **Choose the agent from the list:** pick Claude Code, Codex, ChatGPT Work, Hermes, Manual or no agent. An item an agent is working on keeps its agent.
 - **One look for every list:** on a computer, lists are grouped, with column headings inside each group and coloured status chips.
-- **One pop-up for filters and information:** the Filters button at the top of a list opens both, so lists use the whole width. You can pick more than one choice in each group, and the list changes when you press Show. Pages without filters have an information button there.
+- **One pop-up for filters and information:** the Filters button at the top of a list opens both, so lists use the whole width. You can pick more than one choice in each group, and the list changes when you press Show.
+- **Side panels on Pipeline and Decisions:** on a computer, click a row to see it beside the list. You can accept, rework, park or reject a decision there. **Open page** shows everything.
+- **Trace without leaving the page:** Trace in Knowledge, and a document under Connected work, open a panel over the item or decision.
+- **A clearer next step:** Done when, Progress and Still open each have their own card.
+- **Clearer item and decision pages:** the next step comes before the brief, a decision starts with its options, and the white cards are gone.
+- **A simpler Computers page:** each computer has one short list with Hermes in it, and details open in a side panel. The start command no longer needs a Google login, and you can set the folder it uses.
+- **An Overview page:** the workspace opens on it after you sign in. It lists decisions and proposals waiting for you, problems to fix and goals to watch, then what agents are working on.
+- **A clearer MCP page:** it shows the document graph and the gateway, with which of your tools are connected to each. The list for other services is gone, because agents never read it. Claude and Codex stay connected to anything you added.
+- **Simpler editing:** you write on the left and pick from drop-downs on the right, for new items and edits. Goals are picked by name, and your changes are outlined until you save.
+- **Clearer revising:** when you revise a decision, the panel shows the outcome now and what it becomes, for the decision and its item.
+- **Panels you can close:** every side panel has an X, and side panels and pop-ups have a white bar and one main button. Pages without filters have an information button there.
 - **Proposals and Activity in the menu:** each opens straight from the workspace menu, like Entities and Documents. The cards that led to them are gone.
 - **Created date:** the Pipeline list shows when each item was added.
 - **Connected work:** goals, items, decisions, documents and pages link to each other.

@@ -3,6 +3,7 @@ import {computed,nextTick,onMounted,ref} from 'vue'
 import {call} from '../../features/api'
 import {errorText,toast} from '../../composables/useToasts'
 import BaseButton from '../ui/BaseButton.vue'
+import PanelClose from '../layout/PanelClose.vue'
 import TextInput from '../ui/TextInput.vue'
 import SelectField from '../ui/SelectField.vue'
 import {PhArrowUpRight,PhCheckCircle,PhCircleNotch,PhMinusCircle,PhPlus,PhTrash,PhWarningCircle} from '@phosphor-icons/vue'
@@ -143,8 +144,7 @@ const STATUS={waiting:'Waiting',working:'Adding…',done:'Added',failed:'Failed'
 <template>
   <div ref="root" class="fb" @keydown="onKey">
     <header class="fb-head">
-      <span class="eyebrow">New folders</span>
-      <h2>Add folders</h2>
+      <div class="card-bar"><span class="eyebrow">New folders</span><h2>Add folders</h2><PanelClose :disabled="running" @click="emit('close')"/></div>
       <p class="fb-hint">One block per folder. Choose a folder above as the <b>Parent folder</b> to add a domain, its entities and their folders together. Leave <b>Drive link</b> empty to create the folder, or paste a link to use a folder you already have. Up to {{MAX_ROWS}} folders at a time.</p>
     </header>
 

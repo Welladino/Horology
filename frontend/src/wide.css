@@ -5,10 +5,8 @@
 .app-shell.app-shell.app-shell :is(.status-badge,.meta-chip,.pr-kind,.gl-state,.gl-tool,.doc-card-type,.ks-toggle,.option-tag){border-radius:4px}
 .app-shell .status-badge .status-dot{display:none}
 .tone-positive{background:#4ade80;color:#052e16}.tone-attention{background:#fbbf24;color:#3a2400}.tone-negative{background:#f87171;color:#3f0707}.tone-active{background:#60a5fa;color:#071d3a}.tone-muted{background:#d4d4d8;color:#18181b}
-
 @media(min-width:851px){
   .app-shell .secondary-bar{padding-left:16px;padding-right:16px}.app-shell .topbar{padding-left:16px;padding-right:16px}
-
   /* ---------- full width ---------- */
   .app-shell :is(.workspace-list-page,.goals-page.goals-page,.pages-page.pages-page){max-width:none;padding:0}
   .app-shell .page-content:is(.knowledge-page,.folders-page,.agents-page):not(.workspace-list-page){max-width:none;padding:16px 16px 40px}
@@ -18,22 +16,27 @@
   .app-shell .setup{max-width:none;padding:16px 16px 60px}
   .app-shell .em-main{padding:16px 16px 40px}
   .app-shell .workspace-list-page>:is(.hint,.empty-state),.app-shell .workspace-list-content>.empty-state{padding:16px;margin:0}
-
   .app-shell .workspace-list-content{padding-bottom:40px}.app-shell .pages-page.pages-page{padding-bottom:40px}
-
   /* The page's pop-up (PagePanel.vue): filters, numbers and an explanation in the middle of the window. */
   .sheet-backdrop{position:fixed;inset:0;z-index:39;width:100%;border:0;background:#000000b3}
   .sheet-backdrop-enter-active,.sheet-backdrop-leave-active{transition:opacity .15s ease}.sheet-backdrop-enter-from,.sheet-backdrop-leave-to{opacity:0}
   .page-panel{display:none}
   .page-panel.is-open{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;width:min(800px,calc(100vw - 48px));height:fit-content;max-height:calc(100dvh - 48px);margin:auto;overflow:hidden;border:1px solid #3a3a42;border-radius:16px;background:#1d1d21;color:#ededf1;box-shadow:0 24px 70px #000b}
   .page-panel:focus{outline:0}
-  .page-panel .sheet-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 24px;border-bottom:1px solid #3a3a42}.page-panel .sheet-head h2{margin:0;color:#f5f5f5;font-size:22px;line-height:1.25}
-  .page-panel .sheet-close{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:#f5f5f5;color:#17171b}.page-panel .sheet-close:hover{background:#d4d4d8}
+  .page-panel .sheet-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 16px 14px 24px;background:var(--panel)}.page-panel .sheet-head h2{margin:0;color:var(--panel-ink);font-size:22px;line-height:1.25}
+  .page-panel .sheet-close{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:8px;background:none;color:var(--panel-ink)}.page-panel .sheet-close:hover{background:var(--red);color:var(--red-ink)}
   .page-panel .sheet-body{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:20px 24px 24px}
   .page-panel .sheet-foot{flex:none;display:flex;justify-content:flex-end;gap:8px;padding:14px 24px;border-top:1px solid #3a3a42}
   .page-panel .pp-filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:22px 28px;align-items:start}.page-panel .pp-filters>.gl-search{grid-column:1/-1;justify-self:start}
   .page-panel .filter-set{gap:4px;margin:0;padding:0;border:0}.page-panel .filter-set legend{padding:0 0 6px;color:#f5f5f5;font-size:13.5px}.page-panel .filter-set label{min-height:28px;color:#dcdce2;font-size:13.5px}
-
+  /* A side panel's bar, and the same bar on the Folders card. */
+  .app-shell :is(.detail-panel-head,.card-bar){position:relative;padding:16px 62px 16px 22px;border-bottom:0;background:var(--panel)}
+  .app-shell :is(.detail-panel-head,.card-bar) h2{margin:4px 0 0;color:var(--panel-ink)}.app-shell :is(.detail-panel-head,.card-bar) :is(.eyebrow,.panel-hint,.agents-link){color:#5b5b61}
+  .app-shell .detail-panel-head .xlink{color:var(--panel-ink);text-decoration-color:#8a8a93}
+  .app-shell .card-bar{margin:-26px -26px 20px;padding-left:26px}.app-shell .card-bar .eyebrow{display:block}.app-shell .card-bar+*{margin-top:0}
+  /* A long question takes two lines in the bar. */
+  .secondary-bar.has-back .secondary-bar-heading h1{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;white-space:normal}.secondary-bar.has-back .secondary-bar-heading p{flex:none;white-space:nowrap}
+  .panel-close{position:absolute;top:14px;right:14px;display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:8px;background:none;color:var(--panel-ink)}.panel-close:hover:not(:disabled){background:var(--red);color:var(--red-ink)}
   /* ---------- lined tables ---------- */
   .wt-wrap{padding-top:6px;overflow-x:auto}
   .wt{width:100%;min-width:1285px;table-layout:fixed;border-collapse:collapse;font-size:13px}
@@ -55,6 +58,7 @@
   .wt-link{padding:0;border:0;background:none;color:#d8ccff;font-size:13px;line-height:1.4;text-align:left;text-decoration:underline;text-decoration-color:#6d60a0;text-underline-offset:3px}.wt-link:hover{color:#fff}
   .wt-counts{display:flex;gap:12px}.wt-counts>span{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}.wt-counts .none{color:#85858f}
   .wt-more td{text-align:center}
+  .wt.is-narrow{min-width:860px}.wt.is-tight{min-width:720px}
   .wt-row.sel>td{background:#292538}.wt a.wt-title{text-decoration:none}.wt a.wt-title:hover{text-decoration:underline}
   .wt-notes{display:grid;gap:2px}.wt-notes b{color:#fbd56b;font-weight:600}.wt-acts{display:flex;gap:6px}.wt-acts .button{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
   /* Lists reach the window's edges on pages that have cards or notes above them. */
@@ -62,13 +66,11 @@
   .app-shell .detail-split-main.is-lists{padding:0 0 40px}.app-shell .detail-split-main>.goals-note{margin:16px 16px 0}.app-shell .is-lists>.goals-empty{padding:6px 16px}
   .app-shell .ks-main{gap:0}.app-shell .ks-bar{padding:6px 16px}
   /* The agents on each computer: the same headings and chips. */
-  .app-shell .agents-table thead th{padding:7px 18px;border:solid #3a3a42;border-width:1px 0 1px 1px;background:#1a1a1e;color:#aaaab4;font-size:12px;font-weight:600;letter-spacing:0;text-transform:none}.app-shell .agents-table thead th:first-child{border-left:0}
-  .app-shell .agents-table tbody :is(th,td){border-color:#3a3a42}.app-shell .agents-page .status-badge{padding:3px 9px;border:0;font-size:12.5px;line-height:1.4}
-
+  .app-shell .agents-page .status-badge{padding:3px 9px;border:0;font-size:12.5px;line-height:1.4}
   /* Chips that open a menu. The whole cell can be pressed. */
   .wt .wt-pick{height:1px;padding:0}
   .app-shell .wt-pick>button{display:flex;align-items:center;width:100%;height:100%;min-height:44px;padding:6px 12px;border:0;background:none;text-align:left}.app-shell .wt-pick>button:focus-visible{outline-color:#d8ccff;outline-offset:-4px}.app-shell .wt-pick>button:disabled{opacity:.75}
   .wt-pick .wt-chip{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.wt-pick>button:hover .wt-chip{filter:brightness(1.12)}
   .wt-chip.is-plain{border:1px solid #55555f;padding-block:2px;color:#ededf1;font-weight:600}.wt-pick>button:hover .is-plain{background:#34343c}
-
 }
+@media(min-width:851px) and (max-width:1270px){.detail-split:not(.no-panel){grid-template-columns:minmax(0,1fr) 360px}}

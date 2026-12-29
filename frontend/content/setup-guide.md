@@ -144,7 +144,7 @@ Short: It starts your document graph and installs the skills.
 Visual: finish
 Time: 10 minutes
 1. Tell your agent the database is saved. It runs **./horology setup**, which starts the document graph and installs the skills. The first time is the slowest.
-2. In Horology, open **MCP** and press **Use http://127.0.0.1:8765/mcp**.
+2. In Horology, open **MCP**. Under **Document graph**, press **Set it up**, then **Use this computer's**.
 3. Start a new session in Claude Code or Codex, so it sees the new skills.
 
 Link: Open MCP | /app/#mcp
@@ -155,7 +155,7 @@ Short: Give your agent one small question and see the result.
 Visual: first
 Time: 5 minutes
 1. On **Pipeline**, press **New item** and give it a small research question.
-2. Open the item and press **Edit**. Set **Agent type** to Claude Code or Codex, and **Agent status** to **Ready**.
+2. Open the item and press **Edit**. Set **Agent** to Claude Code or Codex, and **Agent status** to **Ready**.
 3. In the new session, say **run the Ready items**.
 
 Link: Open New item | /app/#add
@@ -186,11 +186,10 @@ Intro: Press **Request run** in the workspace, even from your phone, and this co
 
 ## Prepare this computer
 Who: both
-Short: Your agent sets up Python and signs in to your workspace's script.
+Short: Your agent sets up Python.
 Visual: runner
 Time: 3 minutes
 1. Open Claude Code or Codex, paste this and send it.
-2. If your browser opens, sign in with your workspace's Google account and press **Allow**.
 
 Prompt: Connect this computer to my Horology workspace so I can start runs from it. Follow the "Run agents on this computer" section of docs/runbook/setup/agent_setup.md in ~/Horology, one step at a time, and stop whenever you need me.
 
@@ -199,7 +198,7 @@ Who: you
 Short: Name this computer in the workspace and copy its command.
 Visual: computer
 Time: 2 minutes
-1. In Horology, open **Computers**. Enter a name for this computer and **~/Horology** as the Horology folder.
+1. In Horology, open **Computers** and press **Connect a computer**. Enter a name for this computer and the folder Horology is in, usually **~/Horology**.
 2. Press **Create connection command**, then **Copy command**.
 
 Link: Open Computers | /app/#computers
@@ -212,7 +211,7 @@ Short: Paste the command into Terminal and leave it open.
 Visual: runs
 Time: 2 minutes
 1. Open a **new** Terminal window and paste the command. Leave that window open.
-2. Wait for **Runner connected. Waiting for runs…** Within a minute, Computers shows it as **Connected**.
+2. Wait for **Runner connected.** Within a minute, Computers shows it as **Connected**.
 
 Note: Start it yourself instead of asking your agent. It has to keep running after your agent's session ends.
 
@@ -221,15 +220,15 @@ Who: you
 Short: Pick which agents may start here, then turn it on.
 Visual: agents
 Time: 2 minutes
-1. On **Computers**, press **Use** beside each agent it found, then **Save**.
-2. Turn on the **Local runs** switch.
+1. On **Computers**, open each agent you want to use here and press **Use** beside the location it found.
+2. Turn on the **Local runs** switch at the top of the page.
 
 Done: Request run on a Ready item now starts it on this computer.
 
 # If you get stuck
 
 ## I restarted my computer
-The runner stops with its Terminal window. On **Computers**, open this computer and use **Command to restart the runner**.
+The runner stops with its Terminal window. On **Computers**, copy the start command from this computer's card and paste it into Terminal. If Horology is in another folder, press **Change folder** first.
 
 ## It never says connected
 The command may have run out. Create a new one and paste it into a new Terminal window.
@@ -411,8 +410,8 @@ Who: you
 Short: Add it to your workspace and sign in.
 Visual: gwconnect
 Time: 5 minutes
-1. In Horology, open **MCP** and add the address your agent gives you under **Your own services**.
-2. Start a new session, connect with the command on that page and sign in with Google.
+1. In Horology, open **MCP**. Under **Gateway**, press **Set it up**, paste the address your agent gives you and press **Save**.
+2. Run the command it shows, start a new session and sign in with Google.
 
 Link: Open MCP | /app/#mcp
 

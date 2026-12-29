@@ -8,31 +8,30 @@ The **Computers** page in the workspace (menu → Computers, or `#computers`) ha
 - turn local runs on or off;
 - create a one-time connection command;
 - see each connected computer;
-- set where Claude Code and Codex are installed on each computer, and open each agent's checks. Hermes is optional and has its own card, with a row for each computer. It shows **Not set up** until its container exists.
+- see each agent's status and location on each computer. Select an agent to change its location and see its checks. Hermes is optional and shows **Not set up** until its container exists.
 
 ## Prerequisites
 
 On the computer that will run agents:
 - A Horology checkout with its `.venv` set up (`python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt`, or as in [setup](../setup/)).
-- clasp signed in to the Google account that owns the workspace (`npx @google/clasp login`). The runner uses `~/.clasprc.json` to call the owner-only web app.
 - Claude Code or Codex installed and signed in, or Hermes set up in Docker ([Hermes setup](../docker/hermes_setup.md)).
 - Your document graph's address saved on the workspace's **MCP** page (or in `HOROLOGY_GRAPH_URL` on this computer). A graph on this computer has no sign-in; for one in your cloud, the first run prints a sign-in link, and a new address needs a new sign-in.
 
 ## Connect a computer
 
-1. Open the workspace, go to **Computers**, and enter a **Computer name** and the **Horology folder** on that computer (for example `~/Horology`).
+1. Open the workspace, go to **Computers** and select **Connect a computer**. Enter a **Computer name** and the **Horology folder** on that computer (for example `~/Horology`).
 2. Select **Create connection command**, then **Copy command**. The code in it works once and expires after 10 minutes.
 3. Paste it into Terminal on that computer and press Return. It has this shape:
 
    ```bash
-   cd ~/'Horology' && HOROLOGY_WORKER_ENABLE=1 .venv/bin/python scripts/ops/computer-runner/poll.py --google-clasp-auth ~/.clasprc.json --pair ABCD-1234 --url '<workspace web app URL>'
+   cd ~/'Horology' && HOROLOGY_WORKER_ENABLE=1 .venv/bin/python scripts/ops/computer-runner/poll.py --pair ABCD-1234 --url '<workspace web app URL>'
    ```
 
 4. It connects to the document graph, which can take up to a minute while the service starts. If the graph sign-in is missing or has lapsed, it prints a sign-in link; open it in a browser. Until the graph is connected, the computer still checks in and reports its agents, but any run it is given is released with a message.
 5. Leave the window open.
 
 **Expected result:**
-- Terminal prints `Connected this computer as "<name>"` and then `Runner connected. Waiting for runs…`.
+- Terminal prints `Connected this computer as "<name>"` and then `Runner connected. It stays running while this window is open and checks for work every 30 seconds.`.
 - Within a minute the computer appears on the Computers page as **Connected**, with a status for each agent (**Ready**, **Not signed in** or **Not found**) and for the document graph (**signed in** or **sign-in needed**).
 
 The connection is saved in `.auth/local-worker.json` (user-only permissions, ignored by git). The workspace keeps only a hash of the computer's token.
@@ -47,7 +46,7 @@ The runner looks in `PATH` and the usual install folders, and lists what it find
 - npm, bun, volta and nvm folders
 - `/Applications/Docker.app/Contents/Resources/bin`, for Hermes
 
-To use a found location, select **Use …**. To find one yourself, select **Copy a prompt to find it**, paste the prompt into Claude Code or Codex, and paste the path it gives back. Then select **Save**.
+Select the agent on the computer's card. To use a found location, select **Use …**. To find one yourself, select **Copy a prompt to find it**, paste the prompt into Claude Code or Codex, and paste the path it gives back. Then select **Save**.
 
 The runner rechecks within about a minute of a change, and every 10 minutes otherwise.
 
@@ -56,13 +55,13 @@ The runner only starts a file that meets all of these:
 - the file exists and is executable;
 - the file is named `claude` (for Claude Code), `codex` (for Codex) or `docker` (for Hermes).
 
-Hermes runs in Docker, so its location is the `docker` command. The runner reaches Hermes with `docker exec` in the `horology-hermes` container; on each check-in it reports Hermes as **Ready**, **Not running** (Docker or the container is down) or **Not found** (no Docker). On the Hermes card, a computer without a Hermes container or a saved location shows **Not set up** instead, and doesn't count as needing attention.
+Hermes runs in Docker, so its location is the `docker` command. The runner reaches Hermes with `docker exec` in the `horology-hermes` container; on each check-in it reports Hermes as **Ready**, **Not running** (Docker or the container is down) or **Not found** (no Docker). A computer without a Hermes container or a saved location shows **Not set up** instead, and doesn't count as needing attention.
 
 If a saved path stops working, runs for that agent fail with a message pointing to the Computers page, and the runner does not fall back to another copy.
 
 ## Agent checks and Check now
 
-Each agent row, on a computer's card or the Hermes card, has an **… checks** link. It swaps the right-hand panel from **Connect a computer** to that agent's checklist. **Check now** asks the runner for the deeper checks at its next check-in (within 30 seconds); they take about a minute. They only read:
+Selecting an agent on a computer's card opens its panel, with its location and its checklist. For Hermes, the panel also lists Coordinator, Operator and Explorer, with how many connections each has to fix. **Check now** asks the runner for the deeper checks at its next check-in (within 30 seconds); they take about a minute. They only read:
 
 | Agent | Checks |
 | --- | --- |
@@ -86,15 +85,15 @@ If Hermes isn't running, the run fails before any message is sent. If Coordinato
 
 ## Start it again later
 
-After a restart or after closing the window, copy **Command to restart the runner** from the computer's card. It is the same command without `--pair`:
+After a restart or after closing the window, copy the start command from the computer's card and paste it into Terminal. If Horology is in another folder, select **Change folder** first. The folder is remembered for each computer, in that browser only. It is the same command without `--pair`:
 
 ```bash
-cd ~/'Horology' && HOROLOGY_WORKER_ENABLE=1 .venv/bin/python scripts/ops/computer-runner/poll.py --google-clasp-auth ~/.clasprc.json
+cd ~/'Horology' && HOROLOGY_WORKER_ENABLE=1 .venv/bin/python scripts/ops/computer-runner/poll.py
 ```
 
 ## Turn local runs on
 
-Select **Turn on** on the Computers page. While local runs are off, connected computers still check in and report their agents but take no work.
+Turn on the **Local runs** switch on the Computers page. While local runs are off, connected computers still check in and report their agents but take no work.
 
 ## Graph tasks from the Knowledge page
 
@@ -108,9 +107,9 @@ Expected result: the runner window prints `Running graph task: sync…` then `Gr
 ## Stop, disconnect, recover
 
 - **Stop taking work:**
-  - **Turn off** on the Computers page stops new work for every computer.
+  - Turning off the **Local runs** switch on the Computers page stops new work for every computer.
   - Ctrl+C in the runner's window stops that computer.
-  - Neither one cancels a run that has already started. Review that session separately.
+  - Neither one cancels a run that has already started. Review that session separately. If local runs are turned off during a run, the runner can't report its result, so the item can stay at *Run claimed* until you select **Release request**.
 - **Disconnect** removes the computer. Its next check-in is refused and the runner exits with an error. Connect it again with a new code.
 - **Code expired or wrong:** after five wrong tries the code stops working. Create a new command.
 - **"Not connected" during a long run:** the runner checks in every 60 seconds while an agent runs. If the computer sleeps, check-ins pause.
@@ -127,8 +126,8 @@ Expected result: the runner window prints `Running graph task: sync…` then `Gr
 ## Check without starting
 
 ```bash
-.venv/bin/python scripts/ops/computer-runner/poll.py --google-clasp-auth ~/.clasprc.json --check
-.venv/bin/python scripts/ops/computer-runner/poll.py --google-clasp-auth ~/.clasprc.json --probe
+.venv/bin/python scripts/ops/computer-runner/poll.py --check
+.venv/bin/python scripts/ops/computer-runner/poll.py --probe
 ```
 
 `--check` inspects local prerequisites only. `--probe` connects to the graph and reads the queue's health without taking work.

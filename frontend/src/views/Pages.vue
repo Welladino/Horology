@@ -7,6 +7,8 @@ import LoadingState from '../components/ui/LoadingState.vue'
 import ListTable from '../components/ui/ListTable.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import SecondaryBar from '../components/layout/SecondaryBar.vue'
+import PagePanel from '../components/layout/PagePanel.vue'
+import PanelButton from '../components/ui/PanelButton.vue'
 import {links,needLinks} from '../composables/useLinks'
 import {getCachedView,setCachedView} from '../features/viewCache'
 import {loadPages} from '../features/lists'
@@ -15,7 +17,7 @@ import MobileDock from '../components/mobile/MobileDock.vue'
 import {isMobile,searchOpen,toggleSearch} from '../composables/useMobile'
 import PhoneGroup from '../components/mobile/PhoneGroup.vue'
 import PhoneRow from '../components/mobile/PhoneRow.vue'
-import {PhMagnifyingGlass,PhArrowClockwise,PhArrowUpRight} from '@phosphor-icons/vue'
+import {PhInfo,PhMagnifyingGlass,PhArrowClockwise,PhArrowUpRight} from '@phosphor-icons/vue'
 
 // The private pages agents have published, from the Document Index's Pages tab, newest first.
 const props=defineProps({searchQuery:{type:String,default:''}})
@@ -51,15 +53,18 @@ const groups=computed(()=>{
   pages.value.forEach(p=>{const key=monthOf(p);if(!out.has(key))out.set(key,[]);out.get(key).push(p)})
   return [...out.entries()]
 })
-const dock=computed(()=>[{label:'Search',icon:PhMagnifyingGlass,pressed:searchOpen.value,run:toggleSearch},{label:'Refresh',icon:PhArrowClockwise,disabled:busy.value||refreshing.value,run:()=>load(true)}])
+const infoOpen=ref(false)
+const numbers=computed(()=>{const all=data.value.pages,shown=pages.value.length;return [['Pages',all.length,shown<all.length?shown+' shown now':''],['Linked to an item',all.filter(p=>p.pipelineId).length]]})
+const dock=computed(()=>[data.value && {label:'Information',icon:PhInfo,run:()=>{infoOpen.value=true}},{label:'Search',icon:PhMagnifyingGlass,pressed:searchOpen.value,run:toggleSearch},{label:'Refresh',icon:PhArrowClockwise,disabled:busy.value||refreshing.value,run:()=>load(true)}].filter(Boolean))
 </script>
 
 <template>
 <div>
   <SecondaryBar title="Pages" subtitle="Private pages agents have published to summarise their work.">
-    <span v-if="data" class="secondary-section-label">{{pages.length}} {{pages.length===1 ? 'page' : 'pages'}}</span>
+    <PanelButton v-if="data" :open="infoOpen" @click="infoOpen=true"/>
     <IconAction label="Refresh" :disabled="busy || refreshing" @click="load(true)"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction>
   </SecondaryBar>
+  <PagePanel v-if="data" v-model:open="infoOpen" title="Pages" subtitle="Private pages agents have published to summarise their work." :numbers="numbers"/>
   <div class="page-content pages-page">
     <p v-if="refreshing" class="hint" role="status">Updating pages…</p>
     <LoadingState v-if="busy" label="Loading pages…" />

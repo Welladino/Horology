@@ -38,12 +38,12 @@ The address is `http://127.0.0.1:8767/mcp`. Keep it on `127.0.0.1`: local client
 
 ## Add it to your workspace
 
-The workspace doesn't list the gateway for everyone. On the **MCP** page, under **Your own services**, select **Add service**:
+On the **MCP** page, under **Gateway**, select **Set it up**:
 
-- **On this computer:** the address is `http://127.0.0.1:8767/mcp`. Tick **It needs a token or key**, then put the token the setup script made in the command yourself.
-- **In your cloud:** use its `https://…/mcp` address and leave the box empty. Only people with a grant can sign in ([who has access](access.md)). In Codex, if sign-in fails, run `codex mcp login NAME --oauth-client-registration dcr`.
+- **On this computer:** select **Use this computer's** for `http://127.0.0.1:8767/mcp`. In the command it shows, put the token the setup script made in place of `YOUR_TOKEN` yourself.
+- **In your cloud:** paste its `https://…/mcp` address and select **Save**. Only people with a grant can sign in ([who has access](access.md)). In Codex, if sign-in fails, run `codex mcp login NAME --oauth-client-registration dcr`.
 
-Expected result: a cloud address shows **Online**. An address saved on the page before this list existed is already there, as **Gateway**.
+Expected result: a cloud address shows **Online**, and one on this computer shows **On your computer**. An address you saved in an earlier release is already there. After **Check now**, the list under it shows which tools on your connected computers reach it.
 
 ## Verify
 

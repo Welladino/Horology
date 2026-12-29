@@ -116,6 +116,13 @@ def line(key, group, label, level, message=""):
 
 # (name, text to look for, needed). The gateway is optional, so it is listed only once it's added.
 SERVICES = (("document graph", "document-graph", True), ("tools gateway", "mcp-gateway", False))
+# A gateway on this computer has no telling name in its address, so its port is looked for too.
+GATEWAY_LOCAL = re.compile(r"//(127\.0\.0\.1|localhost):8767/")
+
+
+def names_service(needle, text):
+    text = text.lower()
+    return needle in text or (needle == "mcp-gateway" and bool(GATEWAY_LOCAL.search(text)))
 
 
 def mcp_lines(output, label_for, key_prefix):
@@ -124,7 +131,7 @@ def mcp_lines(output, label_for, key_prefix):
     lines = []
     for name, needle, needed in SERVICES:
         key, label = key_prefix + "." + needle, label_for(name)
-        row = next((r for r in output.splitlines() if needle in r.lower()), "")
+        row = next((r for r in output.splitlines() if names_service(needle, r)), "")
         status = row.rsplit(" - ", 1)[-1].lower() if row else ""
         if not row:
             if needed:
@@ -154,7 +161,7 @@ def codex_mcp_lines(output, key_prefix="codex.mcp"):
     for name, needle, needed in SERVICES:
         key, label = key_prefix + "." + needle, "Horology " + name
         server = next((s for s in servers if isinstance(s, dict)
-                       and needle in (str(s.get("name", "")) + " " + codex_url(s)).lower()), None)
+                       and names_service(needle, str(s.get("name", "")) + " " + codex_url(s))), None)
         if not server:
             if needed:
                 lines.append(line(key, "Connections", label, "bad", "Not added."))

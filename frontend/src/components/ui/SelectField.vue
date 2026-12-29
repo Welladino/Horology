@@ -9,7 +9,7 @@ const emit = defineEmits(['change'])
 const slots = useSlots()
 const id = useId()
 const native = globalThis.matchMedia?.('(pointer: coarse)').matches ?? false
-const open = ref(false), active = ref(-1), above = ref(false)
+const open = ref(false), active = ref(-1), above = ref(false), room = ref(280)
 const trigger = ref(null), list = ref(null), root = ref(null)
 const text = children => typeof children === 'string' ? children : Array.isArray(children) ? children.map(c => text(c?.children ?? c)).join('') : ''
 function flatten(nodes, out = []) {
@@ -27,10 +27,22 @@ const options = computed(() => flatten(slots.default?.()))
 const selected = computed(() => options.value.find(o => String(o.value) === String(model.value)))
 const enabledIndexes = computed(() => options.value.map((o,i) => o.disabled ? -1 : i).filter(i => i >= 0))
 function onOutside(event) { if (!root.value?.contains(event.target)) close(false) }
+// The part of the screen the menu can use. A panel or form that scrolls would cut off whatever is outside it.
+function bounds() {
+  let top = 0, bottom = innerHeight
+  for (let el = root.value.parentElement; el && el !== document.body; el = el.parentElement) {
+    if (getComputedStyle(el).overflowY === 'visible') continue
+    const box = el.getBoundingClientRect()
+    top = Math.max(top, box.top); bottom = Math.min(bottom, box.bottom)
+  }
+  return {top, bottom}
+}
 async function show(start) {
   if (props.disabled || open.value) return
   const rect = trigger.value.getBoundingClientRect()
-  above.value = innerHeight - rect.bottom < 260 && rect.top > innerHeight - rect.bottom
+  const {top, bottom} = bounds(), over = rect.top - top, under = bottom - rect.bottom
+  above.value = under < 260 && over > under
+  room.value = Math.max(120, Math.min(280, (above.value ? over : under) - 14))
   const current = options.value.findIndex(o => String(o.value) === String(model.value) && !o.disabled)
   active.value = start === 'last' ? enabledIndexes.value.at(-1) ?? -1 : current >= 0 ? current : enabledIndexes.value[0] ?? -1
   open.value = true
@@ -86,7 +98,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutside, tru
         aria-haspopup="listbox" :aria-expanded="open" :aria-controls="id+'-list'" :aria-labelledby="id+'-label '+id+'-value'"
         @click="open ? close() : show()" @keydown="onTriggerKey"><span :id="id+'-value'" class="select-value">{{selected?.label || model || 'Choose…'}}</span><PhCaretDown class="select-caret" :size="14" aria-hidden="true"/></button>
       <input class="select-proxy" tabindex="-1" aria-hidden="true" :value="model ?? ''" :required="required" :disabled="disabled" @invalid="trigger?.focus()" @focus="trigger?.focus()"/>
-      <ul v-if="open" :id="id+'-list'" ref="list" class="select-menu" :class="{'is-above':above}" role="listbox" tabindex="-1" :aria-labelledby="id+'-label'"
+      <ul v-if="open" :id="id+'-list'" ref="list" class="select-menu" :class="{'is-above':above}" :style="{maxHeight:room+'px'}" role="listbox" tabindex="-1" :aria-labelledby="id+'-label'"
         :aria-activedescendant="active>=0 ? id+'-opt-'+active : undefined" @keydown="onListKey">
         <li v-for="(o,i) in options" :id="id+'-opt-'+i" :key="i+':'+o.value" role="option" :aria-selected="String(o.value)===String(model)" :aria-disabled="o.disabled || undefined"
           :class="{'is-active':i===active,'is-selected':String(o.value)===String(model),'is-disabled':o.disabled}"

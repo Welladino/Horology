@@ -1,8 +1,11 @@
 <script setup>
 import {computed,onMounted,onUnmounted,ref} from 'vue'
 import {call} from '../features/api'
+import {copyText} from '../features/clipboard'
+import {GATEWAY,connections,findGateway} from '../features/mcpConnections'
 import BaseButton from '../components/ui/BaseButton.vue'
 import TextInput from '../components/ui/TextInput.vue'
+import MetaChip from '../components/ui/MetaChip.vue'
 import SecondaryBar from '../components/layout/SecondaryBar.vue'
 import IconAction from '../components/ui/IconAction.vue'
 import PanelButton from '../components/ui/PanelButton.vue'
@@ -11,172 +14,168 @@ import LoadingState from '../components/ui/LoadingState.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import {errorText,toast} from '../composables/useToasts'
 import SheetPanel from '../components/layout/SheetPanel.vue'
+import PanelClose from '../components/layout/PanelClose.vue'
 import MobileDock from '../components/mobile/MobileDock.vue'
-import PhoneRow from '../components/mobile/PhoneRow.vue'
 import {isMobile} from '../composables/useMobile'
 import ConnectSteps from '../components/mcp/ConnectSteps.vue'
-import ServiceDialog from '../components/mcp/ServiceDialog.vue'
-import {PhArrowClockwise,PhGraph,PhPlugs,PhPlus} from '@phosphor-icons/vue'
+import {PhArrowClockwise,PhCopy,PhGraph,PhListChecks,PhPlugs,PhPlugsConnected} from '@phosphor-icons/vue'
 
-// The document graph, and any MCP services the owner adds for themself. This page keeps each address,
-// checks the ones on the internet and shows how to add them to Claude and Codex.
-const data=ref(null),busy=ref(true),saving=ref(''),error=ref('')
-const reach=ref({}),address=ref({})
+// Horology's two services: the document graph every run needs, and the optional gateway. The page keeps each
+// address, shows which tools on the owner's computers reach it, and has the commands to connect another.
+const emit=defineEmits(['navigate'])
+const data=ref(null),devices=ref([]),details=ref({}),busy=ref(true),saving=ref(false),error=ref(''),reach=ref({})
 let timer=0
 
-// The one service Horology needs, and the owner's own. A script from before the list has no `custom`.
-const required=computed(()=>(data.value?.services||[]).filter(s=>s.required))
-const own=computed(()=>(data.value?.custom||[]).map(s=>({...s,key:s.id})))
-const all=computed(()=>[...required.value,...own.value])
-const canAdd=computed(()=>Array.isArray(data.value?.custom))
-const dialog=ref(null)
-function saved(next){show(next);reach.value={};checkServices()}
-async function remove(service){
-  saving.value=service.key
-  try{
-    show(await call('removeMcpService',service.id));picked.value=''
-    toast.success('Removed '+service.name+' from this page. Claude and Codex stay connected until you remove it there.')
-  }catch(e){toast.error(errorText(e))}
-  finally{saving.value=''}
-}
+const services=computed(()=>{
+  if(!data.value)return []
+  const graph=data.value.services.find(s=>s.key==='document-graph'),gateway=findGateway(data.value.custom)
+  return [{...graph,icon:PhGraph,about:'Horology\'s memory. Agents use it to find earlier work and to claim and record every run.'},
+    {url:'',place:'',...gateway,id:gateway?.id||'',key:'gateway',name:'Gateway',localUrl:GATEWAY.localUrl,about:GATEWAY.purpose,icon:PhPlugs,
+      // A script from before the list has nowhere to keep it.
+      old:!Array.isArray(data.value.custom)}]
+})
+const rows=service=>devices.value.flatMap(d=>connections(service.key,d,details.value[d.id]).map(row=>({...row,device:d.name,key:d.id+row.tool})))
 
-function show(next){
-  // Keep an address that is being typed when the page refreshes itself.
-  const before=data.value
-  next.services.forEach(s=>{
-    const saved=before?.services.find(x=>x.key===s.key)?.url
-    if(address.value[s.key]===undefined||address.value[s.key]===saved)address.value[s.key]=s.url
-  })
-  data.value=next
+// When any computer last ran its checks. The connections are as they were then.
+const checkedAt=computed(()=>Math.max(0,...Object.values(details.value).flatMap(agents=>Object.values(agents||{}).map(a=>a?.checkedAt||0))))
+const checkedText=computed(()=>{if(!checkedAt.value)return 'Press Check now to see which tools are connected.';const m=Math.round((Date.now()-checkedAt.value)/60000);return 'Last checked '+(m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':'on '+new Date(checkedAt.value).toLocaleDateString())+'. The runner and any fixes are on the Computers page.'})
+async function loadComputers(full){
+  try{
+    const before=new Set(waiting.value.map(d=>d.id))
+    devices.value=(await call('getLocalAgents')).devices
+    const due=devices.value.filter(d=>full||before.has(d.id))
+    await Promise.all(due.map(async d=>{details.value[d.id]=(await call('getLocalCheckDetails',d.id)).agents}))
+  }catch(e){if(full)toast.error('Could not read your computers. '+errorText(e))}
 }
 async function load(quiet=false){
   if(!quiet)busy.value=!data.value
-  try{show(await call('getMcpSetup'));error.value='';if(!quiet)checkServices()}
+  try{data.value=await call('getMcpSetup');error.value='';if(!quiet)checkServices()}
   catch(e){if(!quiet||!data.value){error.value=errorText(e);toast.error(error.value,{action:{label:'Try again',run:()=>load()}})}}
   finally{busy.value=false}
+  if(data.value)await loadComputers(!quiet)
 }
-// The info card closes on Escape or a click anywhere else.
-onMounted(()=>{load();timer=setInterval(()=>load(true),30000)})
-onUnmounted(()=>{clearInterval(timer)})
+// Every 30 seconds the page refreshes, or every 5 while a computer is checking.
+let tick=0
+onMounted(()=>{load();timer=setInterval(()=>{tick++;if(tick%6===0)load(true);else if(waiting.value.some(d=>d.online))loadComputers()},5000)})
+onUnmounted(()=>clearInterval(timer))
 
 // The script checks the services, so only ones on the internet can be checked. A service with no
 // recent traffic starts from cold, so the first answer can take a few seconds.
-const infoOpen=ref(false),checking=ref(false),checkedAt=ref(0)
+const infoOpen=ref(false),checking=ref(false)
 async function checkServices(){
-  if(checking.value||!all.value.some(s=>s.place==='cloud'))return
+  if(checking.value||!services.value.some(s=>s.place==='cloud'))return
   checking.value=true
-  try{const result=await call('checkMcpServices');reach.value=result.services;checkedAt.value=result.checkedAt}
+  try{reach.value=(await call('checkMcpServices')).services}
   catch(e){reach.value={};toast.error('Could not check the services. '+errorText(e))}
   finally{checking.value=false}
 }
-const signedIn=computed(()=>(data.value?.computers||[]).find(c=>c.graph?.connected))
 function serviceState(service){
   if(!service.url)return ['muted','Not set up']
-  if(service.place==='local')return service.key==='document-graph'&&signedIn.value?['positive','Connected']:['muted','On your computer']
-  const state=reach.value[service.key]
+  if(service.place==='local')return ['muted','On your computer']
+  const state=reach.value[service.id||service.key]
   if(!state)return checking.value?['active','Checking…']:['muted','Not checked']
   return state.online?['positive','Online']:['negative','Offline']
 }
-async function save(service,url){
-  saving.value=service.key
+// Check now asks each connected computer's runner to look at its tools' connections.
+const waiting=computed(()=>devices.value.filter(d=>d.checkRequested)),asking=ref(false)
+const lookingNow=computed(()=>asking.value||waiting.value.some(d=>d.online))
+async function checkNow(){
+  const online=devices.value.filter(d=>d.online)
+  if(!online.length){toast.error('No computer is connected. Start the runner on one, then check again.');return}
+  asking.value=true;checkServices()
   try{
-    const next=await call('saveMcpAddress',service.key,url)
-    delete reach.value[service.key];delete address.value[service.key];show(next)
-    toast.success(url?'Saved the '+service.name.toLowerCase()+' address.':'Removed the '+service.name.toLowerCase()+' address.')
-    checkServices()
+    for(const d of online)Object.assign(d,await call('requestLocalCheck',d.id))
+    toast.success('The checks start within 30 seconds and take about a minute.')
   }catch(e){toast.error(errorText(e))}
-  finally{saving.value=''}
+  finally{asking.value=false}
 }
 
-const setUp=computed(()=>all.value.filter(s=>s.url).length)
-const runner=computed(()=>{
-  const computers=data.value?.computers||[]
-  if(signedIn.value)return {label:'Connected',note:signedIn.value.name+' reaches your document graph'}
-  return computers.length?{label:'Not connected',note:computers.find(c=>c.graph?.message)?.graph.message||'Start the runner to check'}:{label:'None',note:'Optional. Add one on the Computers page'}
+const picked=ref(''),draft=ref('')
+const service=computed(()=>services.value.find(s=>s.key===picked.value)||null)
+function open(s){picked.value=s.key;draft.value=s.url}
+async function save(url){
+  const s=service.value
+  saving.value=true
+  try{
+    data.value=s.key==='document-graph'?await call('saveMcpAddress',s.key,url)
+      :url?await call('saveMcpService',{id:s.id,name:s.id?data.value.custom.find(c=>c.id===s.id).name:GATEWAY.name,url,purpose:GATEWAY.purpose,token:url.startsWith('http:')})
+        :s.id?await call('removeMcpService',s.id):data.value
+    draft.value=service.value.url;reach.value={}
+    toast.success(url?'Saved the '+s.name.toLowerCase()+' address.':'Removed the '+s.name.toLowerCase()+' address. Claude and Codex stay connected until you remove it there.')
+    checkServices()
+  }catch(e){toast.error(errorText(e))}
+  finally{saving.value=false}
+}
+
+const dock=computed(()=>[{label:'Refresh',icon:PhArrowClockwise,disabled:busy.value||checking.value,run:()=>load()},{label:'Check now',icon:PhListChecks,disabled:lookingNow.value||!devices.value.length,run:checkNow}])
+const numbers=computed(()=>{
+  const all=services.value.filter(s=>s.url).flatMap(rows),ok=all.filter(r=>r.tone==='positive').length
+  return [['Services set up',services.value.filter(s=>s.url).length,'of 2, and the gateway is optional'],['Tools connected',ok,'of '+all.length+' on your computers']]
 })
-const picked=ref('')
-const pickedService=computed(()=>all.value.find(s=>s.key===picked.value)||null)
-const dock=computed(()=>[{label:'Refresh',icon:PhArrowClockwise,disabled:busy.value||checking.value,run:()=>load()}])
-const numbers=computed(()=>[['Services set up',setUp.value,(own.value.length?own.value.length+' of your own':'None of your own yet')+(checkedAt.value?', checked '+new Date(checkedAt.value).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'')],['Connected computer',runner.value.label,runner.value.note]])
 </script>
 
 <template>
-  <SecondaryBar title="MCP" subtitle="The services your AI tools connect to."><PanelButton v-if="data" :open="infoOpen" @click="infoOpen=true"/><IconAction label="Refresh" :disabled="busy || checking" @click="load()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
-  <PagePanel v-if="data && !isMobile" v-model:open="infoOpen" title="MCP" subtitle="The services your AI tools connect to." :numbers="numbers"><template #about><p><b>On your computer</b>Agents on the same computer can use the service. Cloud agents can't reach it, and this page can't check it.</p><p><b>On the internet</b>Agents anywhere can use it after you sign in. Online means the service is answering. It doesn't tell you whether Claude or Codex is connected to it.</p></template></PagePanel>
+  <SecondaryBar title="MCP" subtitle="The services your agents use, and which tools are connected to them."><BaseButton v-if="data && devices.length" type="button" variant="primary" class="button--ink" :disabled="lookingNow" @click="checkNow"><PhListChecks :size="16" aria-hidden="true"/> {{lookingNow ? 'Checking…' : 'Check now'}}</BaseButton><PanelButton v-if="data" :open="infoOpen" @click="infoOpen=true"/><IconAction label="Refresh" :disabled="busy || checking" @click="load()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
+  <PagePanel v-if="data && !isMobile" v-model:open="infoOpen" title="MCP" subtitle="The services your agents use, and which tools are connected to them." :numbers="numbers"><template #about><p><b>On your computer</b>Agents on the same computer can use the service. Cloud agents can't reach it, and this page can't check it.</p><p><b>Online</b>The service is answering on the internet. The list under it shows which of your tools are connected.</p><p><b>Claude and ChatGPT apps</b>This page can't see their connections. Look in each app's own settings.</p></template></PagePanel>
   <div class="page-content agents-page">
     <LoadingState v-if="busy && !data" title="Loading services" />
     <EmptyState v-else-if="error && !data" title="Services could not load" description="The notification has the details."><BaseButton @click="load()">Try again</BaseButton></EmptyState>
-    <template v-else-if="data">
-      <template v-if="isMobile">
-        <p class="ph-text">Services your agents connect to. Start with the document graph.</p>
-        <PhoneRow v-for="service in required" :key="service.key" :title="service.name" :detail="service.purpose" :badge="serviceState(service)[1]" :tone="serviceState(service)[0]" @click="picked=service.key"/>
-        <h2 class="ph-title">Your own services</h2>
-        <PhoneRow v-for="service in own" :key="service.key" :title="service.name" :detail="service.purpose || service.url" :badge="serviceState(service)[1]" :tone="serviceState(service)[0]" @click="picked=service.key"/>
-        <p v-if="!canAdd" class="ph-text">Update your workspace script to add your own services.</p>
-        <p v-else-if="!own.length" class="ph-text">Optional. Add any other MCP service your agents use.</p>
-        <div v-if="canAdd" class="ph-acts"><BaseButton @click="dialog.open()">Add service</BaseButton></div>
-      </template>
-      <template v-else>
-      <section v-for="service in required" :key="service.key" class="mcp-card" :aria-label="service.name">
-        <header class="mcp-card-head">
-          <span class="mcp-icon" aria-hidden="true"><PhGraph :size="19"/></span>
-          <div><h2>{{service.name}} <span class="mcp-tag">Required</span> <span v-if="service.place" class="mcp-tag">{{service.place==='local' ? 'On your computer' : 'In your cloud'}}</span></h2><p>{{service.purpose}}</p></div>
-          <span :class="['status-badge','status-badge--'+serviceState(service)[0]]"><span class="status-dot"></span>{{serviceState(service)[1]}}</span>
-        </header>
-        <div class="mcp-steps">
-          <label class="mcp-address-label" :for="'mcp-'+service.key">Address</label>
-          <div class="mcp-address"><TextInput :id="'mcp-'+service.key" v-model="address[service.key]" :placeholder="service.localUrl" spellcheck="false"/><BaseButton variant="primary" :disabled="saving===service.key || (address[service.key]||'').trim()===service.url" @click="save(service,(address[service.key]||'').trim())">Save</BaseButton></div>
-          <p v-if="!service.url" class="mcp-hint">Running it on this computer? <button type="button" class="agents-link" :disabled="saving===service.key" @click="save(service,service.localUrl)">Use {{service.localUrl}}</button></p>
-          <ConnectSteps v-else :service="service"/>
-        </div>
-      </section>
+    <div v-else-if="data" class="detail-split" :class="{'no-panel':!service}">
+      <div class="detail-split-main">
+        <section v-for="s in services" :key="s.key" class="mcp-card" :aria-label="s.name">
+          <header class="mcp-head">
+            <span class="mcp-icon" aria-hidden="true"><component :is="s.icon" :size="19"/></span>
+            <div><h2>{{s.name}} <MetaChip :value="s.required ? 'Required' : 'Optional'"/></h2><p>{{s.about}}</p></div>
+            <span :class="['status-badge','status-badge--'+serviceState(s)[0]]"><span class="status-dot"></span>{{serviceState(s)[1]}}</span>
+          </header>
+          <template v-if="s.url">
+            <div class="mcp-url"><code>{{s.url}}</code><BaseButton type="button" variant="primary" @click="copyText(s.url,'Address')"><PhCopy :size="15" aria-hidden="true"/> Copy</BaseButton><BaseButton type="button" variant="primary" @click="open(s)"><PhPlugsConnected :size="15" aria-hidden="true"/> Connect</BaseButton></div>
+            <ul v-if="rows(s).length" class="mcp-rows" :aria-label="'Connected to '+s.name">
+              <li v-for="row in rows(s)" :key="row.key"><span class="mcp-tool"><b>{{row.tool}}</b><small>{{row.device}}</small></span><span :class="['status-badge','status-badge--'+row.tone]"><span class="status-dot"></span>{{row.label}}</span><small v-if="row.note" class="mcp-note">{{row.note}}</small></li>
+            </ul>
+            <p class="mcp-foot">{{devices.length ? checkedText : 'Connect a computer to see which of its tools reach this service.'}} <BaseButton type="button" variant="primary" @click="emit('navigate','Computers')">Open Computers</BaseButton></p>
+          </template>
+          <p v-else-if="s.old" class="mcp-foot">Update your workspace script to add the gateway.</p>
+          <p v-else class="mcp-foot">{{s.required ? 'Agents can\'t run Pipeline items without it.' : 'You can add it any time.'}} <BaseButton type="button" variant="primary" @click="open(s)">Set it up</BaseButton></p>
+        </section>
+      </div>
 
-      <header class="mcp-own-head"><div><h2>Your own services</h2><p>Optional. Any other MCP service your agents use. Only you see this list.</p></div><BaseButton v-if="canAdd" @click="dialog.open()"><PhPlus :size="15" aria-hidden="true"/> Add service</BaseButton></header>
-      <p v-if="!canAdd" class="mcp-empty">Update your workspace script to add your own services.</p>
-      <p v-else-if="!own.length" class="mcp-empty">Nothing here yet. Add a service to keep its address and connection commands in one place.</p>
-      <section v-for="service in own" :key="service.key" class="mcp-card" :aria-label="service.name">
-        <header class="mcp-card-head">
-          <span class="mcp-icon" aria-hidden="true"><PhPlugs :size="19"/></span>
-          <div><h2>{{service.name}} <span v-if="service.place==='local'" class="mcp-tag">On your computer</span></h2><p v-if="service.purpose">{{service.purpose}}</p></div>
-          <span :class="['status-badge','status-badge--'+serviceState(service)[0]]"><span class="status-dot"></span>{{serviceState(service)[1]}}</span>
-        </header>
-        <div class="mcp-steps">
-          <p class="mcp-own-url"><code>{{service.url}}</code><button type="button" class="agents-link" @click="dialog.open(service)">Edit</button><button type="button" class="agents-link" :disabled="saving===service.key" @click="remove(service)">Remove</button></p>
-          <ConnectSteps :service="service"/>
+      <SheetPanel v-if="service" :key="service.key" class="detail-panel" :label="service.name" open @close="picked=''">
+        <div class="detail-panel-inner">
+          <header class="detail-panel-head"><span class="eyebrow">{{service.required ? 'REQUIRED' : 'OPTIONAL'}}</span><h2>{{service.name}}</h2><PanelClose @click="picked=''"/></header>
+          <div class="detail-panel-body dark-fields">
+            <section class="panel-section">
+              <form class="mcp-form" @submit.prevent="save(draft.trim())">
+                <label class="panel-field">Address<TextInput v-model="draft" :placeholder="service.localUrl" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false"/></label>
+                <div class="mcp-acts"><BaseButton variant="primary" :disabled="saving || draft.trim()===service.url">Save</BaseButton><BaseButton v-if="!service.url" type="button" :disabled="saving" @click="save(service.localUrl)">Use this computer's</BaseButton><a v-if="!service.url" class="button" :href="service.required ? '/setup/connect-your-agent/' : '/setup/add-the-gateway/'" target="_blank" rel="noopener">Open the guide</a></div>
+                <p class="panel-hint">{{service.url ? 'Clear it and save to take the service off this page.' : 'This computer\'s address is '+service.localUrl+'.'}}</p>
+              </form>
+            </section>
+            <ConnectSteps v-if="service.url" :service="service"/>
+          </div>
         </div>
-      </section></template>
-    </template>
+      </SheetPanel>
+    </div>
   </div>
-  <SheetPanel v-if="isMobile && pickedService" :label="pickedService.name" open @close="picked=''">
-    <dl class="panel-facts"><dt>State</dt><dd>{{serviceState(pickedService)[1]}}</dd><dt>Needed</dt><dd>{{pickedService.required ? 'Yes, for every run' : 'Optional'}}</dd></dl>
-    <template v-if="pickedService.required">
-    <label class="panel-field">Address<TextInput v-model="address[pickedService.key]" :placeholder="pickedService.localUrl" spellcheck="false"/></label>
-    <div class="ph-acts"><BaseButton variant="primary" :disabled="saving===pickedService.key || (address[pickedService.key]||'').trim()===pickedService.url" @click="save(pickedService,(address[pickedService.key]||'').trim())">Save</BaseButton><BaseButton v-if="!pickedService.url" :disabled="saving===pickedService.key" @click="save(pickedService,pickedService.localUrl)">Use my computer's</BaseButton></div>
-    </template>
-    <template v-else>
-      <p v-if="pickedService.purpose" class="ph-text">{{pickedService.purpose}}</p>
-      <pre class="ph-code">{{pickedService.url}}</pre>
-      <div class="ph-acts"><BaseButton @click="dialog.open(pickedService)">Edit</BaseButton><BaseButton :disabled="saving===pickedService.key" @click="remove(pickedService)">Remove</BaseButton></div>
-    </template>
-    <ConnectSteps v-if="pickedService.url" :service="pickedService"/>
-  </SheetPanel>
-  <ServiceDialog ref="dialog" @saved="saved"/>
   <MobileDock label="MCP options" :actions="dock"/>
 </template>
 
 <style scoped>
 .mcp-card{background:#1a1a1e;border:1px solid #2c2c33;border-radius:12px;margin-bottom:16px;overflow:hidden;color:#e4e4e7}
-.mcp-card-head{display:flex;align-items:flex-start;gap:12px;padding:14px 18px;border-bottom:1px solid #2c2c33}
-.mcp-card-head>div{flex:1;min-width:0}
-.mcp-card-head h2{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0;font-size:15px}
-.mcp-card-head p{margin:3px 0 0;color:#aaaab4;font-size:12px}
+.mcp-head{display:flex;align-items:center;gap:12px;padding:14px 18px}
+.mcp-head>div{flex:1;min-width:0}
+.mcp-head h2{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:0;font-size:15px}
+.mcp-head p{margin:3px 0 0;color:#aaaab4;font-size:12.5px}
 .mcp-icon{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:9px;background:#26262c;color:#c9bfff}
-.mcp-tag{border:1px solid #5a5a64;border-radius:999px;padding:1px 8px;font-size:10px;font-weight:700;color:#e4e4e7}
-.mcp-steps{padding:12px 18px 14px;font-size:13px}
-.mcp-address{display:flex;align-items:center;gap:8px}.mcp-address>:first-child{flex:1;min-width:0}
-.mcp-address-label{display:block;margin-bottom:6px;font-size:12px;font-weight:600;color:#c7c7ce}
-@media(max-width:600px){.mcp-card-head{flex-wrap:wrap;align-items:flex-start}.mcp-card-head>div{flex:1 1 calc(100% - 60px)}.mcp-card-head>:last-child:not(div){margin-left:48px}}
-.mcp-own-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:30px 0 14px}.mcp-own-head h2{margin:0;font-size:16px}.mcp-own-head p{margin:4px 0 0;color:#a3a3ad;font-size:13px}.mcp-own-head .button{flex:none}
-.mcp-empty{margin:0;padding:20px;border:1px dashed #3b3b42;border-radius:12px;color:#a3a3ad;font-size:13px}
-.mcp-own-url{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:0}.mcp-own-url code{overflow-wrap:anywhere}
+.mcp-url{display:flex;align-items:center;gap:8px;padding:11px 18px;border-top:1px solid #2c2c33;background:#16161a}
+.mcp-url code{flex:1;min-width:0;overflow-wrap:anywhere;color:#e4e4e7;font-size:12px}
+.mcp-rows{margin:0;padding:0;list-style:none}
+.mcp-rows li{display:grid;grid-template-columns:minmax(0,1fr) 150px minmax(0,1.5fr);align-items:center;gap:14px;min-height:48px;padding:8px 18px;border-top:1px solid #2c2c33}
+.mcp-rows .status-badge{justify-self:start}
+.mcp-tool{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 10px;font-size:14px}.mcp-rows small{color:#aaaab4;font-size:12px}
+.mcp-foot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0;padding:11px 18px;border-top:1px solid #2c2c33;color:#aaaab4;font-size:12.5px}
+.mcp-form{display:grid;gap:9px}.mcp-form .panel-hint{margin:0}.mcp-acts{display:flex;flex-wrap:wrap;gap:8px}.mcp-acts a{text-decoration:none}
+@media(max-width:850px){.mcp-card:first-child{margin-top:14px}.mcp-head{flex-wrap:wrap;align-items:flex-start;padding:14px}.mcp-head>div{flex:1 1 calc(100% - 60px)}.mcp-head>.status-badge{margin-left:48px}.mcp-head p,.mcp-foot{font-size:14px;line-height:1.45}
+.mcp-url{flex-wrap:wrap;padding:12px 14px}.mcp-url code{flex-basis:100%}
+.mcp-rows li{grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;padding:10px 14px}.mcp-note{grid-column:1/-1}.mcp-tool{display:grid}.mcp-foot{padding:12px 14px}}
 </style>

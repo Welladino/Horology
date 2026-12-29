@@ -109,7 +109,7 @@ const numbers=computed(()=>{const c=counts.value;return [['Included',c.included,
         <FilterGroups :filters="filters" name="documents" :quick="FILTERS.map(([key,label])=>[key,label,counts[key]])" :groups="FIELDS.map(([label,field])=>[label,optionsOf(field).map(v=>[v]),field])"/>
         <template #about>
           <div class="pp-row"><p><b>Running the sync</b>{{taskLine}}</p><BaseButton v-if="!task.computer.value" @click="filters.open=false;emit('navigate','Computers')">Connect a computer</BaseButton><BaseButton @click="copyText(GRAPH_PROMPTS.sync,'Sync prompt')"><PhCopy :size="15" aria-hidden="true"/> Copy prompt</BaseButton></div>
-          <div v-if="safeLink(data.sheetUrl)" class="pp-row"><p><b>Document Index</b>The Google Sheet this list comes from.</p><a class="ks-sheet" :href="data.sheetUrl" target="_blank" rel="noopener">Open the Document Index <PhArrowUpRight :size="14" aria-hidden="true"/></a></div>
+          <div v-if="safeLink(data.sheetUrl)" class="pp-row"><p><b>Document Index</b>The Google Sheet this list comes from.</p><a class="button" :href="data.sheetUrl" target="_blank" rel="noopener">Open the Document Index <PhArrowUpRight :size="14" aria-hidden="true"/></a></div>
         </template>
       </PagePanel>
 
@@ -162,7 +162,6 @@ const numbers=computed(()=>{const c=counts.value;return [['Included',c.included,
 .ks-spin{animation:ks-spin 1s linear infinite}@keyframes ks-spin{to{transform:rotate(360deg)}}
 .ks-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;min-height:36px}
 .ks-bulk{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 12px;border:1px solid #6d64a8;border-radius:10px;background:#26252e;font-size:12px;color:#e4e4e7}
-.ks-sheet{display:inline-flex;align-items:center;gap:4px;color:#c9bfff;font-size:12px}
 .ks-title{display:flex;align-items:center;gap:6px;min-width:0}
 .ks-drive{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:6px;color:#8e8e98}
 .ks-drive:hover,.ks-drive:focus-visible{background:#2a2a30;color:#f0f0f3}

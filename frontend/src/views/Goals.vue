@@ -11,6 +11,7 @@ import PagePanel from '../components/layout/PagePanel.vue'
 import FilterGroups from '../components/ui/FilterGroups.vue'
 import {picked,useFilters} from '../composables/useFilters'
 import BaseButton from '../components/ui/BaseButton.vue'
+import SelectField from '../components/ui/SelectField.vue'
 import ListTable from '../components/ui/ListTable.vue'
 import LoadingState from '../components/ui/LoadingState.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
@@ -21,6 +22,7 @@ import {goalTrace,loadKnowledge} from '../features/knowledge'
 import {loadPages} from '../features/lists'
 import {loadActivity as fetchActivity,loadGoals} from '../features/goals'
 import SheetPanel from '../components/layout/SheetPanel.vue'
+import PanelClose from '../components/layout/PanelClose.vue'
 import MobileDock from '../components/mobile/MobileDock.vue'
 import PhoneGroup from '../components/mobile/PhoneGroup.vue'
 import PhoneRow from '../components/mobile/PhoneRow.vue'
@@ -35,7 +37,7 @@ const emit=defineEmits(['page','navigate','waiting','return','open-document'])
 const data=ref(null),busy=ref(false),refreshing=ref(false),error=ref('')
 const activity=ref(null),activityBusy=ref(false),activityError=ref('')
 const trace=ref(null),traceBusy=ref(false),traceError=ref(''),showRejected=ref(false),traceSelected=ref('')
-const selectedGoal=ref(''),selectedProposal=ref(''),selectedAgent=ref(''),showPrompt=ref(false)
+const selectedGoal=ref(''),selectedProposal=ref(props.page==='proposals'?props.focus:''),selectedAgent=ref(''),showPrompt=ref(false)
 const mode=ref(''),acting=ref(false),edit=ref({}),reason=ref(''),prompt=ref('')
 const goalFilters=useFilters('Not done'),proposalFilters=useFilters('Waiting for you'),infoOpen=ref(false)
 const ITEM_TYPES=['Idea','Research','Direction','Plan','Feature','Enhancement','Refactor','Fix']
@@ -179,9 +181,10 @@ const STATE_TONE={ok:'positive',late:'attention',paused:'muted'}
 const KIND_TONE={Gap:'active','New item':'active',Risk:'attention','Missing link':'positive'}
 const proposalBadge=p=>p.status==='Proposed'?[p.kind,KIND_TONE[p.kind]||'domain']:[p.status,p.status==='Approved'?'positive':'negative']
 // Wider screens: the lists' columns and groups.
+// The lists' least width is smaller beside an open panel, so they fit a laptop without scrolling sideways.
 const GOAL_COLUMNS=[['Goal'],['Status',125],['Due',115],['Progress',200],['Items',80],['Proposals',125],['Actions',195]]
-const PROPOSAL_COLUMNS=[['ID',90],['Proposal'],['Kind',145],['Goal',190],['From',170],['Created',115],['Actions',110]]
-const AGENT_COLUMNS=[['ID',90],['Agent'],['Type',140],['Serves',180],['Schedule',150],['Last report',115],['Proposals',160],['Status',155]]
+const PROPOSAL_COLUMNS=[['ID',90],['Proposal'],['Kind',138],['Goal',170],['From',140],['Created',105],['Actions',108]]
+const AGENT_COLUMNS=[['ID',90],['Agent'],['Type',115],['Serves',150],['Schedule',130],['Last report',105],['Proposals',130],['Status',145]]
 const goalGroups=computed(()=>[['Not done',[...shownGoals.value.filter(g=>g.state!=='done'),...(goalFilters.applied.quick!=='Done'&&data.value?[{key:'no-goal',none:true}]:[])]],['Done',shownGoals.value.filter(g=>g.state==='done')]].filter(g=>g[1].length))
 const proposalGroups=computed(()=>['Proposed','Approved','Rejected',...new Set(shownProposals.value.map(p=>p.status).filter(v=>!['Proposed','Approved','Rejected'].includes(v)))].map(name=>[name,shownProposals.value.filter(p=>p.status===name)]).filter(g=>g[1].length))
 const agentGroups=computed(()=>['overdue','none','ontime','active','paused','draft'].map(state=>[AGENT_STATE[state][0],agents.value.filter(a=>a.state===state)]).filter(g=>g[1].length))
@@ -236,7 +239,7 @@ const numbers=computed(()=>{
             <div class="workspace-list-content">
               <template v-if="sub==='goals'">
                 <template v-if="isMobile"><PhoneRow v-for="g in shownGoals" :key="g.key" :title="g.name" :detail="(g.due ? 'Due '+g.due+', ' : '')+progressText(g)" :badge="g.state==='done' ? 'Done' : 'Not done'" :tone="g.state==='done' ? 'positive' : 'muted'" @click="selectedGoal=g.key"/><PhoneRow v-if="goalFilters.applied.quick!=='Done'" title="No goal" :detail="data.noGoal.count+(data.noGoal.count===1 ? ' item' : ' items')+', '+data.noGoal.waiting+(data.noGoal.waiting===1 ? ' proposal' : ' proposals')+' waiting'" :still="!data.noGoal.waiting" @click="data.noGoal.waiting && proposalsFor(null)"/></template>
-                <ListTable v-else-if="goalGroups.length" :groups="goalGroups" :columns="GOAL_COLUMNS" :min="1100" :row-key="g=>g.key" :tone="name=>name==='Done'?'positive':'muted'" :selected="g=>!g.none && selectedGoal===g.key" @pick="g=>g.none ? data.noGoal.waiting && proposalsFor(null) : selectedGoal=g.key" v-slot="{row:g}">
+                <ListTable v-else-if="goalGroups.length" :groups="goalGroups" :columns="GOAL_COLUMNS" :min="hasPanel ? 1000 : 1100" :row-key="g=>g.key" :tone="name=>name==='Done'?'positive':'muted'" :selected="g=>!g.none && selectedGoal===g.key" @pick="g=>g.none ? data.noGoal.waiting && proposalsFor(null) : selectedGoal=g.key" v-slot="{row:g}">
                   <template v-if="g.none"><td class="wt-main"><b class="wt-title">No goal</b><span class="wt-sub">Topic-watcher proposals and items with no Goal link</span></td><td>—</td><td>—</td><td>—</td><td>{{data.noGoal.count}}</td>
                     <td><button v-if="data.noGoal.waiting" type="button" class="wt-link" @click.stop="proposalsFor(null)">{{data.noGoal.waiting}} waiting</button><template v-else>—</template></td><td></td></template>
                   <template v-else><td class="wt-main"><button type="button" class="wt-title" @click.stop="selectedGoal=g.key">{{g.name}}</button><span class="wt-sub">{{g.tool}}<template v-if="g.readOn"> · read {{g.readOn}}</template><template v-else-if="!g.named"> · name from its first item</template></span></td>
@@ -251,14 +254,14 @@ const numbers=computed(()=>{
               </template>
               <template v-else>
                 <template v-if="isMobile"><PhoneRow v-for="p in shownProposals" :key="p.id" :title="p.title" :detail="p.goalLink && goalByLink(p.goalLink) ? p.goalName : 'From '+(p.source || 'an agent')" :badge="proposalBadge(p)[0]" :tone="proposalBadge(p)[1]" @click="selectedProposal=p.id"/></template>
-                <ListTable v-else-if="shownProposals.length" :groups="proposalGroups" :columns="PROPOSAL_COLUMNS" :min="1120" :row-key="p=>p.id" :tone="statusTone" :selected="p=>selectedProposal===p.id" @pick="p=>{selectedProposal=p.id}" v-slot="{row:p}">
+                <ListTable v-else-if="shownProposals.length" :groups="proposalGroups" :columns="PROPOSAL_COLUMNS" :min="hasPanel ? 940 : 1120" :row-key="p=>p.id" :tone="statusTone" :selected="p=>selectedProposal===p.id" @pick="p=>{selectedProposal=p.id}" v-slot="{row:p}">
                   <td class="wt-id">{{p.label}}</td>
                   <td class="wt-main"><button type="button" class="wt-title" @click.stop="selectedProposal=p.id">{{p.title}}</button><span v-if="p.why" class="wt-sub">{{p.why.slice(0,140)}}{{p.why.length>140?'…':''}}</span></td>
                   <td><b class="wt-chip" :class="'tone-'+(KIND_TONE[p.kind]||'muted')">{{p.kind}}</b></td>
                   <td><button v-if="p.goalLink && goalByLink(p.goalLink)" type="button" class="wt-link" @click.stop="openGoal(goalByLink(p.goalLink))">{{p.goalName}}</button><a v-else-if="linkOf(p.goalLink)" class="wt-link" :href="linkOf(p.goalLink)" target="_blank" rel="noopener noreferrer" @click.stop>{{p.goalTool}} ↗</a><template v-else>No goal</template></td>
                   <td>{{p.source||'—'}}</td>
                   <td class="wt-date">{{p.created||'—'}}</td>
-                  <td><div v-if="p.status==='Proposed'" class="ov-acts"><button v-if="quickApprove(p)" type="button" class="is-primary" :disabled="acting" :aria-label="approveLabel(p)" @click.stop="decide(p,'approve')"><PhCheck :size="14" aria-hidden="true"/></button><button type="button" :disabled="acting" aria-label="Reject" @click.stop="selectedProposal=p.id;mode='reject'"><PhX :size="14" aria-hidden="true"/></button></div></td>
+                  <td><div v-if="p.status==='Proposed'" class="ov-acts"><button v-if="quickApprove(p)" type="button" class="is-primary" :disabled="acting" :aria-label="approveLabel(p)" @click.stop="decide(p,'approve')"><PhCheck :size="14" aria-hidden="true"/></button><button type="button" class="is-danger" :disabled="acting" aria-label="Reject" @click.stop="selectedProposal=p.id;mode='reject'"><PhX :size="14" aria-hidden="true"/></button></div></td>
                 </ListTable>
                 <EmptyState v-if="!shownProposals.length" :title="proposals.length?'No matching proposals':'No proposals yet'" :description="proposals.length?'Try another filter.':'The strategist and watchers add proposals when they find work worth suggesting.'"/>
               </template>
@@ -274,7 +277,7 @@ const numbers=computed(()=>{
               <p v-for="w in activity.warnings" :key="w" class="goals-note">{{w}}</p>
               <template v-if="isMobile"><PhoneRow v-for="a in agents" :key="a.id+a.name" :title="a.name" :detail="[a.schedule,a.lastDate && 'last report '+a.lastDate].filter(Boolean).join(', ') || a.type" :badge="agentBadge(a)" :tone="STATE_TONE[AGENT_STATE[a.state][1]]" @click="selectedAgent=a.id+a.name"/><PhoneGroup v-if="activity.reports.length" v-slot="{item:r}" name="Latest reports" :items="activity.reports"><PhoneRow :title="r.title" :detail="r.agent" :href="linkOf(r.url) || ''" :still="!linkOf(r.url)"/></PhoneGroup></template>
               <template v-else><h2 class="gl-h"><span>Scheduled agents</span><small>From the Agent Register's Watchers tab</small></h2>
-              <ListTable v-if="agents.length" :groups="agentGroups" :columns="AGENT_COLUMNS" :min="1080" :row-key="a=>a.id+a.name" :tone="name=>STATE_TONE[Object.values(AGENT_STATE).find(s=>s[0]===name)[1]]" :selected="a=>selectedAgent===a.id+a.name" @pick="a=>{selectedAgent=a.id+a.name}" v-slot="{row:a}">
+              <ListTable v-if="agents.length" :groups="agentGroups" :columns="AGENT_COLUMNS" :min="hasPanel ? 1000 : 1080" :row-key="a=>a.id+a.name" :tone="name=>STATE_TONE[Object.values(AGENT_STATE).find(s=>s[0]===name)[1]]" :selected="a=>selectedAgent===a.id+a.name" @pick="a=>{selectedAgent=a.id+a.name}" v-slot="{row:a}">
                 <td class="wt-id">{{a.id ? 'W-'+a.id : '—'}}</td>
                 <td class="wt-main"><button type="button" class="wt-title" @click.stop="selectedAgent=a.id+a.name">{{a.name}}</button><span class="wt-sub">{{a.platform||'No platform'}}</span></td>
                 <td>{{a.type}}</td>
@@ -298,7 +301,7 @@ const numbers=computed(()=>{
 
         <SheetPanel v-if="sub==='goals' && goal" class="detail-panel" :label="goal.name" open @close="selectedGoal=''">
           <div class="detail-panel-inner">
-            <header class="detail-panel-head"><span class="eyebrow">GOAL · {{goal.tool.toUpperCase()}}</span><h2>{{goal.name}}</h2><p class="panel-hint"><template v-if="goal.due">Due {{goal.due}}</template><template v-if="goal.state==='done'"> · Done</template><template v-else> · Not done</template><template v-if="goal.status"> · {{goal.status}} in its tool</template><template v-if="goal.readOn"> · read {{goal.readOn}}</template><template v-if="!goal.named">The strategist hasn't read this goal yet, so its name comes from its first item.</template></p></header>
+            <header class="detail-panel-head"><span class="eyebrow">GOAL · {{goal.tool.toUpperCase()}}</span><h2>{{goal.name}}</h2><p class="panel-hint"><template v-if="goal.due">Due {{goal.due}}</template><template v-if="goal.state==='done'"> · Done</template><template v-else> · Not done</template><template v-if="goal.status"> · {{goal.status}} in its tool</template><template v-if="goal.readOn"> · read {{goal.readOn}}</template><template v-if="!goal.named">The strategist hasn't read this goal yet, so its name comes from its first item.</template></p><PanelClose @click="selectedGoal=''"/></header>
             <div class="detail-panel-body">
               <section class="panel-section"><h3 class="panel-h">Pipeline items <span class="count-badge">{{goal.items.length}}</span></h3>
                 <button v-for="i in goal.items" :key="i.id" type="button" class="gl-item" @click="emit('navigate','Pipeline',i.id)"><MetaChip :value="'#'+i.id" tone="id"/><span>{{i.title}}</span><StatusBadge :value="i.status"/></button></section>
@@ -312,31 +315,31 @@ const numbers=computed(()=>{
 
         <SheetPanel v-if="sub==='activity' && agent" class="detail-panel" :label="agent.name" open @close="selectedAgent=''">
           <div class="detail-panel-inner">
-            <header class="detail-panel-head"><span class="eyebrow">{{agent.type.toUpperCase()}}<template v-if="agent.id"> · W-{{agent.id}}</template></span><h2>{{agent.name}}</h2><p class="panel-hint"><template v-if="agent.state==='overdue'">Expected a report by now, but the newest is from {{agent.lastDate}}. The task may be paused or failing on {{agent.platform||'its platform'}}.</template><template v-else-if="agent.state==='none'">No report found yet. Reports are Document Index rows titled "{{agent.name}} — date".</template><template v-else>{{AGENT_STATE[agent.state][0]}}<template v-if="agent.lastDate"> · newest report {{agent.lastDate}}</template></template></p></header>
+            <header class="detail-panel-head"><span class="eyebrow">{{agent.type.toUpperCase()}}<template v-if="agent.id"> · W-{{agent.id}}</template></span><h2>{{agent.name}}</h2><p class="panel-hint"><template v-if="agent.state==='overdue'">Expected a report by now, but the newest is from {{agent.lastDate}}. The task may be paused or failing on {{agent.platform||'its platform'}}.</template><template v-else-if="agent.state==='none'">No report found yet. Reports are Document Index rows titled "{{agent.name}} — date".</template><template v-else>{{AGENT_STATE[agent.state][0]}}<template v-if="agent.lastDate"> · newest report {{agent.lastDate}}</template></template></p><PanelClose @click="selectedAgent=''"/></header>
             <div class="detail-panel-body">
               <section class="panel-section"><dl class="gl-fields"><template v-if="agent.watches"><dt>Watches</dt><dd>{{agent.watches}}</dd></template><dt>Goal</dt><dd><button v-if="agent.goalId" type="button" class="xlink" @click="emit('page','trace-'+agent.goalId)">{{agent.goalName}}</button><template v-else>{{agent.kind==='watcher'?'None (topic watcher)':'—'}}</template></dd><dt>Schedule</dt><dd>{{agent.schedule||'—'}}<template v-if="agent.timezone"> ({{agent.timezone}})</template></dd><dt>Connectors</dt><dd>{{agent.connectors||'—'}}</dd><template v-if="agent.cap"><dt>Proposal cap</dt><dd>{{agent.cap}} per run</dd></template><template v-if="linkOf(agent.reportFolder)"><dt>Reports to</dt><dd><a class="xlink" :href="linkOf(agent.reportFolder)" target="_blank" rel="noopener noreferrer">Report folder ↗</a></dd></template></dl></section>
               <section class="panel-section"><h3 class="panel-h">Reports <span class="count-badge">{{agent.reports.length}}</span></h3><p v-if="!agent.reports.length" class="panel-hint">{{agent.kind==='strategy'?'The strategist writes proposals and the Goals tab, not reports.':'None yet.'}}</p>
                 <a v-for="r in agent.reports" :key="r.title" class="gl-item" :href="linkOf(r.url)||undefined" target="_blank" rel="noopener noreferrer"><MetaChip :value="r.date" tone="id"/><span>{{r.title}}</span><PhArrowUpRight :size="14" aria-hidden="true"/></a></section>
-              <section class="panel-section"><h3 class="panel-h">Its proposals <span class="count-badge">{{agentProposals(agent).length}}</span></h3><p v-if="!agentProposals(agent).length" class="panel-hint">None.</p>
+              <section class="panel-section"><h3 class="panel-h">Agent's proposals <span class="count-badge">{{agentProposals(agent).length}}</span></h3><p v-if="!agentProposals(agent).length" class="panel-hint">None.</p>
                 <button v-for="p in agentProposals(agent).slice(0,8)" :key="p.id" type="button" class="gl-item" @click="openProposal(p)"><span class="pr-kind" :class="KIND_CLASS[p.kind]">{{p.kind}}</span><span>{{p.title}}</span><StatusBadge :value="p.status==='Proposed'?'Waiting':p.status"/></button></section>
-              <section v-if="showPrompt" class="panel-section"><h3 class="panel-h">Its prompt</h3><pre class="gl-prompt">{{agent.prompt||'No prompt on the row.'}}</pre></section>
+              <section class="panel-section"><h3 class="panel-h">Agent's prompt <button type="button" class="panel-btn gl-show" :aria-expanded="showPrompt" @click="showPrompt=!showPrompt">{{showPrompt?'Hide':'Show'}}</button></h3><pre v-if="showPrompt" class="gl-prompt">{{agent.prompt||'No prompt on the row.'}}</pre></section>
             </div>
-            <footer class="detail-panel-foot"><a v-if="linkOf(agent.scheduleLink)" class="button button--primary" :href="linkOf(agent.scheduleLink)" target="_blank" rel="noopener noreferrer">Open schedule<PhArrowUpRight :size="15" aria-hidden="true"/></a><BaseButton v-if="agent.state!=='paused'" @click="copyText(pausePrompt(agent),'Pause prompt')"><PhCopy :size="15" aria-hidden="true"/>Copy pause prompt</BaseButton><BaseButton @click="showPrompt=!showPrompt">{{showPrompt?'Hide':'Show'}} prompt</BaseButton></footer>
+            <footer v-if="linkOf(agent.scheduleLink) || agent.state!=='paused'" class="detail-panel-foot"><a v-if="linkOf(agent.scheduleLink)" class="button button--primary" :href="linkOf(agent.scheduleLink)" target="_blank" rel="noopener noreferrer">Open schedule<PhArrowUpRight :size="15" aria-hidden="true"/></a><BaseButton v-if="agent.state!=='paused'" @click="copyText(pausePrompt(agent),'Pause prompt')"><PhCopy :size="15" aria-hidden="true"/>Copy pause prompt</BaseButton></footer>
           </div>
         </SheetPanel>
 
         <SheetPanel v-if="sub==='proposals' && proposal" class="detail-panel" :label="proposal.title" open @close="selectedProposal=''">
           <div class="detail-panel-inner">
             <header class="detail-panel-head"><span class="eyebrow">PROPOSAL {{proposal.label}} · {{proposal.kind.toUpperCase()}}</span><h2>{{proposal.title}}</h2>
-              <p class="panel-hint">From {{proposal.source||'an agent'}}<template v-if="proposal.created">, {{proposal.created}}</template><template v-if="proposal.goalLink"> · for <button v-if="proposalGoal" type="button" class="xlink" @click="openGoal(proposalGoal)">{{proposalGoal.name}}</button><a v-else-if="linkOf(proposal.goalLink)" class="xlink" :href="linkOf(proposal.goalLink)" target="_blank" rel="noopener noreferrer">{{proposal.goalTool}} ↗</a></template></p></header>
+              <p class="panel-hint">From {{proposal.source||'an agent'}}<template v-if="proposal.created">, {{proposal.created}}</template><template v-if="proposal.goalLink"> · for <button v-if="proposalGoal" type="button" class="xlink" @click="openGoal(proposalGoal)">{{proposalGoal.name}}</button><a v-else-if="linkOf(proposal.goalLink)" class="xlink" :href="linkOf(proposal.goalLink)" target="_blank" rel="noopener noreferrer">{{proposal.goalTool}} ↗</a></template></p><PanelClose @click="selectedProposal=''"/></header>
             <div class="detail-panel-body">
               <section v-if="prompt" class="panel-section"><h3 class="panel-h">Set it up in Claude or Codex</h3><p class="panel-hint">The app can't create schedules. Paste this into a Claude or Codex session:</p><pre class="gl-prompt">{{prompt}}</pre><BaseButton @click="copyText(prompt,'Prompt')"><PhCopy :size="15" aria-hidden="true"/>Copy the prompt</BaseButton></section>
-              <section v-if="mode==='edit'" class="panel-section gl-edit"><h3 class="panel-h">Before it goes to Inbox</h3>
+              <section v-if="mode==='edit'" class="panel-section gl-edit dark-fields"><h3 class="panel-h">Before it goes to Inbox</h3>
                 <label>Title<input v-model="edit.Title" maxlength="240"/></label>
                 <label>Domain<input v-model="edit.Domain"/></label>
                 <label>Entity<input v-model="edit.Entity"/></label>
-                <label>Type<select v-model="edit.Type"><option value="">Choose…</option><option v-for="t in ITEM_TYPES" :key="t">{{t}}</option></select></label>
-                <label>Agent type<select v-model="edit['Agent type']"><option v-for="a in AGENTS" :key="a">{{a}}</option></select></label>
+                <SelectField v-model="edit.Type" label="Type"><option value="">Choose…</option><option v-for="t in ITEM_TYPES" :key="t">{{t}}</option></SelectField>
+                <SelectField v-model="edit['Agent type']" label="Agent type"><option v-for="a in AGENTS" :key="a">{{a}}</option></SelectField>
                 <label>Goal link<input v-model="edit['Goal link']" placeholder="https://…"/></label></section>
               <section v-else-if="mode==='reject'" class="panel-section gl-edit"><h3 class="panel-h">Why not?</h3><textarea v-model="reason" maxlength="500" placeholder="For example: out of scope until the checklist ships."></textarea><p class="panel-hint">Agents read this before suggesting again, and raise it only when the evidence changes.</p></section>
               <template v-else>
@@ -353,8 +356,8 @@ const numbers=computed(()=>{
             </div>
             <footer v-if="proposal.status==='Proposed'" class="detail-panel-foot">
               <template v-if="mode==='edit'"><BaseButton variant="primary" :disabled="acting" @click="decide(proposal,'approve',{edits:edit})"><PhCheck :size="15" aria-hidden="true"/>Approve as edited</BaseButton><BaseButton :disabled="acting" @click="mode=''">Cancel</BaseButton></template>
-              <template v-else-if="mode==='reject'"><BaseButton variant="primary" :disabled="acting || !reason.trim()" @click="decide(proposal,'reject',{reason})">Reject</BaseButton><BaseButton :disabled="acting" @click="mode=''">Cancel</BaseButton></template>
-              <template v-else><BaseButton variant="primary" :disabled="acting" @click="decide(proposal,'approve')"><PhCheck :size="15" aria-hidden="true"/>{{approveLabel(proposal)}}</BaseButton><BaseButton v-if="ADDS_ITEM.includes(proposal.kind)" :disabled="acting" @click="startEdit"><PhPencilSimple :size="15" aria-hidden="true"/>Edit, then approve</BaseButton><BaseButton :disabled="acting" @click="mode='reject'"><PhX :size="15" aria-hidden="true"/>Reject</BaseButton></template>
+              <template v-else-if="mode==='reject'"><BaseButton variant="danger" :disabled="acting || !reason.trim()" @click="decide(proposal,'reject',{reason})">Reject</BaseButton><BaseButton :disabled="acting" @click="mode=''">Cancel</BaseButton></template>
+              <template v-else><BaseButton variant="primary" :disabled="acting" @click="decide(proposal,'approve')"><PhCheck :size="15" aria-hidden="true"/>{{approveLabel(proposal)}}</BaseButton><BaseButton variant="primary" v-if="ADDS_ITEM.includes(proposal.kind)" :disabled="acting" @click="startEdit"><PhPencilSimple :size="15" aria-hidden="true"/>Edit</BaseButton><BaseButton variant="danger" :disabled="acting" @click="mode='reject'"><PhX :size="15" aria-hidden="true"/>Reject</BaseButton></template>
             </footer>
           </div>
         </SheetPanel>
@@ -365,7 +368,6 @@ const numbers=computed(()=>{
 </template>
 
 <style scoped>
-.goals-page .detail-split.no-panel{grid-template-columns:minmax(0,1fr)}
 .goals-note{padding:12px;margin:0 0 14px;background:#2b2638;color:#d8ccff;border-radius:7px;font-size:12.5px}
 .ov-group{border-bottom:1px solid #3a3a42}
 .ov-head{display:flex;justify-content:space-between;align-items:center;margin:0;padding:12px 8px;border-bottom:1px solid #3a3a42;font-size:14px;font-weight:700;color:#f0f0f3}
@@ -376,7 +378,7 @@ const numbers=computed(()=>{
 .ov-main b{font-size:13px;color:#f0f0f3}.ov-main:hover b{text-decoration:underline;text-underline-offset:3px}
 .ov-acts{display:flex;gap:6px;justify-content:flex-end}
 .ov-acts button{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border:1px solid #41414a;border-radius:7px;background:#222227;color:#ececf0;font-size:11.5px}
-.ov-acts button.is-primary{background:#f5f5f5;color:#17171b;border-color:#d7d7dc}.ov-acts button:disabled{opacity:.5}
+.ov-acts button.is-primary{background:#f5f5f5;color:#17171b;border-color:#d7d7dc}.ov-acts button.is-danger{background:none;border-color:var(--red);color:var(--red)}.ov-acts button.is-danger:hover:not(:disabled){background:var(--red);color:var(--red-ink)}.ov-acts button:disabled{opacity:.5}
 .goals-empty{margin:0;padding:14px 10px;color:#8e8e98;font-size:12.5px}.goals-more{display:flex;justify-content:center;padding:14px}
 .row-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .pr-kind{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700;border:1px solid #4b4560;color:#d8ccff;background:#221f2d;white-space:nowrap}
@@ -394,11 +396,13 @@ const numbers=computed(()=>{
 .panel-h{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:11.5px;color:#8e8e98;text-transform:uppercase;letter-spacing:.06em}
 .gl-item{width:100%;display:flex;align-items:center;gap:8px;padding:8px 0;border:0;border-bottom:1px solid #26262b;background:none;color:#e4e4e7;text-align:left;font:inherit;font-size:12.5px;text-decoration:none}
 .gl-item:last-child{border-bottom:0}.gl-item>span:nth-child(2){flex:1;min-width:0}.gl-item:hover>span:nth-child(2){text-decoration:underline;text-underline-offset:3px}
+.gl-show{margin-left:auto;text-transform:none;letter-spacing:0}
 .gl-text{margin:0;font-size:13px;line-height:1.55;color:#e4e4e7;white-space:pre-wrap}
 .gl-evidence{margin:0;padding-left:18px;display:grid;gap:5px;font-size:12.5px}
 .gl-fields{display:grid;grid-template-columns:100px 1fr;gap:7px 10px;margin:0;font-size:12.5px}.gl-fields dt{color:#8e8e98}.gl-fields dd{margin:0;color:#e4e4e7}
 .gl-edit{display:grid;gap:10px}.gl-edit label{display:grid;gap:5px;font-size:12px;color:#c7c7ce}
-.gl-edit input,.gl-edit select,.gl-edit textarea{width:100%;min-height:34px;padding:7px 10px;border:1px solid #41414a;border-radius:8px;background:#141417;color:#ececf0;font:inherit;font-size:12.5px}
+.gl-edit :deep(.select-field){gap:5px}.gl-edit :deep(.select-label){color:#c7c7ce;font-weight:400}.gl-edit :deep(:is(select,.select-trigger)){min-height:34px;padding-top:7px;padding-bottom:7px;font-size:12.5px}
+.gl-edit input:not(.select-proxy),.gl-edit textarea{width:100%;min-height:34px;padding:7px 10px;border:1px solid #4a4a54;border-radius:8px;background:#202026;color:#ececf0;font:inherit;font-size:12.5px}
 .gl-edit textarea{min-height:90px;resize:vertical}
 .gl-prompt{margin:0 0 10px;padding:10px 12px;border:1px solid #34343b;border-radius:8px;background:#141417;color:#e4e4e7;font-size:12px;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow:auto}
 @media(max-width:900px){.goals-page{padding:18px 16px 50px}}

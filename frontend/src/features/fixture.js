@@ -36,7 +36,7 @@ items.push(
   more('44','Trial paid ads for the store','Commerce','Rejected','Stage 2','Idea','https://www.notion.so/example/Store-launch-1','Paid ads might bring the first customers after launch.'),
   more('45','Write the store returns page','Commerce','Inbox','Stage 0','Plan','https://www.notion.so/example/Store-launch-1','Customers ask about returns before they buy.',{'Agent type':'Unassigned','Agent status':'Plan'}),
   more('46','Shortlist suppliers for the store','Commerce','Approved','Stage 3','Research','https://www.notion.so/example/Store-launch-1','Two suppliers can meet the launch date, and the store needs one of them signed.',{'Agent status':'Ready'}))
-const AGES = {31:[90,60],34:[88,58],38:[70,31],39:[52,3],40:[64,25],41:[48,2],42:[45,1],43:[40,0],44:[30,23],45:[6,6],46:[12,4]}
+const AGES = {31:[90,60],34:[88,58],38:[70,3],39:[52,3],40:[64,25],41:[48,2],42:[45,1],43:[40,0],44:[30,23],45:[6,6],46:[12,4]}
 items.forEach(item => { const [created,updated] = AGES[item.ID] || [0,0]; item.Created = daysAgo(created); item.Updated = daysAgo(updated) })
 const decision = {id:'7', title:items.find(item=>item.ID==='42').Title, question:'Which publication cadence should we adopt?',
   editable:true, version:'fixture-1', proposal:'Publish the series fortnightly.', reason:'A fortnight gives each feature time for editing.',
@@ -47,8 +47,8 @@ const decision = {id:'7', title:items.find(item=>item.ID==='42').Title, question
     {code:'C',context:'Publish monthly as a longer feature.',recommended:false,figures:[]}], links:['https://example.org/editorial']}
 const requests = {}
 // Preview data for the MCP page.
-const mcp = {'document-graph':''}
-const mcpCustom = [{id:'s1',name:'Company wiki',url:'https://wiki.example.com/mcp',purpose:'Searches your team\'s internal docs.',token:false,connection:'company-wiki'}]
+const mcp = {'document-graph':'https://document-graph-example.run.app/mcp'}
+const mcpCustom = [{id:'gateway',name:'Gateway',url:'https://mcp-gateway-example.run.app/mcp',purpose:'',token:false,connection:'horology'}]
 let mcpNext = 2
 
 // Preview data for the Set up page: a fresh copy of the starter Pipeline.
@@ -158,11 +158,11 @@ const mcpView = () => ({
 const local = {enabled:false, legacyRunner:false, pairingExpires:0, webUrl:'https://script.google.com/macros/s/PREVIEW/exec',
   agents:[{name:'Claude Code',command:'claude'},{name:'Codex',command:'codex'},{name:'Hermes',command:'docker'}],
   devices:[{id:'preview0device01',name:'Studio Mac',pairedAt:Date.now()-86400000,seen:Date.now()-20000,online:true,checkedAt:Date.now()-60000,
-    paths:{'Claude Code':'/opt/homebrew/bin/claude'},
+    paths:{'Claude Code':'/opt/homebrew/bin/claude',Codex:'/opt/homebrew/bin/codex'},graph:{connected:true,message:'Signed in.'},
     checks:{'Claude Code':{path:'/opt/homebrew/bin/claude',found:true,signedIn:true,version:'2.1.267 (Claude Code)',message:''},
-      Codex:{path:'',found:false,signedIn:false,version:'',message:'Not installed or not found.'},
+      Codex:{path:'/opt/homebrew/bin/codex',found:true,signedIn:true,version:'codex-cli 0.150.0',message:''},
       Hermes:{path:'/usr/local/bin/docker',found:true,signedIn:true,version:'v0.22.5',message:'',toFix:3}},
-    detected:{'Claude Code':['/opt/homebrew/bin/claude'],Codex:[],Hermes:['/usr/local/bin/docker']}}]}
+    detected:{'Claude Code':['/opt/homebrew/bin/claude'],Codex:['/opt/homebrew/bin/codex'],Hermes:['/usr/local/bin/docker']}}]}
 const localView = () => JSON.parse(JSON.stringify(local))
 const L = (key,group,label,level,message='') => ({key,group,label,level,message})
 const localDetails = {checkRequested:0, online:true, agents:{
@@ -170,7 +170,10 @@ const localDetails = {checkRequested:0, online:true, agents:{
     L('claude.mcp.document-graph','Connections','Horology document graph','ok','Connected'),
     L('claude.mcp.mcp-gateway','Connections','Horology tools gateway','ok','Connected'),
     L('claude.skills','Skills','Horology skills installed in Claude Code','note','Not installed. Runs read the skills from your Horology folder for now.')]},
-  Codex:null,
+  Codex:{checkedAt:Date.now()-240000,lines:[L('codex.signin','On this computer','Signed in','ok'),
+    L('codex.mcp.document-graph','Connections','Horology document graph','ok','Signed in'),
+    L('codex.mcp.mcp-gateway','Connections','Horology tools gateway','ok','Signed in'),
+    L('codex.skills','Skills','Horology plugins installed in Codex','ok','horology-workflows')]},
   Hermes:{checkedAt:Date.now()-240000,lines:[L('hermes.docker','On this computer','Docker and the Hermes container','ok','Running'),
     L('hermes.profiles','On this computer','Coordinator, Operator and Explorer','ok','All three found'),
     L('hermes.gateway','On this computer','Gateway','ok','Running for all three'),
@@ -289,7 +292,7 @@ const proposals=[
   {id:'7',created:daysAgo(9),source:'strategist',kind:'Gap',goalLink:GOAL_STORE,domain:'Editorial',entity:'',title:'Paid ads test for launch',
     why:'Ads could add reach.',evidence:[],type:'Research',agent:'Codex',pipelineId:'',status:'Rejected',decided:daysAgo(8),reason:'No ad budget this quarter.'}]
 const GOALS_TAB=[{'Goal link':GOAL_ONBOARD,Name:'Launch the new onboarding',Due:'31/01/2027',Status:'in progress','Read on':daysAgo(2)},
-  {'Goal link':GOAL_STORE,Name:'Open the online store',Due:'15/02/2027',Status:'in progress','Read on':daysAgo(2)},
+  {'Goal link':GOAL_STORE,Name:'Open the online store',Due:daysAgo(-12),Status:'in progress','Read on':daysAgo(2)},
   {'Goal link':GOAL_DOCS,Name:'Publish the public docs',Due:'20/12/2026',Status:'in progress','Read on':daysAgo(2)}]
 // Scheduled agents, as the Agent Register's Watchers tab lists them, and the reports they saved.
 const WATCHERS=[
@@ -413,7 +416,7 @@ export const fixture = {
     if(action==='approve'&&p.kind==='Missing link'){items.find(x=>x.ID===p.pipelineId)['Goal link']=p.goalLink;result.pipelineId=p.pipelineId}
     if(action==='approve'&&p.kind.includes('watcher'))result.prompt='Use the horology-watcher-setup skill to set up a new watcher, from Horology proposal P-'+id+': '+p.title+'.'
     return result},
-  getPipelineFormData:()=>({domains:{Product:[],Editorial:[]},options:{Type:['Idea','Research','Direction','Plan','Feature','Enhancement','Refactor','Fix'],'Agent type':['Unassigned','Claude Code','Codex','ChatGPT Work','Hermes','Manual'],'Run location':['Local','Cloud'],'Link type':['GitHub','Website','Service endpoint','Other']}}),
+  getPipelineFormData:()=>({domains:{Product:['Horology'],Editorial:[],Commerce:[]},options:{Type:['Idea','Research','Direction','Plan','Feature','Enhancement','Refactor','Fix'],'Agent type':['Unassigned','Claude Code','Codex','ChatGPT Work','Hermes','Manual'],'Run location':['Local','Cloud'],'Link type':['GitHub','Website','Service endpoint','Other']}}),
   addPipelineItemFromWeb:form=>{const id=String(Math.max(...items.map(item=>Number(item.ID)))+1);items.push({ID:id,...form,Status:'Inbox',Stage:'Stage 0'});return {id,title:form.Title,status:'Inbox',stage:'Stage 0'}},
   getPipelineItem:id => {const item=items.find(x => x.ID === id);return item&&{...item,...dependencies(id)}},
   updatePipelineItemFromWeb:({pipelineId,fields})=>{const item=items.find(x=>x.ID===pipelineId),before=item.Status;Object.assign(item,fields,{Updated:daysAgo(0)})

@@ -6,7 +6,6 @@
 @media(max-width:850px){
   :root{--dock:calc(65px + env(safe-area-inset-bottom));--ph-line:#2c2c33;--ph-sub:#a9a9b3}
   .main-area:has(.mobile-dock){padding-bottom:var(--dock)}
-
   /* ---------- header ---------- */
   .app-shell.app-shell .ph-bar{height:56px;gap:4px;padding:0 8px 0 6px;flex-wrap:nowrap;background:#f5f5f5;border:0;color:#202024;backdrop-filter:none;-webkit-backdrop-filter:none}
   .ph-bar h1{flex:1;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:Manrope,'DM Sans',sans-serif;font-size:18px;font-weight:700;line-height:1.3;letter-spacing:-.02em;color:#202024}
@@ -16,13 +15,11 @@
   .ph-bar :focus-visible{outline:3px solid #7d6fe0;outline-offset:-3px}
   .ph-search{padding:14px 16px 0}
   .ph-search .text-input{width:100%;height:44px;font-size:16px}
-
   /* ---------- workspace menu: the web's, over the whole screen ---------- */
   .app-shell.app-shell .workspace-menu-overlay{inset:0;z-index:50}
   .app-shell.app-shell .workspace-menu-backdrop{background:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-  .app-shell.app-shell .workspace-menu-panel{width:100%;padding:6px 16px calc(20px + env(safe-area-inset-bottom));overflow:auto;background:linear-gradient(90deg,rgba(38,35,47,.66),rgba(38,35,47,.4));backdrop-filter:blur(7px) saturate(125%);-webkit-backdrop-filter:blur(7px) saturate(125%);animation:ph-fade .18s ease}
+  .app-shell.app-shell .workspace-menu-panel{width:100%;padding:6px 16px calc(20px + env(safe-area-inset-bottom));overflow:auto;background:linear-gradient(90deg,rgba(24,22,31,.86),rgba(24,22,31,.76));backdrop-filter:blur(7px) saturate(125%);-webkit-backdrop-filter:blur(7px) saturate(125%);animation:ph-fade .18s ease}
   .app-shell.app-shell .workspace-menu-head{margin-bottom:8px;padding-left:10px;color:#d6cedd;font-size:12px;letter-spacing:.12em}
-  .app-shell.app-shell .workspace-menu-close{width:44px;height:44px;color:#f0ecf4}
   .app-shell.app-shell .workspace-menu-links{gap:14px}
   .app-shell.app-shell .workspace-menu-links h2{padding:0 10px 6px;color:#d6cedd;font-size:14px}
   .app-shell.app-shell .workspace-menu-links button{min-height:44px;padding:0 10px;border-radius:10px;color:#f0ecf4;font-size:22px;letter-spacing:-.03em}
@@ -30,14 +27,12 @@
   .app-shell.app-shell .workspace-menu-count{padding:0 8px;font-size:12px;line-height:20px;letter-spacing:0;vertical-align:4px}
   .app-shell.app-shell .workspace-menu-foot{padding:14px 10px 0;color:#d6cedd}
   .app-shell.app-shell .workspace-menu-actions button{min-height:44px;font-size:14px}
-
   /* ---------- dock ---------- */
   .mobile-dock{position:fixed;inset:auto 0 0;z-index:27;display:flex;padding:6px max(8px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));background:#1a1a1e;border-top:1px solid #34343c}
   .mobile-dock button{position:relative;flex:1 1 0;min-width:0;height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0;border:0;border-radius:10px;background:none;color:#e6e6eb;font-size:12px;font-weight:600;line-height:1.2;white-space:nowrap;-webkit-tap-highlight-color:transparent}
   .mobile-dock button.is-active,.mobile-dock button:active{background:#33333b}
   .mobile-dock :focus-visible{outline:3px solid #a89cff;outline-offset:-3px}
   .mobile-dock-count{position:absolute;top:3px;left:calc(50% + 7px);min-width:18px;padding:0 5px;border-radius:999px;background:#c0b8ff;color:#191527;font-size:12px;line-height:18px;text-align:center}
-
   /* ---------- sheets ---------- */
   .sheet-backdrop{position:fixed;inset:0;z-index:39;width:100%;border:0;background:#0009}
   .sheet-backdrop-enter-active,.sheet-backdrop-leave-active{transition:opacity .2s ease}
@@ -45,16 +40,15 @@
   /* The repeated class outweighs each panel's own layout rules. */
   .app-shell.app-shell .is-sheet.is-sheet.is-sheet.is-sheet{position:fixed;inset:auto 0 0;z-index:40;width:auto;height:auto;max-height:83dvh;margin:0;padding:0;overflow:hidden;display:flex;flex-direction:column;gap:0;border:0;border-radius:16px 16px 0 0;background:#1f1f25;color:#ededf1;font-size:14px;box-shadow:none;outline:none;opacity:1;visibility:hidden;transform:translateY(100%);transition:transform .22s ease,visibility 0s linear .22s}
   .app-shell.app-shell .is-sheet.is-sheet.is-sheet.is-sheet.is-open{visibility:visible;pointer-events:auto;transform:none;animation:sheet-in .24s cubic-bezier(.2,.8,.3,1);transition:transform .2s ease}
-  .sheet-head{flex:none;display:flex;align-items:center;gap:4px;min-height:56px;padding:4px 6px 4px 16px;border-bottom:1px solid #34343c}
-  .app-shell.app-shell .sheet-head h2{flex:1;min-width:0;margin:0;color:#f5f5f5;font-size:16px;font-weight:700;line-height:1.35;letter-spacing:0;overflow-wrap:anywhere}
-  .sheet-clear,.sheet-close{flex:none;height:44px;border:0;border-radius:9px;background:none;color:#ededf1;font-size:14px;font-weight:600}
+  .sheet-head{flex:none;display:flex;align-items:center;gap:4px;min-height:56px;padding:4px 6px 4px 16px;background:var(--panel)}
+  .app-shell.app-shell .sheet-head h2{flex:1;min-width:0;margin:0;color:var(--panel-ink);font-size:16px;font-weight:700;line-height:1.35;letter-spacing:0;overflow-wrap:anywhere}
+  .sheet-clear,.sheet-close{flex:none;height:44px;border:0;border-radius:9px;background:none;color:var(--panel-ink);font-size:14px;font-weight:600}
   .sheet-clear{padding:0 10px}
-  .sheet-close{width:44px;display:grid;place-items:center;padding:0}
+  .app-shell.app-shell.app-shell :is(.sheet-close,.knowledge-drawer-close,.workspace-menu-close){width:44px;height:44px;display:grid;place-items:center;padding:0;border:0;border-radius:9px;background:none;color:var(--panel-ink)}.app-shell.app-shell.app-shell .workspace-menu-close{color:#f5f3f8}.app-shell.app-shell.app-shell :is(.sheet-close,.knowledge-drawer-close,.workspace-menu-close):active{background:var(--red);color:var(--red-ink)}
   .sheet-foot{flex:none;display:flex;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #34343c}.app-shell.app-shell .sheet-foot .button{flex:1;justify-content:center;min-height:44px;border-radius:9px;font-size:14px;font-weight:700}
   .app-shell.app-shell .sheet-body{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 16px calc(24px + env(safe-area-inset-bottom))}
   /* The sheet's heading and close button replace the panel's own. */
   .app-shell.app-shell .is-sheet :is(.detail-panel-head h2,.detail-panel-head .eyebrow,.agents-back,.folder-detail-title,.folder-check>h2),.app-shell.app-shell .sheet-body>div>.eyebrow:first-child,.app-shell.app-shell .sheet-body .fb-head :is(.eyebrow,h2),.app-shell.app-shell .sheet-body>h2{display:none}
-
   /* Item, review and agent panels scroll as one sheet, with their buttons at the end. */
   .app-shell.app-shell .sheet-body :is(.detail-panel-inner,.detail-panel-body){display:block;overflow:visible;min-height:0;padding:0;background:none}
   .app-shell.app-shell .sheet-body .detail-panel-head{padding:0 0 12px;border:0;background:none}
@@ -76,7 +70,6 @@
   .sheet-options label{display:flex;gap:12px;align-items:flex-start;padding:8px 0;color:#d6d6dc;font-size:14px;line-height:1.45}
   .sheet-options input{flex:none;width:18px;height:18px;margin:1px 0 0;accent-color:#f5f5f5}
   .sheet-options b{display:block;color:#f0f0f3}
-
   /* Filters keep the web's radio buttons and checkboxes, one to a line. */
   .app-shell.app-shell .is-sheet .sheet-body .filter-set{display:block;margin:0;padding:4px 0 10px;border:0;min-width:0}
   .app-shell.app-shell .is-sheet .sheet-body .filter-set legend{padding:0 0 2px;color:#f0f0f3;font-size:14px;font-weight:700}
@@ -84,18 +77,15 @@
   .app-shell.app-shell .is-sheet .sheet-body .filter-set input{flex:none;width:18px;height:18px;margin:0;accent-color:#f5f5f5}
   .app-shell.app-shell .is-sheet .filter-set .fg-count{color:var(--ph-sub);font-size:12px}
   .app-shell.app-shell .sheet-body .gl-search{width:100%;height:44px;margin:0 0 10px}
-
   /* Knowledge's record drawer opens from the bottom too. */
   .app-shell.app-shell .knowledge-drawer-layer.knowledge-drawer-layer{inset:0;z-index:40}
   .app-shell.app-shell .knowledge-drawer-layer .knowledge-drawer{top:auto;width:100%;max-height:83dvh;border:0;border-radius:16px 16px 0 0;background:#1f1f25;overscroll-behavior:contain;animation:sheet-in .24s cubic-bezier(.2,.8,.3,1)}
-  .app-shell.app-shell .knowledge-drawer .knowledge-drawer-head{align-items:center;min-height:56px;padding:4px 6px 4px 16px;background:#1f1f25;border-bottom:1px solid #34343c}
+  .app-shell.app-shell .knowledge-drawer .knowledge-drawer-head{align-items:center;min-height:56px;padding:4px 6px 4px 16px;background:var(--panel);border-bottom:0}
   .app-shell.app-shell .knowledge-drawer .knowledge-drawer-head .eyebrow{display:none}
-  .app-shell.app-shell .knowledge-drawer .knowledge-drawer-title{margin:0;color:#f5f5f5;font-size:16px;font-weight:700;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
-  .app-shell.app-shell .knowledge-drawer .knowledge-drawer-close{width:44px;height:44px;border:0;background:none}
+  .app-shell.app-shell .knowledge-drawer .knowledge-drawer-title{margin:0;color:var(--panel-ink);font-size:16px;font-weight:700;line-height:1.35;white-space:normal;overflow-wrap:anywhere}
   .app-shell.app-shell .knowledge-drawer .knowledge-drawer-body{padding:14px 16px calc(24px + env(safe-area-inset-bottom));font-size:14px}
   .app-shell.app-shell .knowledge-drawer :is(p,p *,li,li *,a,small,.kn-graph-status){font-size:14px;line-height:1.5}
   .app-shell.app-shell .knowledge-drawer h3{margin:18px 0 6px;font-size:16px}
-
   /* ---------- pages ---------- */
   .app-shell.app-shell .page-content.page-content,.app-shell.app-shell .main-area.is-split>.page-content.page-content{padding:4px 16px 28px;font-size:14px}
   .app-shell.app-shell .page-content.page-content :is(.detail-split,.folder-grid){display:block}
@@ -103,16 +93,14 @@
   .app-shell.app-shell .folder-browser>h2{display:none}
   .app-shell.app-shell .page-content .hint{margin:10px 0;font-size:14px}
   /* Text fields never zoom the page, and controls are easy to hit. */
-  .app-shell.app-shell .main-area :is(.text-input,.panel-field textarea,.capture-field input,.capture-field textarea,.gl-edit :is(input,select,textarea),.select-field :is(select,.select-trigger),.fb-purpose,.gl-search){font-size:16px!important;font-weight:400!important;border-radius:9px}
-  .app-shell.app-shell .main-area :is(.text-input,.capture-field input,.gl-edit :is(input,select),.select-field :is(select,.select-trigger)){min-height:44px;padding:0 12px!important}
+  .app-shell.app-shell .main-area :is(.text-input,.panel-field textarea,.capture-field input,.capture-field textarea,.gl-edit :is(input,textarea),.select-field :is(select,.select-trigger),.fb-purpose,.gl-search){font-size:16px!important;font-weight:400!important;border-radius:9px}
+  .app-shell.app-shell .main-area :is(.text-input,.capture-field input,.gl-edit input,.select-field :is(select,.select-trigger)){min-height:44px;padding:0 12px!important}
   .app-shell.app-shell .main-area :is(.panel-field,.capture-field,.capture-field>span,.select-label,.gl-edit label,.fb-field){gap:6px;font-size:14px}
   .app-shell.app-shell .main-area :is(.button,.toast-action){min-height:44px;padding:0 16px;border-radius:9px;font-size:14px;font-weight:700}
   .app-shell.app-shell .main-area :is(.meta-chip,.status-badge,.option-tag){padding:1px 8px;font-size:12px;line-height:18px}
   .status-badge .status-dot{display:none}
   .app-shell.app-shell .count-badge{min-width:26px;padding:0 7px;border:0;background:#2a2a31;color:#dcdce2;font-size:12px;line-height:24px}
-  .app-shell.app-shell .light-list .count-badge{background:#ececf0;color:#3a3a42}
   .app-shell.app-shell .pr-kind{font-size:12px;line-height:18px}
-
   /* ---------- the shared list ---------- */
   .app-shell.app-shell .ph-title{margin:0;padding:18px 0 0;font-family:Manrope,'DM Sans',sans-serif;color:#f5f5f5;font-size:20px;font-weight:700;line-height:1.3;letter-spacing:-.02em;overflow-wrap:anywhere}
   .app-shell.app-shell .main-area>.ph-title{padding:18px 16px 0}
@@ -140,15 +128,14 @@
   .app-shell.app-shell .ph-more{margin:12px 0}
   .ph-acts{display:flex;flex-wrap:wrap;gap:8px;padding:14px 0 4px}
   .ph-acts .button{max-width:100%;overflow-wrap:anywhere;text-align:left;text-decoration:none}
+  .app-shell.app-shell :is(.sheet-body,.knowledge-drawer-body) :is(.panel-btn,.xlink){min-height:40px;font-size:14px}.card-bar{display:contents}
   .ph-fields{display:grid;gap:16px}
   .ph-note{display:flex;align-items:center;gap:12px;margin:12px 0;padding:12px 16px;border-radius:12px;background:#3a2f1c;color:#ffe2ad;font-size:14px;line-height:1.45}
   .ph-note>span{flex:1;min-width:0}
   .app-shell.app-shell .ph-note .button{flex:none;border-color:#8a7347;background:none;color:inherit;padding:0 12px}
   .ph-code{margin:8px 0;padding:12px;border:1px solid #34343c;border-radius:9px;background:#0b0b0d;color:#e4e4ea;font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
   .ph-link{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;color:#cfc8ff;font-size:14px;font-weight:600}
-
   .app-shell.app-shell :is(.knowledge-warning,.goals-note,.pages-warning){margin:12px 0 0;padding:12px 16px;border:0;border-radius:12px;background:#3a2f1c;color:#ffe2ad;font-size:14px;line-height:1.45}
-
   /* ---------- item and decision ---------- */
   .app-shell.app-shell .detail-chips{padding:10px 0 4px}
   .app-shell.app-shell .stage-track{position:static;height:auto;display:grid;grid-template-columns:repeat(5,minmax(min-content,1fr));gap:6px;margin:10px 0 4px}
@@ -159,50 +146,34 @@
   .app-shell.app-shell .stage-track li.is-current{color:#fff;font-weight:600}
   .app-shell.app-shell .stage-track li.is-current::before{background:#f5f5f5}
   .app-shell.app-shell .stage-track li span,.app-shell.app-shell .stage-track li:not(.is-current) span{display:block}
-  .app-shell.app-shell .detail-split-main :is(.light-list,.light-card){margin:12px 0 0;border:0;border-radius:12px}
-  .app-shell.app-shell .light-list .eyebrow,.app-shell.app-shell .light-card .eyebrow{font-size:12px}
-  .app-shell.app-shell .item-sections .light-section>.eyebrow{display:none}
-  .app-shell.app-shell .light-section{padding:16px}
-  .app-shell.app-shell :is(.light-section h3,.light-card-title){margin:0 0 6px;font-size:16px;font-weight:700}
-  .app-shell.app-shell .detail-split-main :is(.light-section p,.light-card p,.light-card ul,.light-card li,.sheet-rich,.brief-text,.next-revisit,.dep-note,.text-toggle,.step-body>span,.step-body small,.step-count,.option-text,.decision-banner,.decision-banner b,.decision-banner>span:nth-child(2)){font-size:14px!important;line-height:1.55}
+  .app-shell.app-shell .detail-split-main .light-list{margin:12px 0 0;border:0;border-radius:12px}
+  .app-shell.app-shell .page-section h3{margin:0 0 6px;font-size:16px;font-weight:700}
+  .app-shell.app-shell .detail-split-main :is(.page-section li,.sheet-rich,.brief-text,.next-revisit,.dep-note,.text-toggle,.step-body>span,.step-body small,.step-count,.option-text,.decision-banner,.decision-banner b,.decision-banner>span:nth-child(2)){font-size:14px!important;line-height:1.55}
   .app-shell.app-shell .text-toggle{min-height:44px;margin:0}
-  .app-shell.app-shell .light-subhead{padding:12px 16px 4px}
-  .app-shell.app-shell .step-rows li{padding:12px 16px;gap:12px}
+  .app-shell.app-shell .step-rows li{padding:12px 0;gap:12px}
   .app-shell.app-shell .step-number,.app-shell.app-shell .option-code{font-size:12px}
-  .app-shell.app-shell .decision-banner{gap:12px;padding:16px}
+  .app-shell.app-shell .decision-banner{gap:12px;padding:16px}.app-shell.app-shell .decision-banner>span:nth-child(2){flex:1 1 0;min-width:0}.app-shell.app-shell .decision-banner>.button{flex:1 0 100%}
   .app-shell.app-shell .decision-banner .button{margin:0}
-  .app-shell.app-shell .light-list-title{padding:16px 16px 6px}
-  .app-shell.app-shell .item-links :is(a,.dep-link){min-height:52px;padding:10px 16px;font-size:14px}
+  .app-shell.app-shell .item-links :is(a,.dep-link){min-height:52px;padding:10px 0;font-size:14px}
   .app-shell.app-shell .item-links .link-host{font-size:12px}
-  .app-shell.app-shell .dep-note{padding:12px 16px 16px}
+  .app-shell.app-shell .dep-note{padding:12px 0 0}
   .app-shell.app-shell .detail-section{margin:0;padding-top:20px}
   .app-shell.app-shell .detail-section-head{margin:0}
   .app-shell.app-shell .detail-section-head small{display:none}
-  .app-shell.app-shell :is(.detail-section-head h3,.decision-evidence h3){margin:0;font-size:16px}
+  .app-shell.app-shell .detail-section-head h3{margin:0;font-size:16px}
   .app-shell.app-shell .detail-section .light-list{display:grid;gap:12px;background:none;overflow:visible}
-  .app-shell.app-shell .option-row{grid-template-columns:28px minmax(0,1fr);gap:12px;padding:16px;border:0;border-radius:12px;background:#fff}
+  .app-shell.app-shell .option-row{grid-template-columns:28px minmax(0,1fr);gap:12px;padding:16px;border:0;border-radius:12px;background:#1d1d21}
   .app-shell.app-shell .option-row .option-radio{display:none}
   .app-shell.app-shell .option-row .option-tags{grid-column:2;justify-content:flex-start}
   .app-shell.app-shell .option-row .option-tags:empty{display:none}
   .app-shell.app-shell .option-body b{font-size:16px}
   .app-shell.app-shell .option-figures span{font-size:12px}
-  .app-shell.app-shell .light-empty{background:#fff;border-radius:12px;font-size:14px}
-  .app-shell.app-shell .detail-context{display:block;margin:0}
+  .app-shell.app-shell .light-empty{background:#1d1d21;border-radius:12px;font-size:14px}
   .app-shell.app-shell .decision-question{margin:0;padding:12px 0 0;font-size:16px}
-  .app-shell.app-shell .decision-evidence{margin:0;padding-top:20px}
-
   /* ---------- new item and edit ---------- */
   .app-shell.app-shell .capture-sections{gap:16px;padding-top:14px}
-  .app-shell.app-shell .capture-section{gap:16px;padding:0;border:0;border-radius:0;background:none}
   .app-shell.app-shell .capture-section-head{display:none}
-  .app-shell.app-shell .capture-grid{grid-template-columns:1fr;gap:16px}
-  .app-shell.app-shell .capture-note{margin:0;font-size:14px}
-  .app-shell.app-shell .pill-field legend{margin:0 0 2px;font-size:14px}
-  .app-shell.app-shell .pill-group{display:grid;gap:0}
-  .app-shell.app-shell .pill-choice,.app-shell.app-shell .pill-choice.is-selected{display:flex;align-items:center;gap:12px;min-height:40px;padding:0;border:0;border-radius:0;background:none;color:#d6d6dc;font-size:14px;font-weight:400}
-  .app-shell.app-shell .pill-choice input.sr-only{position:static;width:18px;height:18px;margin:0;clip:auto;accent-color:#f5f5f5}
   .app-shell.app-shell .optional{font-size:12px}
-
   /* ---------- folders and set up ---------- */
   .app-shell.app-shell .sheet-body .fb-body{font-size:14px}
   .app-shell.app-shell .sheet-body>:is(.card-swap-enter-active,.card-swap-leave-active){transition:none;transform:none}
@@ -219,17 +190,15 @@
   .app-shell.app-shell .setup :is(small,p,.setup-row b){font-size:14px;line-height:1.5}
   .app-shell.app-shell .setup-actions .button{min-height:44px}
   .app-shell.app-shell .em-main{gap:0}
-
   .app-shell.app-shell .sheet-body .gl-item{min-height:52px;font-size:14px}
   .app-shell.app-shell .sheet-body .xlink{min-height:36px;font-size:14px}
   .app-shell.app-shell .sheet-body :is(.gl-ev,.gl-evidence,ul) :is(li,li a,li span:not(.meta-chip,.count-badge)){font-size:14px}
   .app-shell.app-shell .sheet-body .agents-toggle-row b,.app-shell.app-shell .sheet-body :has(>.agents-toggle) b{font-size:14px}
-  .app-shell.app-shell .sheet-body .gl-edit :is(input,select),.app-shell.app-shell .sheet-body .gl-search{background:#fff;border-color:#d7d7dc;color:#202024}
+  .app-shell.app-shell .sheet-body .gl-search{background:#fff;border-color:#d7d7dc;color:#202024}
   .app-shell.app-shell .sheet-body .agents-checks :is(li,b,small){font-size:14px;line-height:1.45}
   .app-shell.app-shell .sheet-body .agents-link{min-height:36px;font-size:14px}
   .app-shell.app-shell .sheet-body :is(.agents-command,.panel-hint code){font-size:12px}
   .app-shell.app-shell .trace-toggle{min-height:44px;font-size:14px}
-
   .app-shell.app-shell .toast-host{right:12px;left:12px;bottom:calc(var(--dock) + 10px);width:auto}
   .app-shell.app-shell .toast-message{font-size:14px}
   .app-shell.app-shell .toast-close{width:36px;height:36px}
@@ -241,3 +210,8 @@
   .sheet-backdrop-enter-active,.sheet-backdrop-leave-active,.ph-group-head svg{transition:none}
 }
 @media(max-width:850px) and (prefers-reduced-transparency:reduce){.app-shell.app-shell .workspace-menu-panel{background:#26232f;backdrop-filter:none;-webkit-backdrop-filter:none}}
+@media(max-width:850px){
+  .app-shell.app-shell .capture-text{padding-top:16px}
+  .app-shell.app-shell .choice-group :is(.select-field,.capture-field){gap:10px}
+  .app-shell.app-shell .choice-group>.eyebrow{margin-bottom:2px}
+}

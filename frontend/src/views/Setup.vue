@@ -3,13 +3,15 @@ import {computed,onMounted,ref} from 'vue'
 import {call,safeLink} from '../features/api'
 import BaseButton from '../components/ui/BaseButton.vue'
 import SecondaryBar from '../components/layout/SecondaryBar.vue'
+import PagePanel from '../components/layout/PagePanel.vue'
+import PanelButton from '../components/ui/PanelButton.vue'
 import MobileDock from '../components/mobile/MobileDock.vue'
 import IconAction from '../components/ui/IconAction.vue'
 import LoadingState from '../components/ui/LoadingState.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import {getCachedView,setCachedView} from '../features/viewCache'
 import {errorText,toast} from '../composables/useToasts'
-import {PhArrowClockwise,PhArrowUpRight,PhCheck} from '@phosphor-icons/vue'
+import {PhArrowClockwise,PhArrowUpRight,PhCheck,PhInfo} from '@phosphor-icons/vue'
 
 // The guide on the site (/setup/) explains how to set up. This page shows which of its results the workspace can
 // see, as the same three steps the top bar counts, each with a button to where it is done and one to check it.
@@ -99,14 +101,16 @@ async function checkSheets(add){
   }catch(e){toast.error(errorText(e))}
   finally{saving.value=''}
 }
-const dock=computed(()=>[{label:'Check again',icon:PhArrowClockwise,disabled:busy.value||!!saving.value,run:load}])
+const infoOpen=ref(false)
+const dock=computed(()=>[data.value && {label:'Information',icon:PhInfo,run:()=>{infoOpen.value=true}},{label:'Check again',icon:PhArrowClockwise,disabled:busy.value||!!saving.value,run:load}].filter(Boolean))
 </script>
 
 <template>
   <SecondaryBar title="Set up" subtitle="Three steps, checked against your workspace.">
-    <span v-if="data" class="secondary-section-label">{{progress.done}} of {{progress.total}} done</span>
+    <PanelButton v-if="data" :open="infoOpen" @click="infoOpen=true"/>
     <IconAction label="Check again" :disabled="busy || !!saving" @click="load"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction>
   </SecondaryBar>
+  <PagePanel v-if="data" v-model:open="infoOpen" title="Set up" subtitle="Three steps, checked against your workspace." :numbers="[['Steps done',progress.done+' of '+progress.total,allDone ? 'Everything is set up' : (progress.total-progress.done)+' left']]"/>
   <LoadingState v-if="busy && !data" label="Checking your workspace…" />
   <EmptyState v-else-if="error && !data" title="Setup could not load" description="The notification has the details."><BaseButton @click="load">Try again</BaseButton></EmptyState>
   <main v-else-if="data" class="setup">

@@ -25,10 +25,10 @@ const dialog=ref(null)
 .update-dialog{width:min(560px,calc(100vw - 32px));max-height:calc(100dvh - 48px);padding:0;border:1px solid #3b3b42;border-radius:14px;background:#1a1a1e;color:#c7c7ce;overflow:auto}
 .update-dialog::backdrop{background:#0009}
 .update-dialog-body{padding:20px 22px 22px}
-.update-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.update-dialog h2{margin:0;font-size:18px}
-.update-dialog header button{flex:none;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:8px;background:none;color:#e6e6eb}
-.update-dialog header button:hover{background:#2a2a30}
+.update-dialog header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:-20px -22px 0;padding:14px 22px;background:var(--panel)}
+.update-dialog h2{margin:0;color:var(--panel-ink);font-size:18px}
+.update-dialog header button{flex:none;display:grid;place-items:center;width:36px;height:36px;border:0;border-radius:8px;background:none;color:var(--panel-ink)}
+.update-dialog header button:hover{background:var(--red);color:var(--red-ink)}
 .update-dialog-body>p{margin:10px 0 16px;font-size:13px;line-height:1.55}
 .app-shell .ph-bar .ph-bar-update{background:#f0d27a;color:#17171b}
 @media(max-width:850px){.update-dialog{width:100%;max-width:none;max-height:88dvh;margin:auto 0 0;border-width:1px 0 0;border-radius:16px 16px 0 0}.update-dialog header button{width:44px;height:44px}.update-dialog-body{padding-bottom:calc(22px + env(safe-area-inset-bottom))}.update-dialog-body>p{font-size:14px}}
