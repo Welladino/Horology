@@ -29,9 +29,12 @@ GRAPH_HELP = ("To sign in, stop the runner with Ctrl+C and run: "
 
 
 async def post(web, url, google_auth, payload):
+    # The web app's access is Anyone and it checks this computer's own token, so a Google sign-in is
+    # sent only when one is asked for.
     google_token = (await google_auth.access_token(web) if google_auth
-                    else os.environ["HOROLOGY_WORKER_GOOGLE_OAUTH"])
-    response = await web.post(url, headers={"Authorization": "Bearer " + google_token}, json=payload)
+                    else os.environ.get("HOROLOGY_WORKER_GOOGLE_OAUTH", ""))
+    headers = {"Authorization": "Bearer " + google_token} if google_token else {}
+    response = await web.post(url, headers=headers, json=payload)
     if response.status_code in (302, 303):
         redirect = response.headers["location"]
         parsed = urlparse(redirect)
