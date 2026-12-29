@@ -21,7 +21,8 @@ const Setup = lazy(() => import('./Setup.vue'))
 const Pages = lazy(() => import('./Pages.vue'))
 const Goals = lazy(() => import('./Goals.vue'))
 import IconAction from '../components/ui/IconAction.vue'
-import NumbersButton from '../components/ui/NumbersButton.vue'
+import PanelButton from '../components/ui/PanelButton.vue'
+import PagePanel from '../components/layout/PagePanel.vue'
 import WorkTable from '../components/pipeline/WorkTable.vue'
 import StatusMenu from '../components/pipeline/StatusMenu.vue'
 import {needLinks,refreshLinks} from '../composables/useLinks'
@@ -40,7 +41,7 @@ import PhoneGroup from '../components/mobile/PhoneGroup.vue'
 import PhoneRow from '../components/mobile/PhoneRow.vue'
 import {releaseState,scriptRelease} from '../features/release'
 import {errorText,toast} from '../composables/useToasts'
-import {PhArrowClockwise,PhArrowLeft,PhCaretLeft,PhDotsThreeVertical,PhFunnelSimple,PhPencilSimple,PhCheck,PhPlus,PhBookOpen,PhMagnifyingGlass,PhGraph,PhKanban} from '@phosphor-icons/vue'
+import {PhArrowClockwise,PhArrowLeft,PhDotsThreeVertical,PhFunnelSimple,PhPencilSimple,PhCheck,PhPlus,PhBookOpen,PhMagnifyingGlass,PhGraph,PhKanban} from '@phosphor-icons/vue'
 const {area,rows,detail,requestedId,worker,busy,refreshing,mutating,error,statusError,load,mutate,refreshStatus,invalidateLists} = useWorkspace()
 const search = ref(''), auxiliarySearch=ref(''), filter = ref('All items'), activeSection = ref('Pipeline'), creating = ref(false), editing = ref(false)
 const emptyFilters=()=>({Domain:'',Type:'',Status:'',Entity:'','Agent status':'','Agent type':'','Run location':'',Stage:'','Review stage':''})
@@ -184,9 +185,9 @@ onMounted(()=>{loadSetupProgress();loadGoalsWaiting();fromHash(globalThis.locati
     <Mcp v-else-if="activeSection==='MCP'" @navigate="navigate($event)" />
     <Pages v-else-if="activeSection==='Pages'" :search-query="auxiliarySearch" @item="navigate('Pipeline',$event)" @goal="navigate('Goals','trace-'+$event)" @document="navigate('Knowledge','',true,{focus:'document:'+$event})" />
     <Setup v-else-if="activeSection==='Setup'" @navigate="navigate($event)" @progress="setupChanged" />
-    <SecondaryBar v-else-if="!detail && !creating && !editing" :title="area" :subtitle="area==='Pipeline' ? 'A clear view of the work moving forward.' : 'Review proposals and decide what happens next.'"><NumbersButton v-if="!busy" :numbers="numbers"/><IconAction label="Refresh" :disabled="busy || refreshing || mutating" @click="load(area,undefined,{fresh:true});refreshLinks({fresh:true})"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction><IconAction v-if="area==='Pipeline'" label="New item" @click="creating=true"><PhPlus :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
+    <SecondaryBar v-else-if="!detail && !creating && !editing" :title="area" :subtitle="area==='Pipeline' ? 'A clear view of the work moving forward.' : 'Review proposals and decide what happens next.'"><PanelButton v-if="!busy && (rows.length || !error)" filters :count="filtersOn" :open="filterOpen" @click="filterOpen=true"/><IconAction label="Refresh" :disabled="busy || refreshing || mutating" @click="load(area,undefined,{fresh:true});refreshLinks({fresh:true})"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction><IconAction v-if="area==='Pipeline'" label="New item" @click="creating=true"><PhPlus :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
     <SecondaryBar v-else-if="!OTHER_PAGES.includes(activeSection)" :title="creating ? 'New Pipeline item' : editing ? 'Edit Pipeline item' : (detail?.Title || detail?.title || area)" :phone="phoneDetail" :heading="!creating && !editing && !!detail" :subtitle="creating ? 'Capture work for the Pipeline.' : editing ? 'Update this Pipeline item.' : area+' details'" :back="editing ? 'Back to item' : 'Back to '+(!creating && cameFrom || area)" :back-disabled="mutating" @back="goBack"><IconAction v-if="area==='Decisions' && detail?.pipelineId && !creating && !editing" :label="'Open Pipeline item '+detail.pipelineId" :disabled="mutating" @click="navigate('Pipeline',String(detail.pipelineId))"><PhKanban :size="18" aria-hidden="true"/></IconAction><IconAction v-if="traceId" label="Trace in Knowledge" :disabled="mutating" @click="trace"><PhGraph :size="18" aria-hidden="true"/></IconAction><IconAction v-if="detail && area==='Pipeline' && !editing && !creating" label="Edit item" :disabled="mutating" @click="editing=true"><PhPencilSimple :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
-    <div v-if="!OTHER_PAGES.includes(activeSection)" class="page-content" :class="{'workspace-list-page':!detail && !creating && !editing,'with-filters':filterOpen}">
+    <div v-if="!OTHER_PAGES.includes(activeSection)" class="page-content" :class="{'workspace-list-page':!detail && !creating && !editing}">
       <NewPipelineItem v-if="creating" @cancel="creating=false" @created="created" />
       <ItemEditor v-else-if="editing && area==='Pipeline' && detail" :item="detail" @cancel="editing=false" @saved="itemSaved" />
       <template v-else>
@@ -195,23 +196,18 @@ onMounted(()=>{loadSetupProgress();loadGoalsWaiting();fromHash(globalThis.locati
       <EmptyState v-else-if="error && (requestedId || !rows.length)" :title="requestedId ? 'This record could not be opened' : 'Could not load '+area" description="The notification has the details."><BaseButton @click="load(area,requestedId,{fresh:true})">Try again</BaseButton></EmptyState>
       <template v-else-if="detail"><ItemDetail v-if="area==='Pipeline'" :item="detail" :worker="worker" :busy="mutating" :status-error="statusError" @run="mutate('requestLocalRun',$event)" @release="mutate('releaseLocalRun',$event)" @decision="navigate('Decisions',$event)" @item="navigate('Pipeline',$event)" @refresh="refreshStatus" @edit="editing=true" @trace="trace" @linked="openLinked"/><DecisionReview v-else :key="detail.id" :record="detail" :busy="mutating" @save="review('submitDecisionReview',$event)" @revise="review('reviseDecisionReview',$event)" @item="navigate('Pipeline',$event)" @trace="trace" @linked="openLinked"/></template>
       <template v-else>
-        <div class="workspace-list-layout" :class="{'filters-collapsed':!filterOpen}"><button v-if="!filterOpen" class="filter-reopen" type="button" aria-label="Show filters" @click="filterOpen=true"><PhFunnelSimple :size="16" aria-hidden="true"/><span>Filters{{filtersOn ? ' ('+filtersOn+')' : ''}}</span></button>
-        <SheetPanel class="filter-panel" :class="{'is-closed':!filterOpen}" :inert="!filterOpen" :aria-hidden="!filterOpen" :open="filterOpen" label="filters" title="Filters" clear @clear="clearFilters" @close="filterOpen=false"><div class="filter-panel-head"><h3>Filters</h3><div class="filter-panel-actions"><button type="button" @click="clearFilters">Clear</button><button type="button" aria-label="Collapse filters" title="Collapse filters" @click="filterOpen=false"><PhCaretLeft :size="16" aria-hidden="true"/></button></div></div><fieldset class="filter-set"><legend>Quick filters</legend><label v-for="choice in quickFilters" :key="choice"><input type="radio" :name="area+'-quick-filter'" :checked="filter===choice" @change="filter=choice"/>{{choice}}</label></fieldset><template v-for="[label,field] in filterDefs" :key="label"><fieldset v-if="filterOptions(field).length" class="filter-set"><legend>{{label}}</legend><label v-for="value in filterOptions(field)" :key="value"><input type="checkbox" :checked="filters[label]===value" @change="toggleFilter(label,value)"/>{{value}}</label></fieldset></template></SheetPanel>
+        <PagePanel v-model:open="filterOpen" :title="area" :subtitle="area==='Pipeline' ? 'Choose which items the list shows. Changes apply right away.' : 'Choose which decisions the list shows. Changes apply right away.'" filters :count="filtersOn" :numbers="numbers" :done="'Show '+visible.length+(area==='Pipeline' ? (visible.length===1 ? ' item' : ' items') : (visible.length===1 ? ' decision' : ' decisions'))" @clear="clearFilters"><fieldset class="filter-set"><legend>Quick filters</legend><label v-for="choice in quickFilters" :key="choice"><input type="radio" :name="area+'-quick-filter'" :checked="filter===choice" @change="filter=choice"/>{{choice}}</label></fieldset><template v-for="[label,field] in filterDefs" :key="label"><fieldset v-if="filterOptions(field).length" class="filter-set"><legend>{{label}}</legend><label v-for="value in filterOptions(field)" :key="value"><input type="checkbox" :checked="filters[label]===value" @change="toggleFilter(label,value)"/>{{value}}</label></fieldset></template></PagePanel>
         <div class="workspace-list-content">
-        <section class="list-section">
-          <div class="grouped-layout" :class="{'filters-hidden':!filterOpen}"><div class="grouped-main">
           <template v-if="isMobile"><PhoneGroup v-for="[name,items] in statusGroups" :key="name" v-slot="{item:r}" :name="name" :items="items" :open="!isCollapsed(name)" :force="!!search.trim()" @toggle="toggleGroup(name)"><div class="ph-pair"><PhoneRow :title="r.Title || r.title || 'Untitled'" @click="navigate(area,r.ID || r.id)"><MetaChip v-if="r.Domain || r.domain" :value="r.Domain || r.domain" tone="domain"/><MetaChip :value="'#'+(r.ID || r.id)" tone="id"/><template v-if="r['Agent type'] && r['Agent type']!=='Unassigned'"><MetaChip :value="r['Agent type']"/><MetaChip :value="r['Agent status'] || 'No action'" tone="status"/></template><MetaChip v-else-if="/^(plan|ready)$/i.test(r['Agent status'] || '')" :value="r['Agent status']" tone="status"/><MetaChip v-if="r.waitingOn?.length" :value="'Waiting on #'+r.waitingOn.join(', #')" tone="status"/></PhoneRow><button v-if="area==='Pipeline'" type="button" class="ph-change" :aria-label="'Change status of '+(r.Title||'#'+r.ID)" :disabled="!!savingRow[r.ID]" @click="openMenu(r,['Status','Agent status','Agent type'])"><PhDotsThreeVertical :size="22" weight="bold" aria-hidden="true"/></button></div></PhoneGroup></template>
           <WorkTable v-if="!isMobile && visible.length" :area="area" :groups="statusGroups" :open="isOpen" :limits="groupLimits" :saving="savingRow" @change="openMenu" @toggle="toggleGroup" @more="(name,n)=>{groupLimits[name]=n}" @record="(section,id)=>navigate(section,id)" @goal="navigate('Goals','trace-'+$event)"/>
           <EmptyState v-if="!visible.length && !error" :title="rows.length ? 'No matching records' : 'Nothing here yet'" :description="rows.length ? 'Try another search or filter.' : 'Records from your workspace will appear here.'"><BaseButton v-if="rows.length" @click="search='';clearFilters()">Clear filters</BaseButton></EmptyState>
-          </div></div>
-        </section>
-        </div></div>
+        </div>
         <MobileDock :label="area+' options'" :actions="listDock"/>
       </template>
       </template>
     </div>
   </main>
   <StatusMenu v-if="menu" :key="menu.row.ID+menu.kinds" :row="menu.row" :kinds="menu.kinds" :anchor="menu.anchor" :full="menu.full" @close="menu=null" @choose="saveMove" @decision="navigate('Decisions',$event)"/>
-  <Transition name="sheet-backdrop"><button v-if="isMobile && activeSheet" type="button" class="sheet-backdrop" tabindex="-1" aria-label="Close panel" @click="activeSheet.close()"></button></Transition>
+  <Transition name="sheet-backdrop"><button v-if="activeSheet" type="button" class="sheet-backdrop" tabindex="-1" aria-label="Close panel" @click="activeSheet.close()"></button></Transition>
 </div>
 </template>

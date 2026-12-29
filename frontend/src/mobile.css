@@ -52,7 +52,7 @@
   .sheet-close{width:44px;display:grid;place-items:center;padding:0}
   .app-shell.app-shell .sheet-body{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:12px 16px calc(24px + env(safe-area-inset-bottom))}
   /* The sheet's heading and close button replace the panel's own. */
-  .app-shell.app-shell .is-sheet :is(.filter-panel-head,.detail-panel-head h2,.detail-panel-head .eyebrow,.agents-back,.folder-detail-title,.folder-check>h2),.app-shell.app-shell .sheet-body>div>.eyebrow:first-child,.app-shell.app-shell .sheet-body .fb-head :is(.eyebrow,h2),.app-shell.app-shell .sheet-body>h2,.filter-reopen{display:none}
+  .app-shell.app-shell .is-sheet :is(.detail-panel-head h2,.detail-panel-head .eyebrow,.agents-back,.folder-detail-title,.folder-check>h2),.app-shell.app-shell .sheet-body>div>.eyebrow:first-child,.app-shell.app-shell .sheet-body .fb-head :is(.eyebrow,h2),.app-shell.app-shell .sheet-body>h2{display:none}
 
   /* Item, review and agent panels scroll as one sheet, with their buttons at the end. */
   .app-shell.app-shell .sheet-body :is(.detail-panel-inner,.detail-panel-body){display:block;overflow:visible;min-height:0;padding:0;background:none}
@@ -98,8 +98,8 @@
 
   /* ---------- pages ---------- */
   .app-shell.app-shell .page-content.page-content,.app-shell.app-shell .main-area.is-split>.page-content.page-content{padding:4px 16px 28px;font-size:14px}
-  .app-shell.app-shell .page-content.page-content :is(.workspace-list-layout,.detail-split,.folder-grid){display:block}
-  .app-shell.app-shell .page-content.page-content :is(.detail-split-main,.workspace-list-content,.folder-browser,.folder-list,.grouped-main,.grouped-layout,.list-section){margin:0;padding:0;border:0;overflow:visible;max-height:none;background:none}
+  .app-shell.app-shell .page-content.page-content :is(.detail-split,.folder-grid){display:block}
+  .app-shell.app-shell .page-content.page-content :is(.detail-split-main,.workspace-list-content,.folder-browser,.folder-list){margin:0;padding:0;border:0;overflow:visible;max-height:none;background:none}
   .app-shell.app-shell .folder-browser>h2{display:none}
   .app-shell.app-shell .page-content .hint{margin:10px 0;font-size:14px}
   /* Text fields never zoom the page, and controls are easy to hit. */

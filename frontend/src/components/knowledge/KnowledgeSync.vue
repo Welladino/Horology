@@ -7,15 +7,16 @@ import {copyText} from '../../features/clipboard'
 import {pending,problem,statusOf} from '../../features/graphSync'
 import BaseButton from '../ui/BaseButton.vue'
 import ListTable from '../ui/ListTable.vue'
-import NumbersButton from '../ui/NumbersButton.vue'
+import PanelButton from '../ui/PanelButton.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import SheetPanel from '../layout/SheetPanel.vue'
+import PagePanel from '../layout/PagePanel.vue'
 import MobileDock from '../mobile/MobileDock.vue'
 import {isMobile,searchOpen,toggleSearch} from '../../composables/useMobile'
 import PhoneGroup from '../mobile/PhoneGroup.vue'
 import PhoneRow from '../mobile/PhoneRow.vue'
-import {PhArrowClockwise,PhArrowUpRight,PhArrowsClockwise,PhCaretLeft,PhCheck,PhCircleNotch,PhCopy,PhDesktop,PhFunnelSimple,PhMagnifyingGlass,PhMinus} from '@phosphor-icons/vue'
+import {PhArrowClockwise,PhArrowUpRight,PhArrowsClockwise,PhCheck,PhCircleNotch,PhCopy,PhDesktop,PhFunnelSimple,PhMagnifyingGlass,PhMinus} from '@phosphor-icons/vue'
 
 // Which Document Index rows go into the document graph (the Graph Inclusion column) and how each
 // fared in the last sync. Including or skipping writes the sheet; a sync then imports what changed.
@@ -100,16 +101,14 @@ const numbers=computed(()=>{const c=counts.value;return [['Included',c.included,
     <Teleport v-if="!isMobile" defer to="#kn-bar-slot">
       <BaseButton variant="primary" class="button--ink" :disabled="!canRun || task.busy.value || task.asking.value" :title="taskLine" @click="task.request('sync')">
         <PhCircleNotch v-if="syncBusy" class="ks-spin" :size="15" aria-hidden="true"/><PhArrowsClockwise v-else :size="15" aria-hidden="true"/> {{syncBusy ? 'Syncing…' : 'Sync now'}}</BaseButton>
-      <NumbersButton v-if="data" :numbers="numbers"/>
+      <PanelButton v-if="data" filters :count="filtersOn" :open="filterOpen" @click="filterOpen=true"/>
     </Teleport>
     <LoadingState v-if="loading" label="Loading the Document Index…"/>
-    <div v-else-if="data" class="workspace-list-layout" :class="{'filters-collapsed':!filterOpen}">
-      <button v-if="!filterOpen" class="filter-reopen" type="button" aria-label="Show filters" @click="filterOpen=true"><PhFunnelSimple :size="16" aria-hidden="true"/><span>Filters{{filtersOn ? ' ('+filtersOn+')' : ''}}</span></button>
-      <SheetPanel class="filter-panel" :class="{'is-closed':!filterOpen}" :inert="!filterOpen" :aria-hidden="!filterOpen" :open="filterOpen" label="filters" title="Filters" clear @clear="clearFilters" @close="filterOpen=false">
-        <div class="filter-panel-head"><h3>Filters</h3><div class="filter-panel-actions"><button type="button" @click="clearFilters">Clear</button><button type="button" aria-label="Collapse filters" title="Collapse filters" @click="filterOpen=false"><PhCaretLeft :size="16" aria-hidden="true"/></button></div></div>
+    <template v-else-if="data">
+      <PagePanel v-model:open="filterOpen" title="Documents" subtitle="Choose which documents the list shows. Changes apply right away." filters :count="filtersOn" :numbers="numbers" :done="'Show '+shown.length+(shown.length===1 ? ' document' : ' documents')" @clear="clearFilters">
         <fieldset class="filter-set"><legend>Quick filters</legend><label v-for="[key,label] in FILTERS" :key="key"><input type="radio" name="ks-quick-filter" :checked="filter===key" @change="filter=key"/><span class="ks-f-name">{{label}}</span><span class="ks-f-count">{{counts[key]}}</span></label></fieldset>
         <template v-for="[label,field] in FIELDS" :key="field"><fieldset v-if="optionsOf(field).length" class="filter-set"><legend>{{label}}</legend><label v-for="value in optionsOf(field)" :key="value"><input type="checkbox" :checked="picks[field]===value" @change="togglePick(field,value)"/><span class="ks-f-name">{{value}}</span></label></fieldset></template>
-      </SheetPanel>
+      </PagePanel>
 
       <div v-if="isMobile" class="workspace-list-content">
         <EmptyState v-if="!rows.length" title="No documents yet" description="Documents agents save are listed in the Document Index, and show here."/>
@@ -155,7 +154,7 @@ const numbers=computed(()=>{const c=counts.value;return [['Included',c.included,
           <p v-if="!shown.length" class="ks-none">Nothing matches. <button type="button" class="ks-link" @click="clearFilters">Clear filters</button></p>
         </div>
       </div>
-    </div>
+    </template>
     <SheetPanel v-if="isMobile && pickedRow" :label="pickedRow.title" open @close="picked=''">
       <dl class="panel-facts"><dt>Document</dt><dd>{{pickedRow.id}}</dd><template v-for="[label,field] in FIELDS" :key="field"><template v-if="pickedRow[field]"><dt>{{label}}</dt><dd>{{pickedRow[field]}}</dd></template></template><dt>Graph</dt><dd>{{statusOf(pickedRow)[0]}}<template v-if="pending(pickedRow)">, {{pickedRow.included ? 'added' : 'removed'}} on the next sync</template><template v-else-if="pickedRow.status==='synced' && pickedRow.revision">, revision {{pickedRow.revision}}</template></dd></dl>
       <div class="ph-acts"><BaseButton variant="primary" :disabled="saving" @click="setIncluded([pickedRow.id],!pickedRow.included)">{{pickedRow.included ? 'Skip this document' : 'Include this document'}}</BaseButton><a v-if="safeLink(pickedRow.url)" class="button" :href="pickedRow.url" target="_blank" rel="noopener">Open in Drive</a><BaseButton @click="showLinks">See its links</BaseButton></div>

@@ -5,7 +5,8 @@ import BaseButton from '../components/ui/BaseButton.vue'
 import TextInput from '../components/ui/TextInput.vue'
 import SecondaryBar from '../components/layout/SecondaryBar.vue'
 import IconAction from '../components/ui/IconAction.vue'
-import NumbersButton from '../components/ui/NumbersButton.vue'
+import PanelButton from '../components/ui/PanelButton.vue'
+import PagePanel from '../components/layout/PagePanel.vue'
 import LoadingState from '../components/ui/LoadingState.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import {errorText,toast} from '../composables/useToasts'
@@ -60,7 +61,7 @@ onUnmounted(()=>{clearInterval(timer)})
 
 // The script checks the services, so only ones on the internet can be checked. A service with no
 // recent traffic starts from cold, so the first answer can take a few seconds.
-const checking=ref(false),checkedAt=ref(0)
+const infoOpen=ref(false),checking=ref(false),checkedAt=ref(0)
 async function checkServices(){
   if(checking.value||!all.value.some(s=>s.place==='cloud'))return
   checking.value=true
@@ -100,7 +101,8 @@ const numbers=computed(()=>[['Services set up',setUp.value,(own.value.length?own
 </script>
 
 <template>
-  <SecondaryBar title="MCP" subtitle="The services your AI tools connect to."><NumbersButton v-if="data" :numbers="numbers"><p><b>On your computer</b>Agents on the same computer can use the service. Cloud agents can't reach it, and this page can't check it.</p><p><b>On the internet</b>Agents anywhere can use it after you sign in. Online means the service is answering. It doesn't tell you whether Claude or Codex is connected to it.</p></NumbersButton><IconAction label="Refresh" :disabled="busy || checking" @click="load()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
+  <SecondaryBar title="MCP" subtitle="The services your AI tools connect to."><PanelButton v-if="data" :open="infoOpen" @click="infoOpen=true"/><IconAction label="Refresh" :disabled="busy || checking" @click="load()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
+  <PagePanel v-if="data && !isMobile" v-model:open="infoOpen" title="MCP" subtitle="The services your AI tools connect to." :numbers="numbers"><template #about><p><b>On your computer</b>Agents on the same computer can use the service. Cloud agents can't reach it, and this page can't check it.</p><p><b>On the internet</b>Agents anywhere can use it after you sign in. Online means the service is answering. It doesn't tell you whether Claude or Codex is connected to it.</p></template></PagePanel>
   <div class="page-content agents-page">
     <LoadingState v-if="busy && !data" title="Loading services" />
     <EmptyState v-else-if="error && !data" title="Services could not load" description="The notification has the details."><BaseButton @click="load()">Try again</BaseButton></EmptyState>

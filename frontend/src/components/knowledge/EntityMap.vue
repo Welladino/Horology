@@ -9,11 +9,13 @@ import LoadingState from '../ui/LoadingState.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import DocCard from '../ui/DocCard.vue'
 import SheetPanel from '../layout/SheetPanel.vue'
+import PagePanel from '../layout/PagePanel.vue'
+import PanelButton from '../ui/PanelButton.vue'
 import MobileDock from '../mobile/MobileDock.vue'
 import {isMobile,searchOpen,toggleSearch} from '../../composables/useMobile'
 import PhoneGroup from '../mobile/PhoneGroup.vue'
 import PhoneRow from '../mobile/PhoneRow.vue'
-import {PhArrowClockwise,PhArrowsClockwise,PhCaretLeft,PhCircleNotch,PhCornersIn,PhFunnelSimple,PhMagnifyingGlass,PhQuestion,PhX} from '@phosphor-icons/vue'
+import {PhArrowClockwise,PhArrowsClockwise,PhCircleNotch,PhCornersIn,PhFunnelSimple,PhMagnifyingGlass,PhQuestion,PhX} from '@phosphor-icons/vue'
 
 // The named things the document graph found in your documents and how they relate: a matrix of
 // entity type against entity type (each cell split by relation) and, below it, a graph of every entity
@@ -241,16 +243,14 @@ const filtersOn=computed(()=>(domain.value?1:0)+(kind.value?1:0))
     <Teleport v-if="!isMobile" defer to="#kn-bar-slot">
       <BaseButton variant="primary" class="button--ink" :disabled="!task.computer.value?.graph || task.busy.value || task.asking.value" :title="mapLine" @click="task.request('map')">
         <PhCircleNotch v-if="mapBusy" class="em-spin" :size="15" aria-hidden="true"/><PhArrowsClockwise v-else :size="15" aria-hidden="true"/> {{mapBusy ? 'Loading…' : 'Load relationships'}}</BaseButton>
+      <PanelButton v-if="data" filters :count="filtersOn" :open="filterOpen" @click="filterOpen=true"/>
     </Teleport>
 
-    <div class="workspace-list-layout" :class="{'filters-collapsed':!filterOpen}">
-    <button v-if="!filterOpen" class="filter-reopen" type="button" aria-label="Show filters" @click="filterOpen=true"><PhFunnelSimple :size="16" aria-hidden="true"/><span>Filters{{filtersOn ? ' ('+filtersOn+')' : ''}}</span></button>
-    <SheetPanel class="filter-panel" :class="{'is-closed':!filterOpen}" :inert="!filterOpen" :aria-hidden="!filterOpen" :open="filterOpen" label="filters" title="Filters" clear @clear="clearFilters" @close="filterOpen=false">
-      <div class="filter-panel-head"><h3>Filters</h3><div class="filter-panel-actions"><button type="button" @click="clearFilters">Clear</button><button type="button" aria-label="Collapse filters" title="Collapse filters" @click="filterOpen=false"><PhCaretLeft :size="16" aria-hidden="true"/></button></div></div>
+    <PagePanel v-if="data" v-model:open="filterOpen" title="Entities" subtitle="Choose which entities the map shows. Changes apply right away." filters :count="filtersOn" @clear="clearFilters">
       <fieldset v-if="domains.length" class="filter-set"><legend>Domain</legend><label v-for="d in domains" :key="d"><input type="checkbox" :checked="domain===d" @change="toggle(domain,d)"/><span class="em-f-name">{{d}}</span><span class="em-f-count">{{domainCount(d)}}</span></label></fieldset>
       <fieldset v-if="nodes.length" class="filter-set"><legend>Entity type</legend><template v-for="t in types" :key="t"><label v-if="kindCount(t)"><input type="checkbox" :checked="kind===t" @change="toggle(kind,t)"/><i class="em-f-dot" :style="{background:typeColour(t)}"></i><span class="em-f-name">{{t}}</span><span class="em-f-count">{{kindCount(t)}}</span></label></template></fieldset>
-      <button type="button" class="em-f-help" @click="isMobile && (filterOpen=false);explain()"><PhQuestion :size="15" aria-hidden="true"/>How this map is made</button>
-    </SheetPanel>
+      <button type="button" class="em-f-help" @click="filterOpen=false;explain()"><PhQuestion :size="15" aria-hidden="true"/>How this map is made</button>
+    </PagePanel>
     <div class="workspace-list-content em-main">
       <LoadingState v-if="loading" label="Loading entities…"/>
       <EmptyState v-else-if="data && !data.nodes.length" title="No entities yet" description="Entities appear after the document graph sync reads your included documents. Include documents on the Documents page and sync them first."/>
@@ -321,7 +321,6 @@ const filtersOn=computed(()=>(domain.value?1:0)+(kind.value?1:0))
         </template>
         </template>
       </template>
-    </div>
     </div>
     <SheetPanel v-if="isMobile && phoneEntity" :label="phoneEntity.name" open @close="picked=null">
       <dl class="panel-facts"><dt>Type</dt><dd>{{phoneEntity.bucket}}</dd><dt>Named in</dt><dd>{{phoneEntity.documents}} {{phoneEntity.documents===1 ? 'document' : 'documents'}}</dd><template v-if="phoneEntity.aliases"><dt>Also called</dt><dd>{{phoneEntity.aliases}}</dd></template></dl>

@@ -6,7 +6,8 @@ import BaseButton from '../components/ui/BaseButton.vue'
 import TextInput from '../components/ui/TextInput.vue'
 import SecondaryBar from '../components/layout/SecondaryBar.vue'
 import IconAction from '../components/ui/IconAction.vue'
-import NumbersButton from '../components/ui/NumbersButton.vue'
+import PanelButton from '../components/ui/PanelButton.vue'
+import PagePanel from '../components/layout/PagePanel.vue'
 import LoadingState from '../components/ui/LoadingState.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import {errorText,toast} from '../composables/useToasts'
@@ -23,7 +24,7 @@ import {PhArrowClockwise,PhArrowLeft,PhArrowSquareOut,PhCopy,PhDesktop,PhLinkBre
 const data=ref(null),busy=ref(true),saving=ref(''),error=ref('')
 const FOLDER_KEY='horology.localFolder'
 const folder=ref(globalThis.localStorage?.getItem(FOLDER_KEY)||'~/Horology'),computerName=ref('My Mac'),pairing=ref(null)
-const drafts=ref({})
+const drafts=ref({}),infoOpen=ref(false)
 let timer=0
 
 async function load(quiet=false){
@@ -177,7 +178,8 @@ const numbers=computed(()=>{const s=summary.value;return [['Computers',s.devices
 </script>
 
 <template>
-  <SecondaryBar title="Computers" subtitle="Connect a computer to run Claude Code or Codex, and choose where each is installed. Hermes is optional."><NumbersButton v-if="data" :numbers="numbers"/><IconAction label="Refresh" :disabled="busy" @click="load()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
+  <SecondaryBar title="Computers" subtitle="Connect a computer to run Claude Code or Codex, and choose where each is installed. Hermes is optional."><PanelButton v-if="data" :open="infoOpen" @click="infoOpen=true"/><IconAction label="Refresh" :disabled="busy" @click="load()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
+  <PagePanel v-if="data && !isMobile" v-model:open="infoOpen" title="Computers" subtitle="Which computers are connected, and what is ready to run on them." :numbers="numbers"/>
   <div class="page-content agents-page">
     <LoadingState v-if="busy" label="Loading agents…"/>
     <EmptyState v-else-if="error && !data" title="Computers could not load" description="The notification has the details."><BaseButton @click="load()">Try again</BaseButton></EmptyState>

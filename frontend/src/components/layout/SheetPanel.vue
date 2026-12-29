@@ -1,15 +1,16 @@
 <script setup>
 // A side panel that becomes a bottom sheet on phones. On wider screens it is a plain <aside>, laid out
-// by its own class (filter-panel, detail-panel, rail). `open`, `title` and `clear` matter on phones only:
-// the sheet has its own heading, with Clear when `clear` is set, and hides the panel's.
+// by its own class (detail-panel, rail). `open`, `title` and `clear` matter on phones only:
+// the sheet has its own heading, with Clear when `clear` is set, and hides the panel's. `modal` makes it a window over
+// the page on wider screens too (PagePanel.vue), with an optional `foot` slot.
 import {nextTick,onBeforeUnmount,ref,computed,watch} from 'vue'
 import {PhX} from '@phosphor-icons/vue'
 import {activeSheet,isMobile} from '../../composables/useMobile'
 
-const props=defineProps({open:Boolean,label:{type:String,required:true},title:{type:String,default:''},clear:Boolean,tag:{type:String,default:'aside'}})
+const props=defineProps({open:Boolean,label:{type:String,required:true},title:{type:String,default:''},clear:Boolean,modal:Boolean,tag:{type:String,default:'aside'}})
 const emit=defineEmits(['close','clear'])
 const el=ref(null)
-const shown=computed(()=>isMobile.value&&props.open)
+const shown=computed(()=>(isMobile.value||props.modal)&&props.open)
 const sheet={close:()=>emit('close')}
 let returnTo=null
 
@@ -43,11 +44,12 @@ watch(isMobile,value=>{if(value&&props.open)emit('close')},{flush:'sync'})
 onBeforeUnmount(()=>{if(shown.value)release()})
 </script>
 <template>
-  <component :is="tag" ref="el" :class="{'is-sheet':isMobile,'is-open':shown}" :role="isMobile ? 'dialog' : undefined" :aria-modal="shown || undefined"
-    :aria-label="label" :inert="isMobile && !open" :tabindex="isMobile ? -1 : undefined">
-    <template v-if="isMobile">
+  <component :is="tag" ref="el" :class="{'is-sheet':isMobile,'is-open':shown}" :role="isMobile || modal ? 'dialog' : undefined" :aria-modal="shown || undefined"
+    :aria-label="label" :inert="(isMobile || modal) && !open" :tabindex="isMobile || modal ? -1 : undefined">
+    <template v-if="isMobile || modal">
       <header class="sheet-head"><h2>{{title || label}}</h2><button v-if="clear" type="button" class="sheet-clear" @click="emit('clear')">Clear</button><button type="button" class="sheet-close" :aria-label="'Close '+label" @click="emit('close')"><PhX :size="20" aria-hidden="true"/></button></header>
       <div class="sheet-body"><slot /></div>
+      <footer v-if="$slots.foot" class="sheet-foot"><slot name="foot" /></footer>
     </template>
     <slot v-else />
   </component>

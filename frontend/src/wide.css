@@ -19,21 +19,20 @@
   .app-shell .em-main{padding:16px 16px 40px}
   .app-shell .workspace-list-page>:is(.hint,.empty-state),.app-shell .workspace-list-content>.empty-state{padding:16px;margin:0}
 
-  /* Filters: a slim strip at the left edge, or the panel in its place. Neither covers the list. */
-  .app-shell .workspace-list-layout{grid-template-columns:238px minmax(0,1fr);gap:0}
-  .app-shell .workspace-list-layout.filters-collapsed{grid-template-columns:36px minmax(0,1fr)}
-  /* The strip runs the whole height of the list, and its button or panel stays in view inside it. */
-  .app-shell .workspace-list-layout{min-height:calc(100dvh - 118px)}
-  .app-shell .workspace-list-layout::before{content:'';grid-area:1/1;align-self:stretch;border-right:1px solid #3a3a42;background:#1a1a1e}
   .app-shell .workspace-list-content{padding-bottom:40px}.app-shell .pages-page.pages-page{padding-bottom:40px}
-  .app-shell .workspace-list-layout>*{grid-row:1}.app-shell .workspace-list-layout>.workspace-list-content{grid-column:2}
-  .app-shell .workspace-list-layout>.filter-panel{grid-column:1}
-  .app-shell .workspace-list-layout>.filter-reopen{position:sticky;top:59px;grid-column:1;width:36px;height:calc(100dvh - 118px);min-height:0;justify-content:flex-start;padding:14px 0;transform:none;border:0;border-right:1px solid #3a3a42;border-radius:0;background:#1a1a1e;color:#ededf1;box-shadow:none}
-  .app-shell .workspace-list-layout>.filter-reopen:is(:hover,:focus-visible){background:#2b2b31}
-  .app-shell .goals-page .workspace-list-layout>.filter-reopen{top:0}
-  .app-shell .workspace-list-page .workspace-list-layout .filter-panel{top:59px;height:calc(100dvh - 118px);max-height:none;border:0;border-right:1px solid #3a3a42;border-radius:0}
-  .app-shell .workspace-list-page .workspace-list-layout .filter-panel.is-closed{height:0;padding:0;border:0;overflow:hidden}
-  .app-shell .goals-page .workspace-list-layout .filter-panel{top:0}
+
+  /* The page's pop-up (PagePanel.vue): filters, numbers and an explanation in the middle of the window. */
+  .sheet-backdrop{position:fixed;inset:0;z-index:39;width:100%;border:0;background:#000000b3}
+  .sheet-backdrop-enter-active,.sheet-backdrop-leave-active{transition:opacity .15s ease}.sheet-backdrop-enter-from,.sheet-backdrop-leave-to{opacity:0}
+  .page-panel{display:none}
+  .page-panel.is-open{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;width:min(800px,calc(100vw - 48px));height:fit-content;max-height:calc(100dvh - 48px);margin:auto;overflow:hidden;border:1px solid #3a3a42;border-radius:16px;background:#1d1d21;color:#ededf1;box-shadow:0 24px 70px #000b}
+  .page-panel:focus{outline:0}
+  .page-panel .sheet-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:20px 24px;border-bottom:1px solid #3a3a42}.page-panel .sheet-head h2{margin:0;color:#f5f5f5;font-size:22px;line-height:1.25}
+  .page-panel .sheet-close{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:#f5f5f5;color:#17171b}.page-panel .sheet-close:hover{background:#d4d4d8}
+  .page-panel .sheet-body{flex:0 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:20px 24px 24px}
+  .page-panel .sheet-foot{flex:none;display:flex;justify-content:flex-end;gap:8px;padding:14px 24px;border-top:1px solid #3a3a42}
+  .page-panel .pp-filters{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:22px 28px;align-items:start}.page-panel .pp-filters>:is(.gl-search,.em-f-help){grid-column:1/-1;justify-self:start}
+  .page-panel .filter-set{gap:4px;margin:0;padding:0;border:0}.page-panel .filter-set legend{padding:0 0 6px;font-size:13.5px}.page-panel .filter-set label{min-height:28px;font-size:13.5px}
 
   /* ---------- lined tables ---------- */
   .wt-wrap{padding-top:6px;overflow-x:auto}

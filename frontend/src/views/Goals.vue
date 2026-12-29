@@ -6,7 +6,8 @@ import {statusTone} from '../features/statusTone'
 import {toast,errorText} from '../composables/useToasts'
 import SecondaryBar from '../components/layout/SecondaryBar.vue'
 import IconAction from '../components/ui/IconAction.vue'
-import NumbersButton from '../components/ui/NumbersButton.vue'
+import PanelButton from '../components/ui/PanelButton.vue'
+import PagePanel from '../components/layout/PagePanel.vue'
 import BaseButton from '../components/ui/BaseButton.vue'
 import ListTable from '../components/ui/ListTable.vue'
 import LoadingState from '../components/ui/LoadingState.vue'
@@ -22,7 +23,7 @@ import MobileDock from '../components/mobile/MobileDock.vue'
 import PhoneGroup from '../components/mobile/PhoneGroup.vue'
 import PhoneRow from '../components/mobile/PhoneRow.vue'
 import {isMobile} from '../composables/useMobile'
-import {PhArrowClockwise,PhArrowUpRight,PhCaretLeft,PhCheck,PhCopy,PhFunnelSimple,PhGraph,PhPencilSimple,PhX} from '@phosphor-icons/vue'
+import {PhArrowClockwise,PhArrowUpRight,PhCheck,PhCopy,PhFunnelSimple,PhGraph,PhPencilSimple,PhX} from '@phosphor-icons/vue'
 
 // Goals stay in the user's own tool; a goal is Done when every item is finished or its tool says so. This view draws three
 // entries of the workspace menu: Goals (each goal's work, by Goal link), Proposals (what agents suggest) and
@@ -169,7 +170,7 @@ const approveLabel=p=>p.kind==='Risk'?'Got it':p.kind==='Missing link'?'Link it'
 const pausePrompt=a=>'Use the horology-watcher-setup skill to pause the scheduled agent "'+a.name+'"'+(a.id?' (Watchers row '+a.id+')':'')+' and set its row to Paused.'
 const title=computed(()=>sub.value==='goals'?'Goals':sub.value==='proposals'?'Proposals':sub.value==='activity'?'Activity':sub.value==='trace'?(trace.value?.goal.name||'Goal trace'):'Goals')
 const subtitle=computed(()=>sub.value==='goals'?'Every goal linked from the Pipeline, with its progress and proposals.':sub.value==='proposals'?'What agents suggest. Approve to add it to the Pipeline Inbox.':sub.value==='activity'?'Your scheduled agents, what they reported and what they suggested.':sub.value==='trace'?(trace.value?[trace.value.goal.tool,trace.value.goal.due?'due '+trace.value.goal.due:'',trace.value.goal.done+' of '+trace.value.goal.total+' items done'].filter(Boolean).join(' · '):''):'Where your work is heading, what agents suggest, and what they\'ve been doing.')
-const filtersOn=computed(()=>{const [picked,quick,first]=sub.value==='goals'?[goalFilters.value,goalQuick.value,'Not done']:[proposalFilters.value,proposalQuick.value,'Waiting for you'];return Object.values(picked).filter(Boolean).length+(quick===first?0:1)+(search.value.trim()?1:0)})
+const filtersOn=computed(()=>{if(!['goals','proposals'].includes(sub.value))return 0;const [picked,quick,first]=sub.value==='goals'?[goalFilters.value,goalQuick.value,'Not done']:[proposalFilters.value,proposalQuick.value,'Waiting for you'];return Object.values(picked).filter(Boolean).length+(quick===first?0:1)+(search.value.trim()?1:0)})
 const dock=computed(()=>[
   ['goals','proposals'].includes(sub.value)&&{label:'Filters',icon:PhFunnelSimple,count:filtersOn.value,run:()=>{filterOpen.value=true}},
   {label:'Refresh',icon:PhArrowClockwise,disabled:busy.value||refreshing.value,run:refresh}])
@@ -202,7 +203,7 @@ const numbers=computed(()=>{
 </script>
 
 <template>
-  <SecondaryBar :title="title" :phone="sub==='trace' ? 'Trace' : ''" :heading="sub==='trace'" :subtitle="subtitle" :back="sub==='trace' ? 'Back to '+(cameFrom || 'Goals') : ''" @back="cameFrom ? emit('return') : emit('page','')"><NumbersButton v-if="numbers" :key="sub" :numbers="numbers"/><IconAction label="Refresh" :disabled="busy || refreshing" @click="refresh()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
+  <SecondaryBar :title="title" :phone="sub==='trace' ? 'Trace' : ''" :heading="sub==='trace'" :subtitle="subtitle" :back="sub==='trace' ? 'Back to '+(cameFrom || 'Goals') : ''" @back="cameFrom ? emit('return') : emit('page','')"><PanelButton v-if="numbers" :filters="sub!=='activity'" :count="filtersOn" :open="filterOpen" @click="filterOpen=true"/><IconAction label="Refresh" :disabled="busy || refreshing" @click="refresh()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
   <div class="page-content goals-page">
     <LoadingState v-if="busy" label="Loading goals…"/>
     <EmptyState v-else-if="error && !data" title="Goals could not load" description="The notification has the details."><BaseButton @click="load(true)">Try again</BaseButton></EmptyState>
@@ -226,10 +227,8 @@ const numbers=computed(()=>{
         <div class="detail-split-main" :class="{'workspace-list-page':sub!=='activity','is-lists':sub==='activity'}">
           <p v-if="refreshing" class="hint" role="status">Updating goals…</p>
           <p v-if="sub==='proposals' && !data.hasProposalsTab" class="goals-note">The Pipeline workbook has no Proposals tab yet. Add one with the columns in the setup guide.</p>
-          <div v-if="sub!=='activity'" class="workspace-list-layout" :class="{'filters-collapsed':!filterOpen}">
-            <button v-if="!filterOpen" class="filter-reopen" type="button" aria-label="Show filters" @click="filterOpen=true"><PhFunnelSimple :size="16" aria-hidden="true"/><span>Filters{{filtersOn ? ' ('+filtersOn+')' : ''}}</span></button>
-            <SheetPanel class="filter-panel" :class="{'is-closed':!filterOpen}" :inert="!filterOpen" :aria-hidden="!filterOpen" :open="filterOpen" label="filters" title="Filters" clear @clear="clearFilters" @close="filterOpen=false">
-              <div class="filter-panel-head"><h3>Filters</h3><div class="filter-panel-actions"><button type="button" @click="clearFilters">Clear</button><button type="button" aria-label="Collapse filters" title="Collapse filters" @click="filterOpen=false"><PhCaretLeft :size="16" aria-hidden="true"/></button></div></div>
+          <template v-if="sub!=='activity'">
+            <PagePanel v-model:open="filterOpen" :title="title" :subtitle="sub==='goals' ? 'Choose which goals the list shows. Changes apply right away.' : 'Choose which proposals the list shows. Changes apply right away.'" filters :count="filtersOn" :numbers="numbers" :done="'Show '+(sub==='goals' ? shownGoals.length+(shownGoals.length===1 ? ' goal' : ' goals') : shownProposals.length+(shownProposals.length===1 ? ' proposal' : ' proposals'))" @clear="clearFilters">
               <input v-model="search" class="gl-search" type="search" :placeholder="sub==='goals'?'Search goals and their items':'Search proposals'" aria-label="Search"/>
               <template v-if="sub==='goals'">
                 <fieldset class="filter-set"><legend>Quick filters</legend><label v-for="q in GOAL_QUICK" :key="q"><input type="radio" name="goals-quick" :checked="goalQuick===q" @change="goalQuick=q"/>{{q}}<span class="gl-count">{{quickCount(goals,goalQuickMatch,q)}}</span></label></fieldset>
@@ -239,7 +238,7 @@ const numbers=computed(()=>{
                 <fieldset class="filter-set"><legend>Quick filters</legend><label v-for="q in PROPOSAL_QUICK" :key="q"><input type="radio" name="proposals-quick" :checked="proposalQuick===q" @change="proposalQuick=q"/>{{q}}<span class="gl-count">{{quickCount(proposals,proposalQuickMatch,q)}}</span></label></fieldset>
                 <template v-for="[label] in PROPOSAL_GROUPS" :key="label"><fieldset v-if="proposalOptions(label).length" class="filter-set"><legend>{{label}}</legend><label v-for="[value,count] in proposalOptions(label)" :key="value"><input type="checkbox" :checked="proposalFilters[label]===value" @change="toggleProposal(label,value)"/>{{value}}<span class="gl-count">{{count}}</span></label></fieldset></template>
               </template>
-            </SheetPanel>
+            </PagePanel>
             <div class="workspace-list-content">
               <template v-if="sub==='goals'">
                 <template v-if="isMobile"><PhoneRow v-for="g in shownGoals" :key="g.key" :title="g.name" :detail="(g.due ? 'Due '+g.due+', ' : '')+progressText(g)" :badge="g.state==='done' ? 'Done' : 'Not done'" :tone="g.state==='done' ? 'positive' : 'muted'" @click="selectedGoal=g.key"/><PhoneRow v-if="goalQuick!=='Done'" title="No goal" :detail="data.noGoal.count+(data.noGoal.count===1 ? ' item' : ' items')+', '+data.noGoal.waiting+(data.noGoal.waiting===1 ? ' proposal' : ' proposals')+' waiting'" :still="!data.noGoal.waiting" @click="data.noGoal.waiting && proposalsFor(null)"/></template>
@@ -270,10 +269,11 @@ const numbers=computed(()=>{
                 <EmptyState v-if="!shownProposals.length" :title="proposals.length?'No matching proposals':'No proposals yet'" :description="proposals.length?'Try another filter.':'The strategist and watchers add proposals when they find work worth suggesting.'"/>
               </template>
             </div>
-          </div>
+          </template>
 
           <!-- Activity: scheduled agents and their reports, from the sheets. -->
           <template v-else>
+            <PagePanel v-if="!isMobile && numbers" v-model:open="filterOpen" :title="title" :subtitle="subtitle" :numbers="numbers"/>
             <LoadingState v-if="activityBusy && !activity" label="Reading the Agent Register…"/>
             <EmptyState v-else-if="activityError && !activity" title="Activity could not load" :description="activityError"><BaseButton @click="loadActivity(true)">Try again</BaseButton></EmptyState>
             <template v-else-if="activity">
@@ -372,8 +372,6 @@ const numbers=computed(()=>{
 
 <style scoped>
 .goals-page .detail-split.no-panel{grid-template-columns:minmax(0,1fr)}
-.goals-page .workspace-list-layout .filter-panel{top:0}
-.goals-page .workspace-list-layout .filter-panel.is-closed{height:0;max-height:0;padding:0;border:0;overflow:hidden}
 .goals-note{padding:12px;margin:0 0 14px;background:#2b2638;color:#d8ccff;border-radius:7px;font-size:12.5px}
 .ov-group{border-bottom:1px solid #3a3a42}
 .ov-head{display:flex;justify-content:space-between;align-items:center;margin:0;padding:12px 8px;border-bottom:1px solid #3a3a42;font-size:14px;font-weight:700;color:#f0f0f3}
@@ -391,7 +389,7 @@ const numbers=computed(()=>{
 .pr-kind.is-risk{border-color:#6b5520;color:#fbd56b;background:#2a2414}.pr-kind.is-link{border-color:#2f5a44;color:#86efac;background:#16241c}.pr-kind.is-watch{border-color:#3d4a66;color:#a5c3ff;background:#18202e}
 .pr-goal{display:inline-flex;align-items:center;gap:4px;color:#d8ccff;font-size:12px}
 .pr-source{color:#a4a4af;font-size:11.5px}
-.gl-search{width:100%;height:32px;margin-top:12px;padding:0 10px;border:1px solid #41414a;border-radius:8px;background:#141417;color:#ececf0;font:inherit;font-size:12.5px}
+.gl-search{width:100%;height:36px;padding:0 10px;border:1px solid #41414a;border-radius:8px;background:#141417;color:#ececf0;font:inherit;font-size:12.5px}
 .gl-count{margin-left:auto;color:#8e8e98;font-size:11.5px}
 .mini{display:flex;height:6px;border-radius:999px;overflow:hidden;background:#26262b;width:120px}.mini i{display:block}
 .xlink{padding:0;border:0;background:none;color:#d8ccff;text-decoration:underline;text-decoration-color:#5b4f86;text-underline-offset:3px;font:inherit;font-size:12px;cursor:pointer}

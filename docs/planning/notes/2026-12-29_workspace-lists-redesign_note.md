@@ -5,8 +5,7 @@
 - **Changing work from the list.** Status, Agent and Agent status are chips that open a menu (`StatusMenu.vue`). The choices are in `features/moves.js`, and the script checks each one again before saving. While a local run is open, an item keeps its agent and run location.
 - **Links.** Goals, items, decisions, documents and pages link to each other (`features/links.js`). An opened item shows them as Connected work.
 - **Menu.** Proposals and Activity are menu entries beside Goals, as Entities and Documents already were. The landing cards on Goals and Records are gone, and `#goals` opens the list of goals. Phones move between these pages with the menu too, so their docks hold only filters and actions.
-- **Filter strip.** It runs the whole height of the list, with a small gap under the last row.
-- **Numbers.** The number cards moved from the top of each page into a pop-up behind the information button.
+- **Filters and numbers.** The filter strip at the left edge and the number cards at the top are gone. One button on the secondary bar opens a pop-up with whichever the page has (`PagePanel.vue`, `PanelButton.vue`). On phones the same content is a bottom sheet, opened from Filters in the dock.
 - **Runner.** The computer runner no longer requires a Google login.
 - **Release.** The script is release 3. The site works with release 2, except for Status changes and setting Plan or Ready back to No action.
 - **Not changed.** The entity map and the goal trace keep their design. MCP stays as cards, because each service has its own setup steps.
