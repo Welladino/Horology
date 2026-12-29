@@ -13,31 +13,30 @@ import KnowledgeLaneGraph from '../components/knowledge/KnowledgeLaneGraph.vue'
 import KnowledgeSync from '../components/knowledge/KnowledgeSync.vue'
 import EntityMap from '../components/knowledge/EntityMap.vue'
 import {getCachedView,setCachedView} from '../features/viewCache'
-import {loadEntityMap} from '../features/entityMap'
 import {loadKnowledge} from '../features/knowledge'
-import {pending as graphPending,problem as graphProblem,statusOf} from '../features/graphSync'
-import {SPARE,TYPE_COLOURS} from '../features/entityTypes'
+import {pending as graphPending,statusOf} from '../features/graphSync'
 import {links,needLinks} from '../composables/useLinks'
 import {errorText,toast} from '../composables/useToasts'
 import MobileDock from '../components/mobile/MobileDock.vue'
 import {isMobile,searchOpen,toggleSearch} from '../composables/useMobile'
 import PhoneGroup from '../components/mobile/PhoneGroup.vue'
 import PhoneRow from '../components/mobile/PhoneRow.vue'
-import {PhCheck,PhFiles,PhMagnifyingGlass,PhMinus,PhGraph,PhTreeStructure,PhArrowClockwise,PhArrowRight,PhArrowUpRight,PhX} from '@phosphor-icons/vue'
+import {PhCheck,PhFiles,PhMagnifyingGlass,PhMinus,PhGraph,PhTreeStructure,PhArrowClockwise,PhArrowUpRight,PhX} from '@phosphor-icons/vue'
 
 const props=defineProps({searchQuery:{type:String,default:''},focusId:{type:String,default:''},page:{type:String,default:''},cameFrom:{type:String,default:''}})
 const emit=defineEmits(['open-item','open-decision','navigate','page','return'])
 // Records: Pipeline items, decisions and documents and how they link. Entities: the map of what the
 // document graph found in documents. Documents: which documents go into the graph.
 const VIEWS=[['records','Records','Trace work, decisions, and the documents that support them.',PhTreeStructure],['entities','Entities','The companies, products, tools and audiences your documents mention, and how they relate.',PhGraph],['documents','Documents','Every document in the Document Index. Choose which go into the document graph, and sync them.',PhFiles]]
-// Knowledge always opens on Records; Entities and Documents are pages under it with a back button.
+// Records, Entities and Documents each have their own entry in the workspace menu.
 const view=computed(()=>VIEWS.some(v=>v[0]===props.page)?props.page:'records')
 const viewInfo=computed(()=>VIEWS.find(v=>v[0]===view.value)||VIEWS[0])
 const sub=ref(null)
 const cached=getCachedView('knowledge')
 const data=ref(cached||{nodes:[],edges:[],warnings:[]}),loading=ref(!cached),refreshing=ref(false),error=ref('')
 const selectedId=ref(''),closeButton=ref(null),drawer=ref(null),collapsed=ref({})
-const isCollapsed=group=>collapsed.value[group]!==false
+// Groups start open on computers and closed on phones.
+const isCollapsed=group=>collapsed.value[group]??isMobile.value
 const toggleGroup=group=>{collapsed.value[group]=!isCollapsed(group)}
 const titles={item:'Pipeline',decision:'Decisions',document:'Documents'}
 const olderOnly=ref(false)
@@ -74,35 +73,11 @@ function openRecord(id){
 }
 let pendingOpen=''
 watch(()=>props.focusId,id=>{if(id)openRecord(id)},{immediate:true})
-// The drawer's Document graph section reads the Document Index's sync columns once, when a document opens.
+// The drawer's Document graph section reads the Document Index's sync columns each time a document opens.
 const graph=ref(null),graphBusy=ref(false)
 const graphRow=computed(()=>selected.value?.type==='document'?(graph.value?.rows||[]).find(r=>'document:'+r.id===selected.value.id)||null:null)
 async function loadGraph(){try{graph.value=await call('getGraphSync')}catch(e){toast.error(errorText(e))}}
-// The Entities and Documents cards above the Records list, each with a short live preview. Both read
-// what those pages read (the entity map tabs and the Document Index's sync columns); a failure just
-// leaves the card without numbers.
-const entityMap=ref(null)
-async function loadSummaries(){
-  const [map,sync]=await Promise.allSettled([loadEntityMap(call),call('getGraphSync')])
-  if(map.status==='fulfilled')entityMap.value=map.value
-  if(sync.status==='fulfilled')graph.value=sync.value
-}
-watch(view,v=>{if(v==='records')loadSummaries()})
-const entityCard=computed(()=>{
-  const m=entityMap.value;if(!m)return null
-  const counts={};(m.nodes||[]).forEach(n=>{counts[n.bucket]=(counts[n.bucket]||0)+1})
-  const types=Object.entries(counts).sort((a,b)=>b[1]-a[1]).map(([t],i)=>TYPE_COLOURS[t]||SPARE[i%SPARE.length]).slice(0,8)
-  const n=(m.nodes||[]).length,links=(m.links||[]).length
-  const line=!n?'No entities yet. Sync documents first.':n+(n===1?' entity':' entities')+' · '+(m.hasLinks?links+(links===1?' relationship':' relationships'):'relationships not loaded')
-  return {types,line}
-})
-const docCard=computed(()=>{
-  const rows=graph.value?.rows;if(!rows)return null
-  const all=rows.length||1,synced=rows.filter(r=>r.included&&r.status==='synced').length,problems=rows.filter(graphProblem).length
-  const waiting=rows.filter(r=>r.included&&r.status!=='synced'&&!graphProblem(r)).length
-  return {total:rows.length,synced,waiting,problems,parts:[[synced,'#6fcf8a'],[waiting,'#a99cf0'],[problems,'#f08080']].map(([v,c])=>({w:v/all*100,c}))}
-})
-watch(()=>selected.value?.type,t=>{if(t==='document'&&!graph.value)loadGraph()})
+watch(selectedId,()=>{if(selected.value?.type==='document')loadGraph()})
 async function setGraphInclusion(include){
   const row=graphRow.value;if(!row)return
   graphBusy.value=true
@@ -117,32 +92,20 @@ function onKeydown(event){if(!selectedId.value)return;if(event.key==='Escape'){e
 async function load(fresh=false){const existing=getCachedView('knowledge');loading.value=!existing;refreshing.value=!!existing;error.value='';try{const result=await loadKnowledge(call,fresh);data.value=result;setCachedView('knowledge',result);if(pendingOpen){const id=pendingOpen;pendingOpen='';openRecord(id)}if(selectedId.value&&!result.nodes.some(node=>node.id===selectedId.value))selectedId.value=''}catch(e){error.value=e?.message||String(e)||'Could not load workspace relationships.';toast.error(error.value,{action:{label:'Try again',run:()=>load(true)}})}finally{loading.value=false;refreshing.value=false}}
 // Phones: Entities and Documents have their own dock, with their filters.
 const dock=computed(()=>[
-  {label:'Entities',icon:PhGraph,run:()=>emit('page','entities')},
-  {label:'Documents',icon:PhFiles,run:()=>emit('page','documents')},
   {label:'Search',icon:PhMagnifyingGlass,pressed:searchOpen.value,run:toggleSearch},
-  {label:'Refresh',icon:PhArrowClockwise,disabled:loading.value||refreshing.value,run:()=>{load(true);loadSummaries()}}])
-onMounted(()=>{document.addEventListener('keydown',onKeydown);load(false);loadSummaries();needLinks()})
+  {label:'Refresh',icon:PhArrowClockwise,disabled:loading.value||refreshing.value,run:()=>load(true)}])
+onMounted(()=>{document.addEventListener('keydown',onKeydown);load(false);needLinks()})
 onUnmounted(()=>document.removeEventListener('keydown',onKeydown))
 watch(()=>selected.value?.id,()=>{titleTip.value=null;nextTick(()=>{titleClipped.value=isClipped(document.querySelector('.knowledge-drawer-title'))})})
 </script>
 
 <template>
-<div><SecondaryBar :title="view==='records'?'Knowledge':viewInfo[1]" :subtitle="viewInfo[2]" :back="view!=='records' ? 'Back to Records' : cameFrom ? 'Back to '+cameFrom : ''" @back="view==='records' ? emit('return') : emit('page','')"><span v-if="!loading && view==='records'" class="secondary-section-label">{{matches.length}} {{matches.length===1?'record':'records'}}</span><span id="kn-bar-slot" class="kn-bar-slot"></span><IconAction label="Refresh" :disabled="loading || refreshing" @click="view==='records' ? (load(true),loadSummaries()) : sub?.load()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
+<div><SecondaryBar :title="viewInfo[1]" :subtitle="viewInfo[2]" :back="view==='records' && cameFrom ? 'Back to '+cameFrom : ''" @back="emit('return')"><span v-if="!loading && view==='records'" class="secondary-section-label">{{matches.length}} {{matches.length===1?'record':'records'}}</span><span id="kn-bar-slot" class="kn-bar-slot"></span><IconAction label="Refresh" :disabled="loading || refreshing" @click="view==='records' ? load(true) : sub?.load()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
   <section class="knowledge-page page-content" :class="{'workspace-list-page':view!=='records'}">
     <Transition name="kn-swap" mode="out-in">
     <EntityMap v-if="view==='entities'" ref="sub" key="entities" :search-query="searchQuery" @navigate="emit('navigate',$event)"/>
     <KnowledgeSync v-else-if="view==='documents'" ref="sub" key="documents" :search-query="searchQuery" @navigate="emit('navigate',$event)" @open-record="openRecord"/>
     <div v-else key="records">
-    <nav class="kn-entry" aria-label="More in Knowledge">
-      <button type="button" class="kn-tile" @click="emit('page','entities')">
-        <span class="kn-tile-main"><b>Entities</b><span class="kn-tile-why">The companies, tools, markets and audiences your documents mention, and how they relate.</span>
-          <span class="kn-tile-viz"><span v-if="entityCard?.types.length" class="kn-dots" aria-hidden="true"><i v-for="(c,i) in entityCard.types" :key="i" :style="{background:c}"></i></span>{{entityCard?.line || 'Loading…'}}</span></span>
-        <PhArrowRight :size="18" class="kn-tile-go" aria-hidden="true"/></button>
-      <button type="button" class="kn-tile" :class="{'has-problems':docCard?.problems}" @click="emit('page','documents')">
-        <span class="kn-tile-main"><b>Documents</b><span class="kn-tile-why">Every document in the Document Index. Choose which go into the document graph, and sync them.</span>
-          <span class="kn-tile-viz"><template v-if="docCard"><span class="kn-prog" aria-hidden="true"><i v-for="(p,i) in docCard.parts" :key="i" :style="{width:p.w+'%',background:p.c}"></i></span>{{docCard.synced}} of {{docCard.total}} in the graph<template v-if="docCard.waiting"> · {{docCard.waiting}} waiting</template><span v-if="docCard.problems" class="kn-alert"> · {{docCard.problems}} {{docCard.problems===1?'problem':'problems'}}</span></template><template v-else>Loading…</template></span></span>
-        <PhArrowRight :size="18" class="kn-tile-go" aria-hidden="true"/></button>
-    </nav>
     <p v-if="olderCount" class="knowledge-warning kn-older" role="status"><span>{{olderCount}} {{olderCount===1?'record is':'records are'}} built on a document that now has a newer version.</span><BaseButton :aria-pressed="olderOnly" @click="olderOnly=!olderOnly">{{olderOnly?'Show all records':'Show them'}}</BaseButton></p>
     <EmptyState v-if="error && !data.nodes.length && !loading" title="Knowledge could not load" description="The notification has the details."><BaseButton @click="load(true)">Try again</BaseButton></EmptyState>
     <p v-if="refreshing" class="hint" role="status">Updating relationships…</p>
@@ -152,7 +115,7 @@ watch(()=>selected.value?.id,()=>{titleTip.value=null;nextTick(()=>{titleClipped
       <EmptyState v-if="!data.nodes.length && !error" title="No linked records yet" description="Pipeline, Decision Register, and Document Index records will appear here as they become available." />
       <template v-else>
         <template v-if="isMobile"><h2 class="ph-h">Records</h2><PhoneGroup v-for="[group,nodes] in groups" :key="group" v-slot="{item:node}" :name="group" :items="nodes" :open="!isCollapsed(group)" :force="!!searchQuery.trim() || olderOnly" @toggle="toggleGroup(group)"><PhoneRow :title="node.label" :detail="[node.type==='decision' ? 'Decision '+node.id.replace(/^[^:]+:/,'') : node.id.replace(/^[^:]+:/,node.type==='item' ? '#' : ''),node.status].filter(Boolean).join(', ')" :badge="node.olderSources?.length ? 'Older source' : ''" tone="attention" @click="open(node.id)"/></PhoneGroup></template>
-        <ListTable v-if="!isMobile && matches.length" :groups="groups" :columns="[['ID',100],['Record'],['Type',190],['Status',175],['Notes',270]]" :row-key="node=>node.id" :open="group=>!isCollapsed(group)" :selected="node=>selectedId===node.id" @toggle="toggleGroup" @pick="node=>open(node.id)" v-slot="{row:node}">
+        <ListTable v-if="!isMobile && matches.length" :groups="groups" :columns="[['ID',100],['Record'],['Type',190],['Status',175],['Notes',270]]" :row-key="node=>node.id" :open="group=>!isCollapsed(group)" :tone="()=>'muted'" :selected="node=>selectedId===node.id" @toggle="toggleGroup" @pick="node=>open(node.id)" v-slot="{row:node}">
           <td class="wt-id">{{node.type==='document' ? shortId(node.id).slice(1) : shortId(node.id)}}</td>
           <td class="wt-main"><button type="button" class="wt-title" @click.stop="open(node.id)">{{node.label}}</button></td>
           <td>{{node.type==='item' ? node.workType || 'Pipeline item' : node.type==='document' ? node.documentType || 'Document' : 'Decision'}}</td>
@@ -182,20 +145,6 @@ watch(()=>selected.value?.id,()=>{titleTip.value=null;nextTick(()=>{titleClipped
 <style scoped>
 .knowledge-page{max-width:none;padding:25px 34px 70px}.knowledge-view-tabs{display:flex;gap:8px;margin-bottom:20px}.knowledge-view-tabs button[aria-pressed=true]{background:#f5f5f5;color:#17171b;border-color:#fff}.knowledge-count{color:#b7b7bf;font-size:12px}.knowledge-record-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}.knowledge-warning{padding:12px;margin-bottom:10px;background:#423629;color:#e6cd9b;border-radius:7px}.knowledge-drawer-body h3{font-size:14px;margin:25px 0 8px}.knowledge-drawer-body p{font-size:12px}.knowledge-drawer-links{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:19px}.knowledge-drawer-links a{font-size:12px}.kn-goal-line{margin:14px 0 0;font-size:12.5px!important;color:#d0d0d8}.kn-goal-tool{color:#8e8e98;font-size:11.5px}.kn-goal-trace{padding:0;border:0;background:none;color:#d8ccff;text-decoration:underline;text-decoration-color:#5b4f86;text-underline-offset:3px;font:inherit;font-size:12px;cursor:pointer}.knowledge-edge-list{color:#bfc1c8;font-size:12px;line-height:1.6;padding-left:18px}@media(max-width:600px){.knowledge-page{padding:18px 16px 50px}}
 .knowledge-record-chips{margin-top:6px}
-.kn-entry{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:18px}
-.kn-tile{display:flex;align-items:center;gap:14px;min-width:0;padding:14px 16px;border:1px solid #34343c;border-radius:12px;background:#1a1a1e;color:#e4e4e7;text-align:left}
-.kn-tile:hover,.kn-tile:focus-visible{border-color:#8f86c9;background:#202027;outline:none}
-.kn-tile.has-problems{border-color:#6b3a3a}
-.kn-tile-main{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
-.kn-tile-main b{font-size:14px;color:#f0f0f3}
-.kn-tile-why{color:#a4a4af;font-size:12px;line-height:1.45}
-.kn-tile-viz{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:6px;color:#bbbcc5;font-size:11.5px}
-.kn-dots{display:flex;gap:3px}.kn-dots i{width:9px;height:9px;border-radius:50%}
-.kn-prog{display:flex;width:160px;height:6px;overflow:hidden;border-radius:3px;background:#2a2a30}.kn-prog i{display:block;height:100%}
-.kn-alert{color:#f0a0a0;font-weight:600}
-.kn-tile-go{flex:none;color:#a4a4af;transition:transform .15s}.kn-tile:hover .kn-tile-go{transform:translateX(3px);color:#fff}
-@media(max-width:760px){.kn-entry{grid-template-columns:1fr}}
-@media(prefers-reduced-motion:reduce){.kn-tile-go{transition:none}}
 .kn-older{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .kn-older-note{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:16px 0 0}.kn-older-note p{margin:0;flex:1;min-width:220px;line-height:1.55}
 .kn-versions{display:grid;gap:8px}.kn-versions h3{margin-bottom:0}

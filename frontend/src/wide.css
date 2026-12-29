@@ -10,18 +10,22 @@
   .app-shell .secondary-bar{padding-left:16px;padding-right:16px}.app-shell .topbar{padding-left:16px;padding-right:16px}
 
   /* ---------- full width ---------- */
-  .app-shell :is(.workspace-list-page,.goals-page.goals-sub,.pages-page.pages-page){max-width:none;padding:0}
-  .app-shell .page-content:is(.knowledge-page,.folders-page,.agents-page,.goals-page):not(.workspace-list-page,.goals-sub){max-width:none;padding:16px}
+  .app-shell :is(.workspace-list-page,.goals-page.goals-page,.pages-page.pages-page){max-width:none;padding:0}
+  .app-shell .page-content:is(.knowledge-page,.folders-page,.agents-page):not(.workspace-list-page){max-width:none;padding:16px 16px 40px}
   .app-shell .main-area.is-split>.page-content.page-content{padding:0}
   .app-shell .detail-split-main{padding:16px 16px 40px}
   .app-shell .detail-split-main.workspace-list-page{padding:0}
   .app-shell .setup{max-width:none;padding:16px 16px 60px}
-  .app-shell .em-main{padding:16px}
+  .app-shell .em-main{padding:16px 16px 40px}
   .app-shell .workspace-list-page>:is(.hint,.empty-state),.app-shell .workspace-list-content>.empty-state{padding:16px;margin:0}
 
   /* Filters: a slim strip at the left edge, or the panel in its place. Neither covers the list. */
   .app-shell .workspace-list-layout{grid-template-columns:238px minmax(0,1fr);gap:0}
   .app-shell .workspace-list-layout.filters-collapsed{grid-template-columns:36px minmax(0,1fr)}
+  /* The strip runs the whole height of the list, and its button or panel stays in view inside it. */
+  .app-shell .workspace-list-layout{min-height:calc(100dvh - 118px)}
+  .app-shell .workspace-list-layout::before{content:'';grid-area:1/1;align-self:stretch;border-right:1px solid #3a3a42;background:#1a1a1e}
+  .app-shell .workspace-list-content{padding-bottom:40px}.app-shell .pages-page.pages-page{padding-bottom:40px}
   .app-shell .workspace-list-layout>*{grid-row:1}.app-shell .workspace-list-layout>.workspace-list-content{grid-column:2}
   .app-shell .workspace-list-layout>.filter-panel{grid-column:1}
   .app-shell .workspace-list-layout>.filter-reopen{position:sticky;top:59px;grid-column:1;width:36px;height:calc(100dvh - 118px);min-height:0;justify-content:flex-start;padding:14px 0;transform:none;border:0;border-right:1px solid #3a3a42;border-radius:0;background:#1a1a1e;color:#ededf1;box-shadow:none}
@@ -56,7 +60,7 @@
   .wt-notes{display:grid;gap:2px}.wt-notes b{color:#fbd56b;font-weight:600}.wt-acts{display:flex;gap:6px}.wt-acts .button{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
   /* Lists reach the window's edges on pages that have cards or notes above them. */
   .app-shell .knowledge-page:not(.workspace-list-page) .wt-wrap{margin-inline:-16px}
-  .app-shell .detail-split-main.is-lists{padding:0 0 40px}.app-shell .is-lists>.goals-note{margin:16px 16px 0}.app-shell .is-lists>.goals-empty{padding:6px 16px}
+  .app-shell .detail-split-main.is-lists{padding:0 0 40px}.app-shell .detail-split-main>.goals-note{margin:16px 16px 0}.app-shell .is-lists>.goals-empty{padding:6px 16px}
   .app-shell .ks-main{gap:0}.app-shell .ks-bar{padding:6px 16px}.app-shell .ks-run{padding-inline:16px;border-top:1px solid #3a3a42}
   /* The agents on each computer: the same headings and chips. */
   .app-shell .agents-table thead th{padding:7px 18px;border:solid #3a3a42;border-width:1px 0 1px 1px;background:#1a1a1e;color:#aaaab4;font-size:12px;font-weight:600;letter-spacing:0;text-transform:none}.app-shell .agents-table thead th:first-child{border-left:0}

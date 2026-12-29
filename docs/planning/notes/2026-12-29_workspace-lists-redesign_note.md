@@ -4,6 +4,8 @@
 - **Lists.** On computers, every list is grouped, with an arrow, a name or status chip and a count. Column headings sit inside each group, and only they have lines between columns. `WorkTable.vue` draws Pipeline and Decisions, which can also sort. `ListTable.vue` draws the other pages. Shared styles are in `wide.css`. Phones keep their own lists.
 - **Changing work from the list.** Status, Agent and Agent status are chips that open a menu (`StatusMenu.vue`). The choices are in `features/moves.js`, and the script checks each one again before saving. While a local run is open, an item keeps its agent and run location.
 - **Links.** Goals, items, decisions, documents and pages link to each other (`features/links.js`). An opened item shows them as Connected work.
+- **Menu.** Proposals and Activity are menu entries beside Goals, as Entities and Documents already were. The landing cards on Goals and Records are gone, and `#goals` opens the list of goals. Phones move between these pages with the menu too, so their docks hold only filters and actions.
+- **Filter strip.** It runs the whole height of the list, with a small gap under the last row.
 - **Numbers.** The number cards moved from the top of each page into a pop-up behind the information button.
 - **Runner.** The computer runner no longer requires a Google login.
 - **Release.** The script is release 3. The site works with release 2, except for Status changes and setting Plan or Ready back to No action.

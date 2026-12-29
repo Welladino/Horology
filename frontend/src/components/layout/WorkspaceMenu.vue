@@ -9,10 +9,10 @@ import {isMobile} from '../../composables/useMobile'
 const props=defineProps({activeSection:{type:String,required:true},activePage:{type:String,default:''},disabled:{type:Boolean,default:false},counts:{type:Object,default:()=>({})}})
 const emit=defineEmits(['navigate'])
 // Three groups. An entry is [label, section, page under that section].
-const groups=[['Work',[['Goals','Goals'],['Pipeline','Pipeline'],['Decisions','Decisions']]],
+const groups=[['Work',[['Goals','Goals'],['Proposals','Goals','proposals'],['Activity','Goals','activity'],['Pipeline','Pipeline'],['Decisions','Decisions']]],
   ['Knowledge',[['Records','Knowledge'],['Entities','Knowledge','entities'],['Documents','Knowledge','documents'],['Pages','Pages']]],
   ['Workspace',[['Folders','Folders'],['Computers','Computers'],['MCP','MCP']]]]
-const isCurrent=(section,page='')=>props.activeSection===section&&(section!=='Knowledge'||props.activePage===page)
+const isCurrent=(section,page='')=>props.activeSection===section&&(!['Goals','Knowledge'].includes(section)||(props.activePage.startsWith('trace-')?'':props.activePage)===page)
 const open=ref(false),trigger=ref(null),panel=ref(null)
 let previousOverflow='',hoverOpened=false,hoverTimer=0
 
@@ -76,7 +76,7 @@ onUnmounted(()=>{clearTimeout(hoverTimer);document.body.style.overflow=previousO
     <button type="button" class="workspace-menu-backdrop" aria-label="Close workspace menu" @click="close()"></button>
     <div id="workspace-navigation" ref="panel" class="workspace-menu-panel" role="dialog" aria-modal="true" aria-label="Workspace menu" @pointerenter="onPanelEnter" @pointerleave="scheduleHoverClose">
       <div class="workspace-menu-head"><span>WORKSPACE</span><button type="button" class="workspace-menu-close" aria-label="Close workspace menu" @click="close()"><PhX :size="20" aria-hidden="true" /></button></div>
-      <nav class="workspace-menu-links" aria-label="Workspace navigation"><section v-for="[group,entries] in groups" :key="group" :aria-label="group"><h2>{{group}}</h2><button v-for="[label,section,page] in entries" :key="label" type="button" :disabled="disabled" :aria-current="isCurrent(section,page)?'page':undefined" @click="choose(section,page)"><span>{{label}}<span v-if="counts[section] && !page" class="workspace-menu-count" :aria-label="counts[section]+' waiting'">{{counts[section]}}</span></span><PhArrowUpRight :size="18" aria-hidden="true" /></button></section></nav>
+      <nav class="workspace-menu-links" aria-label="Workspace navigation"><section v-for="[group,entries] in groups" :key="group" :aria-label="group"><h2>{{group}}</h2><button v-for="[label,section,page] in entries" :key="label" type="button" :disabled="disabled" :aria-current="isCurrent(section,page)?'page':undefined" @click="choose(section,page)"><span>{{label}}<span v-if="counts[label]" class="workspace-menu-count" :aria-label="counts[label]+' waiting'">{{counts[label]}}</span></span><PhArrowUpRight :size="18" aria-hidden="true" /></button></section></nav>
       <div class="workspace-menu-foot"><span>{{preview && isMobile ? 'Preview mode, sample data' : 'Personal workspace'}}</span><span v-if="connected" class="workspace-menu-actions"><button type="button" @click="copyPhoneLink">Copy link for your phone</button><button type="button" @click="leave">Sign out</button></span><span v-else-if="preview" class="workspace-menu-actions"><button type="button" @click="leaveDemo">Leave demo</button></span></div>
     </div>
   </div>
@@ -100,6 +100,8 @@ onUnmounted(()=>{clearTimeout(hoverTimer);document.body.style.overflow=previousO
 .workspace-menu-actions{display:flex;flex-wrap:wrap;gap:6px}
 .workspace-menu-actions button{min-height:36px;padding:0 12px;border:1px solid #e7ddff3b;border-radius:8px;background:transparent;color:#e4dfe9;font-size:12px;font-weight:600}
 .workspace-menu-actions button:hover,.workspace-menu-actions button:focus-visible{background:#d2c2ff18;color:#fff}
+/* Twelve entries fit a laptop's window without scrolling. */
+@media(min-width:851px){.workspace-menu-panel{padding-block:16px 14px}.workspace-menu-head{margin-bottom:6px}.workspace-menu-links{gap:12px;padding-bottom:12px}.workspace-menu-links button{min-height:36px;padding-block:2px;font-size:20px}}
 @media(max-width:520px){.workspace-menu-overlay{inset:54px 0 0}.workspace-menu-panel{padding:24px 23px}}
 @media(prefers-reduced-transparency:reduce){.workspace-menu-panel{background:#26232f}.workspace-menu-backdrop{backdrop-filter:none;-webkit-backdrop-filter:none}}
 .workspace-menu-count{display:inline-block;margin-left:8px;padding:0 7px;border-radius:999px;background:#5b4f86;color:#fff;font-size:11px;font-weight:700;line-height:18px;vertical-align:2px}

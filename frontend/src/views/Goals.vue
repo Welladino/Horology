@@ -22,11 +22,11 @@ import MobileDock from '../components/mobile/MobileDock.vue'
 import PhoneGroup from '../components/mobile/PhoneGroup.vue'
 import PhoneRow from '../components/mobile/PhoneRow.vue'
 import {isMobile} from '../composables/useMobile'
-import {PhArrowClockwise,PhArrowRight,PhArrowUpRight,PhCaretLeft,PhCheck,PhCopy,PhFunnelSimple,PhGraph,PhLightbulb,PhPencilSimple,PhPulse,PhTarget,PhX} from '@phosphor-icons/vue'
+import {PhArrowClockwise,PhArrowUpRight,PhCaretLeft,PhCheck,PhCopy,PhFunnelSimple,PhGraph,PhPencilSimple,PhX} from '@phosphor-icons/vue'
 
-// Goals stay in the user's own tool; a goal is Done when every item is finished or its tool says so. One page with three cards, like Knowledge: Goals (each goal's
-// work, by Goal link), Proposals (what agents suggest) and Activity (what scheduled agents did, from
-// the sheets). A goal's Trace opens its work in lanes (#goals/trace-<goal id>).
+// Goals stay in the user's own tool; a goal is Done when every item is finished or its tool says so. This view draws three
+// entries of the workspace menu: Goals (each goal's work, by Goal link), Proposals (what agents suggest) and
+// Activity (what scheduled agents did, from the sheets). A goal's Trace opens its work in lanes (#goals/trace-<goal id>).
 const props=defineProps({page:{type:String,default:''},focus:{type:String,default:''},cameFrom:{type:String,default:''}})
 const emit=defineEmits(['page','navigate','waiting','return','open-document'])
 const data=ref(null),busy=ref(false),refreshing=ref(false),error=ref('')
@@ -71,7 +71,7 @@ async function refresh(){loadActivity(true);await load(true);if(traceId.value)lo
 onMounted(()=>{load();loadActivity();if(traceId.value)loadTrace()})
 
 const traceId=computed(()=>props.page.startsWith('trace-')?props.page.slice(6):'')
-const sub=computed(()=>traceId.value?'trace':props.page)
+const sub=computed(()=>traceId.value?'trace':props.page||'goals')
 const goals=computed(()=>data.value?.goals||[])
 const proposals=computed(()=>data.value?.proposals||[])
 const waiting=computed(()=>proposals.value.filter(p=>p.status==='Proposed'))
@@ -80,12 +80,6 @@ const openGoals=computed(()=>goals.value.filter(g=>g.state!=='done'))
 const doneGoals=computed(()=>goals.value.filter(g=>g.state==='done'))
 const agents=computed(()=>activity.value?.agents||[])
 const overdue=computed(()=>agents.value.filter(a=>a.state==='overdue'||a.state==='none'))
-const totals=computed(()=>{
-  const t={done:0,active:0,waiting:0,todo:0}
-  openGoals.value.forEach(g=>Object.keys(t).forEach(k=>{t[k]+=g.counts[k]}))
-  const all=t.done+t.active+t.waiting+t.todo
-  return {...t,all,parts:all?[['done','#4ade80'],['active','#a78bfa'],['waiting','#fbbf24'],['todo','#4a4a52']].map(([k,c])=>({w:t[k]/all*100,c})):[]}
-})
 const dayOf=v=>{const m=String(v||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);if(m)return new Date(+m[3],+m[2]-1,+m[1]);const n=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})/);return n?new Date(+n[1],+n[2]-1,+n[3]):null}
 const recent=computed(()=>{
   const since=Date.now()-30*86400000,inWindow=p=>{const d=dayOf(p.decided);return d?d.getTime()>=since:true}
@@ -134,11 +128,12 @@ const traceNodes=computed(()=>(trace.value?.nodes||[]).filter(n=>showRejected.va
 const traceEdges=computed(()=>{const ids=new Set(traceNodes.value.map(n=>n.id));return (trace.value?.edges||[]).filter(e=>ids.has(e.source)&&ids.has(e.target))})
 const rejectedCount=computed(()=>(trace.value?.nodes||[]).filter(n=>n.type==='proposal'&&n.status==='Rejected').length)
 
-watch(()=>props.page,()=>{mode.value='';prompt.value='';if(traceId.value)loadTrace()})
+// Leaving a list closes its row and clears the search, except to look at a goal's trace and come back.
+watch(()=>props.page,(now,old)=>{if(!traceId.value){if(!old)selectedGoal.value='';if(old==='proposals')selectedProposal.value='';if(old==='activity')selectedAgent.value='';search.value=''}mode.value='';prompt.value='';if(traceId.value)loadTrace()})
 watch(selectedProposal,()=>{mode.value='';reason.value='';prompt.value=''})
 watch(selectedAgent,()=>{showPrompt.value=false})
 
-function openGoal(g){selectedGoal.value=g.key;emit('page','goals')}
+function openGoal(g){selectedGoal.value=g.key;emit('page','')}
 function openTrace(g){emit('page','trace-'+g.id)}
 function openProposal(p){selectedProposal.value=p.id;emit('page','proposals')}
 function openAgent(a){selectedAgent.value=a.id+a.name;emit('page','activity')}
@@ -174,16 +169,10 @@ const approveLabel=p=>p.kind==='Risk'?'Got it':p.kind==='Missing link'?'Link it'
 const pausePrompt=a=>'Use the horology-watcher-setup skill to pause the scheduled agent "'+a.name+'"'+(a.id?' (Watchers row '+a.id+')':'')+' and set its row to Paused.'
 const title=computed(()=>sub.value==='goals'?'Goals':sub.value==='proposals'?'Proposals':sub.value==='activity'?'Activity':sub.value==='trace'?(trace.value?.goal.name||'Goal trace'):'Goals')
 const subtitle=computed(()=>sub.value==='goals'?'Every goal linked from the Pipeline, with its progress and proposals.':sub.value==='proposals'?'What agents suggest. Approve to add it to the Pipeline Inbox.':sub.value==='activity'?'Your scheduled agents, what they reported and what they suggested.':sub.value==='trace'?(trace.value?[trace.value.goal.tool,trace.value.goal.due?'due '+trace.value.goal.due:'',trace.value.goal.done+' of '+trace.value.goal.total+' items done'].filter(Boolean).join(' · '):''):'Where your work is heading, what agents suggest, and what they\'ve been doing.')
-const backTo=computed(()=>sub.value==='trace'?'goals':'')
-// Phones: the dock moves between the three sub-pages. Each opens on its list, not on the last row picked.
-function goTo(page){selectedGoal.value='';selectedProposal.value='';selectedAgent.value='';emit('page',page)}
 const filtersOn=computed(()=>{const [picked,quick,first]=sub.value==='goals'?[goalFilters.value,goalQuick.value,'Not done']:[proposalFilters.value,proposalQuick.value,'Waiting for you'];return Object.values(picked).filter(Boolean).length+(quick===first?0:1)+(search.value.trim()?1:0)})
 const dock=computed(()=>[
-  {label:'Goals',icon:PhTarget,current:sub.value==='goals',run:()=>goTo('goals')},
-  {label:'Proposals',icon:PhLightbulb,current:sub.value==='proposals',count:waiting.value.length,countLabel:'waiting',run:()=>goTo('proposals')},
-  {label:'Activity',icon:PhPulse,current:sub.value==='activity',run:()=>goTo('activity')},
-  ['goals','proposals'].includes(sub.value)?{label:'Filters',icon:PhFunnelSimple,count:filtersOn.value,run:()=>{filterOpen.value=true}}
-    :{label:'Refresh',icon:PhArrowClockwise,disabled:busy.value||refreshing.value,run:refresh}])
+  ['goals','proposals'].includes(sub.value)&&{label:'Filters',icon:PhFunnelSimple,count:filtersOn.value,run:()=>{filterOpen.value=true}},
+  {label:'Refresh',icon:PhArrowClockwise,disabled:busy.value||refreshing.value,run:refresh}])
 // Phones: one row for each goal, proposal, agent and traced record.
 const STATE_TONE={ok:'positive',late:'attention',paused:'muted'}
 const KIND_TONE={Gap:'active','New item':'active',Risk:'attention','Missing link':'positive'}
@@ -213,33 +202,16 @@ const numbers=computed(()=>{
 </script>
 
 <template>
-  <SecondaryBar :title="title" :phone="sub==='trace' ? 'Trace' : ''" :heading="sub==='trace'" :subtitle="subtitle" :back="page?(sub==='trace' && cameFrom ? 'Back to '+cameFrom : 'Back to Goals'):''" @back="sub==='trace' && cameFrom ? emit('return') : emit('page',backTo)"><span v-if="!page && waiting.length" class="secondary-section-label">{{waiting.length}} waiting for you</span><NumbersButton v-if="numbers" :key="sub" :numbers="numbers"/><IconAction label="Refresh" :disabled="busy || refreshing" @click="refresh()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
-  <div class="page-content goals-page" :class="{'goals-sub':page}">
+  <SecondaryBar :title="title" :phone="sub==='trace' ? 'Trace' : ''" :heading="sub==='trace'" :subtitle="subtitle" :back="sub==='trace' ? 'Back to '+(cameFrom || 'Goals') : ''" @back="cameFrom ? emit('return') : emit('page','')"><NumbersButton v-if="numbers" :key="sub" :numbers="numbers"/><IconAction label="Refresh" :disabled="busy || refreshing" @click="refresh()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
+  <div class="page-content goals-page">
     <LoadingState v-if="busy" label="Loading goals…"/>
     <EmptyState v-else-if="error && !data" title="Goals could not load" description="The notification has the details."><BaseButton @click="load(true)">Try again</BaseButton></EmptyState>
     <template v-else-if="data">
 
-      <!-- Landing: three cards. -->
-      <div v-if="!page" class="goals-landing">
-        <p v-if="refreshing" class="hint" role="status">Updating goals…</p>
-        <nav class="kn-entry" aria-label="In Goals">
-          <button type="button" class="kn-tile" @click="emit('page','goals')"><span class="kn-tile-main"><b>Goals</b><span class="kn-tile-why">Your goals from ClickUp, Notion or wherever you keep them, with the work behind each.</span>
-            <span class="kn-tile-viz"><span v-if="totals.all" class="kn-prog" aria-hidden="true"><i v-for="(p,i) in totals.parts" :key="i" :style="{width:p.w+'%',background:p.c}"></i></span>{{openGoals.length}} not done · {{doneGoals.length}} done</span></span>
-            <PhArrowRight :size="18" class="kn-tile-go" aria-hidden="true"/></button>
-          <button type="button" class="kn-tile" :class="{'has-waiting':waiting.length}" @click="emit('page','proposals')"><span class="kn-tile-main"><b>Proposals</b><span class="kn-tile-why">Work the strategist and watchers suggest. Approve to add it to the Inbox.</span>
-            <span class="kn-tile-viz"><span :class="{'kn-hot':waiting.length}">{{waiting.length}} waiting</span> · {{recent.approved}} approved, {{recent.rejected}} rejected in 30 days</span></span>
-            <PhArrowRight :size="18" class="kn-tile-go" aria-hidden="true"/></button>
-          <button type="button" class="kn-tile" @click="emit('page','activity')"><span class="kn-tile-main"><b>Activity</b><span class="kn-tile-why">Your scheduled agents, their latest reports, and whether each is on time.</span>
-            <span class="kn-tile-viz"><template v-if="activity">{{activity.metrics.agents}} {{activity.metrics.agents===1?'agent':'agents'}}<template v-if="overdue.length"> · <span class="kn-warn">{{overdue.length}} overdue</span></template> · {{activity.metrics.reportsWeek}} reports this week</template><template v-else-if="activityBusy">Loading…</template><template v-else>Couldn't read the Agent Register</template></span></span>
-            <PhArrowRight :size="18" class="kn-tile-go" aria-hidden="true"/></button>
-        </nav>
-        <p v-if="!data.hasProposalsTab" class="goals-note">The Pipeline workbook has no Proposals tab yet. Add one with the columns in the setup guide.</p>
-      </div>
-
       <!-- Goal trace: the goal's work in five lanes. -->
-      <div v-else-if="sub==='trace'" class="detail-split no-panel"><div class="detail-split-main">
+      <div v-if="sub==='trace'" class="detail-split no-panel"><div class="detail-split-main">
         <LoadingState v-if="traceBusy" label="Tracing the goal…"/>
-        <EmptyState v-else-if="traceError" title="This goal couldn't be traced" :description="traceError"><BaseButton @click="emit('page','goals')">Back to Goals</BaseButton></EmptyState>
+        <EmptyState v-else-if="traceError" title="This goal couldn't be traced" :description="traceError"><BaseButton @click="emit('page','')">Back to Goals</BaseButton></EmptyState>
         <template v-else-if="trace">
           <p v-if="isMobile" class="ph-text">{{subtitle}}</p>
           <div v-if="!isMobile || rejectedCount" class="trace-tools"><span v-if="!isMobile" class="pr-source">Click a card to open it where it lives.</span><label v-if="rejectedCount" class="trace-toggle"><input v-model="showRejected" type="checkbox"/>Show {{rejectedCount}} rejected {{rejectedCount===1?'proposal':'proposals'}}</label></div>
@@ -253,6 +225,7 @@ const numbers=computed(()=>{
       <div v-else class="detail-split" :class="{'no-panel':!hasPanel}">
         <div class="detail-split-main" :class="{'workspace-list-page':sub!=='activity','is-lists':sub==='activity'}">
           <p v-if="refreshing" class="hint" role="status">Updating goals…</p>
+          <p v-if="sub==='proposals' && !data.hasProposalsTab" class="goals-note">The Pipeline workbook has no Proposals tab yet. Add one with the columns in the setup guide.</p>
           <div v-if="sub!=='activity'" class="workspace-list-layout" :class="{'filters-collapsed':!filterOpen}">
             <button v-if="!filterOpen" class="filter-reopen" type="button" aria-label="Show filters" @click="filterOpen=true"><PhFunnelSimple :size="16" aria-hidden="true"/><span>Filters{{filtersOn ? ' ('+filtersOn+')' : ''}}</span></button>
             <SheetPanel class="filter-panel" :class="{'is-closed':!filterOpen}" :inert="!filterOpen" :aria-hidden="!filterOpen" :open="filterOpen" label="filters" title="Filters" clear @clear="clearFilters" @close="filterOpen=false">
@@ -398,19 +371,9 @@ const numbers=computed(()=>{
 </template>
 
 <style scoped>
-.goals-sub .detail-split.no-panel{grid-template-columns:minmax(0,1fr)}
+.goals-page .detail-split.no-panel{grid-template-columns:minmax(0,1fr)}
 .goals-page .workspace-list-layout .filter-panel{top:0}
 .goals-page .workspace-list-layout .filter-panel.is-closed{height:0;max-height:0;padding:0;border:0;overflow:hidden}
-.kn-entry{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:18px}
-.kn-tile{display:flex;align-items:center;gap:14px;min-width:0;padding:14px 16px;border:1px solid #34343c;border-radius:12px;background:#1a1a1e;color:#e4e4e7;text-align:left}
-.kn-tile:hover,.kn-tile:focus-visible{border-color:#8f86c9;background:#202027;outline:none}
-.kn-tile.has-waiting{border-color:#5b4f86}
-.kn-tile-main{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}.kn-tile-main b{font-size:14px;color:#f0f0f3}
-.kn-tile-why{color:#a4a4af;font-size:12px;line-height:1.45}
-.kn-tile-viz{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:6px;color:#bbbcc5;font-size:11.5px}
-.kn-prog{display:flex;width:120px;height:6px;overflow:hidden;border-radius:3px;background:#2a2a30}.kn-prog i{display:block;height:100%}
-.kn-hot{color:#d8ccff;font-weight:700}.kn-warn{color:#fbd56b;font-weight:700}
-.kn-tile-go{flex:none;color:#a4a4af;transition:transform .15s}.kn-tile:hover .kn-tile-go{transform:translateX(3px);color:#fff}
 .goals-note{padding:12px;margin:0 0 14px;background:#2b2638;color:#d8ccff;border-radius:7px;font-size:12.5px}
 .ov-group{border-bottom:1px solid #3a3a42}
 .ov-head{display:flex;justify-content:space-between;align-items:center;margin:0;padding:12px 8px;border-bottom:1px solid #3a3a42;font-size:14px;font-weight:700;color:#f0f0f3}
@@ -447,6 +410,5 @@ const numbers=computed(()=>{
 .gl-edit input,.gl-edit select,.gl-edit textarea{width:100%;min-height:34px;padding:7px 10px;border:1px solid #41414a;border-radius:8px;background:#141417;color:#ececf0;font:inherit;font-size:12.5px}
 .gl-edit textarea{min-height:90px;resize:vertical}
 .gl-prompt{margin:0 0 10px;padding:10px 12px;border:1px solid #34343b;border-radius:8px;background:#141417;color:#e4e4e7;font-size:12px;white-space:pre-wrap;word-break:break-word;max-height:320px;overflow:auto}
-@media(max-width:900px){.kn-entry{grid-template-columns:1fr}.goals-page{padding:18px 16px 50px}}
-@media(prefers-reduced-motion:reduce){.kn-tile-go{transition:none}}
+@media(max-width:900px){.goals-page{padding:18px 16px 50px}}
 </style>

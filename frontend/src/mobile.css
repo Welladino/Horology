@@ -99,7 +99,7 @@
   /* ---------- pages ---------- */
   .app-shell.app-shell .page-content.page-content,.app-shell.app-shell .main-area.is-split>.page-content.page-content{padding:4px 16px 28px;font-size:14px}
   .app-shell.app-shell .page-content.page-content :is(.workspace-list-layout,.detail-split,.folder-grid){display:block}
-  .app-shell.app-shell .page-content.page-content :is(.detail-split-main,.workspace-list-content,.folder-browser,.folder-list,.grouped-main,.grouped-layout,.list-section,.goals-landing){margin:0;padding:0;border:0;overflow:visible;max-height:none;background:none}
+  .app-shell.app-shell .page-content.page-content :is(.detail-split-main,.workspace-list-content,.folder-browser,.folder-list,.grouped-main,.grouped-layout,.list-section){margin:0;padding:0;border:0;overflow:visible;max-height:none;background:none}
   .app-shell.app-shell .folder-browser>h2{display:none}
   .app-shell.app-shell .page-content .hint{margin:10px 0;font-size:14px}
   /* Text fields never zoom the page, and controls are easy to hit. */
@@ -147,14 +147,6 @@
   .ph-code{margin:8px 0;padding:12px;border:1px solid #34343c;border-radius:9px;background:#0b0b0d;color:#e4e4ea;font-family:ui-monospace,Menlo,monospace;font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
   .ph-link{display:inline-flex;align-items:center;min-height:44px;margin-top:8px;color:#cfc8ff;font-size:14px;font-weight:600}
 
-  /* Link cards on Goals and Knowledge. */
-  .app-shell.app-shell .kn-entry{display:grid;grid-template-columns:1fr;gap:12px;margin:0;padding:12px 0 0}
-  .app-shell.app-shell .kn-tile{padding:14px 16px;gap:12px}
-  .app-shell.app-shell .kn-tile-main b{font-size:16px}
-  .app-shell.app-shell .kn-tile-why{font-size:14px}
-  .app-shell.app-shell .kn-tile-viz,.app-shell.app-shell .kn-tile-viz :is(b,span){margin:0;color:#cfc8ff;font-size:14px;font-weight:600}
-  .app-shell.app-shell .kn-tile-viz .kn-alert{color:#ffa3a3}
-  .app-shell.app-shell :is(.kn-dots,.kn-prog){display:none}
   .app-shell.app-shell :is(.knowledge-warning,.goals-note,.pages-warning){margin:12px 0 0;padding:12px 16px;border:0;border-radius:12px;background:#3a2f1c;color:#ffe2ad;font-size:14px;line-height:1.45}
   .app-shell.app-shell .kn-older{flex-wrap:nowrap}
   .app-shell.app-shell .kn-older .button{flex:none;border-color:#8a7347;background:none;color:inherit;padding:0 12px}
