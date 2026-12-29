@@ -16,6 +16,15 @@ cd google_appscript/pipeline-decisions && npm install && npm run update
 
 `npm run update` runs the tests, pushes the code and moves your existing web app deployment to the new version, so its address stays the same. Then open **Set up → Check your Sheets** in the workspace: if a release added tabs or columns, it lists them with **Add missing**. Full steps: [setup runbook](runbook/setup/setup.md).
 
+## Release 3 — 29 December 2026
+
+- **Change Status from the Pipeline list:** park, reject, bring back or reopen an item without opening it. Other statuses still move when an agent finishes or you decide.
+- **Change Agent status from the list:** choose Plan or Ready, or set it back to No action before a run starts.
+- **Choose the agent from the list:** pick Claude Code, Codex, ChatGPT Work, Hermes, Manual or no agent. An item an agent is working on keeps its agent.
+- **One look for every list:** on a computer, lists are grouped, with column headings inside each group and coloured status chips.
+- **Created date:** the Pipeline list shows when each item was added.
+- **Connected work:** goals, items, decisions, documents and pages link to each other.
+
 ## Release 2 — 25 December 2026
 
 - **Set up in the browser first:** copy the Pipeline with its script, publish it in Google, and press **Create my workspace**. It copies the registers and templates, links them, sets your time zone and turns on the triggers. The site's setup page shows every step. You need clasp only for your first script update.

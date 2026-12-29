@@ -3,6 +3,7 @@ import {computed,ref,watch} from 'vue'
 import {safeLink} from '../../features/api'
 import SheetPanel from '../layout/SheetPanel.vue'
 import MobileDock from '../mobile/MobileDock.vue'
+import ConnectedWork from './ConnectedWork.vue'
 import PhoneRow from '../mobile/PhoneRow.vue'
 import {isMobile} from '../../composables/useMobile'
 import BaseButton from '../ui/BaseButton.vue'
@@ -13,7 +14,7 @@ import DocCard from '../ui/DocCard.vue'
 import {PhArrowCounterClockwise,PhCheck,PhCheckCircle,PhGraph,PhKanban,PhPause,PhPencilSimple,PhStar,PhX} from '@phosphor-icons/vue'
 const hostname = url => new URL(url).hostname
 const props = defineProps({record:Object, busy:Boolean})
-const emit = defineEmits(['save','revise','item','trace'])
+const emit = defineEmits(['save','revise','item','trace','linked'])
 const action = ref(''), option = ref(''), wording = ref(''), note = ref(''), revising = ref(false)
 const outcomes = [
   {value:'accepted', label:'Accept', icon:PhCheck},
@@ -66,8 +67,9 @@ function cancelRevision() { revising.value = false; action.value = ''; option.va
     <div class="detail-split-main">
       <section class="detail-hero">
         <div class="detail-chips-row"><div class="detail-chips"><StatusBadge :value="record.status || 'Proposed'"/><MetaChip v-if="record.domain" :value="record.domain" tone="domain"/><MetaChip :value="'Decision #'+record.id" tone="id"/><MetaChip v-if="record.pipelineId" :value="'Item #'+record.pipelineId" tone="id"/><MetaChip v-if="record.stage" :value="record.stage"/></div></div>
-        <h2 v-if="!options.length && record.question" class="decision-question sheet-text">{{record.question}}</h2>
+        <h2 v-if="record.question" class="decision-question sheet-text">{{record.question}}</h2>
       </section>
+      <ConnectedWork kind="decision" :id="record.id" :disabled="busy" @open="$emit('linked',$event)"/>
 
       <section class="detail-section" aria-labelledby="decision-options-heading">
         <div class="detail-section-head"><h3 id="decision-options-heading">Options considered</h3><span class="count-badge">{{options.length}}</span>

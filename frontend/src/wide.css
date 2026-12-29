@@ -1,0 +1,71 @@
+/* Computers and wide windows (phones use mobile.css): pages use the whole window, and lists
+   are grouped tables with status chips (WorkTable.vue and ListTable.vue). The width matches composables/useMobile.js. */
+:root{--lane-page:#3a4a78;--edge-page:#a9bfff}
+/* Square status and label blocks everywhere, phones included. */
+.app-shell.app-shell.app-shell :is(.status-badge,.meta-chip,.pr-kind,.gl-state,.gl-tool,.doc-card-type,.ks-toggle,.option-tag){border-radius:4px}
+.app-shell .status-badge .status-dot{display:none}
+.tone-positive{background:#4ade80;color:#052e16}.tone-attention{background:#fbbf24;color:#3a2400}.tone-negative{background:#f87171;color:#3f0707}.tone-active{background:#60a5fa;color:#071d3a}.tone-muted{background:#d4d4d8;color:#18181b}
+
+@media(min-width:851px){
+  .app-shell .secondary-bar{padding-left:16px;padding-right:16px}.app-shell .topbar{padding-left:16px;padding-right:16px}
+
+  /* ---------- full width ---------- */
+  .app-shell :is(.workspace-list-page,.goals-page.goals-sub,.pages-page.pages-page){max-width:none;padding:0}
+  .app-shell .page-content:is(.knowledge-page,.folders-page,.agents-page,.goals-page):not(.workspace-list-page,.goals-sub){max-width:none;padding:16px}
+  .app-shell .main-area.is-split>.page-content.page-content{padding:0}
+  .app-shell .detail-split-main{padding:16px 16px 40px}
+  .app-shell .detail-split-main.workspace-list-page{padding:0}
+  .app-shell .setup{max-width:none;padding:16px 16px 60px}
+  .app-shell .em-main{padding:16px}
+  .app-shell .workspace-list-page>:is(.hint,.empty-state),.app-shell .workspace-list-content>.empty-state{padding:16px;margin:0}
+
+  /* Filters: a slim strip at the left edge, or the panel in its place. Neither covers the list. */
+  .app-shell .workspace-list-layout{grid-template-columns:238px minmax(0,1fr);gap:0}
+  .app-shell .workspace-list-layout.filters-collapsed{grid-template-columns:36px minmax(0,1fr)}
+  .app-shell .workspace-list-layout>*{grid-row:1}.app-shell .workspace-list-layout>.workspace-list-content{grid-column:2}
+  .app-shell .workspace-list-layout>.filter-panel{grid-column:1}
+  .app-shell .workspace-list-layout>.filter-reopen{position:sticky;top:59px;grid-column:1;width:36px;height:calc(100dvh - 118px);min-height:0;justify-content:flex-start;padding:14px 0;transform:none;border:0;border-right:1px solid #3a3a42;border-radius:0;background:#1a1a1e;color:#ededf1;box-shadow:none}
+  .app-shell .workspace-list-layout>.filter-reopen:is(:hover,:focus-visible){background:#2b2b31}
+  .app-shell .goals-page .workspace-list-layout>.filter-reopen{top:0}
+  .app-shell .workspace-list-page .workspace-list-layout .filter-panel{top:59px;height:calc(100dvh - 118px);max-height:none;border:0;border-right:1px solid #3a3a42;border-radius:0}
+  .app-shell .workspace-list-page .workspace-list-layout .filter-panel.is-closed{height:0;padding:0;border:0;overflow:hidden}
+  .app-shell .goals-page .workspace-list-layout .filter-panel{top:0}
+
+  /* ---------- lined tables ---------- */
+  .wt-wrap{padding-top:6px;overflow-x:auto}
+  .wt{width:100%;min-width:1285px;table-layout:fixed;border-collapse:collapse;font-size:13px}
+  /* Rows have a line between them. Only the headings have lines between columns. */
+  .wt :is(th,td){padding:9px 12px;border:solid #3a3a42;border-width:1px 0;text-align:left;vertical-align:middle}
+  .wt .wt-head th{padding-block:7px;border-width:1px;background:#1a1a1e;color:#aaaab4;font-size:12px;font-weight:600;white-space:nowrap}.wt .wt-head>:first-child{border-left:0}.wt .wt-head>:last-child{border-right:0}
+  .wt-head button{display:inline-flex;align-items:center;gap:5px;padding:0;border:0;background:none;color:inherit;font-weight:600}.wt-head button:hover{color:#fff}
+  /* A group's heading looks the same open or closed: an arrow, a chip and a count. Only its rows come and go. */
+  .wt .wt-group th{padding:0;border-width:0}
+  .wt-group button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 12px;border:0;background:none;color:#f0f0f3;font-size:13px;text-align:left}.wt-group svg{flex:none;color:#aaaab4;transition:transform .15s ease}.wt-group [aria-expanded=true] svg{transform:rotate(90deg)}.wt-group button:hover svg{color:#fff}
+  .wt-chip{padding:3px 9px;border-radius:4px;font-size:12.5px;font-weight:700;line-height:1.4}.wt-group span{color:#aaaab4;font-weight:600}
+  .wt tr:not(.wt-group,.wt-gap,.wt-more)>:first-child{padding-left:36px}.wt-id{color:#a4a4af;font-variant-numeric:tabular-nums}
+  /* Space between groups. */
+  .wt .wt-gap td{height:12px;padding:0;border:0}
+  .wt-row{cursor:pointer}.wt-row:hover td{background:#202026}
+  .wt-date{white-space:nowrap;font-variant-numeric:tabular-nums}
+  .wt-title{padding:0;border:0;background:none;color:#f0f0f3;font-size:14px;font-weight:600;line-height:1.4;text-align:left;overflow-wrap:anywhere}.wt-title:hover{text-decoration:underline;text-underline-offset:3px}
+  .wt-sub{display:block;margin-top:2px;color:#a4a4af;font-size:12px}.wt-sub b{color:#fbd56b;font-weight:600}
+  .wt-link{padding:0;border:0;background:none;color:#d8ccff;font-size:13px;line-height:1.4;text-align:left;text-decoration:underline;text-decoration-color:#6d60a0;text-underline-offset:3px}.wt-link:hover{color:#fff}
+  .wt-counts{display:flex;gap:12px}.wt-counts>span{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}.wt-counts .none{color:#85858f}
+  .wt-more td{text-align:center}
+  .wt-row.sel>td{background:#292538}.wt a.wt-title{text-decoration:none}.wt a.wt-title:hover{text-decoration:underline}
+  .wt-notes{display:grid;gap:2px}.wt-notes b{color:#fbd56b;font-weight:600}.wt-acts{display:flex;gap:6px}.wt-acts .button{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+  /* Lists reach the window's edges on pages that have cards or notes above them. */
+  .app-shell .knowledge-page:not(.workspace-list-page) .wt-wrap{margin-inline:-16px}
+  .app-shell .detail-split-main.is-lists{padding:0 0 40px}.app-shell .is-lists>.goals-note{margin:16px 16px 0}.app-shell .is-lists>.goals-empty{padding:6px 16px}
+  .app-shell .ks-main{gap:0}.app-shell .ks-bar{padding:6px 16px}.app-shell .ks-run{padding-inline:16px;border-top:1px solid #3a3a42}
+  /* The agents on each computer: the same headings and chips. */
+  .app-shell .agents-table thead th{padding:7px 18px;border:solid #3a3a42;border-width:1px 0 1px 1px;background:#1a1a1e;color:#aaaab4;font-size:12px;font-weight:600;letter-spacing:0;text-transform:none}.app-shell .agents-table thead th:first-child{border-left:0}
+  .app-shell .agents-table tbody :is(th,td){border-color:#3a3a42}.app-shell .agents-page .status-badge{padding:3px 9px;border:0;font-size:12.5px;line-height:1.4}
+
+  /* Chips that open a menu. The whole cell can be pressed. */
+  .wt .wt-pick{height:1px;padding:0}
+  .app-shell .wt-pick>button{display:flex;align-items:center;width:100%;height:100%;min-height:44px;padding:6px 12px;border:0;background:none;text-align:left}.app-shell .wt-pick>button:focus-visible{outline-color:#d8ccff;outline-offset:-4px}.app-shell .wt-pick>button:disabled{opacity:.75}
+  .wt-pick .wt-chip{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}.wt-pick>button:hover .wt-chip{filter:brightness(1.12)}
+  .wt-chip.is-plain{border:1px solid #55555f;padding-block:2px;color:#ededf1;font-weight:600}.wt-pick>button:hover .is-plain{background:#34343c}
+
+}

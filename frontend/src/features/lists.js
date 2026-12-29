@@ -2,7 +2,7 @@
 import {dependencyIds, loadPage, snippet, str, tableRows} from './rows.js'
 
 const LIST_FIELDS = ['ID', 'Title', 'Domain', 'Entity', 'Type', 'Status', 'Stage', 'Review stage', 'Agent status', 'Agent type',
-  'Run location', 'Current decision ID', 'Updated']
+  'Run location', 'Current decision ID', 'Updated', 'Created']
 const TEXT_FIELDS = ['Summary / Why', 'Next step / Research question', 'Revisit trigger']
 
 export const loadPipeline = (call, fresh) =>

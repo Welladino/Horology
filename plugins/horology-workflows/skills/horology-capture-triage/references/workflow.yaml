@@ -108,6 +108,12 @@ transitions:
       only; Hermes is Local only. Manual and Unassigned items are never Ready. In progress applies to
       implementation-route items whose run failed or stopped.
 
+  - id: deselect
+    actor: user
+    from: {Agent status: [Plan, Ready], Status: [Inbox, Rework, Approved]}
+    to: {Agent status: No action}
+    when: The user changes their mind before a run claims the item. A requested local run is released first.
+
   - id: start-run
     actor: supervisor
     from: {Agent status: Ready, Type: [Idea, Research, Direction, Plan]}
@@ -216,7 +222,7 @@ transitions:
   - id: reject
     actor: user
     from: {Status: [Inbox, Parked]}
-    to: {Status: Rejected}
+    to: {Status: Rejected, Agent status: No action}
     when: The user drops an item without a review round.
 
   - id: reopen

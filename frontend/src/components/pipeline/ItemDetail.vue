@@ -6,11 +6,12 @@ import MetaChip from '../ui/MetaChip.vue'
 import SheetText from '../ui/SheetText.vue'
 import SheetPanel from '../layout/SheetPanel.vue'
 import MobileDock from '../mobile/MobileDock.vue'
+import ConnectedWork from './ConnectedWork.vue'
 import {safeLink} from '../../features/api'
 import {runBlockReason,runLabels,runStuck} from '../../features/runState'
 import {PhArrowClockwise,PhArrowRight,PhArrowUpRight,PhCheck,PhGitBranch,PhGraph,PhHourglassMedium,PhLink,PhListChecks,PhPencilSimple,PhQuestion,PhRobot,PhScales,PhTable,PhWarning} from '@phosphor-icons/vue'
 const props = defineProps({item:Object,worker:Object,busy:Boolean,statusError:String})
-const emit = defineEmits(['run','release','decision','refresh','item','edit','trace'])
+const emit = defineEmits(['run','release','decision','refresh','item','edit','trace','linked'])
 // Stage names from workflow.yaml's stages, shortened for the tracker.
 const stages = [['Stage 0','Capture'],['Stage 1','Investigation'],['Stage 2','Decision'],['Stage 3','Deliverable'],['Stage 4','Synthesis']]
 const stageIndex = computed(() => stages.findIndex(([name]) => name === String(props.item.Stage || '').trim()))
@@ -45,6 +46,7 @@ const workerLabel = computed(()=>!props.worker ? 'Run status unavailable' : !pro
         <li v-for="([name,label],index) in stages" :key="name" :style="{'--at':index/(stages.length-1)}" :class="{'is-done':index<stageIndex,'is-current':index===stageIndex}" :aria-current="index===stageIndex ? 'step' : undefined"><b>{{name}}</b><span>{{label}}</span></li>
       </ol>
       <p v-else-if="item.Stage" class="decision-for">{{item.Stage}}</p>
+      <ConnectedWork kind="item" :id="item.ID" :disabled="busy" @open="$emit('linked',$event)"/>
 
       <section class="light-list item-sections" aria-labelledby="brief-heading">
         <div class="light-section"><span class="eyebrow">THE BRIEF</span><h3 id="brief-heading">Purpose and scope</h3>
@@ -67,7 +69,7 @@ const workerLabel = computed(()=>!props.worker ? 'Run status unavailable' : !pro
         <div class="decision-banner" :class="{'is-waiting':awaiting,'is-empty':!item['Current decision ID']}">
           <span class="decision-banner-icon" aria-hidden="true"><PhWarning v-if="awaiting" :size="17"/><PhCheck v-else-if="item['Current decision ID']" :size="17"/><PhScales v-else :size="17"/></span>
           <span v-if="item['Current decision ID']"><b>{{awaiting ? 'Decision '+item['Current decision ID']+' needs your review' : 'Decision '+item['Current decision ID']}}</b>{{awaiting ? 'Review the options and evidence before choosing the next direction.' : 'The current decision for this item.'}}</span>
-          <span v-else><b>No decision needed yet</b>No decision is linked to this item.</span>
+          <span v-else><b>No decision needed yet</b>Nothing is waiting for your review.</span>
           <BaseButton v-if="item['Current decision ID']" @click="$emit('decision',item['Current decision ID'])">Open decision <PhArrowRight :size="15" aria-hidden="true"/></BaseButton>
         </div>
       </section>
@@ -81,7 +83,7 @@ const workerLabel = computed(()=>!props.worker ? 'Run status unavailable' : !pro
       </section>
 
       <section v-if="links.length" class="light-list item-links" aria-labelledby="item-links-heading">
-        <h3 id="item-links-heading" class="light-list-title"><span class="eyebrow">DOCUMENTS AND LINKS</span></h3>
+        <h3 id="item-links-heading" class="light-list-title"><span class="eyebrow">LINKS</span></h3>
         <a v-for="[label,url,icon] in links" :key="label" :href="url" target="_blank" rel="noopener"><span class="link-icon" aria-hidden="true"><component :is="icon" :size="15"/></span>{{label}}<span class="link-host">{{label==='Pipeline row' ? 'Open in Sheets' : linkHost(url)}} <PhArrowUpRight :size="13" aria-hidden="true"/></span></a>
       </section>
     </div>

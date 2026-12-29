@@ -5,6 +5,7 @@ import BaseButton from '../components/ui/BaseButton.vue'
 import TextInput from '../components/ui/TextInput.vue'
 import SecondaryBar from '../components/layout/SecondaryBar.vue'
 import IconAction from '../components/ui/IconAction.vue'
+import NumbersButton from '../components/ui/NumbersButton.vue'
 import LoadingState from '../components/ui/LoadingState.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import {errorText,toast} from '../composables/useToasts'
@@ -14,12 +15,12 @@ import PhoneRow from '../components/mobile/PhoneRow.vue'
 import {isMobile} from '../composables/useMobile'
 import ConnectSteps from '../components/mcp/ConnectSteps.vue'
 import ServiceDialog from '../components/mcp/ServiceDialog.vue'
-import {PhArrowClockwise,PhGraph,PhInfo,PhPlugs,PhPlus} from '@phosphor-icons/vue'
+import {PhArrowClockwise,PhGraph,PhPlugs,PhPlus} from '@phosphor-icons/vue'
 
 // The document graph, and any MCP services the owner adds for themself. This page keeps each address,
 // checks the ones on the internet and shows how to add them to Claude and Codex.
 const data=ref(null),busy=ref(true),saving=ref(''),error=ref('')
-const reach=ref({}),infoOpen=ref(false),address=ref({})
+const reach=ref({}),address=ref({})
 let timer=0
 
 // The one service Horology needs, and the owner's own. A script from before the list has no `custom`.
@@ -54,9 +55,8 @@ async function load(quiet=false){
   finally{busy.value=false}
 }
 // The info card closes on Escape or a click anywhere else.
-function closeInfo(event){if(event.type==='keydown'?event.key==='Escape':!event.target.closest?.('.mcp-info'))infoOpen.value=false}
-onMounted(()=>{load();timer=setInterval(()=>load(true),30000);document.addEventListener('click',closeInfo);document.addEventListener('keydown',closeInfo)})
-onUnmounted(()=>{clearInterval(timer);document.removeEventListener('click',closeInfo);document.removeEventListener('keydown',closeInfo)})
+onMounted(()=>{load();timer=setInterval(()=>load(true),30000)})
+onUnmounted(()=>{clearInterval(timer)})
 
 // The script checks the services, so only ones on the internet can be checked. A service with no
 // recent traffic starts from cold, so the first answer can take a few seconds.
@@ -96,10 +96,11 @@ const runner=computed(()=>{
 const picked=ref('')
 const pickedService=computed(()=>all.value.find(s=>s.key===picked.value)||null)
 const dock=computed(()=>[{label:'Refresh',icon:PhArrowClockwise,disabled:busy.value||checking.value,run:()=>load()}])
+const numbers=computed(()=>[['Services set up',setUp.value,(own.value.length?own.value.length+' of your own':'None of your own yet')+(checkedAt.value?', checked '+new Date(checkedAt.value).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):'')],['Connected computer',runner.value.label,runner.value.note]])
 </script>
 
 <template>
-  <SecondaryBar title="MCP" subtitle="The services your AI tools connect to."><IconAction label="Refresh" :disabled="busy || checking" @click="load()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
+  <SecondaryBar title="MCP" subtitle="The services your AI tools connect to."><NumbersButton v-if="data" :numbers="numbers"><p><b>On your computer</b>Agents on the same computer can use the service. Cloud agents can't reach it, and this page can't check it.</p><p><b>On the internet</b>Agents anywhere can use it after you sign in. Online means the service is answering. It doesn't tell you whether Claude or Codex is connected to it.</p></NumbersButton><IconAction label="Refresh" :disabled="busy || checking" @click="load()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
   <div class="page-content agents-page">
     <LoadingState v-if="busy && !data" title="Loading services" />
     <EmptyState v-else-if="error && !data" title="Services could not load" description="The notification has the details."><BaseButton @click="load()">Try again</BaseButton></EmptyState>
@@ -113,11 +114,7 @@ const dock=computed(()=>[{label:'Refresh',icon:PhArrowClockwise,disabled:busy.va
         <p v-else-if="!own.length" class="ph-text">Optional. Add any other MCP service your agents use.</p>
         <div v-if="canAdd" class="ph-acts"><BaseButton @click="dialog.open()">Add service</BaseButton></div>
       </template>
-      <template v-else><div class="metrics mcp-metrics">
-        <div><span class="metric-label mcp-metric-label">Services set up <span class="mcp-info"><button type="button" class="mcp-info-button" aria-label="About these services" :aria-expanded="infoOpen" aria-controls="mcp-info-card" @click="infoOpen=!infoOpen"><PhInfo :size="15" aria-hidden="true"/></button><span v-if="infoOpen" id="mcp-info-card" class="mcp-info-card" role="note"><b>On your computer</b><span>Agents on the same computer can use the service. Cloud agents can't reach it, and this page can't check it.</span><b>On the internet</b><span>Agents anywhere can use it after you sign in. Online means the service is answering. It doesn't tell you whether Claude or Codex is connected to it.</span></span></span></span><strong>{{setUp}}</strong><small>{{own.length ? own.length+' of your own' : 'None of your own yet'}}{{checkedAt ? ' · checked '+new Date(checkedAt).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}) : ''}}</small></div>
-        <div><span class="metric-label">Connected computer</span><strong>{{runner.label}}</strong><small>{{runner.note}}</small></div>
-      </div>
-
+      <template v-else>
       <section v-for="service in required" :key="service.key" class="mcp-card" :aria-label="service.name">
         <header class="mcp-card-head">
           <span class="mcp-icon" aria-hidden="true"><PhGraph :size="19"/></span>
@@ -166,7 +163,6 @@ const dock=computed(()=>[{label:'Refresh',icon:PhArrowClockwise,disabled:busy.va
 </template>
 
 <style scoped>
-.mcp-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
 .mcp-card{background:#1a1a1e;border:1px solid #2c2c33;border-radius:12px;margin-bottom:16px;overflow:hidden;color:#e4e4e7}
 .mcp-card-head{display:flex;align-items:flex-start;gap:12px;padding:14px 18px;border-bottom:1px solid #2c2c33}
 .mcp-card-head>div{flex:1;min-width:0}
@@ -177,13 +173,6 @@ const dock=computed(()=>[{label:'Refresh',icon:PhArrowClockwise,disabled:busy.va
 .mcp-steps{padding:12px 18px 14px;font-size:13px}
 .mcp-address{display:flex;align-items:center;gap:8px}.mcp-address>:first-child{flex:1;min-width:0}
 .mcp-address-label{display:block;margin-bottom:6px;font-size:12px;font-weight:600;color:#c7c7ce}
-.mcp-metrics>div{overflow:visible}
-.mcp-metric-label{display:inline-flex;align-items:center;gap:6px}
-.mcp-info{position:relative;display:inline-flex;margin:-4px 0}
-.mcp-info-button{display:grid;place-items:center;width:22px;height:22px;padding:0;border:1px solid #4a4a52;border-radius:50%;background:transparent;color:#d9d9de}
-.mcp-info-button:hover,.mcp-info-button[aria-expanded=true]{background:#f4e3a1;border-color:#f4e3a1;color:#2b2410}
-.mcp-info-card{position:absolute;top:calc(100% + 8px);left:-8px;z-index:30;display:grid;gap:4px;width:min(320px,80vw);padding:13px 15px;border:1px solid #e6cf72;border-radius:10px;background:#fbefc0;color:#3a3214;font-size:12px;font-weight:400;line-height:1.5;text-transform:none;letter-spacing:0;box-shadow:0 10px 26px #0009}
-.mcp-info-card b{margin-top:4px;color:#2b2410;font-size:12px}.mcp-info-card b:first-child{margin-top:0}
 @media(max-width:600px){.mcp-card-head{flex-wrap:wrap;align-items:flex-start}.mcp-card-head>div{flex:1 1 calc(100% - 60px)}.mcp-card-head>:last-child:not(div){margin-left:48px}}
 .mcp-own-head{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:30px 0 14px}.mcp-own-head h2{margin:0;font-size:16px}.mcp-own-head p{margin:4px 0 0;color:#a3a3ad;font-size:13px}.mcp-own-head .button{flex:none}
 .mcp-empty{margin:0;padding:20px;border:1px dashed #3b3b42;border-radius:12px;color:#a3a3ad;font-size:13px}

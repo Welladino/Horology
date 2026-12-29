@@ -38,6 +38,20 @@ function readyStatuses(type) {
     ? ['Inbox', 'Rework', 'Approved', 'In progress'] : ['Inbox', 'Rework', 'Approved'];
 }
 
+/* The Status changes the user makes directly, without a decision (park, unpark, reject and reopen in workflow.yaml).
+ * Everything else moves when an agent finishes or a decision is made. frontend/src/features/moves.js offers the same.
+ */
+const USER_STATUS_MOVES = {'Inbox': ['Parked', 'Rejected'], 'Rework': ['Parked'], 'Parked': ['Inbox', 'Rejected'], 'Rejected': ['Inbox']};
+
+function statusMoveError(status, stage, to) {
+  if (!(USER_STATUS_MOVES[status] || []).includes(to))
+    return 'Status cannot be changed from ' + (status || 'blank') + ' to ' + to + ' here.';
+  // Stage 2 and Stage 4 items were parked by a decision, which is where they are picked up again.
+  if (status === 'Parked' && to === 'Inbox' && ['Stage 2', 'Stage 4'].includes(stage))
+    return 'This item was parked by its decision. Revise that decision to bring it back.';
+  return '';
+}
+
 // The next unused permanent ID: one more than the highest numeric ID.
 function nextItemId(ids) {
   return ids.reduce((top, id) => /^\d+$/.test(String(id).trim()) ? Math.max(top, Number(id)) : top, 0) + 1;

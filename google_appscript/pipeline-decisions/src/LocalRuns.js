@@ -57,6 +57,12 @@ function getLocalRunStatus(id) {
   return localStatus_(PropertiesService.getScriptProperties(), localId_(id));
 }
 
+// Whether a computer is about to work on the item, or already is.
+function localRunOpen_(id) {
+  const request = JSON.parse(PropertiesService.getScriptProperties().getProperty('local.request.' + id) || 'null');
+  return !!request && !request.closed && ['queued', 'reserved', 'claimed'].includes(request.state);
+}
+
 function requestLocalRun(id, previousTicket) {
   id = localId_(id);
   return localLocked_(props => {

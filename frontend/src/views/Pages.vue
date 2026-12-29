@@ -4,9 +4,10 @@ import {call,safeLink} from '../features/api'
 import BaseButton from '../components/ui/BaseButton.vue'
 import IconAction from '../components/ui/IconAction.vue'
 import LoadingState from '../components/ui/LoadingState.vue'
+import ListTable from '../components/ui/ListTable.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import SecondaryBar from '../components/layout/SecondaryBar.vue'
-import MetaChip from '../components/ui/MetaChip.vue'
+import {links,needLinks} from '../composables/useLinks'
 import {getCachedView,setCachedView} from '../features/viewCache'
 import {loadPages} from '../features/lists'
 import {errorText,toast} from '../composables/useToasts'
@@ -14,12 +15,13 @@ import MobileDock from '../components/mobile/MobileDock.vue'
 import {isMobile,searchOpen,toggleSearch} from '../composables/useMobile'
 import PhoneGroup from '../components/mobile/PhoneGroup.vue'
 import PhoneRow from '../components/mobile/PhoneRow.vue'
-import {PhMagnifyingGlass,PhArrowClockwise,PhArrowUpRight,PhBrowser,PhCaretDown,PhCaretRight} from '@phosphor-icons/vue'
+import {PhMagnifyingGlass,PhArrowClockwise,PhArrowUpRight} from '@phosphor-icons/vue'
 
 // The private pages agents have published, from the Document Index's Pages tab, newest first.
 const props=defineProps({searchQuery:{type:String,default:''}})
+const emit=defineEmits(['item','goal','document'])
 const data=ref(getCachedView('pages')||null),busy=ref(!getCachedView('pages')),refreshing=ref(false),error=ref('')
-const collapsed=ref({}),limits=ref({})
+const collapsed=ref({})
 const isCollapsed=group=>collapsed.value[group]??true
 const toggleGroup=group=>{collapsed.value[group]=!isCollapsed(group)}
 
@@ -29,7 +31,11 @@ async function load(fresh=false){
   catch(e){error.value=errorText(e);toast.error(error.value,{action:{label:'Try again',run:()=>load(true)}})}
   finally{busy.value=false;refreshing.value=false}
 }
-onMounted(()=>load(false))
+onMounted(async()=>{await load(false);needLinks()})
+// Wider screens start with every month open.
+const isShown=month=>collapsed.value[month]!==true||!!props.searchQuery.trim()
+const itemOf=page=>links.value?.node('item:'+page.pipelineId)
+const documentOf=page=>links.value?.node('document:'+page.documentId)
 
 // Published dates are written as dd/mm/yyyy. A page without a readable date goes under "No date".
 function dateOf(text){const m=String(text||'').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);return m?new Date(+m[3],+m[2]-1,+m[1]):null}
@@ -62,22 +68,14 @@ const dock=computed(()=>[{label:'Search',icon:PhMagnifyingGlass,pressed:searchOp
       <p v-for="warning in data.warnings" :key="warning" class="pages-warning" role="status">{{warning}}</p>
       <EmptyState v-if="!pages.length && !data.warnings.length" :title="data.pages.length ? 'No matching pages' : 'No pages yet'" :description="data.pages.length ? 'Try another search.' : 'Pages your agents make are saved in your Drive. To give them a private link and list them here, add Cloudflare Pages.'"><a v-if="!data.pages.length" class="button button--secondary" href="/setup/add-cloudflare-pages/" target="_blank" rel="noopener">Open the guide</a></EmptyState>
       <template v-if="isMobile"><PhoneGroup v-for="[month,items] in groups" :key="month" v-slot="{item:page}" :name="month" :items="items" :open="!isCollapsed(month)" :force="!!searchQuery.trim()" @toggle="toggleGroup(month)"><PhoneRow :title="page.title || page.url || 'Untitled page'" :detail="[page.pipelineId && 'Item '+page.pipelineId,page.published].filter(Boolean).join(', ')" :href="safeLink(page.url) ? page.url : ''" :still="!safeLink(page.url)"/></PhoneGroup></template>
-      <section v-for="[month,items] in isMobile ? [] : groups" :key="month" class="pages-group">
-        <button class="pages-group-heading" type="button" :aria-expanded="!isCollapsed(month)" @click="toggleGroup(month)"><span><PhCaretRight v-if="isCollapsed(month)" :size="17" aria-hidden="true"/><PhCaretDown v-else :size="17" aria-hidden="true"/>{{month}}</span><span class="secondary-count">{{items.length}}</span></button>
-        <template v-if="!isCollapsed(month)">
-          <article v-for="page in items.slice(0,limits[month]||10)" :key="page.row" class="pages-record">
-            <span class="pages-record-icon" aria-hidden="true"><PhBrowser :size="19"/></span>
-            <div class="pages-record-main">
-              <a v-if="safeLink(page.url)" class="pages-record-title" :href="page.url" target="_blank" rel="noopener">{{page.title || page.url}}</a>
-              <strong v-else class="pages-record-title">{{page.title}}</strong>
-              <p v-if="page.description">{{page.description}}</p>
-              <span class="pages-record-chips"><MetaChip v-if="page.pipelineId" :value="'Item #'+page.pipelineId" tone="id"/><MetaChip v-if="page.documentId" :value="'Document '+page.documentId"/><MetaChip v-if="page.published" :value="page.published"/><MetaChip v-if="!safeLink(page.url)" value="No link" tone="status"/></span>
-            </div>
-            <a v-if="safeLink(page.url)" class="pages-record-open" :href="page.url" target="_blank" rel="noopener" :aria-label="'Open '+(page.title || 'page')+' in a new tab'" :data-tooltip="'Open page'"><PhArrowUpRight :size="18" aria-hidden="true"/></a>
-          </article>
-          <div v-if="items.length>(limits[month]||10)" class="show-more"><BaseButton @click="limits[month]=(limits[month]||10)+10">Show more · {{items.length-(limits[month]||10)}} remaining</BaseButton></div>
-        </template>
-      </section>
+      <ListTable v-if="!isMobile && pages.length" :groups="groups" :columns="[['Page'],['Item',260],['Goal',175],['Document',230],['Published',115],['Open',95]]" :min="1150" :row-key="page=>page.row" :open="isShown" still @toggle="month=>{collapsed[month]=isShown(month)}" v-slot="{row:page}">
+            <td class="wt-main"><a v-if="safeLink(page.url)" class="wt-title" :href="page.url" target="_blank" rel="noopener">{{page.title || page.url}}</a><b v-else class="wt-title">{{page.title}}</b><span v-if="page.description" class="wt-sub">{{page.description}}</span></td>
+            <td><button v-if="page.pipelineId" type="button" class="wt-link" @click="emit('item',page.pipelineId)">#{{page.pipelineId}} {{itemOf(page)?.label}}</button><template v-else>—</template></td>
+            <td><button v-if="itemOf(page)?.goal" type="button" class="wt-link" @click="emit('goal',itemOf(page).goal.id)">{{itemOf(page).goal.name}}</button><template v-else>—</template></td>
+            <td><button v-if="documentOf(page)" type="button" class="wt-link" @click="emit('document',page.documentId)">{{documentOf(page).label}}</button><template v-else>{{page.documentId || '—'}}</template></td>
+            <td class="wt-date">{{page.published || '—'}}</td>
+            <td><a v-if="safeLink(page.url)" class="wt-link" :href="page.url" target="_blank" rel="noopener" :aria-label="'Open '+(page.title || 'page')+' in a new tab'">Open <PhArrowUpRight :size="13" aria-hidden="true"/></a><template v-else>No link</template></td>
+      </ListTable>
     </template>
   </div>
   <MobileDock label="Pages options" :actions="dock"/>
@@ -85,21 +83,5 @@ const dock=computed(()=>[{label:'Search',icon:PhMagnifyingGlass,pressed:searchOp
 </template>
 
 <style scoped>
-.pages-page{max-width:none;padding:25px 34px 70px}
-.pages-warning{padding:12px;margin:0 0 10px;background:#423629;color:#e6cd9b;border-radius:7px}
-.pages-group{border-bottom:1px solid #3a3a42}
-.pages-group-heading{width:100%;display:flex;justify-content:space-between;align-items:center;padding:12px 8px;background:transparent;border:0;border-bottom:1px solid #3a3a42;color:#f0f0f3;text-align:left;font-size:14px;font-weight:700}
-.pages-group-heading>span:first-child{display:inline-flex;align-items:center;gap:9px}
-.pages-record{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px 10px;border-bottom:1px solid #303037;color:#f0f0f3}
-.pages-record:last-of-type{border-bottom:0}
-.pages-record-icon{display:grid;place-items:center;color:#c9c9d0}
-.pages-record-main{min-width:0}
-.pages-record-title{display:inline-flex;align-items:center;gap:5px;max-width:100%;font-size:13px;font-weight:700;color:#f5f5f7;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-a.pages-record-title:hover{text-decoration:underline}
-.pages-record-main p{margin:4px 0 0;color:#aaaab4;font-size:12px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.pages-record-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
-.pages-record-open{display:grid;place-items:center;width:34px;height:34px;border-radius:8px;color:#bdbdc5}
-.pages-record-open:hover,.pages-record-open:focus-visible{background:#28282e;color:#fff}
-.show-more{padding:12px}
-@media(max-width:600px){.pages-page{padding:22px 20px 60px}.pages-record{grid-template-columns:24px minmax(0,1fr)}}
+.pages-warning{padding:12px 16px;margin:0;background:#423629;color:#e6cd9b}
 </style>

@@ -6,6 +6,8 @@ import {GRAPH_PROMPTS,useGraphTask} from '../../composables/useGraphTask'
 import {copyText} from '../../features/clipboard'
 import {pending,problem,statusOf} from '../../features/graphSync'
 import BaseButton from '../ui/BaseButton.vue'
+import ListTable from '../ui/ListTable.vue'
+import NumbersButton from '../ui/NumbersButton.vue'
 import LoadingState from '../ui/LoadingState.vue'
 import EmptyState from '../ui/EmptyState.vue'
 import SheetPanel from '../layout/SheetPanel.vue'
@@ -39,9 +41,9 @@ const shown=computed(()=>{
     .filter(r=>FIELDS.every(([,f])=>!picks.value[f]||String(r[f]||'').trim()===picks.value[f]))
     .filter(r=>!q||[r.id,r.title,r.type,r.domain,r.entity,r.status].join(' ').toLowerCase().includes(q))
 })
-const allShown=computed(()=>shown.value.length>0&&shown.value.every(r=>chosen.value.has(r.id)))
-const someShown=computed(()=>shown.value.some(r=>chosen.value.has(r.id)))
-function toggleAll(){const next=new Set(chosen.value);if(allShown.value)shown.value.forEach(r=>next.delete(r.id));else shown.value.forEach(r=>next.add(r.id));chosen.value=next}
+// The checkbox in a group's headings selects that whole group.
+const allIn=list=>list.every(r=>chosen.value.has(r.id)),someIn=list=>list.some(r=>chosen.value.has(r.id))
+function toggleAll(list){const next=new Set(chosen.value),all=allIn(list);list.forEach(r=>all?next.delete(r.id):next.add(r.id));chosen.value=next}
 function toggle(id){const next=new Set(chosen.value);next.has(id)?next.delete(id):next.add(id);chosen.value=next}
 watch([filter,picks],()=>{chosen.value=new Set()})
 
@@ -76,10 +78,13 @@ const syncBusy=computed(()=>task.busy.value&&task.current.value?.kind==='sync')
 
 onMounted(load)
 defineExpose({load})
-// Phones: documents grouped by how they stand with the graph. Tapping one opens its details.
+// Documents are grouped by how they stand with the graph. On phones, tapping one opens its details.
+const COLUMNS=[['Select',72],['ID',90],['Document'],['Type',165],['In the graph',130],['Last sync',250]]
+const GROUP_TONE={'Needs a fix':'negative','Waiting for the next sync':'attention','In the graph':'positive',Skipped:'muted'}
+const SYNC_TONE={ok:'positive',warn:'attention',bad:'negative',wait:'attention',mute:'muted'}
 const picked=ref('')
 const pickedRow=computed(()=>rows.value.find(r=>r.id===picked.value)||null)
-const phoneGroups=computed(()=>[['Needs a fix',problem],['Waiting for the next sync',r=>r.included&&r.status!=='synced'&&!problem(r)],['In the graph',r=>r.included&&r.status==='synced'],['Skipped',r=>!r.included]].map(([name,test])=>[name,shown.value.filter(test)]).filter(g=>g[1].length))
+const syncGroups=computed(()=>[['Needs a fix',problem],['Waiting for the next sync',r=>r.included&&r.status!=='synced'&&!problem(r)],['In the graph',r=>r.included&&r.status==='synced'],['Skipped',r=>!r.included]].map(([name,test])=>[name,shown.value.filter(test)]).filter(g=>g[1].length))
 function showLinks(){const id=picked.value;picked.value='';emit('open-record','document:'+id)}
 const dock=computed(()=>[
   {label:'Filters',icon:PhFunnelSimple,count:filtersOn.value,run:()=>{filterOpen.value=true}},
@@ -87,6 +92,7 @@ const dock=computed(()=>[
   {label:'Refresh',icon:PhArrowClockwise,disabled:loading.value,run:()=>load()},
   {label:syncBusy.value?'Syncing…':'Sync now',icon:PhArrowsClockwise,disabled:!canRun.value||task.busy.value||task.asking.value,run:()=>task.request('sync')}])
 const filtersOn=computed(()=>Object.values(picks.value).filter(Boolean).length+(filter.value==='all'?0:1))
+const numbers=computed(()=>{const c=counts.value;return [['Included',c.included,'of '+c.all+' documents'],['In the graph',c.synced,'Synced and searchable'],['Waiting',c.waiting,'Picked up on the next sync'],['Problems',c.problems,c.problems?'Need a fix before they sync':'Nothing to fix',c.problems?'negative':'']]})
 </script>
 
 <template>
@@ -94,6 +100,7 @@ const filtersOn=computed(()=>Object.values(picks.value).filter(Boolean).length+(
     <Teleport v-if="!isMobile" defer to="#kn-bar-slot">
       <BaseButton variant="primary" class="button--ink" :disabled="!canRun || task.busy.value || task.asking.value" :title="taskLine" @click="task.request('sync')">
         <PhCircleNotch v-if="syncBusy" class="ks-spin" :size="15" aria-hidden="true"/><PhArrowsClockwise v-else :size="15" aria-hidden="true"/> {{syncBusy ? 'Syncing…' : 'Sync now'}}</BaseButton>
+      <NumbersButton v-if="data" :numbers="numbers"/>
     </Teleport>
     <LoadingState v-if="loading" label="Loading the Document Index…"/>
     <div v-else-if="data" class="workspace-list-layout" :class="{'filters-collapsed':!filterOpen}">
@@ -109,19 +116,12 @@ const filtersOn=computed(()=>Object.values(picks.value).filter(Boolean).length+(
         <template v-else>
           <p class="ph-text">{{counts.synced}} of {{counts.all}} are in the graph.{{counts.problems ? ` ${counts.problems} ${counts.problems===1 ? 'needs' : 'need'} a fix.` : ''}}</p>
           <div v-if="!canRun || task.current.value?.kind==='sync'" class="ph-note" role="status"><span>{{taskLine}}</span><BaseButton v-if="!canRun" @click="copyText(GRAPH_PROMPTS.sync,'Sync prompt')">Copy prompt</BaseButton></div>
-          <PhoneGroup v-for="[name,list] in phoneGroups" :key="name" v-slot="{item:r}" :name="name" :items="list" :force="!!searchQuery.trim()"><PhoneRow :title="r.title" :detail="problem(r) ? statusOf(r)[0] : [r.id,r.type].filter(Boolean).join(', ')" :badge="r.included ? 'Included' : 'Skipped'" :tone="r.included ? 'positive' : 'muted'" @click="picked=r.id"/></PhoneGroup>
+          <PhoneGroup v-for="[name,list] in syncGroups" :key="name" v-slot="{item:r}" :name="name" :items="list" :force="!!searchQuery.trim()"><PhoneRow :title="r.title" :detail="problem(r) ? statusOf(r)[0] : [r.id,r.type].filter(Boolean).join(', ')" :badge="r.included ? 'Included' : 'Skipped'" :tone="r.included ? 'positive' : 'muted'" @click="picked=r.id"/></PhoneGroup>
           <EmptyState v-if="!shown.length" title="No matching documents" description="Try another search or filter."/>
           <a v-if="safeLink(data.sheetUrl)" class="ph-link" :href="data.sheetUrl" target="_blank" rel="noopener">Open the Document Index</a>
         </template>
       </div>
       <div v-else class="workspace-list-content ks-main">
-        <div class="metrics ks-metrics">
-          <div><span class="metric-label">Included</span><strong>{{counts.included}}</strong><small>of {{counts.all}} documents</small></div>
-          <div><span class="metric-label">In the graph</span><strong>{{counts.synced}}</strong><small>synced and searchable</small></div>
-          <div><span class="metric-label">Waiting</span><strong>{{counts.waiting}}</strong><small>picked up on the next sync</small></div>
-          <div :class="{'ks-metric-bad':counts.problems}"><span class="metric-label">Problems</span><strong>{{counts.problems}}</strong><small>{{counts.problems ? 'need a fix before they sync' : 'nothing to fix'}}</small></div>
-        </div>
-
         <div class="ks-bar">
           <div v-if="chosen.size" class="ks-bulk" role="toolbar" aria-label="Selected documents">
             <span>{{chosen.size}} selected</span>
@@ -134,26 +134,24 @@ const filtersOn=computed(()=>Object.values(picks.value).filter(Boolean).length+(
         </div>
 
         <EmptyState v-if="!rows.length" title="No documents yet" description="Documents agents save are listed in the Document Index, and show here."/>
-        <div v-else class="ks-table" role="table" aria-label="Documents and their graph sync">
+        <div v-else>
           <div class="ks-run" role="status">
             <PhCircleNotch v-if="syncBusy" class="ks-spin" :size="15" aria-hidden="true"/><PhDesktop v-else :size="15" aria-hidden="true"/>
             <span class="ks-run-line">{{taskLine}}</span>
             <button v-if="!task.computer.value" type="button" class="ks-link" @click="emit('navigate','Computers')">Connect a computer</button>
             <BaseButton class="ks-prompt" @click="copyText(GRAPH_PROMPTS.sync,'Sync prompt')"><PhCopy :size="15" aria-hidden="true"/> Copy prompt</BaseButton>
           </div>
-          <div class="ks-row ks-cols" role="row">
-            <span role="columnheader"><input type="checkbox" :checked="allShown" :indeterminate.prop="someShown && !allShown" aria-label="Select all shown" @change="toggleAll"/></span>
-            <span role="columnheader">Document</span><span role="columnheader">In the graph</span><span role="columnheader">Last sync</span>
-          </div>
-          <div v-for="r in shown" :key="r.id" class="ks-row" :class="{on:chosen.has(r.id)}" role="row">
-            <span role="cell"><input type="checkbox" :checked="chosen.has(r.id)" :aria-label="'Select '+r.title" @change="toggle(r.id)"/></span>
-            <span role="cell" class="ks-doc">
-              <span class="ks-title"><button type="button" class="ks-open" :title="'Open '+r.title+' with its links'" @click="emit('open-record','document:'+r.id)">{{r.title}}</button><a v-if="safeLink(r.url)" class="ks-drive" :href="r.url" target="_blank" rel="noopener" :aria-label="'Open '+r.title+' in Drive'" title="Open in Drive"><PhArrowUpRight :size="13" aria-hidden="true"/></a></span>
-              <small>{{[r.id,r.type,r.domain,r.entity].filter(Boolean).join(' · ')}}</small>
-            </span>
-            <span role="cell"><button type="button" class="ks-toggle" :class="{on:r.included}" :aria-pressed="r.included" :disabled="saving" @click="setIncluded([r.id],!r.included)">{{r.included ? 'Included' : 'Skipped'}}</button></span>
-            <span role="cell" class="ks-status" :class="statusOf(r)[1]"><i aria-hidden="true"></i>{{statusOf(r)[0]}}<small v-if="pending(r)">{{r.included ? 'added' : 'removed'}} on the next sync</small><small v-else-if="r.status==='synced' && r.revision">revision {{r.revision}}</small></span>
-          </div>
+          <ListTable v-if="shown.length" :groups="syncGroups" :columns="COLUMNS" :min="1040" :row-key="r=>r.id" :tone="name=>GROUP_TONE[name]" :selected="r=>chosen.has(r.id)" :step="rows.length" @pick="r=>emit('open-record','document:'+r.id)">
+            <template #head="{label,rows:list}"><input v-if="label==='Select'" type="checkbox" :checked="allIn(list)" :indeterminate.prop="someIn(list) && !allIn(list)" aria-label="Select every document in this group" @change="toggleAll(list)"/><template v-else>{{label}}</template></template>
+            <template #default="{row:r}">
+              <td @click.stop><input type="checkbox" :checked="chosen.has(r.id)" :aria-label="'Select '+r.title" @change="toggle(r.id)"/></td>
+              <td class="wt-id">{{r.id}}</td>
+              <td class="wt-main"><span class="ks-title"><button type="button" class="wt-title" :title="'Open '+r.title+' with its links'" @click.stop="emit('open-record','document:'+r.id)">{{r.title}}</button><a v-if="safeLink(r.url)" class="ks-drive" :href="r.url" target="_blank" rel="noopener" :aria-label="'Open '+r.title+' in Drive'" title="Open in Drive" @click.stop><PhArrowUpRight :size="13" aria-hidden="true"/></a></span><span class="wt-sub">{{[r.domain,r.entity].filter(Boolean).join(' · ')}}</span></td>
+              <td>{{r.type || '—'}}</td>
+              <td class="wt-pick"><button type="button" :aria-label="'Include '+r.title+' in the graph'" :aria-pressed="r.included" :disabled="saving" @click.stop="setIncluded([r.id],!r.included)"><b class="wt-chip" :class="r.included ? 'tone-active' : 'is-plain'">{{r.included ? 'Included' : 'Skipped'}}</b></button></td>
+              <td><b class="wt-chip" :class="'tone-'+(SYNC_TONE[statusOf(r)[1]])">{{statusOf(r)[0]}}</b><span v-if="pending(r)" class="wt-sub">{{r.included ? 'Added' : 'Removed'}} on the next sync</span><span v-else-if="r.status==='synced' && r.revision" class="wt-sub">Revision {{r.revision}}</span></td>
+            </template>
+          </ListTable>
           <p v-if="!shown.length" class="ks-none">Nothing matches. <button type="button" class="ks-link" @click="clearFilters">Clear filters</button></p>
         </div>
       </div>
@@ -169,8 +167,6 @@ const filtersOn=computed(()=>Object.values(picks.value).filter(Boolean).length+(
 <style scoped>
 .ks{display:block}
 .ks-main{display:flex;flex-direction:column;gap:14px}
-.ks-metrics{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:0!important}
-.ks-metric-bad strong,.ks-metric-bad .metric-label{color:#f0a0a0}
 .ks-f-name{flex:1;min-width:0}.ks-f-count{color:#7d7d86;font-size:11px}
 .ks-shown{color:#8e8e98;font-size:12px}
 /* the run line sits in the table, above the headers, with Copy prompt */
@@ -182,26 +178,11 @@ const filtersOn=computed(()=>Object.values(picks.value).filter(Boolean).length+(
 .ks-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;min-height:36px}
 .ks-bulk{display:flex;align-items:center;gap:8px;padding:4px 6px 4px 12px;border:1px solid #6d64a8;border-radius:10px;background:#26252e;font-size:12px;color:#e4e4e7}
 .ks-sheet{display:inline-flex;align-items:center;gap:4px;color:#c9bfff;font-size:12px}
-.ks-table{border:1px solid #34343c;border-radius:12px;overflow:hidden}
-.ks-row{display:grid;grid-template-columns:40px minmax(0,1fr) 120px minmax(170px,240px);gap:12px;align-items:center;padding:10px 14px;border-top:1px solid #2a2a30}
-.ks-row.on{background:#22212b}
-.ks-cols{border-top:0;background:#1d1d21;color:#8e8e98;font-size:11px;font-weight:600}
-.ks-row input[type=checkbox]{width:16px;height:16px;accent-color:#c0b8ff}
-.ks-doc{display:flex;flex-direction:column;gap:2px;min-width:0}
 .ks-title{display:flex;align-items:center;gap:6px;min-width:0}
-.ks-open{min-width:0;padding:0;border:0;background:none;color:#f0f0f3;font-weight:600;font-size:13px;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
-.ks-open:hover,.ks-open:focus-visible{text-decoration:underline}
 .ks-drive{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:6px;color:#8e8e98}
 .ks-drive:hover,.ks-drive:focus-visible{background:#2a2a30;color:#f0f0f3}
-.ks-doc small{color:#8e8e98;font-size:11px}
-.ks-toggle{padding:5px 11px;border:1px solid #41414a;border-radius:999px;background:transparent;color:#a4a4af;font-size:12px;font-weight:600}
-.ks-toggle.on{background:#1f3326;border-color:#2f5a3c;color:#8fd6a2}
-.ks-status{display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px;font-size:12px;color:#c9c9d0}
-.ks-status i{width:7px;height:7px;border-radius:50%;background:#6a6a74}
-.ks-status small{flex-basis:100%;padding-left:14px;color:#8e8e98;font-size:11px}
-.ks-status.ok i{background:#6fcf8a}.ks-status.warn i{background:#f0d27a}.ks-status.warn{color:#f0d27a}.ks-status.bad i{background:#f08080}.ks-status.bad{color:#f0a0a0}.ks-status.wait i{background:#a99cf0}
 .ks-none{margin:0;padding:16px;color:#8e8e98;font-size:13px}
-@media(max-width:1000px){.ks-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(max-width:760px){.ks-row{grid-template-columns:32px minmax(0,1fr) 96px}.ks-row>:nth-child(4){grid-column:2/-1}.ks-cols>:nth-child(4){display:none}}
+
 @media(prefers-reduced-motion:reduce){.ks-spin{animation:none}}
+.wt input[type=checkbox]{display:block;width:16px;height:16px;accent-color:#c0b8ff}
 </style>

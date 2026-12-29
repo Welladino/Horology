@@ -1,19 +1,19 @@
 <script setup>
 import {computed,onBeforeUnmount,onMounted,ref} from 'vue'
-// One goal's work in five lanes, in the style of Knowledge's lane graph: coloured bands, cards, and
+// One goal's work in lanes, in the style of Knowledge's lane graph: coloured bands, cards, and
 // straight right-angled lines with filled arrowheads, coloured by what the link means. The lanes
 // share the page width exactly. A line leaves its card level, passes under any cards in lanes it
 // crosses, and turns only in the gap just before its target lane. Colours are the shared --lane-* and --edge-* variables in style.css.
 const props=defineProps({nodes:{type:Array,default:()=>[]},edges:{type:Array,default:()=>[]},selectedId:{type:String,default:''}})
 const emit=defineEmits(['select'])
-const LANES=[{type:'goal',label:'Goal'},{type:'proposal',label:'Proposals'},{type:'item',label:'Pipeline'},{type:'decision',label:'Decisions'},{type:'document',label:'Documents'}]
-const KINDS={goal:'var(--edge-goal)',proposal:'var(--edge-proposal)',item:'var(--edge-item)',doc:'var(--edge-document)'}
+const LANES=[{type:'goal',label:'Goal'},{type:'proposal',label:'Proposals'},{type:'item',label:'Pipeline'},{type:'decision',label:'Decisions'},{type:'document',label:'Documents'},{type:'page',label:'Pages'}]
+const KINDS={goal:'var(--edge-goal)',proposal:'var(--edge-proposal)',item:'var(--edge-item)',doc:'var(--edge-document)',page:'var(--edge-page)'}
 const CARD_H=66,STEP=92,TOP=62,PAD=18
 const viewport=ref(null),available=ref(1100)
 let observer=null
 onMounted(()=>{observer=new ResizeObserver(([entry])=>{available.value=entry.contentRect.width});observer.observe(viewport.value)})
 onBeforeUnmount(()=>observer?.disconnect())
-const laneW=computed(()=>Math.max(230,available.value/LANES.length))
+const laneW=computed(()=>Math.max(210,available.value/LANES.length))
 const cardW=computed(()=>laneW.value-PAD*2)
 const width=computed(()=>laneW.value*LANES.length)
 const lanes=computed(()=>LANES.map(l=>({...l,count:props.nodes.filter(n=>n.type===l.type).length})))
@@ -34,6 +34,7 @@ function head(n){
   if(n.type==='proposal')return ('P-'+n.recordId+' · '+n.kind+' · '+(n.status==='Proposed'?'waiting':n.status)).toUpperCase()
   if(n.type==='item')return ('#'+n.pipelineId+' · '+n.status).toUpperCase()
   if(n.type==='decision')return ('Decision '+n.recordId+' · '+n.status).toUpperCase()
+  if(n.type==='page')return ('Page'+(n.published?' · '+n.published:'')).toUpperCase()
   return ('Doc '+String(n.id).replace(/^document:/,'')+(n.documentType?' · '+n.documentType:'')).toUpperCase()
 }
 function tone(n){
@@ -46,7 +47,7 @@ function tone(n){
 
 <template>
   <div ref="viewport" class="trace-viewport" tabindex="0" aria-label="Goal trace. Scroll sideways on a narrow screen to see every lane">
-    <svg :viewBox="`0 0 ${width} ${height}`" :width="width" :height="height" role="group" aria-label="The goal, its proposals, Pipeline items, decisions and documents">
+    <svg :viewBox="`0 0 ${width} ${height}`" :width="width" :height="height" role="group" aria-label="The goal, its proposals, Pipeline items, decisions, documents and pages">
       <defs><marker v-for="(color,kind) in KINDS" :id="'trace-'+kind" :key="kind" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" :style="{fill:color}"/></marker></defs>
       <g v-for="(lane,i) in lanes" :key="lane.type"><rect class="trace-band" :class="lane.type" :x="i*laneW" y="0" :width="laneW" :height="height"/><text class="trace-title" :x="PAD+i*laneW" y="34">{{lane.label}}</text><text class="trace-count" :x="(i+1)*laneW-PAD" y="34" text-anchor="end">{{lane.count||''}}</text></g>
       <path v-for="p in paths" :key="p.id" class="trace-edge" :d="p.d" :style="{stroke:KINDS[p.kind]}" :marker-end="`url(#trace-${p.kind})`"><title>{{p.label}}</title></path>
@@ -60,7 +61,7 @@ function tone(n){
 <style scoped>
 .trace-viewport{width:100%;overflow-x:auto;overflow-y:hidden;border:1px solid #4a5056;border-radius:10px;background:#171b1e}
 .trace-viewport svg{display:block}
-.trace-band.goal{fill:var(--lane-goal)}.trace-band.proposal{fill:var(--lane-proposal)}.trace-band.item{fill:var(--lane-item)}.trace-band.decision{fill:var(--lane-decision)}.trace-band.document{fill:var(--lane-document)}
+.trace-band.goal{fill:var(--lane-goal)}.trace-band.proposal{fill:var(--lane-proposal)}.trace-band.item{fill:var(--lane-item)}.trace-band.decision{fill:var(--lane-decision)}.trace-band.document{fill:var(--lane-document)}.trace-band.page{fill:var(--lane-page)}
 .trace-title{fill:#fff;font-size:14px;font-weight:700}.trace-count{fill:var(--lane-card-sub);font-size:12.5px}
 .trace-edge{fill:none;stroke-width:2}
 .trace-node{cursor:pointer}.trace-node rect{fill:var(--lane-card);stroke:var(--lane-card-line);stroke-width:1.3}

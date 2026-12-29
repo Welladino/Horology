@@ -19,7 +19,7 @@
  */
 const BRIDGE_VERSION = 1;
 // Horology release (release.json at the repository root; tests/test-bridge.cjs checks they match).
-const HOROLOGY_RELEASE = 2;
+const HOROLOGY_RELEASE = 3;
 const BRIDGE_SITE = 'https://horology.horology-1e6.workers.dev'; // the public site (Cloudflare Worker); docs/runbook/setup/landing_page.md
 const BRIDGE = {sessionHours: 12, callsPerHour: 3000, signInsPerHour: 30, maxBody: 200000};
 

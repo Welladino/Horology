@@ -24,7 +24,20 @@ const pastDecisions = [
   {id:'4',pipelineId:'39',title:'Sourcing workflow',domain:'Editorial',entity:'',stage:'Specialist deliverable',status:'Accepted',question:'Is the sourcing workflow ready to use for the first issue?',editable:false,date:'03/12/2026'},
   {id:'5',pipelineId:'40',title:'Org-level cloud setup',domain:'Operations',entity:'',stage:'Investigation proposal',status:'Parked',question:'What light cloud foundation should every project start from?',editable:false,date:'04/12/2026'},
   {id:'6',pipelineId:'41',title:'Store analytics events',domain:'Commerce',entity:'Shop',stage:'Implementation question',status:'Rework',question:'Should analytics events be sent from the server or the browser?',editable:false,date:'05/12/2026'},
-  {id:'8',pipelineId:'44',title:'Paid ads trial',domain:'Commerce',entity:'Shop',stage:'Investigation proposal',status:'Rejected',question:'Should we trial paid ads before the store has reviews?',editable:false,date:'06/12/2026'}]
+  {id:'8',pipelineId:'44',title:'Paid ads trial',domain:'Commerce',entity:'Shop',stage:'Investigation proposal',status:'Rejected',question:'Should we trial paid ads before the store has reviews?',editable:false,date:'06/12/2026'},
+  {id:'9',pipelineId:'43',title:'Improve the workspace onboarding',domain:'Product',entity:'Horology',stage:'Investigation proposal',status:'Accepted',question:'Which first-run problem should we fix first?',editable:false,date:'07/12/2026'},
+  {id:'10',pipelineId:'46',title:'Shortlist suppliers for the store',domain:'Commerce',entity:'Shop',stage:'Investigation proposal',status:'Accepted',question:'Which suppliers should we ask for a quote?',editable:false,date:'10/12/2026'}]
+// The items those decisions belong to, and dates for every item, so each record in the sample links to the next.
+const more = (ID,Title,Domain,Status,Stage,Type,goal,why,extra) => ({ID,Title,Domain,Status,Stage,Type,'Agent status':'No action','Agent type':'Claude Code','Run location':'Local','Summary / Why':why,...(goal&&{'Goal link':goal}),...extra})
+items.push(
+  more('38','Choose a newsletter platform','Editorial','Completed','Stage 4','Research','https://www.notion.so/example/Store-launch-1','The store launch needs a newsletter that can grow without a new tool each year.'),
+  more('39','Set up the sourcing workflow','Editorial','In progress','Stage 3','Feature','','Writers need one place to collect sources before an issue is drafted.',{'Agent type':'Codex'}),
+  more('40','Set up cloud accounts for every project','Operations','Parked','Stage 2','Research','','Projects start with different cloud settings and nobody knows the monthly cost.'),
+  more('44','Trial paid ads for the store','Commerce','Rejected','Stage 2','Idea','https://www.notion.so/example/Store-launch-1','Paid ads might bring the first customers after launch.'),
+  more('45','Write the store returns page','Commerce','Inbox','Stage 0','Plan','https://www.notion.so/example/Store-launch-1','Customers ask about returns before they buy.',{'Agent type':'Unassigned','Agent status':'Plan'}),
+  more('46','Shortlist suppliers for the store','Commerce','Approved','Stage 3','Research','https://www.notion.so/example/Store-launch-1','Two suppliers can meet the launch date, and the store needs one of them signed.',{'Agent status':'Ready'}))
+const AGES = {31:[90,60],34:[88,58],38:[70,31],39:[52,3],40:[64,25],41:[48,2],42:[45,1],43:[40,0],44:[30,23],45:[6,6],46:[12,4]}
+items.forEach(item => { const [created,updated] = AGES[item.ID] || [0,0]; item.Created = daysAgo(created); item.Updated = daysAgo(updated) })
 const decision = {id:'7', title:items.find(item=>item.ID==='42').Title, question:'Which publication cadence should we adopt?',
   editable:true, version:'fixture-1', proposal:'Publish the series fortnightly.', reason:'A fortnight gives each feature time for editing.',
   status:'Proposed', stage:'Investigation proposal', domain:'Editorial', entity:'', pipelineId:'42',
@@ -187,7 +200,7 @@ const graphDocs = [
   ['D-43','Shop: holiday campaign brief','Content','E-commerce','',true,'','']
 ].map(([id,title,type,domain,entity,included,status,revision]) => ({id,title,url:DOC(id.slice(2)),type,domain,entity,included,status,revision,graphId:status==='synced'?String(100+Number(id.slice(2))):''}))
 // How the documents link: a replaced version and a plan built on it, so Records shows Versions and the Older source notice.
-const DOC_LINKS = {'D-23':{'Pipeline ID':'42'}, 'D-31':{'Pipeline ID':'43'}, 'D-33':{'Pipeline ID':'43','Based on':'D-32'},
+const DOC_LINKS = {'D-21':{'Pipeline ID':'38'}, 'D-23':{'Pipeline ID':'42'}, 'D-41':{'Pipeline ID':'46'}, 'D-42':{'Pipeline ID':'45'}, 'D-43':{'Pipeline ID':'44'}, 'D-31':{'Pipeline ID':'43'}, 'D-33':{'Pipeline ID':'43','Based on':'D-32'},
   'D-36':{'Supersedes document ID':'D-32','Based on':'D-31','Change note':'Recommends Stripe instead of Paddle; fees updated to 2026 rates.'}}
 // Depends on, worked out as the Apps Script does: what an item waits on and what needs it.
 const dependencies = id => {
@@ -276,6 +289,7 @@ const proposals=[
   {id:'7',created:daysAgo(9),source:'strategist',kind:'Gap',goalLink:GOAL_STORE,domain:'Editorial',entity:'',title:'Paid ads test for launch',
     why:'Ads could add reach.',evidence:[],type:'Research',agent:'Codex',pipelineId:'',status:'Rejected',decided:daysAgo(8),reason:'No ad budget this quarter.'}]
 const GOALS_TAB=[{'Goal link':GOAL_ONBOARD,Name:'Launch the new onboarding',Due:'31/01/2027',Status:'in progress','Read on':daysAgo(2)},
+  {'Goal link':GOAL_STORE,Name:'Open the online store',Due:'15/02/2027',Status:'in progress','Read on':daysAgo(2)},
   {'Goal link':GOAL_DOCS,Name:'Publish the public docs',Due:'20/12/2026',Status:'in progress','Read on':daysAgo(2)}]
 // Scheduled agents, as the Agent Register's Watchers tab lists them, and the reports they saved.
 const WATCHERS=[
@@ -289,25 +303,29 @@ const WATCHERS=[
 const REPORTS=[['D-51','Technology watch',0],['D-52','Horology digest',1],['D-53','Competitor pricing',10]]
   .map(([id,agent,ago])=>({'Document ID':id,Title:agent+' — '+daysAgo(ago),'Drive URL':DOC(id.slice(2)),'Document Type':'Report'}))
 const PAGES=[
-  ['42','D-31','Editorial calendar: fortnightly or weekly?','Compares three publishing cadences against writer capacity and editing time.','editorial-calendar','05/12/2026','R-101'],
+  ['43','D-31','Onboarding findings','Where new users stop in the first run, and what to fix first.','onboarding','07/12/2026','R-103'],
+  ['46','D-41','Supplier shortlist','Two suppliers that can meet the launch date.','suppliers','10/12/2026','R-106'],
+  ['42','D-23','Editorial calendar: fortnightly or weekly?','Compares three publishing cadences against writer capacity and editing time.','editorial-calendar','05/12/2026','R-101'],
   ['40','D-28','Org-level cloud setup','A light cloud foundation every project can start from, with costs.','cloud-setup','04/12/2026','R-97'],
-  ['38','D-19','Newsletter platform choice','','newsletter','28/11/2026','R-80']
+  ['38','D-21','Newsletter platform choice','','newsletter','28/11/2026','R-80']
 ].map(([item,doc,Title,Description,page,Published,run])=>({'Pipeline ID':item,'Document ID':doc,Title,Description,URL:'https://example.com/pages/'+page+'/',Published,'Run ID':run}))
 
 // The tabs as the script's getRows sends them. The preview runs the same code on them as a real workspace.
 const noTab={rows:[],columns:[],problem:'no-tab'}
 // columns: every column the script may send for the tab, so a sample row can leave one out.
-const PIPELINE_COLUMNS=['ID','Title','Domain','Entity','Type','Status','Stage','Review stage','Agent status','Agent type','Run location','Current decision ID','Updated',
+const PIPELINE_COLUMNS=['ID','Title','Domain','Entity','Type','Status','Stage','Review stage','Agent status','Agent type','Run location','Current decision ID','Updated','Created',
   'Summary / Why','Next step / Research question','Revisit trigger','URL','Goal link','Depends on']
 function table(rows,columns=[...new Set(rows.flatMap(Object.keys))]){return {rows:rows.map(row=>Object.fromEntries(columns.filter(c=>row[c]).map(c=>[c,row[c]]))),columns,problem:''}}
 const locationRows=()=>locations.map(f=>({Domain:f.domain,Entity:f.entity,Kind:f.kind,Parent:f.parent,Name:f.name,Type:f.type,Location:f.url,Purpose:f.purpose}))
+const DECISION_DOCS={3:'21',9:'31',10:'41',8:'43'}
 const sheetTables=()=>({
   pipeline:table(items,PIPELINE_COLUMNS),
   goals:table(GOALS_TAB),
   proposals:table(proposals.map(p=>({'Proposal ID':p.id,Created:p.created,Source:p.source,Kind:p.kind,'Goal link':p.goalLink,Domain:p.domain,Entity:p.entity,Title:p.title,Why:p.why,
     Evidence:p.evidence.map(e=>[e.text,e.url].filter(Boolean).join(': ')).join('\n'),'Suggested type':p.type,'Suggested agent':p.agent,'Pipeline ID':p.pipelineId,Status:p.status,Decided:p.decided,Reason:p.reason}))),
   locations:table(locationRows(),['Domain','Entity','Kind','Parent','Name','Type','Location','Purpose']),
-  decisions:table([{'Decision ID':decision.id,'Pipeline ID':decision.pipelineId,Status:decision.status,Question:decision.question,'Research Links':DOC('23')}]),
+  decisions:table([{'Decision ID':decision.id,'Pipeline ID':decision.pipelineId,Status:decision.status,Question:decision.question,'Research Links':DOC('23')},
+    ...pastDecisions.map(d=>({'Decision ID':d.id,'Pipeline ID':d.pipelineId,Status:d.status,Question:d.question,'Research Links':DECISION_DOCS[d.id]?DOC(DECISION_DOCS[d.id]):''}))]),
   // Every Document Index row is a record, as in the real workspace.
   documents:table([...graphDocs.map(d=>({'Document ID':d.id,Title:d.title,'Drive URL':d.url,'Document Type':d.type,Domain:d.domain,...DOC_LINKS[d.id]})),...REPORTS]),
   pages:table(PAGES),
@@ -398,15 +416,19 @@ export const fixture = {
   getPipelineFormData:()=>({domains:{Product:[],Editorial:[]},options:{Type:['Idea','Research','Direction','Plan','Feature','Enhancement','Refactor','Fix'],'Agent type':['Unassigned','Claude Code','Codex','ChatGPT Work','Hermes','Manual'],'Run location':['Local','Cloud'],'Link type':['GitHub','Website','Service endpoint','Other']}}),
   addPipelineItemFromWeb:form=>{const id=String(Math.max(...items.map(item=>Number(item.ID)))+1);items.push({ID:id,...form,Status:'Inbox',Stage:'Stage 0'});return {id,title:form.Title,status:'Inbox',stage:'Stage 0'}},
   getPipelineItem:id => {const item=items.find(x => x.ID === id);return item&&{...item,...dependencies(id)}},
-  updatePipelineItemFromWeb:({pipelineId,fields})=>{Object.assign(items.find(x=>x.ID===pipelineId),fields);return {saved:true,changed:true,id:pipelineId}},
+  updatePipelineItemFromWeb:({pipelineId,fields})=>{const item=items.find(x=>x.ID===pipelineId),before=item.Status;Object.assign(item,fields,{Updated:daysAgo(0)})
+    if(fields.Status){item['Agent status']='No action';if(before==='Rejected')item.Stage='Stage 0'}
+    if(item['Agent status']==='Ready'&&item.Status==='Inbox'&&item.Stage==='Stage 0')item.Stage='Stage 1'
+    return {saved:true,changed:true,id:pipelineId,stage:item.Stage}},
   checkFoldersAgainstDrive:()=>({count:locations.length,updates:[],problems:[],suggestions:[],locations:locationRows()}),
   getReviewDashboard:() => ({pending:decision.editable ? [decision] : [],recent:(decision.editable ? [] : [decision]).concat(pastDecisions)}),
   // One evidence link is a Document Index document (named from it), the other a web page.
-  getDecisionReview:() => {const doc=graphDocs.find(d=>d.id==='D-23');const links=[doc.url,...decision.links]
+  getDecisionReview:id => {const past=pastDecisions.find(d=>d.id===String(id));if(past)return {...past,version:'',proposal:'',reason:'',reasonPoints:[],options:[],steps:[],links:DECISION_DOCS[past.id]?[DOC(DECISION_DOCS[past.id])]:[]}
+     const doc=graphDocs.find(d=>d.id==='D-23');const links=[doc.url,...decision.links]
      return {...decision,links}},
   getLocalRunStatus:id => ({enabled:true,online:false,request:requests[id] || null}),
   releaseLocalRun:id => ({enabled:true,online:false,request:Object.assign(requests[id] || {id},{state:'released',message:'Released from the workspace.',updated:Date.now()})}),
   requestLocalRun:id => ({enabled:true,online:false,request:requests[id] ||= {id,state:'queued',updated:Date.now()}}),
-  submitDecisionReview:review => {decision.editable=false; decision.revisable=true; decision.status=review.action; if(review.wording)decision.proposal=review.wording; return {saved:true,applied:true}}
+  submitDecisionReview:review => {decision.editable=false; decision.revisable=true; decision.status=review.action[0].toUpperCase()+review.action.slice(1); const item=items.find(x=>x.ID===decision.pipelineId); Object.assign(item,{Status:{accepted:'Approved',rework:'Rework',parked:'Parked',rejected:'Rejected'}[review.action],Updated:daysAgo(0)}); if(review.wording)decision.proposal=review.wording; return {saved:true,applied:true}}
   ,reviseDecisionReview:()=>({saved:true,set:{Status:'Approved'}})
 }

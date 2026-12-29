@@ -295,12 +295,13 @@ function webWorkbooks(tabs = {}) {
     return {getId:()=>key,getSpreadsheetTimeZone:()=>ZONE,getSheetByName:n=>books[key][n]||null};
   };
   const lock = {tryLock:()=>true,releaseLock:()=>{}};
-  const cache = fakeCache(), opened = [];
+  const cache = fakeCache(), opened = [], props = {};
   const ctx = load({SpreadsheetApp:{openById:id => { opened.push(id); return book(id); },getActiveSpreadsheet:()=>null,
     DataValidationCriteria:{VALUE_IN_LIST:'list'}},
-    LockService:{getScriptLock:()=>lock}, CacheService:{getUserCache:()=>cache}});
+    LockService:{getScriptLock:()=>lock}, CacheService:{getUserCache:()=>cache},
+    PropertiesService:{getScriptProperties:()=>({getProperty:key=>props[key]||null})}});
   vm.runInContext("DECISIONS_CONFIG.WEB_PIPELINE_SHEET_ID = 'P';", ctx);
-  return {ctx,pipeline,register,cache,opened,books};
+  return {ctx,pipeline,register,cache,opened,books,props};
 }
 
 test('web review lists current proposals and recent decisions without adding tabs', () => {
@@ -636,9 +637,47 @@ test('Pipeline edit rejects stale data, forbidden fields and invalid Ready moves
   }};
   assert.throws(() => w.ctx.updatePipelineItemFromWeb({...base,version:'old'}),/changed since/);
   assert.throws(() => w.ctx.updatePipelineItemFromWeb({...base,fields:{...base.fields,Status:'Completed'}}),
-    /cannot be edited/);
+    /Status cannot be changed from Awaiting decision to Completed/);
+  assert.throws(() => w.ctx.updatePipelineItemFromWeb({...base,fields:{Stage:'Stage 4'}}),/cannot be edited/);
   assert.throws(() => w.ctx.updatePipelineItemFromWeb(base),/Agent status change is not allowed/);
   assert.equal(w.pipeline.writes.length,0);
+});
+test('Status moves from the list: park, bring back, reject and reopen, and nothing else', () => {
+  const w = webWorkbooks(), row = w.pipeline.rows[1];
+  const set = (status, stage, agent = 'No action') => { row[2] = status; row[3] = stage; row[5] = agent; };
+  const save = fields => w.ctx.updatePipelineItemFromWeb({pipelineId:'14',version:w.ctx.getPipelineItem('14').version,fields});
+  set('Inbox', 'Stage 1', 'Ready');
+  save({Status:'Parked','Revisit trigger':'After launch'});
+  assert.deepEqual([row[2],row[3],row[5],row[15]], ['Parked','Stage 1','No action','After launch']);
+  assert.ok(row[8] instanceof Date);
+  assert.equal(save({Status:'Inbox'}).status, 'Inbox');
+  save({Status:'Rejected'}); assert.equal(row[2], 'Rejected');
+  save({Status:'Inbox'}); assert.deepEqual([row[2],row[3]], ['Inbox','Stage 0']);
+  set('Rework', 'Stage 3', 'Ready'); save({Status:'Parked'}); assert.deepEqual([row[2],row[3],row[5]], ['Parked','Stage 3','No action']);
+  w.pipeline.writes.length = 0;
+  for (const [status, stage, to] of [['Inbox','Stage 0','Completed'],['Rework','Stage 1','Rejected'],['Researching','Stage 1','Parked'],['Approved','Stage 3','Parked'],['Completed','Stage 4','Inbox']]) {
+    set(status, stage); assert.throws(() => save({Status:to}), /Status cannot be changed/); }
+  set('Parked', 'Stage 2'); assert.throws(() => save({Status:'Inbox'}), /parked by its decision/);
+  assert.equal(w.pipeline.writes.length, 0);
+});
+test('Ready and Plan go back to No action, except while a local run is open or an agent is working', () => {
+  const w = webWorkbooks(), row = w.pipeline.rows[1];
+  const save = fields => w.ctx.updatePipelineItemFromWeb({pipelineId:'14',version:w.ctx.getPipelineItem('14').version,fields});
+  row[2] = 'Approved'; row[3] = 'Stage 3'; row[5] = 'Ready';
+  w.props['local.request.14'] = JSON.stringify({state:'queued'});
+  assert.throws(() => save({'Agent status':'No action'}), /local run is requested/);
+  row[2] = 'Rework'; assert.throws(() => save({Status:'Parked'}), /local run is requested/);
+  assert.equal(w.pipeline.writes.length, 0);
+  assert.throws(() => save({'Agent type':'Hermes','Run location':'Local'}), /A local run is requested/);
+  assert.equal(w.pipeline.writes.length, 0);
+  w.props['local.request.14'] = JSON.stringify({state:'released'});
+  assert.equal(save({'Agent status':'No action'}).agentStatus, 'No action');
+  row[5] = 'Plan'; save({'Agent status':'No action'}); assert.equal(row[5], 'No action');
+  // An agent may be working on an In progress item that still says Ready.
+  row[12] = 'Fix'; row[2] = 'In progress'; row[5] = 'Ready';
+  assert.throws(() => save({'Agent status':'No action'}), /Agent status change is not allowed/);
+  row[2] = 'Researching';
+  assert.throws(() => save({'Agent status':'No action'}), /Agent status change is not allowed/);
 });
 test('Pipeline edit enforces the harness Run location', () => {
   const w = webWorkbooks(), item = w.ctx.getPipelineItem('14');

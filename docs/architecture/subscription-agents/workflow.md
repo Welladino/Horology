@@ -117,7 +117,7 @@ flowchart LR
 | `park` | Inbox or Rework → Parked | User | Stop before review and retain the item |
 | `decide-park` | Awaiting decision, or Completed with an open Stage 4 review → Parked | User or decision sync | Park during a review |
 | `unpark` | Parked → Inbox | User | Return a parked item to the queue |
-| `reject` | Inbox or Parked → Rejected | User | Reject outside a review |
+| `reject` | Inbox or Parked → Rejected (Agent status → No action) | User | Reject outside a review |
 | `decide-reject` | Awaiting decision, or Completed with an open Stage 4 review → Rejected | User or decision sync | Reject during a review |
 | `reopen` | Rejected → Inbox | User | Return a rejected item to the queue |
 | `revise` | Approved, Rework, Parked, Rejected or Completed → any of those | User or decision page | Change the item's current, already applied decision (for example Approved → Parked); the item moves as the new outcome would from review |
@@ -136,6 +136,8 @@ flowchart LR
   noaction -- "select · user · Stage 1 or 3, executable Agent type" --> ready
   noaction -- "accept-stage-1, resume-implementation or rework · decision sync" --> ready
   plan -- "select · user" --> ready
+  plan -- "deselect · user" --> noaction
+  ready -- "deselect · user, before a run starts" --> noaction
   ready -- "submit-for-review, synthesize-stage-3, complete-implementation, raise-implementation-question or run-failed · supervisor" --> noaction
 
   classDef inactive fill:#f1f3f4,stroke:#5f6368,color:#202124

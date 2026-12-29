@@ -6,6 +6,7 @@ import BaseButton from '../components/ui/BaseButton.vue'
 import TextInput from '../components/ui/TextInput.vue'
 import SecondaryBar from '../components/layout/SecondaryBar.vue'
 import IconAction from '../components/ui/IconAction.vue'
+import NumbersButton from '../components/ui/NumbersButton.vue'
 import LoadingState from '../components/ui/LoadingState.vue'
 import EmptyState from '../components/ui/EmptyState.vue'
 import {errorText,toast} from '../composables/useToasts'
@@ -172,21 +173,16 @@ const connectOpen=ref(false)
 const restartFor=ref(null)
 function phoneState(device,agent){const saved=device.paths?.[agent.name],check=device.checks?.[agent.name];return saved||(agent.name==='Hermes'&&!hermesSetUp(device)?'Optional':check?.found?'Found, not saved yet':'Add where it is installed')}
 const dock=computed(()=>[{label:'Refresh',icon:PhArrowClockwise,disabled:busy.value,run:()=>load()},{label:'Connect',icon:PhPlugsConnected,disabled:!data.value,run:()=>{connectOpen.value=true}}])
+const numbers=computed(()=>{const s=summary.value;return [['Computers',s.devices,s.online+' connected now'],['Agents ready',s.ready,'of '+s.checked+' checked'],['Needs attention',s.attention,s.attentionNote,s.attention?'attention':''],['Local runs',data.value.enabled?'On':'Off',data.value.enabled?'Taking queued work':'No work is taken']]})
 </script>
 
 <template>
-  <SecondaryBar title="Computers" subtitle="Connect a computer to run Claude Code or Codex, and choose where each is installed. Hermes is optional."><IconAction label="Refresh" :disabled="busy" @click="load()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
+  <SecondaryBar title="Computers" subtitle="Connect a computer to run Claude Code or Codex, and choose where each is installed. Hermes is optional."><NumbersButton v-if="data" :numbers="numbers"/><IconAction label="Refresh" :disabled="busy" @click="load()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
   <div class="page-content agents-page">
     <LoadingState v-if="busy" label="Loading agents…"/>
     <EmptyState v-else-if="error && !data" title="Computers could not load" description="The notification has the details."><BaseButton @click="load()">Try again</BaseButton></EmptyState>
     <div v-else-if="data" class="detail-split">
       <div class="detail-split-main">
-        <div v-if="!isMobile" class="metrics agents-metrics">
-          <div><span class="metric-label">Computers</span><strong>{{summary.devices}}</strong><small>{{summary.online}} connected now</small></div>
-          <div><span class="metric-label">Agents ready</span><strong>{{summary.ready}}</strong><small>of {{summary.checked}} checked</small></div>
-          <div><span class="metric-label">Needs attention</span><strong>{{summary.attention}}</strong><small>{{summary.attentionNote}}</small></div>
-          <div><span class="metric-label">Local runs</span><strong>{{data.enabled ? 'On' : 'Off'}}</strong><small>{{data.enabled ? 'Taking queued work' : 'No work is taken'}}</small></div>
-        </div>
         <p v-if="data.legacyRunner" class="agents-note">A runner set up the older way, with a shared token, is also allowed. Connect it with a code to see it here.</p>
 
         <template v-if="isMobile"><section v-for="device in data.devices" :key="device.id" :aria-label="device.name">
@@ -329,7 +325,6 @@ const dock=computed(()=>[{label:'Refresh',icon:PhArrowClockwise,disabled:busy.va
 </template>
 
 <style scoped>
-.agents-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
 .agents-note{margin:0 0 16px;color:#8e8e98;font-size:12px}
 .agents-device{background:#1a1a1e;border:1px solid #2c2c33;border-radius:12px;margin-bottom:16px;overflow:hidden;color:#e4e4e7}
 .agents-device-head{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid #2c2c33}
@@ -377,7 +372,7 @@ const dock=computed(()=>[{label:'Refresh',icon:PhArrowClockwise,disabled:busy.va
 .agents-toggle[aria-checked=true] span{transform:translateX(17px)}
 .agents-field-hint{font-weight:400}
 .agents-command{margin:0;padding:11px 12px;background:#0c0c0e;border:1px solid #2c2c33;border-radius:8px;white-space:pre-wrap;word-break:break-all;font-size:11px;line-height:1.55;color:#e4e4e7}
-@media(max-width:1100px){.agents-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 @media(max-width:700px){.agents-team{grid-template-columns:1fr}.agents-table thead{display:none}.agents-table,.agents-table tbody{display:block}.agents-table tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:14px 18px;border-bottom:1px solid #232328}.agents-table tr:last-child{border-bottom:0}.agents-table tbody tr>*{display:block;padding:0!important;border:0}.agents-table tbody td:last-child{flex-basis:100%}}
 @media(prefers-reduced-motion:reduce){.agents-toggle span{transition:none}}
 @media(max-width:600px){.agents-device-head{flex-wrap:wrap;align-items:flex-start}.agents-device-head>div{flex:1 1 calc(100% - 60px)}.agents-device-head>:last-child{margin-left:48px}.agents-device-head p:not(.agents-graph){display:block}.agents-device-head p .dot{display:inline-block;margin-right:6px;vertical-align:middle}}

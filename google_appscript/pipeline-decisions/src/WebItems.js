@@ -16,7 +16,7 @@ function getPipelineFormData() {
 // The fields the Pipeline list shows, filters and sorts by (read by Rows.js), and the long text it searches.
 // Steps and the edit version come from getPipelineItem when an item is opened.
 const PIPELINE_LIST_FIELDS = ['ID', 'Title', 'Domain', 'Entity', 'Type', 'Status', 'Stage',
-  'Review stage', 'Agent status', 'Agent type', 'Run location', 'Current decision ID', 'Updated'];
+  'Review stage', 'Agent status', 'Agent type', 'Run location', 'Current decision ID', 'Updated', 'Created'];
 const PIPELINE_TEXT_FIELDS = ['Summary / Why', 'Next step / Research question', 'Revisit trigger'];
 
 function readPipelineMaster() {
@@ -64,7 +64,7 @@ function getPipelineItem(pipelineId) {
   const sheetId = DECISIONS_CONFIG.WEB_PIPELINE_SHEET_ID;
   const table = readPipelineMaster(), row = uniqueRow(table, 'ID', id);
   const fields = [...PIPELINE_LIST_FIELDS, ...PIPELINE_TEXT_FIELDS,
-    'Link type', 'URL', 'GitHub branch', 'Created'];
+    'Link type', 'URL', 'GitHub branch'];
   const item = {route: itemRoute(row.data.Type), readyStatuses: readyStatuses(row.data.Type),
     sheetUrl: 'https://docs.google.com/spreadsheets/d/' + sheetId +
       '/edit#gid=' + table.sheet.getSheetId() + '&range=A' + row.row};
@@ -94,7 +94,7 @@ function updatePipelineItemFromWeb(request) {
   const id = String(input.pipelineId || '').trim();
   const fields = input.fields && typeof input.fields === 'object' ? input.fields : {};
   if (!id) throw Error('Choose a Pipeline item.');
-  const extra = Object.keys(fields).filter(key => !PIPELINE_EDIT_FIELDS.includes(key));
+  const extra = Object.keys(fields).filter(key => key !== 'Status' && !PIPELINE_EDIT_FIELDS.includes(key));
   if (extra.length) throw Error('These fields cannot be edited here: ' + extra.join(', '));
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(10000)) throw Error('Another Pipeline change is in progress. Try again in a moment.');
@@ -112,6 +112,14 @@ function updatePipelineItemFromWeb(request) {
       next[key] = String(value == null ? row.data[key] || '' : value).trim();
     });
     const errors = [];
+    const status = String(row.data.Status || '').trim();
+    const nextStatus = String(fields.Status == null ? status : fields.Status).trim();
+    const moving = nextStatus !== status;
+    if (moving) {
+      const moveError = statusMoveError(status, String(row.data.Stage), nextStatus);
+      if (moveError) errors.push(moveError);
+      next['Agent status'] = 'No action';
+    }
     for (const pair of [['Title',240],['Summary / Why',4000],
       ['Next step / Research question',4000],['Revisit trigger',2000]]) {
       if (next[pair[0]].length > pair[1]) errors.push(pair[0] + ' is too long.');
@@ -119,8 +127,8 @@ function updatePipelineItemFromWeb(request) {
     if (!next.Title) errors.push('Give the item a title.');
     const goalError = goalLinkError(next[GOAL_LINK]);
     if (goalError) errors.push(goalError);
-    if (!next['Agent status']) errors.push('Choose an Agent status.');
-    if (!next['Agent type']) errors.push('Choose an Agent type.');
+    if (!moving && !next['Agent status']) errors.push('Choose an Agent status.');
+    if (!moving && !next['Agent type']) errors.push('Choose an Agent type.');
     const options = webMasterOptions(table.sheet);
     for (const key of ['Type', 'Agent status', 'Agent type', 'Run location']) {
       if (next[key] && options[key].length && !options[key].includes(next[key]))
@@ -139,15 +147,19 @@ function updatePipelineItemFromWeb(request) {
     }
     const before = String(row.data['Agent status'] || 'No action').trim();
     const after = next['Agent status'] || 'No action';
-    const status = String(row.data.Status || '').trim();
-    if (before !== after) {
+    if (!moving && before !== after) {
       const eligible = readyStatuses(next.Type).includes(status);
       const allowed = eligible && ((before === 'No action' && ['Plan', 'Ready'].includes(after)) ||
-        (before === 'Plan' && after === 'Ready'));
+        (before === 'Plan' && after === 'Ready') ||
+        (after === 'No action' && status !== 'In progress'));
       if (!allowed) errors.push('This Agent status change is not allowed from the item’s current state.');
     }
+    // The computer was asked to start one agent, so the item keeps it until the request closes.
+    const swapped = ['Agent type', 'Run location'].some(key => next[key] !== String(row.data[key] || '').trim());
+    if (before === 'Ready' && (after !== 'Ready' || swapped) && localRunOpen_(id))
+      errors.push('A local run is requested for this item. Release it on the item page first.');
     const locationError = agentLocationError(next['Agent type'], next['Run location']);
-    if (locationError) errors.push(locationError);
+    if (!moving && locationError) errors.push(locationError);
     if (after === 'Ready') {
       if (!EXECUTABLE_AGENT_TYPES.includes(next['Agent type']))
         errors.push('A Ready item needs Agent type Claude Code, Codex, ChatGPT Work or Hermes.');
@@ -159,7 +171,7 @@ function updatePipelineItemFromWeb(request) {
         errors.push('This item cannot be made Ready at its current Stage.');
     }
     if (errors.length) throw Error(errors.join(' '));
-    const stage = after === 'Ready' && before !== 'Ready' && status === 'Inbox' &&
+    const stage = moving && status === 'Rejected' ? 'Stage 0' : after === 'Ready' && before !== 'Ready' && status === 'Inbox' &&
       String(row.data.Stage) === 'Stage 0' ? 'Stage 1' : String(row.data.Stage);
     let changed = false;
     PIPELINE_EDIT_FIELDS.forEach(key => {
@@ -167,11 +179,12 @@ function updatePipelineItemFromWeb(request) {
         write(table, row, key, next[key]); changed = true;
       }
     });
+    if (moving) { write(table, row, 'Status', nextStatus); changed = true; }
     if (stage !== String(row.data.Stage)) {
       write(table, row, 'Stage', stage); changed = true;
     }
     if (changed) write(table, row, 'Updated', today());
-    return {saved: true, changed, id, stage};
+    return {saved: true, changed, id, stage, status: nextStatus, agentStatus: next['Agent status']};
   } finally {
     clearListCache();
     lock.releaseLock();
