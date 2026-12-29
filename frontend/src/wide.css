@@ -58,7 +58,6 @@
   .wt-link{padding:0;border:0;background:none;color:#d8ccff;font-size:13px;line-height:1.4;text-align:left;text-decoration:underline;text-decoration-color:#6d60a0;text-underline-offset:3px}.wt-link:hover{color:#fff}
   .wt-counts{display:flex;gap:12px}.wt-counts>span{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}.wt-counts .none{color:#85858f}
   .wt-more td{text-align:center}
-  .wt.is-narrow{min-width:860px}.wt.is-tight{min-width:720px}
   .wt-row.sel>td{background:#292538}.wt a.wt-title{text-decoration:none}.wt a.wt-title:hover{text-decoration:underline}
   .wt-notes{display:grid;gap:2px}.wt-notes b{color:#fbd56b;font-weight:600}.wt-acts{display:flex;gap:6px}.wt-acts .button{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
   /* Lists reach the window's edges on pages that have cards or notes above them. */

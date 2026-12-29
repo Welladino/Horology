@@ -107,7 +107,7 @@ The person asks for this with a prompt naming this section. It lets **Request ru
 2. **Their turn:** in the workspace, open **Computers**, press **Connect a computer**, enter a name for this computer and `~/Horology` as the Horology folder, and press **Create connection command**, then **Copy command**. The code in it works once, for 10 minutes.
 3. **Their turn:** paste it into a **new** Terminal window and leave that window open. Don't run it yourself: the runner must keep running after this session ends. If it prints a document-graph sign-in link, they open it.
 4. **Check:** they see `Runner connected`, and within a minute the computer shows as **Connected**.
-5. **Their turn:** open each agent they want and press **Use** beside the location it found (or **Copy a prompt to find it** and give you the prompt), then turn on the **Local runs** switch.
+5. **Their turn:** open each agent they want and press **Use** beside the location it found (or **Copy a prompt to find it** and give you the prompt). The top of the page should say the runner is running.
 
 After a restart, the start command is on the computer's card.
 

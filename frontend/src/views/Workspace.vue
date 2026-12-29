@@ -12,8 +12,6 @@ const lazy = loader => defineAsyncComponent({loader, loadingComponent: LoadingSt
 import ItemDetail from '../components/pipeline/ItemDetail.vue'
 import DecisionReview from '../components/pipeline/DecisionReview.vue'
 const KnowledgeDrawer = lazy(() => import('../components/knowledge/KnowledgeDrawer.vue'))
-import ItemPeek from '../components/pipeline/ItemPeek.vue'
-import PanelClose from '../components/layout/PanelClose.vue'
 const KnowledgeGraph = lazy(() => import('./KnowledgeGraph.vue'))
 import BaseButton from '../components/ui/BaseButton.vue'
 import TextInput from '../components/ui/TextInput.vue'
@@ -50,7 +48,7 @@ import PhoneRow from '../components/mobile/PhoneRow.vue'
 import {releaseState,scriptRelease} from '../features/release'
 import {errorText,toast} from '../composables/useToasts'
 import {PhArrowClockwise,PhArrowLeft,PhDotsThreeVertical,PhFunnelSimple,PhPencilSimple,PhCheck,PhPlus,PhBookOpen,PhMagnifyingGlass,PhGraph,PhKanban} from '@phosphor-icons/vue'
-const {area,rows,detail,requestedId,worker,busy,refreshing,mutating,error,statusError,peek,openPeek,closePeek,load,mutate,refreshStatus,invalidateLists} = useWorkspace()
+const {area,rows,detail,requestedId,worker,busy,refreshing,mutating,error,statusError,load,mutate,refreshStatus,invalidateLists} = useWorkspace()
 const search = ref(''), auxiliarySearch=ref(''), activeSection = ref('Overview'), creating = ref(false), editing = ref(false)
 const filters=useFilters('All items'),fullTextIds=ref([])
 // List or Board, remembered for each page.
@@ -66,11 +64,8 @@ async function loadSetupProgress(){try{const p=await call('getSetupProgress');se
 // A fresh copy of the starter Pipeline gets a bar that opens Set up, where step 1 creates the workspace. A script before that step reports nothing.
 watch([setupProgress,activeSection],()=>{setupBar.value=setupProgress.value?.created===false&&activeSection.value!=='Setup'?{run:()=>navigate('Setup')}:null})
 function setupChanged(progress){if(setupProgress.value?.created===false&&progress.created)invalidateLists();setupProgress.value=progress}
-// The lists on wider screens: the list scrolls, and a chosen row opens in a panel beside it.
+// The lists on wider screens scroll inside the page. A row opens its own page.
 const listView=computed(()=>!isMobile.value&&!busy.value&&!detail.value&&!creating.value&&!editing.value&&!OTHER_PAGES.includes(activeSection.value))
-const peekRow=computed(()=>peek.value&&rows.value.find(r=>String(r.ID||r.id)===peek.value.id))
-function openPage(){navigate(area.value,peek.value.id,true,{record:peek.value.record})}
-watch(isMobile,on=>{if(on)closePeek()})
 const splitView=computed(()=>listView.value || ['Computers','MCP','Goals'].includes(activeSection.value) || !OTHER_PAGES.includes(activeSection.value) && (creating.value || (!!detail.value && !busy.value)))
 const groupLimits=ref({}),collapsed=ref({})
 // Phones start with every group closed. Wider screens start with the open work showing and finished work closed.
@@ -159,18 +154,35 @@ async function saveMove(fields){
     invalidateLists()
     // The row may be a newer copy if the list refreshed while saving.
     for(const r of new Set([row,...rows.value.filter(r=>String(r.ID)===String(row.ID))]))Object.assign(r,fields,fields.Status?{'Agent status':'No action'}:{},result.stage?{Stage:result.stage}:{},{Updated:pad(today.getDate())+'/'+pad(today.getMonth()+1)+'/'+today.getFullYear()})
-    if(peek.value?.id===String(row.ID))openPeek(row.ID)
     toast.success('#'+row.ID+(kind!=='Agent type'?' is now '+fields[kind]:fields[kind]==='Unassigned'?' has no agent now':' is set to '+fields[kind]+(fields['Run location']?', running '+(fields['Run location']==='Cloud'?'in the cloud':'on your computer'):''))+'.');refreshLinks({fresh:true})
   }catch(e){const text=errorText(e);toast.error(/cannot be edited here: Status/.test(text)?'Update your Horology script to change Status from the list.':text)}
   finally{delete savingRow.value[row.ID]}
 }
 async function review(method,input){await mutate(method,input);refreshLinks({fresh:true})}
-function navigate(section,id,push=true,{focus='',back=false,record}={}) {id=id?String(id):'';if(section==='Goals'&&!goalsPageOk(id)||section==='Knowledge'&&!KNOWLEDGE_PAGES.includes(id))id='';const from=here(),to={section,id,focus};
+// Where each list was left, so coming back to it shows the same rows: filters, search, open groups and scroll.
+const places={},listBox=ref(null),returning=ref(null)
+const scroller=()=>isMobile.value?globalThis.document?.scrollingElement:listBox.value
+function leaveList(){
+  if(OTHER_PAGES.includes(activeSection.value)||requestedId.value||creating.value||busy.value)return
+  places[area.value]={filters:filters.applied,search:search.value,collapsed:collapsed.value,limits:groupLimits.value,top:scroller()?.scrollTop||0}
+}
+async function returnToList(){
+  const place=returning.value
+  if(!place||busy.value)return
+  returning.value=null
+  if(place.search&&isMobile.value)searchOpen.value=true
+  await nextTick()
+  filters.set(place.filters);search.value=place.search;collapsed.value=place.collapsed
+  await nextTick();groupLimits.value=place.limits
+  await nextTick();const box=scroller();if(box)box.scrollTop=place.top
+}
+watch(busy,returnToList)
+function navigate(section,id,push=true,{focus='',back=false}={}) {leaveList();id=id?String(id):'';if(section==='Goals'&&!goalsPageOk(id)||section==='Knowledge'&&!KNOWLEDGE_PAGES.includes(id))id='';const from=here(),to={section,id,focus};
   // An error belongs to the page it came from.
   if(!same(from,to))toast.clear('error')
   if(push&&!back){if(isRecord(section,id,focus)){if(!same(from,to))trail.value.push(from)}else trail.value=[]}
   if(!push){if(trail.value.length&&same(trail.value.at(-1),to))trail.value.pop();else trail.value=[]}
-  traced.value='';menu.value=null;searchOpen.value=false;activeSheet.value?.close();knowledgeFocus.value=focus;if(section==='Knowledge')knowledgePage.value=id;if(section==='Goals')goalsPage.value=id;creating.value=false;editing.value=false;search.value='';activeSection.value=section;auxiliarySearch.value='';if(push&&globalThis.history&&globalThis.location?.hash!=='#'+routeHash(section,id))history.pushState(null,'','#'+routeHash(section,id));if(!OTHER_PAGES.includes(section)) load(section,id,{record})}
+  traced.value='';menu.value=null;searchOpen.value=false;activeSheet.value?.close();knowledgeFocus.value=focus;if(section==='Knowledge')knowledgePage.value=id;if(section==='Goals')goalsPage.value=id;creating.value=false;editing.value=false;search.value='';activeSection.value=section;auxiliarySearch.value='';if(push&&globalThis.history&&globalThis.location?.hash!=='#'+routeHash(section,id))history.pushState(null,'','#'+routeHash(section,id));if(!OTHER_PAGES.includes(section)) {load(section,id);returning.value=!id&&(back||!push)&&places[section]||null;returnToList()}}
 function fromHash(hash){const match=String(hash||'').replace(/^#/,'').match(/^(overview|item|decision|pipeline|decisions|folders|knowledge|goals|computers|agents|mcp|pages|setup|add)(?:\/([\w-]{1,40}))?$/);if(!match||match[1]==='overview'){navigate('Overview',undefined,false);return}const [_,view,id]=match;if(view==='add'){navigate('Pipeline',undefined,false);creating.value=true}else navigate(view==='item'||view==='pipeline'?'Pipeline':view==='decision'||view==='decisions'?'Decisions':view==='folders'?'Folders':view==='agents'||view==='computers'?'Computers':view==='mcp'?'MCP':view==='pages'?'Pages':view==='setup'?'Setup':view==='goals'?'Goals':'Knowledge',id,false)}
 function goBack(){if(editing.value){editing.value=false;return}if(creating.value){creating.value=false;return}returnBack()}
 function itemSaved(id){toast.success('Item saved.');editing.value=false;invalidateLists();load('Pipeline',id);refreshLinks({fresh:true})}
@@ -225,19 +237,11 @@ onMounted(()=>{loadSetupProgress();fromHash(globalThis.location?.hash);if(active
       <template v-else>
         <PagePanel v-model:open="filters.open" :title="area" subtitle="Choose what the list shows, then press Show. You can pick more than one in each group." :filters="filters" :numbers="numbers" :show="'Show '+toShow+(area==='Pipeline' ? ' item' : ' decision')+(toShow===1 ? '' : 's')">
           <FilterGroups :filters="filters" :name="area" :quick="quickFilters.map(q=>[q,q])" :groups="filterDefs.map(([label,field])=>[label,filterOptions(field).map(v=>[v])])"/></PagePanel>
-        <div class="detail-split" :class="{'no-panel':!peek}"><div class="detail-split-main" :class="{'workspace-list-page':!isMobile}"><div class="workspace-list-content">
+        <div class="detail-split no-panel"><div ref="listBox" class="detail-split-main" :class="{'workspace-list-page':!isMobile}"><div class="workspace-list-content">
           <template v-if="isMobile"><PhoneGroup v-for="[name,items] in statusGroups" :key="name" v-slot="{item:r}" :name="name" :items="items" :open="!isCollapsed(name)" :force="!!search.trim()" @toggle="toggleGroup(name)"><div class="ph-pair"><PhoneRow :title="r.Title || r.title || 'Untitled'" @click="navigate(area,r.ID || r.id)"><MetaChip v-if="r.Domain || r.domain" :value="r.Domain || r.domain" tone="domain"/><MetaChip :value="'#'+(r.ID || r.id)" tone="id"/><template v-if="r['Agent type'] && r['Agent type']!=='Unassigned'"><MetaChip :value="r['Agent type']"/><MetaChip :value="r['Agent status'] || 'No action'" tone="status"/></template><MetaChip v-else-if="/^(plan|ready)$/i.test(r['Agent status'] || '')" :value="r['Agent status']" tone="status"/><MetaChip v-if="r.waitingOn?.length" :value="'Waiting on #'+r.waitingOn.join(', #')" tone="status"/></PhoneRow><button v-if="area==='Pipeline'" type="button" class="ph-change" :aria-label="'Change status of '+(r.Title||'#'+r.ID)" :disabled="!!savingRow[r.ID]" @click="openMenu(r,['Status','Agent status','Agent type'])"><PhDotsThreeVertical :size="22" weight="bold" aria-hidden="true"/></button></div></PhoneGroup></template>
-          <WorkTable v-if="!isMobile && visible.length" :area="area" :groups="statusGroups" :open="isOpen" :limits="groupLimits" :saving="savingRow" :selected="peek?.id || ''" @pick="openPeek" @change="openMenu" @toggle="toggleGroup" @more="(name,n)=>{groupLimits[name]=n}" @record="(section,id)=>navigate(section,id)" @goal="navigate('Goals','trace-'+$event)"/>
+          <WorkTable v-if="!isMobile && visible.length" :area="area" :groups="statusGroups" :open="isOpen" :limits="groupLimits" :saving="savingRow" @pick="navigate(area,$event)" @change="openMenu" @toggle="toggleGroup" @more="(name,n)=>{groupLimits[name]=n}" @record="(section,id)=>navigate(section,id)" @goal="navigate('Goals','trace-'+$event)"/>
           <EmptyState v-if="!visible.length && !error" :title="rows.length ? 'No matching records' : 'Nothing here yet'" :description="rows.length ? 'Try another search or filter.' : 'Records from your workspace will appear here.'"><BaseButton v-if="rows.length" @click="search='';filters.set()">Clear filters</BaseButton></EmptyState>
         </div></div>
-          <template v-if="peek && !isMobile">
-            <aside v-if="!peek.record" class="detail-panel" aria-label="Selected row"><div class="detail-panel-inner">
-              <header class="detail-panel-head"><span class="eyebrow">{{area==='Pipeline' ? 'ITEM #' : 'DECISION '}}{{peek.id}}</span><h2>{{peekRow?.Title || peekRow?.question || peekRow?.title || 'Untitled'}}</h2><PanelClose @click="closePeek"/></header>
-              <div class="detail-panel-body"><p v-if="peek.failed" class="panel-hint">This could not be loaded.</p><LoadingState v-else label="Loading…"/></div>
-              <footer class="detail-panel-foot"><BaseButton v-if="peek.failed" variant="primary" @click="openPeek(peek.id)">Try again</BaseButton><BaseButton v-else variant="primary" @click="openPage">Open page</BaseButton></footer></div></aside>
-            <ItemPeek v-else-if="area==='Pipeline'" :key="'item'+peek.id" :item="peek.record" :worker="worker" :busy="mutating" :status-error="statusError" @close="closePeek" @open="openPage" @run="mutate('requestLocalRun',$event)" @decision="navigate('Decisions',$event)" @item="openPeek" @goal="navigate('Goals','trace-'+$event)"/>
-            <DecisionReview v-else :key="'decision'+peek.id" compact :record="peek.record" :busy="mutating" @close="closePeek" @open="openPage" @save="review('submitDecisionReview',$event)" @revise="review('reviseDecisionReview',$event)"/>
-          </template>
         </div>
         <MobileDock :label="area+' options'" :actions="listDock"/>
       </template>

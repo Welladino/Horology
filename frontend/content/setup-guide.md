@@ -217,11 +217,11 @@ Note: Start it yourself instead of asking your agent. It has to keep running aft
 
 ## Choose its agents
 Who: you
-Short: Pick which agents may start here, then turn it on.
+Short: Pick which agents may start here.
 Visual: agents
 Time: 2 minutes
 1. On **Computers**, open each agent you want to use here and press **Use** beside the location it found.
-2. Turn on the **Local runs** switch at the top of the page.
+2. Check that the top of the page says **The runner is running**. If not, press **Check the runner**.
 
 Done: Request run on a Ready item now starts it on this computer.
 

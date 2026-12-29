@@ -5,7 +5,7 @@
 Lets **Request run** on a Pipeline item start Claude Code, Codex or Hermes on your own computer. The workspace page cannot start programs on a computer itself, so a small runner on that computer checks the workspace for queued work. All connections go out from the computer, and it opens no port.
 
 The **Computers** page in the workspace (menu → Computers, or `#computers`) has four parts:
-- turn local runs on or off;
+- check whether the runner is running;
 - create a one-time connection command;
 - see each connected computer;
 - see each agent's status and location on each computer. Select an agent to change its location and see its checks. Hermes is optional and shows **Not set up** until its container exists.
@@ -91,13 +91,17 @@ After a restart or after closing the window, copy the start command from the com
 cd ~/'Horology' && HOROLOGY_WORKER_ENABLE=1 .venv/bin/python scripts/ops/computer-runner/poll.py
 ```
 
-## Turn local runs on
+## Check that the runner is running
 
-Turn on the **Local runs** switch on the Computers page. While local runs are off, connected computers still check in and report their agents but take no work.
+The top of the Computers page says whether the runner is running and when it last reported. **Check the runner** waits for a new report, for up to 75 seconds, and says which computers answered.
+
+The browser can't look at a computer directly. The runner reports to the workspace every 30 seconds, and every 60 seconds during a run, and the page reads those reports.
+
+Expected result: **The runner is running on** your computer. If there is no answer, start the runner in Terminal and check again.
 
 ## Graph tasks from the Knowledge page
 
-The runner also takes two tasks from the Knowledge page. It runs them with its own document-graph sign-in, so they use no agent and no model tokens, and they run even while local runs are off.
+The runner also takes two tasks from the Knowledge page. It runs them with its own document-graph sign-in, so they use no agent and no model tokens.
 
 - **Sync now** (Knowledge → Documents): starts the Document Index sync. The Graph Sync Status column fills in as documents finish; refresh the Documents page after a few minutes.
 - **Load relationships** (Entities view): reads the most-mentioned entities and how they relate, and rewrites the Document Index's **Entity links** and **Entity sources** tabs. Don't edit those two tabs by hand; the next load replaces them.
@@ -107,9 +111,8 @@ Expected result: the runner window prints `Running graph task: sync…` then `Gr
 ## Stop, disconnect, recover
 
 - **Stop taking work:**
-  - Turning off the **Local runs** switch on the Computers page stops new work for every computer.
   - Ctrl+C in the runner's window stops that computer.
-  - Neither one cancels a run that has already started. Review that session separately. If local runs are turned off during a run, the runner can't report its result, so the item can stay at *Run claimed* until you select **Release request**.
+  - This doesn't always end a session that has already started, so review it separately. A stopped runner can't report a result, so the item can stay at *Run claimed* until you select **Release request**.
 - **Disconnect** removes the computer. Its next check-in is refused and the runner exits with an error. Connect it again with a new code.
 - **Code expired or wrong:** after five wrong tries the code stops working. Create a new command.
 - **"Not connected" during a long run:** the runner checks in every 60 seconds while an agent runs. If the computer sleeps, check-ins pause.

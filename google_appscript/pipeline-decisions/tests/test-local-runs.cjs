@@ -10,7 +10,7 @@ const ctx = vm.createContext({ PropertiesService:{getScriptProperties:()=>props}
   ContentService:{MimeType:{JSON:'json'},createTextOutput:s=>({setMimeType:()=>JSON.parse(s)})}})
 vm.runInContext(fs.readFileSync(__dirname+'/../src/LocalRuns.js','utf8')+fs.readFileSync(__dirname+'/../src/Graph.js','utf8')+fs.readFileSync(__dirname+'/../src/Mcp.js','utf8'),ctx)
 const post = body => ctx.localDoPost_({postData:{contents:JSON.stringify(body)}})
-assert.throws(()=>ctx.requestLocalRun('1'),/runs are off/)
+assert.throws(()=>ctx.requestLocalRun('1'),/Runs are not set up yet/)
 Object.assign(data,{LOCAL_RUN_ENABLED:'true',LOCAL_WORKER_TOKEN:'fixture'})
 item['Agent status']='No action'
 assert.throws(()=>ctx.requestLocalRun('1'),/Ready/)
@@ -161,7 +161,7 @@ ctx.setLocalRunsEnabled(false)
 next = mac({action:'next'}).result
 assert.equal(next.enabled,false)
 assert.equal(next.request,null,'no work is handed out while local runs are off')
-assert.throws(()=>ctx.requestLocalRun('10'),/turn them on/i)
+assert.throws(()=>ctx.requestLocalRun('10'),/Runs are not set up yet/)
 ctx.setLocalRunsEnabled(true)
 
 ctx.disconnectLocalDevice(paired.deviceId)

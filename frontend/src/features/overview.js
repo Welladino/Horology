@@ -46,7 +46,7 @@ function fix({items, decisions, activity, local, checks, runs}) {
     rows.push({key: 'stuck' + r.ID, title: 'No decision to review', sub: itemLine(r), detail: 'The item waits for a decision, but none is open for it.', action: 'Open', to: ['Pipeline', String(r.ID)]})
   for (const device of local?.devices || []) {
     const to = ['Computers']
-    if (local.enabled && !device.online) rows.push({key: 'offline' + device.id, title: device.name + ' is offline', sub: 'Local runs wait until it is back', detail: 'Start the runner on it.', action: 'Open', to})
+    if (local.enabled && !device.online) rows.push({key: 'offline' + device.id, title: device.name + ' is offline', sub: 'Runs on it wait until it is back', detail: 'Start the runner on it.', action: 'Open', to})
     if (device.graph && !device.graph.connected) rows.push({key: 'graph' + device.id, title: 'The runner needs you to sign in again', sub: device.name + ', document graph', detail: '', action: 'Open', to})
     for (const [agent, checked] of Object.entries(checks?.[device.id] || {})) {
       const bad = (checked?.lines || []).filter(l => ['warn', 'bad'].includes(l.level))

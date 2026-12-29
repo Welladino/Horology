@@ -42,7 +42,7 @@ export const visuals = {
   runner: () => win('Claude Code or Codex', `<p class="mk-say">Connect this computer to my Horology workspace…${pin(1)}</p>`),
   computer: () => win('Horology · Computers', `<b class="mk-h">Connect a computer</b><div class="mk-group is-hit">${field('Computer name', 'My laptop')}${field('Horology folder', '~/Horology')}${pin(1)}</div><div class="mk-btns is-left">${btn('Create connection command', {main: true, n: 2})}</div>`),
   runs: () => terminal(`<p>$ (the command you copied)${pin(1)}</p><p class="is-ok">Runner connected.${pin(2)}</p>`),
-  agents: () => win('Horology · Computers', `<b class="mk-h">My laptop</b><div class="mk-list"><span>Claude Code <em class="is-ok">Use</em>${pin(1)}</span><span>Codex <em class="is-ok">Use</em></span></div><div class="mk-list"><span class="is-hit">Local runs <em class="is-ok">On</em>${pin(2)}</span></div>`),
+  agents: () => win('Horology · Computers', `<b class="mk-h">My laptop</b><div class="mk-list"><span>Claude Code <em class="is-ok">Use</em>${pin(1)}</span><span>Codex <em class="is-ok">Use</em></span></div><div class="mk-list"><span class="is-hit">The runner is running <em class="is-ok">Just now</em>${pin(2)}</span></div>`),
   hermes: () => win('Claude Code or Codex', `<p class="mk-say">Add Hermes to my Horology setup…${pin(2)}</p>
 <div class="mk-list"><span>Docker <em class="is-ok">Running</em></span><span>This computer <em class="is-ok">Connected</em>${pin(1)}</span><span>Settings files <em class="is-ok">Created</em></span></div>`),
   keys: () => win('Settings file', `${field('Key', '••••••••••••', 1)}${field('Key', '••••••••••••')}`) + win('Claude Code or Codex', `<p class="mk-say">The keys are in.${pin(2)}</p>`),

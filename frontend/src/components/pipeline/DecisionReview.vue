@@ -17,9 +17,8 @@ import {DECIDED,itemAfter} from '../../features/outcomes'
 import SheetText from '../ui/SheetText.vue'
 import {PhArrowCounterClockwise,PhArrowUpRight,PhCheck,PhCheckCircle,PhFileText,PhGraph,PhKanban,PhPause,PhPencilSimple,PhStar,PhX} from '@phosphor-icons/vue'
 const hostname = url => new URL(url).hostname
-// `compact` is the side panel beside the Decisions list: the same review, with the options inside it.
-const props = defineProps({record:Object, busy:Boolean, compact:Boolean})
-const emit = defineEmits(['save','revise','item','trace','linked','close','open'])
+const props = defineProps({record:Object, busy:Boolean})
+const emit = defineEmits(['save','revise','item','trace','linked'])
 const action = ref(''), option = ref(''), wording = ref(''), note = ref(''), revising = ref(false)
 const outcomes = [
   {value:'accepted', label:'Accept', icon:PhCheck},
@@ -42,7 +41,6 @@ const recordedTitle = computed(() => {
   return status.charAt(0).toUpperCase() + status.slice(1) + (recordedCode.value ? ' · ' + optionName(recordedCode.value) : '')
 })
 const allOptions = computed(() => [...options.value, {code:'OTHER', context:'Write your own decision wording.'}])
-const peekLine = computed(() => 'DECISION ' + props.record.id + (props.record.pipelineId ? ' · ITEM #' + props.record.pipelineId : ''))
 const selectedOption = computed(() => options.value.find(o => o.code === option.value))
 const links = computed(() => (props.record.links || []).filter(safeLink))
 // Evidence as document cards: the title and type come from the Document Index when the link is one of
@@ -60,8 +58,8 @@ watch(action, value => { if (value !== 'accepted') option.value = '' })
 const canPick = computed(() => formOpen.value && !isMobile.value)
 // The page's bar shows two lines of the question. A longer one is also written out in full.
 const longQuestion = computed(() => String(props.record.question || '').length > 150)
-const saveLabel = computed(() => props.busy ? 'Saving…' : revising.value ? 'Save revision' : props.compact && action.value === 'accepted' && option.value ? 'Accept ' + optionName(option.value).toLowerCase().replace(/ (\w)$/, (_, c) => ' ' + c.toUpperCase()) : 'Save decision')
-function closePanel() { if (props.compact) emit('close'); else shut.value = true }
+const saveLabel = computed(() => props.busy ? 'Saving…' : revising.value ? 'Save revision' : 'Save decision')
+function closePanel() { shut.value = true }
 const panelOpen = ref(false), shut = ref(false)
 // Choosing an option on the page brings a closed panel back, since the review is saved there.
 watch([action, revising], () => { shut.value = false })
@@ -74,7 +72,7 @@ const dock = computed(() => [
 const payload = () => ({decisionId:props.record.id, version:props.record.version, action:action.value, optionCode:option.value, wording:wording.value, note:note.value})
 function submit() { emit(props.record.editable ? 'save' : 'revise', payload()) }
 // Revising starts from the recorded outcome, so the panel can show what changes. Its text sits under the options on the page.
-const onPage = computed(() => revising.value && !props.compact && !isMobile.value)
+const onPage = computed(() => revising.value && !isMobile.value)
 const wasStatus = computed(() => Object.keys(DECIDED).find(key => key === norm(props.record.status)) || '')
 async function startRevision() {
   revising.value = true; action.value = wasStatus.value
@@ -91,8 +89,8 @@ const notes = computed(() => ({accepting:action.value === 'accepted', noteLabel:
 function cancelRevision() { revising.value = false; action.value = ''; option.value = ''; note.value = '' }
 </script>
 <template>
-  <div :class="compact ? 'peek' : ['detail-split',{'no-panel':shut}]"><PanelOpener v-if="!compact" :show="shut" @open="shut=false">{{formOpen ? 'Your review' : 'Decision'}}</PanelOpener>
-    <div v-if="!compact" class="detail-split-main">
+  <div class="detail-split" :class="{'no-panel':shut}"><PanelOpener :show="shut" @open="shut=false">{{formOpen ? 'Your review' : 'Decision'}}</PanelOpener>
+    <div class="detail-split-main">
       <div class="detail-chips"><StatusBadge :value="record.status || 'Proposed'"/><MetaChip v-if="record.domain" :value="record.domain" tone="domain"/><MetaChip v-if="record.stage" :value="record.stage"/></div>
       <h2 v-if="!isMobile && longQuestion" class="decision-question sheet-text">{{record.question}}</h2>
 
@@ -133,12 +131,8 @@ function cancelRevision() { revising.value = false; action.value = ''; option.va
 
     <SheetPanel v-show="isMobile || !shut" class="detail-panel" :label="formOpen ? 'Your review' : 'Decision'" :open="panelOpen" @close="panelOpen=false">
       <form v-if="formOpen" id="decision-form" class="detail-panel-inner dark-fields" @submit.prevent="submit">
-        <header class="detail-panel-head"><span class="eyebrow">{{compact ? peekLine : revising ? 'DECISION '+record.id : 'YOUR REVIEW'}}</span><h2>{{compact ? record.question || record.title : revising ? 'Revise decision' : 'Make a decision'}}</h2><PanelClose @click="closePanel"/></header>
+        <header class="detail-panel-head"><span class="eyebrow">{{revising ? 'DECISION '+record.id : 'YOUR REVIEW'}}</span><h2>{{revising ? 'Revise decision' : 'Make a decision'}}</h2><PanelClose @click="closePanel"/></header>
         <fieldset class="detail-panel-body" :disabled="busy"><legend class="sr-only">Your decision</legend>
-          <div v-if="compact" class="sheet-options" role="radiogroup" aria-label="Option to accept">
-            <span class="eyebrow">PICK ONE TO ACCEPT IT</span>
-            <label v-for="o in allOptions" :key="o.code" :class="{'is-selected':option===o.code}"><input v-model="option" type="radio" name="decision-option-panel" :value="o.code"/><span><b>{{optionName(o.code)}} <span v-if="o.recommended" class="option-tag option-tag--recommended">Recommended</span></b><span class="sheet-text">{{o.context}}</span></span></label>
-          </div>
           <SelectField v-if="revising" v-model="action" class="row-field" label="Outcome" required><option value="" disabled>Choose an outcome</option><option v-for="(name,value) in DECIDED" :key="value" :value="value">{{name}}</option></SelectField>
           <div v-else class="outcome-seg" role="radiogroup" aria-label="Outcome">
             <label v-for="o in outcomes" :key="o.value" :class="['outcome-seg-'+o.value,{'is-selected':action===o.value}]">
@@ -157,21 +151,19 @@ function cancelRevision() { revising.value = false; action.value = ''; option.va
             <dl class="panel-facts"><dt>Now</dt><dd><StatusBadge :value="DECIDED[wasStatus] || record.status"/><template v-if="recordedCode && wasStatus==='accepted'">{{optionName(recordedCode)}}</template></dd>
               <dt>After saving</dt><dd><template v-if="unchanged">The same</template><template v-else><StatusBadge :value="DECIDED[action]"/><template v-if="action==='accepted' && option">{{option==='OTHER' ? 'Your wording' : optionName(option)}}</template></template></dd>
               <template v-if="itemNext && !unchanged"><dt>Item #{{record.pipelineId}}</dt><dd><StatusBadge :value="itemNext"/><template v-if="action==='rework'">with your note</template></dd></template></dl></section>
-          <section v-if="compact && record.reason && !action" class="panel-why"><span class="eyebrow">WHY THIS WAS PROPOSED</span><SheetText :text="record.reason"/></section>
         </fieldset>
-        <footer class="detail-panel-foot"><BaseButton variant="primary" :disabled="busy || !action || unchanged">{{saveLabel}}</BaseButton><BaseButton v-if="compact && !revising" type="button" :disabled="busy" @click="$emit('open')">Open page</BaseButton><BaseButton v-if="revising" type="button" :disabled="busy" @click="cancelRevision">Cancel</BaseButton></footer>
+        <footer class="detail-panel-foot"><BaseButton variant="primary" :disabled="busy || !action || unchanged">{{saveLabel}}</BaseButton><BaseButton v-if="revising" type="button" :disabled="busy" @click="cancelRevision">Cancel</BaseButton></footer>
       </form>
       <div v-else class="detail-panel-inner">
-        <header class="detail-panel-head"><span class="eyebrow">{{compact ? peekLine : reviewed ? 'RECORDED DECISION' : 'DECISION'}}</span><h2>{{compact ? record.question || record.title : recordedTitle}}</h2><PanelClose @click="closePanel"/></header>
+        <header class="detail-panel-head"><span class="eyebrow">{{reviewed ? 'RECORDED DECISION' : 'DECISION'}}</span><h2>{{recordedTitle}}</h2><PanelClose @click="closePanel"/></header>
         <div class="detail-panel-body">
-          <div v-if="compact" class="detail-chips"><StatusBadge :value="record.status || 'Proposed'"/><MetaChip v-if="recordedCode" :value="optionName(recordedCode)"/></div>
           <SheetText v-if="record.proposal" class="recorded-wording" :text="record.proposal"/>
-          <dl class="panel-facts"><template v-if="record.itemStatus"><dt>Item status</dt><dd>{{record.itemStatus}}</dd></template><template v-if="compact && record.stage"><dt>Review stage</dt><dd>{{record.stage}}</dd></template><template v-if="record.reviewTrigger"><dt>Revisit when</dt><dd>{{record.reviewTrigger}}</dd></template></dl>
+          <dl class="panel-facts"><template v-if="record.itemStatus"><dt>Item status</dt><dd>{{record.itemStatus}}</dd></template><template v-if="record.reviewTrigger"><dt>Revisit when</dt><dd>{{record.reviewTrigger}}</dd></template></dl>
           <p v-if="!record.revisable && !reviewed" class="panel-hint">This decision isn't the item's current one, so it can't be reviewed here.</p>
         </div>
-        <footer v-if="record.revisable || compact" class="detail-panel-foot"><BaseButton v-if="compact" variant="primary" @click="$emit('open')">Open page</BaseButton><BaseButton v-if="record.revisable" :variant="compact ? undefined : 'primary'" @click="startRevision"><PhPencilSimple :size="15" aria-hidden="true"/> Revise decision</BaseButton></footer>
+        <footer v-if="record.revisable" class="detail-panel-foot"><BaseButton variant="primary" @click="startRevision"><PhPencilSimple :size="15" aria-hidden="true"/> Revise decision</BaseButton></footer>
       </div>
     </SheetPanel>
-    <MobileDock v-if="!compact" label="Decision options" :actions="dock"/>
+    <MobileDock label="Decision options" :actions="dock"/>
   </div>
 </template>

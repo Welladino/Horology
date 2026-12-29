@@ -42,7 +42,7 @@ const dock = computed(()=>[
   {label:'Agent run',icon:PhRobot,run:()=>{panelOpen.value=true}},
   {label:'Edit',icon:PhPencilSimple,disabled:props.busy,run:()=>emit('edit')},
   {label:'Trace',icon:PhGraph,disabled:props.busy,run:()=>emit('trace')}])
-const workerLabel = computed(()=>!props.worker ? 'Run status unavailable' : !props.worker.enabled ? 'Local runs are off' : props.worker.online ? 'Runner connected' : request.value && ['claimed','reserved'].includes(request.value.state) ? 'No recent runner check-in' : 'Runner not connected')
+const workerLabel = computed(()=>!props.worker ? 'Run status unavailable' : !props.worker.enabled ? 'Runs not set up yet' : props.worker.online ? 'Runner connected' : request.value && ['claimed','reserved'].includes(request.value.state) ? 'No recent runner check-in' : 'Runner not connected')
 </script>
 <template>
   <div class="detail-split" :class="{'no-panel':shut}"><PanelOpener :show="shut" @open="shut=false">Agent run</PanelOpener>

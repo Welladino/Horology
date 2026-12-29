@@ -155,7 +155,7 @@ const mcpView = () => ({
 
 // Preview data for the Computers page: one connected Mac with Claude Code ready, Codex missing and
 // Hermes running with two sign-ins to fix.
-const local = {enabled:false, legacyRunner:false, pairingExpires:0, webUrl:'https://script.google.com/macros/s/PREVIEW/exec',
+const local = {enabled:true, legacyRunner:false, pairingExpires:0, webUrl:'https://script.google.com/macros/s/PREVIEW/exec',
   agents:[{name:'Claude Code',command:'claude'},{name:'Codex',command:'codex'},{name:'Hermes',command:'docker'}],
   devices:[{id:'preview0device01',name:'Studio Mac',pairedAt:Date.now()-86400000,seen:Date.now()-20000,online:true,checkedAt:Date.now()-60000,
     paths:{'Claude Code':'/opt/homebrew/bin/claude',Codex:'/opt/homebrew/bin/codex'},graph:{connected:true,message:'Signed in.'},
@@ -343,7 +343,8 @@ function sheetCheckView() {
 
 export const fixture = {
   getRows:({tables}) => { const all = sheetTables(); return {tables:JSON.parse(JSON.stringify(Object.fromEntries(tables.map(name => [name,all[name]]))))} },
-  getLocalAgents:() => localView(),
+  // The sample computer reports every 30 seconds, as a running runner does.
+  getLocalAgents:() => { for (const d of local.devices) if (Date.now() - d.seen > 30000) d.seen = Date.now(); return localView() },
   getGraphSync:() => graphSyncView(),
   setGraphInclusion:({ids,include}) => {
     if (!ids?.length) throw new Error('Choose at least one document.')

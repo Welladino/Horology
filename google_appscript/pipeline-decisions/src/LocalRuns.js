@@ -67,7 +67,7 @@ function requestLocalRun(id, previousTicket) {
   id = localId_(id);
   return localLocked_(props => {
     const status = localStatus_(props, id);
-    if (!status.enabled) throw Error('Local runs are off. Turn them on and connect a computer on the Computers page.');
+    if (!status.enabled) throw Error('Runs are not set up yet. Open the Computers page and connect a computer.');
     if (status.request && (status.request.ticket !== previousTicket ||
         !['failed', 'released'].includes(status.request.state) && !status.request.closed)) return status;
     const item = getPipelineItem(id);

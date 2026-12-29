@@ -35,7 +35,7 @@ let timer=0
 
 async function load(quiet=false){
   if(!quiet)busy.value=!data.value
-  try{data.value=await call('getLocalAgents');error.value='';syncDrafts()}
+  try{data.value=await call('getLocalAgents');error.value='';syncDrafts();await keepRunsOn()}
   catch(e){if(!quiet||!data.value){error.value=errorText(e);toast.error(error.value,{action:{label:'Try again',run:()=>load()}})}}
   finally{busy.value=false}
 }
@@ -44,7 +44,7 @@ function syncDrafts(){for(const device of data.value?.devices||[])for(const agen
 // Every 15 seconds the page refreshes; while Check now is waiting, the open checklist refreshes every 5.
 let tick=0
 onMounted(()=>{load();timer=setInterval(()=>{tick++;if(tick%3===0)load(true);if(selected.value&&(tick%3===0||details.value?.checkRequested))loadDetails()},5000)})
-onUnmounted(()=>clearInterval(timer))
+onUnmounted(()=>{here=false;clearInterval(timer)})
 
 async function run(key,method,...args){
   saving.value=key
@@ -52,7 +52,40 @@ async function run(key,method,...args){
   catch(e){toast.error(errorText(e));return null}
   finally{saving.value=''}
 }
-async function toggleRuns(){const next=!data.value.enabled;const result=await run('toggle','setLocalRunsEnabled',next);if(result){data.value=result;toast.success(next?'Local runs are on.':'Local runs are off. Connected computers stop taking new work.')}}
+// The script takes run requests only while its own setting is on. There is nothing to choose, so it is turned on as soon
+// as there is a computer. Stopping the runner is what stops new work.
+async function keepRunsOn(){
+  if(data.value.enabled||!(data.value.devices.length||data.value.legacyRunner))return
+  try{data.value=await call('setLocalRunsEnabled',true)}catch{/* the next refresh tries again */}
+}
+
+// Whether the runner is running. A browser can't look at a computer, but the runner reports to the workspace every 30
+// seconds, or every 60 during a run. A check waits for a new report, so an old one never counts as an answer.
+const CHECK_SECONDS=75
+const checkingRunner=ref(false),silent=ref({})
+const running=device=>device.online&&silent.value[device.id]!==device.seen
+const runningOn=computed(()=>(data.value?.devices||[]).filter(running))
+const lastSeen=computed(()=>Math.max(0,...(data.value?.devices||[]).map(d=>d.seen||0)))
+const nameList=devices=>devices.map(d=>d.name).join(', ').replace(/, ([^,]*)$/,' and $1')
+let here=true
+async function checkRunner(){
+  if(checkingRunner.value)return
+  checkingRunner.value=true
+  const before=Object.fromEntries(data.value.devices.map(d=>[d.id,d.seen||0])),end=Date.now()+CHECK_SECONDS*1000
+  const quiet=()=>data.value.devices.filter(d=>d.id in before&&(d.seen||0)<=before[d.id])
+  let problem=''
+  while(here&&quiet().length&&Date.now()<end){
+    await new Promise(done=>setTimeout(done,5000))
+    if(!here)return
+    try{data.value=await call('getLocalAgents');problem=''}catch(e){problem=errorText(e)}
+  }
+  checkingRunner.value=false
+  if(problem){toast.error('Could not check the runner. '+problem);return}
+  const none=quiet(),replied=data.value.devices.filter(d=>d.id in before&&!none.includes(d))
+  silent.value={...silent.value,...Object.fromEntries(none.map(d=>[d.id,d.seen]))}
+  if(replied.length)toast.success('The runner is running on '+nameList(replied)+'.')
+  if(none.length)toast.warning('No answer from '+nameList(none)+'. Start the runner there, then check again.')
+}
 async function createCode(){
   // The computers already here keep the folder they had.
   for(const device of data.value.devices)if(!(device.id in folders.value))setFolder(device.id,shared.value)
@@ -186,7 +219,7 @@ const locationOf=(device,agent)=>device.paths?.[agent.name]||device.checks?.[age
 const noLocation=(device,agent)=>agent.name==='Hermes'&&!hermesSetUp(device)?'Set it up if you want it':'Add where it is installed'
 const pathKey=computed(()=>selected.value?selected.value.deviceId+'|'+selected.value.agent:'')
 const dock=computed(()=>[{label:'Refresh',icon:PhArrowClockwise,disabled:busy.value,run:()=>load()},{label:'Connect',icon:PhPlugsConnected,disabled:!data.value,run:openConnect}])
-const numbers=computed(()=>{const s=summary.value;return [['Computers',s.devices,s.online+' connected now'],['Agents ready',s.ready,'of '+s.checked+' checked'],['Needs attention',s.attention,s.attentionNote,s.attention?'attention':''],['Local runs',data.value.enabled?'On':'Off',data.value.enabled?'Taking queued work':'No work is taken']]})
+const numbers=computed(()=>{const s=summary.value;return [['Computers',s.devices,runningOn.value.length+' connected now'],['Agents ready',s.ready,'of '+s.checked+' checked'],['Needs attention',s.attention,s.attentionNote,s.attention?'attention':''],['Runner',runningOn.value.length?'Running':'Not running',lastSeen.value?'Last report '+ago(lastSeen.value):'No report yet']]})
 </script>
 
 <template>
@@ -197,22 +230,25 @@ const numbers=computed(()=>{const s=summary.value;return [['Computers',s.devices
     <EmptyState v-else-if="error && !data" title="Computers could not load" description="The notification has the details."><BaseButton @click="load()">Try again</BaseButton></EmptyState>
     <div v-else-if="data" class="detail-split" :class="{'no-panel':!(selectedDevice||runnerDevice||connectOpen)}">
       <div class="detail-split-main">
-        <section class="agents-switch">
-          <button type="button" role="switch" class="agents-toggle" :aria-checked="data.enabled" aria-labelledby="runs-label" aria-describedby="runs-note" :disabled="saving==='toggle'" @click="toggleRuns"><span></span></button>
-          <div><b id="runs-label">Local runs</b><p id="runs-note">{{data.enabled ? 'On. Request run on an item sends it to a connected computer.' : 'Off. Computers stay connected but take no work.'}}</p></div>
+        <section v-if="data.devices.length" class="agents-runner" aria-label="Runner">
+          <span class="dot" :class="{online:runningOn.length && !checkingRunner}" aria-hidden="true"></span>
+          <div role="status"><b>{{checkingRunner ? 'Checking the runner…' : runningOn.length ? 'The runner is running on '+nameList(runningOn) : 'The runner is not running'}}</b>
+            <p>{{checkingRunner ? 'Waiting for its next report. This takes up to a minute or so.' : (lastSeen ? 'Last report '+ago(lastSeen)+'. ' : '')+(runningOn.length ? 'Request run on an item starts it there.' : 'Runs wait until you start it in Terminal.')}}</p></div>
+          <BaseButton v-if="!runningOn.length && !checkingRunner && data.devices.length===1" type="button" variant="primary" @click="openRunner(data.devices[0])">Start the runner</BaseButton>
+          <BaseButton type="button" variant="primary" :disabled="checkingRunner" @click="checkRunner"><PhArrowClockwise :size="15" aria-hidden="true"/> {{checkingRunner ? 'Checking…' : 'Check the runner'}}</BaseButton>
         </section>
         <p v-if="data.legacyRunner" class="agents-note">A runner set up the older way, with a shared token, is also allowed. Connect it with a code to see it here.</p>
 
         <template v-if="isMobile"><section v-for="device in data.devices" :key="device.id" :aria-label="device.name">
           <h2 class="ph-title">{{device.name}}</h2>
-          <div class="ph-chips"><span class="meta-chip" :class="'status-badge--'+(device.online ? 'positive' : 'muted')">{{device.online ? 'Connected' : 'Not connected'}}</span><span class="meta-chip" :class="'status-badge--'+graphState(device).tone">{{graphState(device).label}}</span></div>
+          <div class="ph-chips"><span class="meta-chip" :class="'status-badge--'+(running(device) ? 'positive' : 'muted')">{{running(device) ? 'Connected' : 'Not connected'}}</span><span class="meta-chip" :class="'status-badge--'+graphState(device).tone">{{graphState(device).label}}</span></div>
           <PhoneRow v-for="agent in agents" :key="agent.name" :title="agent.name" :detail="locationOf(device,agent)||noLocation(device,agent)" :badge="agentState(device,agent).label" :tone="agentState(device,agent).tone" @click="openChecks(device,agent)"/>
           <div class="ph-acts"><BaseButton @click="openRunner(device)">Start command</BaseButton><BaseButton :disabled="saving==='drop-'+device.id" @click="disconnect(device)">Disconnect</BaseButton></div>
         </section></template>
         <section v-for="device in isMobile ? [] : data.devices" :key="device.id" class="agents-device" :aria-label="device.name">
           <header class="agents-device-head">
             <span class="agents-device-icon" aria-hidden="true"><PhDesktop :size="19"/></span>
-            <div><h2>{{device.name}}</h2><p><span class="dot" :class="{online:device.online}"></span>{{device.online ? 'Connected' : 'Not connected'}} · last check-in {{ago(device.seen)}} · added {{new Date(device.pairedAt).toLocaleDateString([], {day:'numeric',month:'short'})}}<template v-if="device.graph?.connected"> · document graph signed in</template></p>
+            <div><h2>{{device.name}}</h2><p><span class="dot" :class="{online:running(device)}"></span>{{running(device) ? 'Connected' : 'Not connected'}} · last check-in {{ago(device.seen)}} · added {{new Date(device.pairedAt).toLocaleDateString([], {day:'numeric',month:'short'})}}<template v-if="device.graph?.connected"> · document graph signed in</template></p>
               <p v-if="!device.graph?.connected" class="agents-graph"><span :class="['status-badge','status-badge--'+graphState(device).tone]"><span class="status-dot"></span>{{graphState(device).label}}</span>{{graphState(device).note}}</p></div>
             <BaseButton :disabled="saving==='drop-'+device.id" @click="disconnect(device)"><PhLinkBreak :size="15" aria-hidden="true"/> Disconnect</BaseButton>
           </header>
@@ -281,7 +317,7 @@ const numbers=computed(()=>{const s=summary.value;return [['Computers',s.devices
           <div class="detail-panel-body dark-fields">
             <section class="panel-section">
               <label class="panel-field">Horology folder on this computer<TextInput :model-value="folderOf(runnerDevice.id)" placeholder="~/Horology" spellcheck="false" autocomplete="off" @update:model-value="setFolder(runnerDevice.id,$event)"/></label>
-              <p class="panel-hint">The folder you cloned the repository into. This browser remembers it as you type.</p>
+              <p class="panel-hint">The Horology folder you downloaded from GitHub, with the scripts and frontend folders inside. To see its full path, drag it from Finder into a Terminal window. This browser remembers it as you type.</p>
             </section>
             <section class="panel-section">
               <span class="eyebrow">RUN IN TERMINAL</span>
@@ -298,7 +334,7 @@ const numbers=computed(()=>{const s=summary.value;return [['Computers',s.devices
           <div class="detail-panel-body dark-fields">
             <section class="panel-section">
               <label class="panel-field">Computer name<TextInput v-model="computerName" maxlength="60"/></label>
-              <label class="panel-field">Horology folder on that computer<TextInput v-model="folder" placeholder="~/Horology" spellcheck="false" autocomplete="off"/><span class="panel-hint agents-field-hint">The folder you cloned the repository into, with its .venv set up.</span></label>
+              <label class="panel-field">Horology folder on that computer<TextInput v-model="folder" placeholder="~/Horology" spellcheck="false" autocomplete="off"/><span class="panel-hint agents-field-hint">The Horology folder you downloaded from GitHub, with the scripts and frontend folders inside. To see its full path, drag it from Finder into a Terminal window.</span></label>
             </section>
             <section v-if="pairing" class="panel-section" role="status">
               <span class="eyebrow">RUN ONCE IN TERMINAL</span>
@@ -356,15 +392,10 @@ button.agents-row:hover{background:#202026}button.agents-row[aria-expanded=true]
 .agents-graph{display:flex!important;align-items:center;flex-wrap:wrap;gap:8px!important;margin-top:7px!important}
 .agents-empty{display:grid;justify-items:center;gap:6px;padding:56px 20px;border:1px dashed #3a3a42;border-radius:12px;color:#aaaab4;text-align:center}
 .agents-empty h2{margin:6px 0 0;font-size:15px;color:#f0f0f3}.agents-empty p{margin:0;max-width:420px;font-size:13px}
-.agents-switch{display:flex;align-items:center;gap:12px;margin:0 0 16px}
-.agents-switch b{font-size:13.5px;color:#f0f0f3}.agents-switch p{margin:1px 0 0;color:#aaaab4;font-size:12.5px}
-.agents-toggle{position:relative;flex:none;width:40px;height:23px;border:0;border-radius:999px;background:#52525b;padding:0}
-.agents-toggle span{position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;background:#fff;transition:transform .15s}
-.agents-toggle[aria-checked=true]{background:#4ade80}
-.agents-toggle[aria-checked=true] span{transform:translateX(17px)}
+.agents-runner{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;margin:0 0 16px;padding:12px 18px;background:#1a1a1e;border:1px solid #2c2c33;border-radius:12px}
+.agents-runner>div{flex:1;min-width:0}.agents-runner b{font-size:13.5px;color:#f0f0f3}.agents-runner p{margin:1px 0 0;color:#aaaab4;font-size:12.5px}
 .agents-field-hint{font-weight:400}
 .agents-command{margin:0;padding:11px 12px;background:#0c0c0e;border:1px solid #2c2c33;border-radius:8px;white-space:pre-wrap;word-break:break-all;font-size:11px;line-height:1.55;color:#e4e4e7}
 
-@media(max-width:850px){.agents-switch{margin:0;padding-top:14px}.agents-toggle::after{content:'';position:absolute;inset:-11px -4px}}
-@media(prefers-reduced-motion:reduce){.agents-toggle span{transition:none}}
+@media(max-width:850px){.agents-runner{margin:14px 0 0;padding:14px}.agents-runner>div{flex-basis:calc(100% - 30px)}.agents-runner>.button{flex:1;white-space:nowrap;padding-inline:8px}.agents-runner b{font-size:15px}.agents-runner p{font-size:14px}}
 </style>
