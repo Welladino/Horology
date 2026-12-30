@@ -27,11 +27,12 @@ Shared by the data analyst and data scientist.
 Where they go, all under the item's Domain and Entity in Locations:
 
 - **Notebook:** the Synthesis folder, with the Pipeline ID and "notebook" in its file name, such as `99-warehouse-simulation-notebook.ipynb`. If there is no Synthesis folder, save it beside the findings document and say so.
-- **Findings document and Google Sheet:** the Agent output folder that fits the purpose, as for other specialist documents.
+- **Google Sheet:** the Synthesis folder, beside the notebook.
+- **Findings document:** the Agent output folder that fits the purpose, as for other specialist documents.
 
-Each of the first three gets its own Document Index row with a reserved Document ID and Document Type analysis where the live drop-down has it. A data file needs no row; link it from the findings document.
+The findings document is the record. It gets a Document Index row with a reserved Document ID and Document Type analysis. The notebook and the Sheet are artifacts: they get no Document ID, and each gets a row on the Pages tab with the findings document's ID, following the listing artifacts rules linked from the skill. List a data file too when the user would use it on its own.
 
-The findings document is the record others read. The document graph reads Google Docs, Markdown and text, not notebooks or Sheets, so everything worth finding later goes in the document. Graph Inclusion stays the user's choice. In Research Links use the findings document or the Sheet, never the notebook. Charts stay in the notebook or Sheet; a visual page is the job of `horology-synthesis-artifacts`.
+The document graph reads Google Docs, Markdown and text, not notebooks or Sheets, so everything worth finding later goes in the findings document. Graph Inclusion stays the user's choice. In Research Links use the findings document. Charts stay in the notebook or Sheet; a visual page is the job of `horology-synthesis-artifacts`.
 
 ## Write the notebook
 

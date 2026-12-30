@@ -1,8 +1,9 @@
 /* Reads Sheet rows for the site. The Pipeline list, Goals, Activity, Knowledge, the entity map, Folders and
- * Pages are all worked out in the browser from these rows (frontend/src/features/), so this file only says
+ * Artifacts are all worked out in the browser from these rows (frontend/src/features/), so this file only says
  * which tabs and columns may be read. It never writes and never opens a document. */
 
-const PAGES_COLUMNS = ['Pipeline ID', 'Document ID', 'Title', 'Description', 'URL', 'Published', 'Run ID'];
+/* The Artifacts page. The tab keeps its first name, Pages, so workspaces from earlier releases still read. */
+const PAGES_COLUMNS = ['Pipeline ID', 'Document ID', 'Title', 'Description', 'URL', 'Published', 'Run ID', 'Type'];
 
 /* Every table the site may ask for. seconds: how long the rows are cached. raw: values instead of display
  * text, for the tabs the sync and the worker fill with numbers. */

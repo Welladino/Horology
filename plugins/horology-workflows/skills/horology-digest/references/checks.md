@@ -12,6 +12,7 @@ Each heading names the section of the digest it feeds.
 
 - `list_runs` for the period (`since_hours`): Pipeline ID, kind, status, skills used, steps done, outputs and notes. Skills, steps and notes are self-reported; outputs and status changes come from the sheets.
 - Document Index rows created or revised in the period, including ones without a matching run.
+- Rows on the Document Index workbook's Pages tab published in the period: the artifacts agents made. Link them beside their item's output.
 - Decision Register rows the user accepted or rejected in the period, with the choice and what happens to the item now (the Decided section). Proposed ones belong under Needs you.
 - For each finished item, the key finding and recommendation from its output documents.
 
@@ -29,7 +30,7 @@ Each heading names the section of the digest it feeds.
 | Stale claims | `list_runs` entries with status claimed or running and `expired` true |
 | Failed runs | `list_runs` entries with status failed in the period, with their notes |
 | Stuck decisions | Awaiting decision for more than 7 days |
-| Missing records | Investigation-route runs finished as done with no outputs, or Awaiting decision items with no output documents (an Implementation question needs only its Decision row); Completed Stage 4 items reached after 03/11/2026 whose Current decision ID is not a Specialist deliverable decision; implementation-route items Completed after 04/11/2026 with no Implementation report in the Document Index, or still at Stage 3 (no page is expected unless the user asked for one); a Document Index row for a Stage 4 HTML page made after 04/11/2026 (it belongs on the Pages tab only); items started after 04/11/2026 with no Stage 1 document; implementation-route runs finished as done with no branch, commit or pull request in their notes |
+| Missing records | Investigation-route runs finished as done with no outputs, or Awaiting decision items with no output documents (an Implementation question needs only its Decision row); Completed Stage 4 items reached after 03/11/2026 whose Current decision ID is not a Specialist deliverable decision; implementation-route items Completed after 04/11/2026 with no Implementation report in the Document Index, or still at Stage 3 (no page is expected unless the user asked for one); a Document Index row for a Stage 4 HTML page made after 04/11/2026 (it belongs on the Pages tab only); a notebook or Google Sheet made by a data skill after 30/12/2026 with a Document Index row, or with none on the Pages tab; items started after 04/11/2026 with no Stage 1 document; implementation-route runs finished as done with no branch, commit or pull request in their notes |
 | Stalled implementation | In progress items with Agent status No action and no live claim: the run failed or stopped; the user can select them again |
 | Wrong route | Investigation-route Types (Idea, Research, Direction, Plan) In progress, or implementation-route Types (Feature, Enhancement, Refactor, Fix) Researching or at Stage 2 after 29/10/2026, or at Stage 4 with a Status other than Completed, Parked or Rejected; older items may still be on the investigation route |
 | Unfinished steps | Completed items with Steps rows still Planned |

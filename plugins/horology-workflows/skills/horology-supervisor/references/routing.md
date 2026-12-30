@@ -20,7 +20,7 @@ Choose from the installed specialist `horology-*` skills: research, data analyst
 
 - The bounded question is answered, or the gap that stops it is stated.
 - Claims cite sources; code claims name the repository, branch and commit.
-- Data work: the notebook is saved with its results, the findings document links it, totals were matched to the source, and made-up or sample data is labelled.
+- Data work: the notebook is saved with its results and listed on the Pages tab, the findings document links it, totals were matched to the source, and made-up or sample data is labelled.
 - Evidence, options, recommendation and uncertainty are kept apart.
 - Nothing contradicts earlier decisions without saying so.
 - `auto_link_similar_documents` scores of 0.90 or more are reported as near-duplicates.

@@ -59,3 +59,17 @@ test('finished work is this week only and does not count as needing the user', (
   const result = buildOverview({items: [item('1', 'Completed'), item('2', 'Completed', {Updated: '20/12/2026'}), item('3', 'In progress')]}, now)
   assert.deepEqual([result.needs, rows(result, 'Finished this week').map(r => r.key), rows(result, 'In progress').length], [0, ['item1'], 1])
 })
+
+test('work built on an older document is something to fix, unless its item is finished', () => {
+  const olderSources = [{source: 'document:32', newer: 'document:36'}]
+  const knowledge = {nodes: [{id: 'document:36', type: 'document', label: 'Payments, 2026 rates'},
+    {id: 'document:33', type: 'document', label: 'Plan', pipelineId: '43', olderSources},
+    {id: 'decision:7', type: 'decision', label: 'Which provider?', pipelineId: '43', olderSources},
+    {id: 'document:34', type: 'document', label: 'Old plan', pipelineId: '44', olderSources},
+    {id: 'document:35', type: 'document', label: 'Loose note', pipelineId: '', olderSources}]}
+  const fixes = rows(buildOverview({items: [item('43', 'Researching'), item('44', 'Completed')], knowledge}, now), 'Fix')
+  assert.deepEqual(fixes.map(r => [r.title, r.detail, r.to]), [
+    ['Document 33 uses an older version', 'Now replaced by Payments, 2026 rates', ['Knowledge', 'documents', 'document:33']],
+    ['Decision 7 uses an older version', 'Now replaced by Payments, 2026 rates', ['Decisions', '7']],
+    ['Document 35 uses an older version', 'Now replaced by Payments, 2026 rates', ['Knowledge', 'documents', 'document:35']]])
+})

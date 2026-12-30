@@ -1,5 +1,5 @@
 <script setup>
-// The goal, item, decisions, documents and pages around one record, in the lane colours of the Knowledge graphs.
+// The goal, item, decisions, documents and artifacts around one record, in the lane colours of the Knowledge graphs.
 // Every card opens its record. On phones each lane is a group that starts closed.
 import {computed,ref,watch} from 'vue'
 import {PhArrowClockwise,PhArrowUpRight} from '@phosphor-icons/vue'
@@ -16,7 +16,7 @@ const FIRST=3,all=ref({})
 watch(()=>props.kind+props.id,()=>{all.value={}})
 const lanes=computed(()=>links.value?.lanes(props.kind,props.id)||[])
 const shown=lane=>all.value[lane.type]?lane.cards:lane.cards.slice(0,FIRST)
-const EMPTY={goal:'No goal linked',item:'Not in the Pipeline',decision:'No decisions yet',document:'No documents yet',page:'No pages yet'}
+const EMPTY={goal:'No goal linked',item:'Not in the Pipeline',decision:'No decisions yet',document:'No documents yet',page:'No artifacts yet'}
 </script>
 <template>
   <section class="linked" aria-label="Connected work">

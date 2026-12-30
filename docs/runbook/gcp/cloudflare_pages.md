@@ -1,6 +1,6 @@
 # Publish agents' pages with your own Cloudflare Pages
 
-Optional. Agents can turn finished work into a web page. Without this, the page is saved as a file in your Drive's Synthesis folder. With it, the page also gets a private link that only you can open, listed on the workspace's **Pages** screen.
+Optional. Agents can turn finished work into a web page. Without this, the page is saved as a file in your Drive's Synthesis folder. With it, the page also gets a private link that only you can open, listed on the workspace's **Artifacts** screen.
 
 The easiest way through is the [Cloudflare Pages page of the setup guide](https://horology.horology-1e6.workers.dev/setup/add-cloudflare-pages/), which gives your agent a prompt that follows this page.
 
@@ -102,7 +102,7 @@ owner pages enable WORKSPACE
 1. Ask your agent to publish a short test page for an item, with the page name `test` and nothing private in it.
 2. Open the link in a private window. It must ask you to sign in, then show the page.
 
-**Expected result:** `publish_synthesis` returns `published` and a link, and the page appears on the **Pages** screen.
+**Expected result:** `publish_synthesis` returns `published` and a link, and the page appears on the **Artifacts** screen.
 
 ## If something fails
 

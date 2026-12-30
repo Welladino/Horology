@@ -3,6 +3,7 @@ import {computed,onMounted,onUnmounted,ref} from 'vue'
 import {call} from '../features/api'
 import {loadPipeline} from '../features/lists'
 import {loadActivity,loadGoals} from '../features/goals'
+import {loadKnowledge} from '../features/knowledge'
 import {buildOverview,runsToCheck} from '../features/overview'
 import {getCachedView,setCachedView} from '../features/viewCache'
 import BaseButton from '../components/ui/BaseButton.vue'
@@ -18,7 +19,8 @@ import {isMobile} from '../composables/useMobile'
 import {PhArrowClockwise} from '@phosphor-icons/vue'
 
 // The first page of the workspace: what waits for the user, then what agents are doing. Each part loads on its own,
-// so a slow or missing register leaves out its rows and nothing else.
+// so a slow or missing register leaves out its rows and nothing else. What it reads is kept for the other pages, which then
+// open with it.
 const emit=defineEmits(['navigate','waiting'])
 const parts=ref(getCachedView('overview')||{}),started=ref(!!getCachedView('overview')),busy=ref(false),failed=ref([])
 const COLUMNS=[['Title'],['Details',340],['Action',130]]
@@ -33,19 +35,21 @@ async function load(fresh=false){
     catch{problems.push(name)}
   }
   const lists=Promise.all([
-    part('the Pipeline',async()=>({items:(await loadPipeline(call,fresh)).rows})),
-    part('decisions',async()=>({decisions:(await call('getReviewDashboard',{fresh})).pending})),
-    part('goals and proposals',async()=>{const goals=await loadGoals(call,fresh);if(mine===version)emit('waiting',goals.proposals.filter(p=>p.status==='Proposed').length);return {goals}})])
+    part('the Pipeline',async()=>{const items=(await loadPipeline(call,fresh)).rows;if(mine===version)setCachedView('list:Pipeline',items);return {items}}),
+    part('decisions',async()=>{const {pending,recent}=await call('getReviewDashboard',{fresh});if(mine===version)setCachedView('list:Decisions',[...pending,...recent]);return {decisions:pending}}),
+    part('goals and proposals',async()=>{const goals=await loadGoals(call,fresh);setCachedView('goals',goals);if(mine===version)emit('waiting',goals.proposals.filter(p=>p.status==='Proposed').length);return {goals}})])
   const computers=part('computers',async()=>{
     const local=await call('getLocalAgents'),checks={}
+    setCachedView('agents',local)
     await Promise.all(local.devices.map(async d=>{checks[d.id]=(await call('getLocalCheckDetails',d.id)).agents}))
     return {local,checks}
   })
-  const reports=part('scheduled agents',async()=>({activity:await loadActivity(call,fresh)}))
+  const reports=part('scheduled agents',async()=>{const activity=await loadActivity(call,fresh);setCachedView('activity',activity);return {activity}})
+  const versions=part('document versions',async()=>{const knowledge=await loadKnowledge(call,fresh);setCachedView('knowledge',knowledge);return {knowledge}})
   await lists
   if(mine!==version)return
   started.value=true
-  await Promise.all([computers,reports])
+  await Promise.all([computers,reports,versions])
   // The script answers for one item's run at a time, so this comes last.
   if(mine===version&&parts.value.local?.enabled)await part('runs',async()=>{
     const runs={}

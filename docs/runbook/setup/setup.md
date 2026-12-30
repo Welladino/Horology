@@ -133,21 +133,25 @@ flowchart TB
   root["<b>02_Example</b><br/>Root folder · Hub"]
   strat["<b>01_Strategy</b><br/>Subfolder · Agent output<br/>agents save direction and plans"]
   research["<b>02_Research</b><br/>Subfolder · Agent output<br/>agents save research"]
-  brand["<b>03_Brand_and_Identity</b><br/>Subfolder · Agent reference<br/>your material, read for context"]
+  synth["<b>03_Synthesis</b><br/>Subfolder · Agent output<br/>pages, notebooks, Sheets, slides"]
+  assets["<b>04_Assets</b><br/>Subfolder · Agent output<br/>images, charts, data files"]
+  brand["<b>05_Brand</b><br/>Subfolder · Agent reference<br/>your material, read for context"]
+  digests["<b>06_Digests</b><br/>Subfolder · Agent output<br/>daily digests, one folder for all domains"]
   root --> strat
   root --> research
+  root --> synth
+  root --> assets
   root --> brand
+  root --> digests
   shop["<b>04_Shop</b><br/>Root folder · Hub<br/>a domain with entities"]
   entity["<b>01_Caps</b><br/>Entity folder · Node<br/>one business"]
-  estrat["<b>01_Strategy</b><br/>Subfolder · Agent output"]
-  ebrand["<b>02_Brand</b><br/>Subfolder · Agent reference"]
-  shop --> entity --> estrat
-  entity --> ebrand
+  eset["<b>01 to 05</b><br/>The same set: Strategy, Research,<br/>Synthesis, Assets, Brand"]
+  shop --> entity --> eset
   classDef output fill:#e8f0fe,stroke:#1a73e8,color:#174ea6
   classDef input fill:#e6f4ea,stroke:#137333,color:#137333
   classDef struct fill:#f1f3f4,stroke:#80868b,color:#202124
-  class strat,research,estrat output
-  class brand,ebrand input
+  class strat,research,synth,assets,digests,eset output
+  class brand input
   class root,shop,entity struct
 ```
 
@@ -156,10 +160,10 @@ Each domain (a business, product or area of work) gets a root folder; agents sav
 The starter Pipeline comes with three example domains in **Locations**: Software (Example), E-commerce (Example) and Newsletter (Example). They show the shape and have no folder links.
 
 1. Open **Folders** (menu → Folders, or **Open Folders** on the Set up page) and select **New folder**.
-2. In the first row, leave **Parent folder** as *None, this is a new domain*, give it a name and leave **Drive link** empty. Its type is always **Hub**.
-3. Select **Add another folder** for each folder inside it. A new folder goes inside the one above when that one holds folders; change **Parent folder** to put it elsewhere. To make an entity (a business, product or client inside the domain), put a folder straight inside the domain and type its name in **Entity**; that folder becomes the entity's folder, with type Node. Folders inside it carry the entity automatically and pick a **Type**: **Agent output** (agents save here), **Agent reference** (your material, read for context), **Node** (holds other folders) or **Others** (agents leave it alone). Once a domain has entities, its folders go inside one of them. The line under each folder explains the type and shows its Locations row. Add a short **Purpose** if the name doesn't say what goes there. Names get a number prefix such as `01_Research`.
-4. To use a folder you already have in Drive, paste its link in that row's **Drive link**. Nothing is created; the row is added with the folder's Drive name. Horology can't create folders inside a folder it didn't make, so rows inside a linked folder need links too.
-5. Select **Add folders**. Rows are added one at a time, parents first: new domains go inside the Horology folder that **Create my workspace** made, each Locations row is added, and the Domain and Entity dropdowns of the Pipeline, Decision Register and Document Index tables are updated. Each row shows **Added** with an Open link, **Failed** with the reason, or **Skipped** when the row it goes inside wasn't added. Fix any failed rows and select **Try again**; added rows are not repeated. Up to 25 rows at a time.
+2. In the first row, leave **Parent folder** as *None, this is a new domain*, give it a name and leave **Drive link** empty. Its type is always **Hub**. **Folders to make inside it** lists the usual ones, all ticked: Strategy, Research, Synthesis, Assets and Brand, plus Digests while the workspace has no digests folder. Untick any you don't want. Keep **Synthesis**, because that is where agents save finished pages, notebooks and Sheets. For a domain that will hold several businesses, untick them all; each business gets its own set.
+3. Select **Add another folder** for any other folder inside it. A new folder goes inside the one above when that one holds folders; change **Parent folder** to put it elsewhere. To make an entity (a business, product or client inside the domain), put a folder straight inside the domain and type its name in **Entity**; that folder becomes the entity's folder, with type Node, and it offers the usual folders in place of the domain. Folders inside it carry the entity automatically and pick a **Type**: **Agent output** (agents save here), **Agent reference** (your material, read for context), **Node** (holds other folders) or **Others** (agents leave it alone). Once a domain has entities, its folders go inside one of them. The line under each folder explains the type and shows its Locations row. Add a short **Purpose** if the name doesn't say what goes there. Names get a number prefix such as `01_Research`.
+4. To use a folder you already have in Drive, paste its link in that row's **Drive link**. Nothing is created; the row is added with the folder's Drive name. Horology can't create folders inside a folder it didn't make, so it doesn't offer the usual folders there, and rows inside a linked folder need links too.
+5. Select **Add folders**. Rows are added one at a time, parents first: new domains go inside the Horology folder that **Create my workspace** made, each Locations row is added, and the Domain and Entity dropdowns of the Pipeline, Decision Register and Document Index tables are updated. Each row shows **Added** with an Open link, **Failed** with the reason, or **Skipped** when the row it goes inside wasn't added. Fix any failed rows and select **Try again**; added rows are not repeated. Up to 25 folders at a time, counting the ticked ones.
 6. Once your own domains are in and every folder has a link, select **Remove the examples** on the **Set up** page to delete the example rows. It deletes only example rows that have no folder link.
 7. In the Document Index, set the **Workspace** dropdown to your workspace's name (`HOROLOGY_WORKSPACE` in `scripts/ops/local/.env`, `my-workspace` unless you change it) by hand.
 

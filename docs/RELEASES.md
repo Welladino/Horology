@@ -25,7 +25,7 @@ cd google_appscript/pipeline-decisions && npm install && npm run update
 - **One look for every list:** on a computer, lists are grouped, with column headings inside each group and coloured status chips.
 - **One pop-up for filters and information:** the Filters button at the top of a list opens both, so lists use the whole width. You can pick more than one choice in each group, and the list changes when you press Show.
 - **Straight to the page:** a row on Pipeline or Decisions opens its page, and going back shows the list as you left it.
-- **Trace without leaving the page:** Trace in Knowledge, and a document under Connected work, open a panel over the item or decision.
+- **Trace without leaving the page:** Trace, and a document link anywhere, open a panel over the page you are on.
 - **A clearer next step:** Done when, Progress and Still open each have their own card.
 - **Clearer item and decision pages:** the next step comes before the brief, a decision starts with its options, and the white cards are gone.
 - **A simpler Computers page:** each computer has one short list with Hermes in it, and details open in a side panel. The start command no longer needs a Google login, and you can set the folder it uses. The Local runs switch is gone. The page says whether the runner is running, and **Check the runner** makes sure. To stop new work, stop the runner.
@@ -34,10 +34,14 @@ cd google_appscript/pipeline-decisions && npm install && npm run update
 - **Simpler editing:** you write on the left and pick from drop-downs on the right, for new items and edits. Goals are picked by name, and your changes are outlined until you save.
 - **Clearer revising:** when you revise a decision, the panel shows the outcome now and what it becomes, for the decision and its item.
 - **Panels you can close:** every side panel has an X, and side panels and pop-ups have a white bar and one main button. Pages without filters have an information button there.
-- **Proposals and Activity in the menu:** each opens straight from the workspace menu, like Entities and Documents. The cards that led to them are gone.
+- **Proposals and Activity in the menu:** each opens straight from the workspace menu, like Documents and Entities. The cards that led to them are gone.
+- **Records is gone:** it repeated the Pipeline, Decisions and Documents lists. Documents is now grouped by the item each document was written for, with digests in one group. The Overview says when open work is built on a document that has a newer version.
+- **Pages open with their last data:** going back to a list, or to an item you opened before, shows it straight away and updates it behind. This lasts until you reload the site.
 - **Created date:** the Pipeline list shows when each item was added.
-- **Connected work:** goals, items, decisions, documents and pages link to each other.
+- **Connected work:** goals, items, decisions, documents and artifacts link to each other.
 - **Two data specialists:** the data analyst answers questions from your data, and the data scientist makes forecasts, experiments and simulations. Both save a Python notebook and a short findings document, and a Google Sheet when you'll work with the numbers.
+- **Pages is now Artifacts:** the screen lists pages, notebooks, Google Sheets, slides, images and data files, with their type. Notebooks and Sheets that agents make no longer get a Document ID; the findings document is the record. After updating the script, **Check your Sheets** on the Set up page adds the **Type** column to the Document Index's Pages tab.
+- **Usual folders for a new area:** a new domain or business offers Strategy, Research, Synthesis, Assets and Brand, ready ticked, plus one Digests folder for the workspace. Existing folders stay as they are.
 - **Digest and Analysis templates:** the daily digest follows a template you can change. An existing workspace needs both added to its Templates tab.
 
 ## Release 2 — 25 December 2026

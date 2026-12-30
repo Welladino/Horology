@@ -5,6 +5,8 @@ import {errorText,toast} from '../../composables/useToasts'
 import {GRAPH_PROMPTS,useGraphTask} from '../../composables/useGraphTask'
 import {copyText} from '../../features/clipboard'
 import {pending,problem,statusOf} from '../../features/graphSync'
+import {documentGroups,FIX,versionNote} from '../../features/documentGroups'
+import {getCachedView,setCachedView} from '../../features/viewCache'
 import BaseButton from '../ui/BaseButton.vue'
 import ListTable from '../ui/ListTable.vue'
 import PanelButton from '../ui/PanelButton.vue'
@@ -22,9 +24,11 @@ import {PhArrowClockwise,PhArrowUpRight,PhArrowsClockwise,PhCheck,PhCircleNotch,
 
 // Which Document Index rows go into the document graph (the Graph Inclusion column) and how each
 // fared in the last sync. Including or skipping writes the sheet; a sync then imports what changed.
-const props=defineProps({searchQuery:{type:String,default:''}})
-const emit=defineEmits(['navigate','open-record'])
-const data=ref(null),loading=ref(true),saving=ref(false),chosen=ref(new Set())
+// `records` are the registers' records and links, which say what each document was written for. `settled` turns true
+// once they have loaded or failed; without them the documents are listed without their work.
+const props=defineProps({searchQuery:{type:String,default:''},records:{type:Object,default:null},settled:Boolean})
+const emit=defineEmits(['navigate','open-record','refresh'])
+const data=ref(null),loading=ref(true),refreshing=ref(false),saving=ref(false),chosen=ref(new Set())
 const task=useGraphTask(()=>load())
 
 const rows=computed(()=>data.value?.rows||[])
@@ -49,17 +53,22 @@ function toggleAll(list){const next=new Set(chosen.value),all=allIn(list);list.f
 function toggle(id){const next=new Set(chosen.value);next.has(id)?next.delete(id):next.add(id);chosen.value=next}
 watch(()=>filters.applied,()=>{chosen.value=new Set()})
 
+let writes=0
 async function load(){
-  try{const result=await call('getGraphSync');data.value=result;task.settle(result.task)}
+  const started=writes
+  refreshing.value=!!data.value
+  // A choice saved while this was loading is newer than what it read.
+  try{const result=await call('getGraphSync');if(started===writes)show(result);task.settle(result.task)}
   catch(e){toast.error(errorText(e))}
-  finally{loading.value=false}
+  finally{loading.value=false;refreshing.value=false}
 }
+function show(result){data.value=result;setCachedView('documents',result)}
 async function setIncluded(ids,include){
   if(!ids.length)return
   saving.value=true
   try{
     const result=await call('setGraphInclusion',{ids,include})
-    data.value=result;chosen.value=new Set()
+    writes++;show(result);chosen.value=new Set()
     toast.success(result.changed?(result.changed+(result.changed===1?' document':' documents')+(include?' included.':' skipped.')+' Sync to apply it.'):'Nothing changed.')
     ;(result.problems||[]).forEach(p=>toast.error(p))
   }catch(e){toast.error(errorText(e))}
@@ -78,20 +87,27 @@ const taskLine=computed(()=>{
 const canRun=computed(()=>!!task.computer.value?.graph)
 const syncBusy=computed(()=>task.busy.value&&task.current.value?.kind==='sync')
 
-onMounted(load)
+// The last list shows at once and refreshes behind.
+onMounted(()=>{const kept=getCachedView('documents');if(kept){data.value=kept;loading.value=false;task.settle(kept.task)}load()})
 defineExpose({load})
-// Documents are grouped by how they stand with the graph. On phones, tapping one opens its details.
+// Documents are grouped by the item they were written for. On phones, tapping one opens its details.
 const COLUMNS=[['Select',72],['ID',90],['Document'],['Type',165],['In the graph',130],['Last sync',250]]
-const GROUP_TONE={'Needs a fix':'negative','Waiting for the next sync':'attention','In the graph':'positive',Skipped:'muted'}
 const SYNC_TONE={ok:'positive',warn:'attention',bad:'negative',wait:'attention',mute:'muted'}
 const picked=ref('')
 const pickedRow=computed(()=>rows.value.find(r=>r.id===picked.value)||null)
-const syncGroups=computed(()=>[['Needs a fix',problem],['Waiting for the next sync',r=>r.included&&r.status!=='synced'&&!problem(r)],['In the graph',r=>r.included&&r.status==='synced'],['Skipped',r=>!r.included]].map(([name,test])=>[name,shown.value.filter(test)]).filter(g=>g[1].length))
+const nodes=computed(()=>props.records?.nodes||[])
+const sections=computed(()=>documentGroups(shown.value,nodes.value)),groups=computed(()=>sections.value.map(g=>[g.name,g.rows]))
+// The newest work starts open. Searching or filtering opens every group, so nothing it found is hidden.
+const toggled=ref({}),narrowed=computed(()=>!!props.searchQuery.trim()||!!filters.on)
+const isOpen=name=>toggled.value[name]??(narrowed.value||!!sections.value.find(g=>g.name===name)?.open)
+watch(narrowed,()=>{toggled.value={}})
+const note=r=>versionNote(r,nodes.value)
+const waiting=computed(()=>loading.value||!props.settled)
 function showLinks(){const id=picked.value;picked.value='';emit('open-record','document:'+id)}
 const dock=computed(()=>[
   {label:'Filters',icon:PhFunnelSimple,count:filters.on,run:()=>{filters.open=true}},
   {label:'Search',icon:PhMagnifyingGlass,pressed:searchOpen.value,run:toggleSearch},
-  {label:'Refresh',icon:PhArrowClockwise,disabled:loading.value,run:()=>load()},
+  {label:'Refresh',icon:PhArrowClockwise,disabled:loading.value||refreshing.value,run:()=>emit('refresh')},
   {label:syncBusy.value?'Syncing…':'Sync now',icon:PhArrowsClockwise,disabled:!canRun.value||task.busy.value||task.asking.value,run:()=>task.request('sync')}])
 const numbers=computed(()=>{const c=counts.value;return [['Included',c.included,'of '+c.all+' documents'],['In the graph',c.synced,'Synced and searchable'],['Waiting',c.waiting,'Picked up on the next sync'],['Problems',c.problems,c.problems?'Need a fix before they sync':'Nothing to fix',c.problems?'negative':'']]})
 </script>
@@ -103,7 +119,8 @@ const numbers=computed(()=>{const c=counts.value;return [['Included',c.included,
         <PhCircleNotch v-if="syncBusy" class="ks-spin" :size="15" aria-hidden="true"/><PhArrowsClockwise v-else :size="15" aria-hidden="true"/> {{syncBusy ? 'Syncing…' : 'Sync now'}}</BaseButton>
       <PanelButton v-if="data" filters :count="filters.on" :open="filters.open" @click="filters.open=true"/>
     </Teleport>
-    <LoadingState v-if="loading" label="Loading the Document Index…"/>
+    <p v-if="refreshing && !waiting" class="hint" role="status">Updating documents…</p>
+    <LoadingState v-if="waiting" label="Loading documents…"/>
     <template v-else-if="data">
       <PagePanel v-model:open="filters.open" title="Documents" subtitle="Choose what the list shows, then press Show. You can pick more than one in each group." :filters="filters" :numbers="numbers" :show="'Show '+toShow+(toShow===1 ? ' document' : ' documents')">
         <FilterGroups :filters="filters" name="documents" :quick="FILTERS.map(([key,label])=>[key,label,counts[key]])" :groups="FIELDS.map(([label,field])=>[label,optionsOf(field).map(v=>[v]),field])"/>
@@ -116,7 +133,7 @@ const numbers=computed(()=>{const c=counts.value;return [['Included',c.included,
       <div v-if="isMobile" class="workspace-list-content">
         <EmptyState v-if="!rows.length" title="No documents yet" description="Documents agents save are listed in the Document Index, and show here."/>
         <template v-else>
-          <PhoneGroup v-for="[name,list] in syncGroups" :key="name" v-slot="{item:r}" :name="name" :items="list" :force="!!searchQuery.trim()"><PhoneRow :title="r.title" :detail="problem(r) ? statusOf(r)[0] : [r.id,r.type].filter(Boolean).join(', ')" :badge="r.included ? 'Included' : 'Skipped'" :tone="r.included ? 'positive' : 'muted'" @click="picked=r.id"/></PhoneGroup>
+          <PhoneGroup v-for="[name,list] in groups" :key="name" v-slot="{item:r}" :name="name" :items="list" :force="!!searchQuery.trim()"><PhoneRow :title="r.title" :detail="problem(r) ? statusOf(r)[0] : [r.id,r.type,note(r)].filter(Boolean).join(', ')" :badge="r.included ? 'Included' : 'Skipped'" :tone="r.included ? 'positive' : 'muted'" @click="picked=r.id"/></PhoneGroup>
           <EmptyState v-if="!shown.length" title="No matching documents" description="Try another search or filter."/>
         </template>
       </div>
@@ -132,12 +149,12 @@ const numbers=computed(()=>{const c=counts.value;return [['Included',c.included,
 
         <EmptyState v-if="!rows.length" title="No documents yet" description="Documents agents save are listed in the Document Index, and show here."/>
         <div v-else>
-          <ListTable v-if="shown.length" :groups="syncGroups" :columns="COLUMNS" :min="1040" :row-key="r=>r.id" :tone="name=>GROUP_TONE[name]" :selected="r=>chosen.has(r.id)" :step="rows.length" @pick="r=>emit('open-record','document:'+r.id)">
+          <ListTable v-if="shown.length" :groups="groups" :columns="COLUMNS" :min="1040" :row-key="r=>r.id" :tone="name=>name===FIX ? 'negative' : ''" :open="isOpen" @toggle="name=>{toggled[name]=!isOpen(name)}" :selected="r=>chosen.has(r.id)" :step="rows.length" @pick="r=>emit('open-record','document:'+r.id)">
             <template #head="{label,rows:list}"><input v-if="label==='Select'" type="checkbox" :checked="allIn(list)" :indeterminate.prop="someIn(list) && !allIn(list)" aria-label="Select every document in this group" @change="toggleAll(list)"/><template v-else>{{label}}</template></template>
             <template #default="{row:r}">
               <td @click.stop><input type="checkbox" :checked="chosen.has(r.id)" :aria-label="'Select '+r.title" @change="toggle(r.id)"/></td>
               <td class="wt-id">{{r.id}}</td>
-              <td class="wt-main"><span class="ks-title"><button type="button" class="wt-title" :title="'Open '+r.title+' with its links'" @click.stop="emit('open-record','document:'+r.id)">{{r.title}}</button><a v-if="safeLink(r.url)" class="ks-drive" :href="r.url" target="_blank" rel="noopener" :aria-label="'Open '+r.title+' in Drive'" title="Open in Drive" @click.stop><PhArrowUpRight :size="13" aria-hidden="true"/></a></span><span class="wt-sub">{{[r.domain,r.entity].filter(Boolean).join(' · ')}}</span></td>
+              <td class="wt-main"><span class="ks-title"><button type="button" class="wt-title" :title="'Open '+r.title+' with its links'" @click.stop="emit('open-record','document:'+r.id)">{{r.title}}</button><a v-if="safeLink(r.url)" class="ks-drive" :href="r.url" target="_blank" rel="noopener" :aria-label="'Open '+r.title+' in Drive'" title="Open in Drive" @click.stop><PhArrowUpRight :size="13" aria-hidden="true"/></a></span><span class="wt-sub">{{[r.domain,r.entity].filter(Boolean).join(' · ')}}</span><span v-if="note(r)" class="wt-sub ks-version">{{note(r)}}</span></td>
               <td>{{r.type || '—'}}</td>
               <td class="wt-pick"><button type="button" :aria-label="'Include '+r.title+' in the graph'" :aria-pressed="r.included" :disabled="saving" @click.stop="setIncluded([r.id],!r.included)"><b class="wt-chip" :class="r.included ? 'tone-active' : 'is-plain'">{{r.included ? 'Included' : 'Skipped'}}</b></button></td>
               <td><b class="wt-chip" :class="'tone-'+(SYNC_TONE[statusOf(r)[1]])">{{statusOf(r)[0]}}</b><span v-if="pending(r)" class="wt-sub">{{r.included ? 'Added' : 'Removed'}} on the next sync</span><span v-else-if="r.status==='synced' && r.revision" class="wt-sub">Revision {{r.revision}}</span></td>
@@ -165,6 +182,7 @@ const numbers=computed(()=>{const c=counts.value;return [['Included',c.included,
 .ks-title{display:flex;align-items:center;gap:6px;min-width:0}
 .ks-drive{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:6px;color:#8e8e98}
 .ks-drive:hover,.ks-drive:focus-visible{background:#2a2a30;color:#f0f0f3}
+.wt .ks-version{color:#fbd56b}
 .ks-none{margin:0;padding:16px;color:#8e8e98;font-size:13px}
 
 @media(prefers-reduced-motion:reduce){.ks-spin{animation:none}}

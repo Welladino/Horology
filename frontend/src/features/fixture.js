@@ -202,7 +202,7 @@ const graphDocs = [
   ['D-42','Shop: returns policy','Plan','E-commerce','',false,'',''],
   ['D-43','Shop: holiday campaign brief','Content','E-commerce','',true,'','']
 ].map(([id,title,type,domain,entity,included,status,revision]) => ({id,title,url:DOC(id.slice(2)),type,domain,entity,included,status,revision,graphId:status==='synced'?String(100+Number(id.slice(2))):''}))
-// How the documents link: a replaced version and a plan built on it, so Records shows Versions and the Older source notice.
+// How the documents link: a replaced version and a plan built on it, so the trace panel shows Versions, and Overview and Documents show the older version notice.
 const DOC_LINKS = {'D-21':{'Pipeline ID':'38'}, 'D-23':{'Pipeline ID':'42'}, 'D-41':{'Pipeline ID':'46'}, 'D-42':{'Pipeline ID':'45'}, 'D-43':{'Pipeline ID':'44'}, 'D-31':{'Pipeline ID':'43'}, 'D-33':{'Pipeline ID':'43','Based on':'D-32'},
   'D-36':{'Supersedes document ID':'D-32','Based on':'D-31','Change note':'Recommends Stripe instead of Paddle; fees updated to 2026 rates.'}}
 // Depends on, worked out as the Apps Script does: what an item waits on and what needs it.
@@ -307,11 +307,13 @@ const REPORTS=[['D-51','Technology watch',0],['D-52','Horology digest',1],['D-53
   .map(([id,agent,ago])=>({'Document ID':id,Title:agent+' — '+daysAgo(ago),'Drive URL':DOC(id.slice(2)),'Document Type':'Report'}))
 const PAGES=[
   ['43','D-31','Onboarding findings','Where new users stop in the first run, and what to fix first.','onboarding','07/12/2026','R-103'],
+  ['46','D-41','Demand forecast for the launch','A forecast with its range, tested against last year.','','09/12/2026','R-106','Notebook','https://drive.google.com/file/d/preview-notebook/view'],
+  ['46','D-41','Supplier cost model','Change the order size to see the cost per unit.','','09/12/2026','R-106','','https://docs.google.com/spreadsheets/d/preview-model/edit'],
   ['46','D-41','Supplier shortlist','Two suppliers that can meet the launch date.','suppliers','10/12/2026','R-106'],
   ['42','D-23','Editorial calendar: fortnightly or weekly?','Compares three publishing cadences against writer capacity and editing time.','editorial-calendar','05/12/2026','R-101'],
   ['40','D-28','Org-level cloud setup','A light cloud foundation every project can start from, with costs.','cloud-setup','04/12/2026','R-97'],
   ['38','D-21','Newsletter platform choice','','newsletter','28/11/2026','R-80']
-].map(([item,doc,Title,Description,page,Published,run])=>({'Pipeline ID':item,'Document ID':doc,Title,Description,URL:'https://example.com/pages/'+page+'/',Published,'Run ID':run}))
+].map(([item,doc,Title,Description,page,Published,run,Type='',url=''])=>({'Pipeline ID':item,'Document ID':doc,Title,Type,Description,URL:url||'https://example.com/pages/'+page+'/',Published,'Run ID':run}))
 
 // The tabs as the script's getRows sends them. The preview runs the same code on them as a real workspace.
 const noTab={rows:[],columns:[],problem:'no-tab'}

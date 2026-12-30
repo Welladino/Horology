@@ -157,7 +157,7 @@ html,body{background:#111114;overscroll-behavior-y:none}.app-shell,.main-area{ba
 /* With the breadcrumbs gone, Set up starts the right-hand group (Set up, Guide, Preview). */
 .topbar .topbar-setup:not(.topbar-guide){margin-left:auto}
 .kn-bar-slot{display:contents}
-/* The right-hand drawer, shared by Knowledge Records and Entities */
+/* The right-hand drawer, shared by the trace panel and Entities */
 .knowledge-drawer-layer{position:fixed;inset:59px 0 0;z-index:28}
 .knowledge-drawer-backdrop{position:absolute;inset:0;border:0;background:#0009;width:100%}
 .knowledge-drawer{position:absolute;right:0;top:0;bottom:0;width:min(760px,90vw);overflow:auto;background:#1a1a1e;border-left:1px solid #43434b;box-shadow:-18px 0 45px #0008}

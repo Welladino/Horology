@@ -12,8 +12,8 @@ The digest follows a Digest template from the Templates tab instead of choosing 
 
 - A short findings Google Doc is always written, because the document graph reads Google Docs, Markdown and text, not notebooks or Sheets.
 - The notebook is an `.ipynb` file in Drive, run with its results saved inside. It opens in Colab. It is saved in the Synthesis folder with the Pipeline ID in its name; the synthesis skill treats it as source material, not as a finished page.
-- A Google Sheet is added when the user will edit, filter or recalculate. It keeps live formulas and stays a document, not a page.
-- Research Links takes the findings document or the Sheet. The register check would let a notebook link through if it looks like a Drive file, so this part is a rule in the skill.
+- A Google Sheet is added when the user will edit, filter or recalculate. It keeps live formulas. It was first registered as a document; since [the artifacts change](2026-12-30_artifacts-and-folder-set_note.md) it is an artifact.
+- Research Links takes the findings document. The register check would let a notebook link through if it looks like a Drive file, so this part is a rule in the skill.
 
 ## Digest
 

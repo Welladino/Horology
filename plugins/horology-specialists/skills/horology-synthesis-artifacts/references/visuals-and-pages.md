@@ -18,18 +18,11 @@ The Drive HTML in the Synthesis folder is the saved copy, kept so the page can b
 
 ## Pages tab
 
-The Document Index workbook's **Pages** tab lists every published page so the user can find it without asking an agent or opening Cloudflare. After a verified publish (step 3), map the tab's columns by header name and write one row per page address:
+The Document Index workbook's **Pages** tab lists every artifact, and the workspace shows it as **Artifacts**. Follow the listing artifacts rules linked from the skill, with these rules for a page:
 
-| Column | Value |
-| --- | --- |
-| Pipeline ID | The item the page was published for |
-| Document ID | The page's source document: the Stage 3 deliverable, or the Implementation report on the implementation route; blank if the page has no indexed source |
-| Title | A short name for the page, such as the Stage 4 HTML's title |
-| Description | One or two sentences on what the page shows |
-| URL | The exact `url` the publish result returned, never one built by hand |
-| Published | Date of this deployment, `DD/MM/YYYY` |
-| Run ID | This run's ID; blank outside a run |
-
-Find an existing row by URL, never by position. A redeploy to the same address updates that row's Document ID, Title, Description, Published and Run ID; a new address gets a new row. Never write a row for a publish that failed or wasn't verified, and leave other rows alone.
+- **Type** is Page, and **Document ID** is the page's source document: the Stage 3 deliverable, or the Implementation report on the implementation route.
+- **URL** is the exact `url` the publish result returned, never one built by hand. For a page that isn't published, it is the Drive link of the HTML file.
+- A redeploy to the same address updates that row; a new address for a different page gets a new row.
+- Never put a published address on a row when the publish failed or wasn't verified.
 
 Cloudflare references: [Direct Upload](https://developers.cloudflare.com/pages/get-started/direct-upload/), [preview aliases and access](https://developers.cloudflare.com/pages/configuration/preview-deployments/), and [protecting the main Pages hostname](https://developers.cloudflare.com/pages/platform/known-issues/#enable-access-on-your-pagesdev-domain).

@@ -1,6 +1,7 @@
 <script setup>
-import {computed,onMounted,onUnmounted,ref} from 'vue'
+import {computed,onMounted,onUnmounted,ref,watch} from 'vue'
 import {call} from '../features/api'
+import {getCachedView,setCachedView} from '../features/viewCache'
 import {copyText} from '../features/clipboard'
 import {GATEWAY,connections,findGateway} from '../features/mcpConnections'
 import BaseButton from '../components/ui/BaseButton.vue'
@@ -23,7 +24,11 @@ import {PhArrowClockwise,PhCopy,PhGraph,PhListChecks,PhPlugs,PhPlugsConnected} f
 // Horology's two services: the document graph every run needs, and the optional gateway. The page keeps each
 // address, shows which tools on the owner's computers reach it, and has the commands to connect another.
 const emit=defineEmits(['navigate'])
-const data=ref(null),devices=ref([]),details=ref({}),busy=ref(true),saving=ref(false),error=ref(''),reach=ref({})
+const kept=getCachedView('mcp')
+const data=ref(kept?.data||null),devices=ref(kept?.devices||[]),details=ref(kept?.details||{}),reach=ref(kept?.reach||{})
+const busy=ref(!kept),refreshing=ref(false),saving=ref(false),error=ref('')
+// Every new copy is kept, so coming back shows the services at once.
+watch([data,devices,details,reach],()=>{if(data.value)setCachedView('mcp',{data:data.value,devices:devices.value,details:details.value,reach:reach.value})},{deep:true})
 let timer=0
 
 const services=computed(()=>{
@@ -48,11 +53,12 @@ async function loadComputers(full){
   }catch(e){if(full)toast.error('Could not read your computers. '+errorText(e))}
 }
 async function load(quiet=false){
-  if(!quiet)busy.value=!data.value
+  if(!quiet){busy.value=!data.value;refreshing.value=!!data.value}
   try{data.value=await call('getMcpSetup');error.value='';if(!quiet)checkServices()}
   catch(e){if(!quiet||!data.value){error.value=errorText(e);toast.error(error.value,{action:{label:'Try again',run:()=>load()}})}}
   finally{busy.value=false}
   if(data.value)await loadComputers(!quiet)
+  refreshing.value=false
 }
 // Every 30 seconds the page refreshes, or every 5 while a computer is checking.
 let tick=0
@@ -118,6 +124,7 @@ const numbers=computed(()=>{
   <SecondaryBar title="MCP" subtitle="The services your agents use, and which tools are connected to them."><BaseButton v-if="data && devices.length" type="button" variant="primary" class="button--ink" :disabled="lookingNow" @click="checkNow"><PhListChecks :size="16" aria-hidden="true"/> {{lookingNow ? 'Checking…' : 'Check now'}}</BaseButton><PanelButton v-if="data" :open="infoOpen" @click="infoOpen=true"/><IconAction label="Refresh" :disabled="busy || checking" @click="load()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
   <PagePanel v-if="data && !isMobile" v-model:open="infoOpen" title="MCP" subtitle="The services your agents use, and which tools are connected to them." :numbers="numbers"><template #about><p><b>On your computer</b>Agents on the same computer can use the service. Cloud agents can't reach it, and this page can't check it.</p><p><b>Online</b>The service is answering on the internet. The list under it shows which of your tools are connected.</p><p><b>Claude and ChatGPT apps</b>This page can't see their connections. Look in each app's own settings.</p></template></PagePanel>
   <div class="page-content agents-page">
+    <p v-if="refreshing" class="hint" role="status">Updating services…</p>
     <LoadingState v-if="busy && !data" title="Loading services" />
     <EmptyState v-else-if="error && !data" title="Services could not load" description="The notification has the details."><BaseButton @click="load()">Try again</BaseButton></EmptyState>
     <div v-else-if="data" class="detail-split" :class="{'no-panel':!service}">

@@ -32,7 +32,21 @@ function approve({goals}) {
     sub: p.label + ', from ' + (p.source || 'an agent'), detail: p.goalName || p.kind, action: 'Review', to: ['Goals', 'proposals', p.id]}))
 }
 
-function fix({items, decisions, activity, local, checks, runs}) {
+/* Decisions and documents built on a document that now has a newer version. Work on a finished item is left out,
+ * because there is nothing left to update. */
+function older({items, knowledge}) {
+  const nodes = knowledge?.nodes || [], byId = new Map(nodes.map(n => [n.id, n]))
+  const statusOf = id => (items || []).find(r => String(r.ID) === id)?.Status || byId.get('item:' + id)?.status || ''
+  return nodes.filter(n => n.olderSources?.length && !(n.pipelineId && FINISHED.includes(statusOf(String(n.pipelineId))))).map(n => {
+    const id = n.id.replace(/^[^:]+:/, ''), {newer} = n.olderSources[0], decision = n.type === 'decision'
+    return {key: 'older' + n.id, title: (decision ? 'Decision ' : 'Document ') + id + ' uses an older version', sub: n.label,
+      detail: 'Now replaced by ' + (byId.get(newer)?.label || 'document ' + newer.replace(/^[^:]+:/, '')), action: 'Open',
+      to: decision ? ['Decisions', id] : ['Knowledge', 'documents', n.id]}
+  })
+}
+
+function fix(parts) {
+  const {items, decisions, activity, local, checks, runs} = parts
   const rows = []
   for (const [id, worker] of Object.entries(runs || {})) {
     const request = worker?.request, item = (items || []).find(r => String(r.ID) === id)
@@ -58,6 +72,7 @@ function fix({items, decisions, activity, local, checks, runs}) {
   }
   for (const a of activity?.agents || []) if (a.state === 'overdue') rows.push({key: 'late' + a.id + a.name, title: a.name + ' is late',
     sub: a.lastDate ? 'Last report ' + a.lastDate : a.type, detail: a.overdueDays + (a.overdueDays === 1 ? ' day' : ' days') + ' overdue', action: 'Open', to: ['Goals', 'activity']})
+  rows.push(...older(parts))
   return rows
 }
 
@@ -73,7 +88,7 @@ function watch({goals}, today) {
 const work = r => ({key: 'item' + r.ID, title: r.Title || 'Untitled', sub: '#' + r.ID + (r['Agent type'] && r['Agent type'] !== 'Unassigned' ? ', ' + r['Agent type'] : ''),
   detail: r.Status, action: 'Open', to: ['Pipeline', String(r.ID)]})
 
-/* parts: items, decisions (waiting ones), goals, activity, local, checks by computer, runs by item.
+/* parts: items, decisions (waiting ones), goals, knowledge (records and their links), activity, local, checks by computer, runs by item.
  * Returns the groups that have rows, as [name, rows], and how many rows need the user. */
 export function buildOverview(parts, now = new Date()) {
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()), items = parts.items || []

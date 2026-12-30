@@ -38,7 +38,7 @@ const picks=r=>{const agent=r['Agent type'],run=r['Agent status']||'No action'
 const linked=r=>links.value?.item(pipeline.value?r.ID:r.pipelineId)
 const itemTitle=r=>links.value?.node('item:'+r.pipelineId)?.label||r.title
 const sub=r=>pipeline.value?[r.Domain,r.Entity,r.Type]:[r.domain,r.entity,r.stage]
-const counts=r=>{const l=linked(r);return l?[[PhScales,l.decisions.length,'decision'],[PhFileText,l.documents.length,'document'],[PhBrowser,l.pages.length,'page']]:[]}
+const counts=r=>{const l=linked(r);return l?[[PhScales,l.decisions.length,'decision'],[PhFileText,l.documents.length,'document'],[PhBrowser,l.pages.length,'artifact']]:[]}
 </script>
 <template>
   <div class="wt-wrap"><table class="wt">

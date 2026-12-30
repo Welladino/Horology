@@ -25,11 +25,11 @@ The Set up page (`#setup`, `src/views/Setup.vue`) opens from the **Set up** butt
 
 ## Knowledge and shared UI
 
-The Vue workspace has a Knowledge page with searchable Pipeline, decision, and document records, a keyboard-accessible relationship map, and a list alternative. The script sends rows from the three Sheets (`getRows`) and `src/features/knowledge.js` works out the explicit relationships in the browser; it does not connect to a database or fetch Drive document contents. Graph Inclusion and indexing state do not hide valid Document Index records. Missing/ambiguous links are reported, and large graphs are bounded to 500 nodes and 1,500 edges.
+Knowledge has Documents, grouped by the Pipeline item each was written for, and Entities, the map of what the documents mention. A trace panel shows how any item, decision or document links to the others. The script sends rows from the three Sheets (`getRows`) and `src/features/knowledge.js` works out the explicit relationships in the browser; it does not connect to a database or fetch Drive document contents. Graph Inclusion and indexing state do not hide valid Document Index records. Missing/ambiguous links are reported, and large graphs are bounded to 500 nodes and 1,500 edges.
 
-## Pages
+## Artifacts
 
-The Pages page (`#pages`, `src/views/Pages.vue`) lists the private pages agents have published, newest first and grouped by month, with a link to each page and to its Pipeline item. `buildPages` in `src/features/lists.js` reads the Document Index's **Pages** tab by column name ([workspace records](../docs/architecture/subscription-agents/workspace-records.md)). Only `https` addresses are shown as links.
+The Artifacts page (`#artifacts`, `src/views/Artifacts.vue`) lists what agents made for the user to open, newest first and grouped by month: pages, notebooks, Sheets, slides, images and data files, each with its type, a link and its Pipeline item. `buildPages` in `src/features/lists.js` reads the Document Index's **Pages** tab by column name ([workspace records](../docs/architecture/subscription-agents/workspace-records.md)). The tab, its row type `page` and the old address `#pages` keep their first name. Only `https` addresses are shown as links.
 
 Where code goes in `src/`:
 

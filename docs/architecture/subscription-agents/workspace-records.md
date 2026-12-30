@@ -67,7 +67,18 @@ The graph columns are explicit controls:
 - **Graph Sync Status** reports pending, synced, not shared, too long or another error.
 - **Graph Document ID** and **Last Synced Revision** show what was imported.
 
-The **Pages** tab lists every private Cloudflare Pages copy so the user can find a page without asking an agent or opening Cloudflare: Pipeline ID, Document ID, Title, Description, URL, Published and Run ID. Document ID is the page's source document: the Stage 3 deliverable, or the Implementation report on the implementation route (blank when the page has no indexed source). The skill that publishes writes the row after a verified deployment, using the URL the publish result returned; a redeploy to the same address updates its row. The page's HTML is kept in the Synthesis folder so it can be republished, but it has no Document Index row or Document ID of its own; the source document is the record, and the page is a viewing copy. Documents 24, 33, 40 and 45 were such HTML rows and were removed on 04/11/2026; their IDs stay retired.
+The workbook separates documents from artifacts:
+
+| | Document | Artifact |
+| --- | --- | --- |
+| What it is | Something agents search and decisions rest on | Something the user opens or uses |
+| Kinds | Google Doc, Markdown, text | Page, Notebook, Sheet, Slides, Image, Data file |
+| Where it is listed | A Document Index row with a permanent Document ID | A row on the **Pages** tab, with no ID of its own |
+| Document graph | Can be synced | Never synced; its source document carries the findings |
+
+The **Pages** tab lists every artifact, and the workspace shows it as **Artifacts**. The tab keeps its first name so older scripts and workspaces still read it. Its columns are Pipeline ID, Document ID, Title, Description, URL, Published, Run ID and Type. Document ID is the source document: the findings document, the Stage 3 deliverable, or the Implementation report on the implementation route (blank when there is no indexed source). URL is the published address, or the Drive link of a file that isn't published. A row with no Type gets one from its link: a Google Sheet, Google Slides, another Drive file, or a page. The skill that makes the artifact writes the row after saving and checking it; an update to the same artifact updates its row.
+
+A Stage 4 page's HTML is kept in the Synthesis folder so it can be republished. Documents 24, 33, 40 and 45 were such HTML rows and were removed on 04/11/2026; their IDs stay retired. Google Sheets that got a Document ID before 30/12/2026 keep it.
 
 The workbook also contains controlled entity-type definitions and a reviewable list of extracted entities. Sync is on demand, so Drive and the Sheet may be newer than Neon's searchable copy.
 

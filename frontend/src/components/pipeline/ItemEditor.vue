@@ -19,6 +19,9 @@ import ItemWriting from './ItemWriting.vue'
 const props=defineProps({item:Object})
 const emit=defineEmits(['saved','cancel'])
 const KEYS=['Title','Type','Summary / Why','Next step / Research question','Revisit trigger','Agent status','Agent type','Run location','Domain','Entity','Goal link']
+// The version these fields were read at. The page may refresh the item behind the form, and a save must still be
+// checked against what the form shows.
+const version=props.item.version
 const original=Object.fromEntries(KEYS.map(k=>[k,props.item[k]||'']))
 const fields=ref({...original}),busy=ref(false),round=ref(0)
 const {data,failed,form,shut,more,load,invalid,submit}=useItemForm()
@@ -30,7 +33,7 @@ const locations=computed(()=>(data.value?.options?.['Run location']||[]).filter(
 // ChatGPT runs only in the cloud and Hermes only on a computer.
 function agentPicked(){const now=fields.value['Run location'];if(now&&!locations.value.includes(now)||!now&&locations.value.length===1)fields.value['Run location']=locations.value[0]}
 function undo(){fields.value={...original};round.value++}
-async function save(){if(busy.value||!changed.value.length)return;busy.value=true;try{await call('updatePipelineItemFromWeb',{pipelineId:props.item.ID,version:props.item.version,fields:fields.value});emit('saved',props.item.ID)}catch(e){toast.error(errorText(e))}finally{busy.value=false}}
+async function save(){if(busy.value||!changed.value.length)return;busy.value=true;try{await call('updatePipelineItemFromWeb',{pipelineId:props.item.ID,version,fields:fields.value});emit('saved',props.item.ID)}catch(e){toast.error(errorText(e))}finally{busy.value=false}}
 const dock=computed(()=>[
   {label:'Cancel',icon:PhX,disabled:busy.value,run:()=>emit('cancel')},
   {label:'Details',icon:PhSlidersHorizontal,run:()=>{more.value=true}},

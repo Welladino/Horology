@@ -1,5 +1,5 @@
 // How a Document Index row stands with the document graph, shared by the Documents table and the
-// Records drawer so both say the same thing.
+// trace panel so both say the same thing.
 const STATUS={
   synced:['In the graph','ok'],
   not_shared:['The sync can\'t open it','warn'],

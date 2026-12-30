@@ -39,7 +39,7 @@ const live = () => ({
     Options: sheet(['Decision ID','Code','Summary','Recommended','Key figures'])}),
   [id('I')]: book(id('I'), {
     'Document Index': sheet(['Document ID','Title','Sequence','Pipeline item','Drive URL','Workspace','Domain','Entity','Document Type','Document Status','Last Updated','Graph Inclusion','Graph Sync Status','Graph Document ID','Last Synced Revision','Related goal link','Related Repo Document','Related Pipeline URL','Supersedes document ID','Change note','Based on','Pipeline ID']),
-    Pages: sheet(['Pipeline ID','Document ID','Title','Description','URL','Published','Run ID'])}),
+    Pages: sheet(['Pipeline ID','Document ID','Title','Description','URL','Published','Run ID','Type'])}),
   [id('A')]: book(id('A'), {
     Watchers: sheet(['ID','Name','Type','Domain','Entity','Goal link','What to watch'])})
 })

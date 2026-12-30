@@ -1,4 +1,4 @@
-// The Pipeline list, the folder tree and the Pages list, from Sheet rows.
+// The Pipeline list, the folder tree and the Artifacts list, from Sheet rows.
 import {dependencyIds, loadPage, snippet, str, tableRows} from './rows.js'
 
 const LIST_FIELDS = ['ID', 'Title', 'Domain', 'Entity', 'Type', 'Status', 'Stage', 'Review stage', 'Agent status', 'Agent type',
@@ -54,9 +54,17 @@ export function folderTree(rows) {
   return {roots, unplaced}
 }
 
-// The private pages agents have published: rows on the Document Index's Pages tab, written after a verified deploy.
+// Artifacts: what agents made for the user to open, such as a page, notebook or Sheet. They are rows on the Document
+// Index's Pages tab, which keeps its first name so older scripts and workspaces still read it. Its Type column came
+// later, so a row without one is worked out from its link.
+export function artifactType(type, url) {
+  if (type) return type
+  if (/^https:\/\/docs\.google\.com\/spreadsheets\//i.test(url)) return 'Sheet'
+  if (/^https:\/\/docs\.google\.com\/presentation\//i.test(url)) return 'Slides'
+  return /^https:\/\/(drive|docs)\.google\.com\//i.test(url) ? 'File' : 'Page'
+}
 export function buildPages({pages: table}) {
-  if (table.problem === 'no-tab') return {pages: [], warnings: ['The Document Index has no Pages tab yet. It appears when an agent publishes its first page.']}
+  if (table.problem === 'no-tab') return {pages: [], warnings: ['The Document Index has no Pages tab yet. Check your Sheets on the Set up page adds it.']}
   if (table.problem === 'no-register') return {pages: [], warnings: ['No Document Index row on the Registers tab.']}
   if (table.problem) throw Error('The Document Index could not be opened.')
   const missing = ['Title', 'URL'].filter(column => !table.columns.includes(column))
@@ -64,7 +72,7 @@ export function buildPages({pages: table}) {
   const pages = table.rows.map((row, i) => {
     const cell = column => str(row[column]).trim(), url = cell('URL')
     // Only https links are shown as links; anything else is listed without one.
-    return {listed: !!(cell('Title') || url), row: i + 2, pipelineId: cell('Pipeline ID'), documentId: cell('Document ID'), title: cell('Title'),
+    return {listed: !!(cell('Title') || url), row: i + 2, pipelineId: cell('Pipeline ID'), documentId: cell('Document ID'), title: cell('Title'), type: artifactType(cell('Type'), url),
       description: cell('Description'), url: /^https:\/\/[^\s]+$/i.test(url) ? url : '', published: cell('Published'), runId: cell('Run ID')}
   }).filter(page => page.listed).map(({listed, ...page}) => page)
   return {pages, warnings: []}

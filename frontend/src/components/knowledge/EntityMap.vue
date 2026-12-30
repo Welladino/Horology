@@ -2,6 +2,7 @@
 import {computed,nextTick,onMounted,onUnmounted,ref,watch} from 'vue'
 import {call,safeLink} from '../../features/api'
 import {loadEntityMap} from '../../features/entityMap'
+import {getCachedView,setCachedView} from '../../features/viewCache'
 import {errorText,toast} from '../../composables/useToasts'
 import {useGraphTask} from '../../composables/useGraphTask'
 import BaseButton from '../ui/BaseButton.vue'
@@ -21,13 +22,13 @@ import {PhArrowClockwise,PhArrowsClockwise,PhCircleNotch,PhCornersIn,PhFunnelSim
 
 // The named things the document graph found in your documents and how they relate: a matrix of
 // entity type against entity type (each cell split by relation) and, below it, a graph of every entity
-// you can drag, pan and zoom. Clicking a cell or a circle opens a drawer like a Records item's, with
+// you can drag, pan and zoom. Clicking a cell or a circle opens a drawer like the trace panel, with
 // the cell's pairs or the entity's lens. Types come from the Entity types tab; entities from the
 // Entities tab the sync writes; relationships and the documents behind them from the last map refresh
 // by the connected computer.
 const props=defineProps({searchQuery:{type:String,default:''}})
 const emit=defineEmits(['navigate'])
-const data=ref(null),loading=ref(true)
+const data=ref(null),loading=ref(true),refreshing=ref(false)
 const filters=useFilters(''),focusId=ref(null),cellKey=ref(''),panel=ref('lens'),opened=ref(new Set()),drawerOpen=ref(false)
 const drawer=ref(null),closeButton=ref(null)
 const task=useGraphTask(t=>{if(t.kind==='map')load()})
@@ -166,7 +167,7 @@ function onMove(e){
 function onUp(){if(drag&&drag.node!=null&&!drag.moved)inspect(drag.node);drag=null}
 function resetView(){view.value={x:0,y:0,w:W,h:H};pos.value={};layout()}
 
-/* ---------- drawer, opened like a Records item's ---------- */
+/* ---------- drawer, opened like the trace panel ---------- */
 const lens=computed(()=>{
   const e=focus.value;if(!e)return null
   const rels=links.value.filter(l=>l.source===e.id||l.target===e.id)
@@ -205,10 +206,13 @@ const about=computed(()=>drawerOpen.value&&panel.value==='about')
 const drawerHead=computed(()=>about.value?['ENTITIES','How this map is made']:cell.value?['RELATIONSHIPS',cellKey.value.replace('|',' → ')]:['ENTITY',focus.value?.name||''])
 
 async function load(){
-  try{const result=await loadEntityMap(call);data.value=result;task.settle(result.task)}
+  refreshing.value=!!data.value
+  try{const result=await loadEntityMap(call);data.value=result;setCachedView('entities',result);task.settle(result.task)}
   catch(e){toast.error(errorText(e))}
-  finally{loading.value=false}
+  finally{loading.value=false;refreshing.value=false}
 }
+// The last map shows at once and refreshes behind.
+function showKept(){const kept=getCachedView('entities');if(kept){data.value=kept;loading.value=false;task.settle(kept.task)}}
 const mapLine=computed(()=>{
   const t=task.current.value,c=task.computer.value,m=task.view.value?.map
   if(t&&t.kind==='map'&&t.state==='queued')return 'Waiting for '+(c?.name||'your computer')+' to pick it up…'
@@ -219,7 +223,7 @@ const mapLine=computed(()=>{
   return m?.updated?'Relationships last loaded '+new Date(m.updated).toLocaleString()+'.':'Relationships have not been loaded yet.'
 })
 const mapBusy=computed(()=>task.busy.value&&task.current.value?.kind==='map')
-onMounted(()=>{document.addEventListener('keydown',onKeydown);load()})
+onMounted(()=>{document.addEventListener('keydown',onKeydown);showKept();load()})
 onUnmounted(()=>document.removeEventListener('keydown',onKeydown))
 defineExpose({load})
 // Phones: a plain list instead of the matrix and graph. Entities are grouped by type, and tapping one
@@ -253,6 +257,7 @@ const dock=computed(()=>[
       <template #about><div class="pp-row"><p><b>How this map is made</b>What the sync reads, how it matches names, and how to read the map.</p><BaseButton @click="filters.open=false;explain()">Read more</BaseButton></div></template>
     </PagePanel>
     <div class="workspace-list-content em-main">
+      <p v-if="refreshing" class="hint" role="status">Updating entities…</p>
       <LoadingState v-if="loading" label="Loading entities…"/>
       <EmptyState v-else-if="data && !data.nodes.length" title="No entities yet" description="Entities appear after the document graph sync reads your included documents. Include documents on the Documents page and sync them first."/>
       <template v-else-if="data">
@@ -475,7 +480,7 @@ button.em-c:hover,.em-c.on{border-color:#fff}
 .em-node:focus{outline:none}
 .em-reset{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:30px;height:30px;border:1px solid #34343c;border-radius:8px;background:#1a1a1e;color:#c9c9d0}
 
-/* drawer content; the drawer itself uses the Records drawer's classes */
+/* drawer content; the drawer itself uses the trace panel's classes */
 .em-drawer-body{display:flex;flex-direction:column;gap:12px}
 .em-hint{margin:0;color:#a4a4af;font-size:12.5px}
 .em-lens-head{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
@@ -490,7 +495,7 @@ button.em-c:hover,.em-c.on{border-color:#fff}
 .em-matches i{width:8px;height:8px;border-radius:50%}
 .em-node.hit circle{stroke:#f0d27a;stroke-width:3}
 
-/* swim lanes in the entity drawer, in the colours of the Records relationship lanes */
+/* swim lanes in the entity drawer, in the colours of the trace panel's relationship lanes */
 .em-lane-heading{margin:10px 0 0!important;font-size:14px}
 .em-lanes{display:grid;overflow:hidden;border:1px solid #41464b;border-radius:9px;background:#171b1e}
 .em-lane{display:flex;flex-direction:column;gap:8px;min-width:0;padding:14px 12px 16px}
@@ -516,7 +521,7 @@ button.em-c:hover,.em-c.on{border-color:#fff}
 .em-pair-card .em-node-name:hover span{text-decoration:underline}
 .em-pair-card:hover{border-color:#89939c;background:#25282d}
 .em-docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
-/* four quadrants in the cell drawer, in the Records relationship-lane colours */
+/* four quadrants in the cell drawer, in the trace panel's relationship-lane colours */
 .em-quads{display:grid;grid-template-columns:1fr 1fr;gap:1px;overflow:hidden;border:1px solid #41464b;border-radius:10px;background:#41464b}
 .em-quad{background:#18181c}
 .em-quad{display:flex;flex-direction:column;gap:8px;min-width:0;min-height:110px;padding:13px 12px 14px}

@@ -20,6 +20,7 @@ import MetaChip from '../components/ui/MetaChip.vue'
 import GoalTrace from '../components/goals/GoalTrace.vue'
 import {goalTrace,loadKnowledge} from '../features/knowledge'
 import {loadPages} from '../features/lists'
+import {getCachedView,setCachedView} from '../features/viewCache'
 import {loadActivity as fetchActivity,loadGoals} from '../features/goals'
 import SheetPanel from '../components/layout/SheetPanel.vue'
 import PanelClose from '../components/layout/PanelClose.vue'
@@ -34,8 +35,8 @@ import {PhArrowClockwise,PhArrowUpRight,PhCheck,PhCopy,PhFunnelSimple,PhGraph,Ph
 // Activity (what scheduled agents did, from the sheets). A goal's Trace opens its work in lanes (#goals/trace-<goal id>).
 const props=defineProps({page:{type:String,default:''},focus:{type:String,default:''},cameFrom:{type:String,default:''}})
 const emit=defineEmits(['page','navigate','waiting','return','open-document'])
-const data=ref(null),busy=ref(false),refreshing=ref(false),error=ref('')
-const activity=ref(null),activityBusy=ref(false),activityError=ref('')
+const data=ref(getCachedView('goals')||null),busy=ref(false),refreshing=ref(false),error=ref('')
+const activity=ref(getCachedView('activity')||null),activityBusy=ref(false),activityError=ref('')
 const trace=ref(null),traceBusy=ref(false),traceError=ref(''),showRejected=ref(false),traceSelected=ref('')
 const selectedGoal=ref(''),selectedProposal=ref(props.page==='proposals'?props.focus:''),selectedAgent=ref(''),showPrompt=ref(false)
 const mode=ref(''),acting=ref(false),edit=ref({}),reason=ref(''),prompt=ref('')
@@ -51,26 +52,31 @@ const AGENT_STATE={ontime:['On time','ok'],overdue:['Overdue','late'],none:['No 
 async function load(fresh=false){
   if(data.value)refreshing.value=true;else busy.value=true
   error.value=''
-  try{data.value=await loadGoals(call,fresh);emit('waiting',waiting.value.length)}
+  try{data.value=await loadGoals(call,fresh);setCachedView('goals',data.value);emit('waiting',waiting.value.length)}
   catch(e){error.value=errorText(e);toast.error(error.value,{action:{label:'Try again',run:()=>load(true)}})}
   finally{busy.value=false;refreshing.value=false}
 }
 async function loadActivity(fresh=false){
   activityBusy.value=true;activityError.value=''
-  try{activity.value=await fetchActivity(call,fresh)}
+  try{activity.value=await fetchActivity(call,fresh);setCachedView('activity',activity.value)}
   catch(e){activityError.value=errorText(e);if(props.page==='activity')toast.error(activityError.value)}
   finally{activityBusy.value=false}
 }
 async function loadTrace(){
   const id=traceId.value
   if(!id)return
-  traceBusy.value=true;traceError.value='';trace.value=null;traceSelected.value=''
+  // What the other pages already read shows at once, then the trace is worked out again from the latest rows.
+  const kept=getCachedView('knowledge')
+  traceError.value='';traceSelected.value='';trace.value=null
+  if(data.value&&kept)try{trace.value=goalTrace(data.value,kept,id,getCachedView('pages')?.pages||[])}catch{/* the load below reports it */}
+  traceBusy.value=!trace.value
   try{
-    const [overview,knowledge,published]=await Promise.all([data.value||loadGoals(call),loadKnowledge(call),loadPages(call).catch(()=>({pages:[]}))])
-    trace.value=goalTrace(overview,knowledge,id,published.pages)
+    const [overview,knowledge,published]=await Promise.all([data.value||loadGoals(call),loadKnowledge(call),loadPages(call).catch(()=>null)])
+    setCachedView('knowledge',knowledge);if(published)setCachedView('pages',published)
+    if(traceId.value===id)trace.value=goalTrace(overview,knowledge,id,published?.pages||[])
   }
-  catch(e){traceError.value=errorText(e);toast.error(traceError.value)}
-  finally{traceBusy.value=false}
+  catch(e){if(traceId.value===id){const text=errorText(e);if(!trace.value)traceError.value=text;toast.error(text)}}
+  finally{if(traceId.value===id)traceBusy.value=false}
 }
 async function refresh(){loadActivity(true);await load(true);if(traceId.value)loadTrace()}
 onMounted(()=>{load();loadActivity();if(traceId.value)loadTrace()})
@@ -189,7 +195,7 @@ const goalGroups=computed(()=>[['Not done',[...shownGoals.value.filter(g=>g.stat
 const proposalGroups=computed(()=>['Proposed','Approved','Rejected',...new Set(shownProposals.value.map(p=>p.status).filter(v=>!['Proposed','Approved','Rejected'].includes(v)))].map(name=>[name,shownProposals.value.filter(p=>p.status===name)]).filter(g=>g[1].length))
 const agentGroups=computed(()=>['overdue','none','ontime','active','paused','draft'].map(state=>[AGENT_STATE[state][0],agents.value.filter(a=>a.state===state)]).filter(g=>g[1].length))
 const agentBadge=a=>AGENT_STATE[a.state][0]+(a.state==='overdue'?' '+a.overdueDays+(a.overdueDays===1?' day':' days'):'')
-const TRACE_GROUPS=[['Proposals','proposal'],['Pipeline','item'],['Decisions','decision'],['Documents','document'],['Pages','page']]
+const TRACE_GROUPS=[['Proposals','proposal'],['Pipeline','item'],['Decisions','decision'],['Documents','document'],['Artifacts','page']]
 const traceRow=n=>n.type==='proposal'?{detail:'P-'+n.recordId,badge:n.status==='Proposed'?n.kind:n.status,tone:n.status==='Proposed'?KIND_TONE[n.kind]||'domain':n.status==='Approved'?'positive':'negative'}
   :n.type==='document'?{detail:[String(n.id).replace(/^document:/,''),n.documentType].filter(Boolean).join(', ')}
   :n.type==='page'?{detail:n.published||'Page',href:linkOf(n.url)||'',still:!linkOf(n.url)}

@@ -1,6 +1,7 @@
 <script setup>
-import {computed,onMounted,onUnmounted,ref} from 'vue'
+import {computed,onMounted,onUnmounted,ref,watch} from 'vue'
 import {call} from '../features/api'
+import {getCachedView,setCachedView} from '../features/viewCache'
 import {copyText} from '../features/clipboard'
 import BaseButton from '../components/ui/BaseButton.vue'
 import TextInput from '../components/ui/TextInput.vue'
@@ -21,7 +22,7 @@ import {PhArrowClockwise,PhArrowSquareOut,PhCaretRight,PhCopy,PhDesktop,PhFolder
 
 // Connect a computer and tell it where each agent lives. The page never runs anything
 // itself: the runner on the computer checks the saved locations and reports back here.
-const data=ref(null),busy=ref(true),saving=ref(''),error=ref('')
+const data=ref(getCachedView('agents')||null),busy=ref(!data.value),refreshing=ref(false),saving=ref(''),error=ref('')
 const FOLDER_KEY='horology.localFolder'
 const folder=ref(globalThis.localStorage?.getItem(FOLDER_KEY)||'~/Horology'),computerName=ref('My Mac'),pairing=ref(null)
 const drafts=ref({}),infoOpen=ref(false)
@@ -34,16 +35,18 @@ function setFolder(id,value){folders.value={...folders.value,[id]:value};globalT
 let timer=0
 
 async function load(quiet=false){
-  if(!quiet)busy.value=!data.value
+  if(!quiet){busy.value=!data.value;refreshing.value=!!data.value}
   try{data.value=await call('getLocalAgents');error.value='';syncDrafts();await keepRunsOn()}
   catch(e){if(!quiet||!data.value){error.value=errorText(e);toast.error(error.value,{action:{label:'Try again',run:()=>load()}})}}
-  finally{busy.value=false}
+  finally{busy.value=false;refreshing.value=false}
 }
+// Every new copy is kept, so coming back shows the computers at once.
+watch(data,value=>{if(value)setCachedView('agents',value)})
 // Keep what the user is typing; fill in saved paths for fields they have not touched.
 function syncDrafts(){for(const device of data.value?.devices||[])for(const agent of data.value.agents){const key=device.id+'|'+agent.name;if(!(key in drafts.value))drafts.value[key]=device.paths?.[agent.name]||''}}
 // Every 15 seconds the page refreshes; while Check now is waiting, the open checklist refreshes every 5.
 let tick=0
-onMounted(()=>{load();timer=setInterval(()=>{tick++;if(tick%3===0)load(true);if(selected.value&&(tick%3===0||details.value?.checkRequested))loadDetails()},5000)})
+onMounted(()=>{syncDrafts();load();timer=setInterval(()=>{tick++;if(tick%3===0)load(true);if(selected.value&&(tick%3===0||details.value?.checkRequested))loadDetails()},5000)})
 onUnmounted(()=>{here=false;clearInterval(timer)})
 
 async function run(key,method,...args){
@@ -226,6 +229,7 @@ const numbers=computed(()=>{const s=summary.value;return [['Computers',s.devices
   <SecondaryBar title="Computers" subtitle="The computers that can run your agents, and what is ready on each."><BaseButton v-if="data" type="button" variant="primary" class="button--ink" @click="openConnect"><PhPlugsConnected :size="16" aria-hidden="true"/> Connect a computer</BaseButton><PanelButton v-if="data" :open="infoOpen" @click="infoOpen=true"/><IconAction label="Refresh" :disabled="busy" @click="load()"><PhArrowClockwise :size="18" aria-hidden="true"/></IconAction></SecondaryBar>
   <PagePanel v-if="data && !isMobile" v-model:open="infoOpen" title="Computers" subtitle="Which computers are connected, and what is ready to run on them." :numbers="numbers"/>
   <div class="page-content agents-page">
+    <p v-if="refreshing" class="hint" role="status">Updating computers…</p>
     <LoadingState v-if="busy" label="Loading agents…"/>
     <EmptyState v-else-if="error && !data" title="Computers could not load" description="The notification has the details."><BaseButton @click="load()">Try again</BaseButton></EmptyState>
     <div v-else-if="data" class="detail-split" :class="{'no-panel':!(selectedDevice||runnerDevice||connectOpen)}">

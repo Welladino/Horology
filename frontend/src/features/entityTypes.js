@@ -1,4 +1,4 @@
-// Colours for the default entity types and relations, shared by the Entities page and the Records cards.
+// Colours for the default entity types and relations, shared by the Entities page and the trace panel's cards.
 // A type or relation added on the Entity types tab takes a spare colour.
 export const TYPE_COLOURS={company:'#f0b46f',product:'#a99cf0','platform or tool':'#6fb8f0','service or component':'#9aa3b5',
   'market or country':'#f08fb8','audience segment':'#6fcf8a',channel:'#6fd6d0',person:'#f0e08f',feature:'#c98ff0',metric:'#e0c3ff',other:'#8e8e98'}

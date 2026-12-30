@@ -67,7 +67,7 @@ Short: One button copies the registers and templates into your Drive.
 Visual: create
 Time: 3 minutes
 1. Press **Set up** at the top, then **Create my workspace**, and keep the page open. It copies the registers and templates into a Horology folder in your Drive and points your Pipeline at them.
-2. When step 1 says **Done**, press **Open Folders** under step 2 and add one area you work on, such as a product or a shop.
+2. When step 1 says **Done**, press **Open Folders** under step 2 and add one area you work on, such as a product or a shop. Leave the suggested folders ticked, so your agents have somewhere to save their work.
 
 Link: Open Set up | /app/#setup
 
@@ -435,7 +435,7 @@ Time: About 30 minutes
 Expect: 🔌 | Needs the gateway first | It publishes the pages. Set it up with **Add the gateway**.
 Expect: 💳 | Free, but asks for a card | Cloudflare's free plan asks for payment details and doesn't charge them.
 Expect: 🔒 | Only you can open them | Every page asks for your email.
-Intro: Give the pages your agents make a private web link, listed on the **Pages** screen. Without this, they are saved as files in your Drive.
+Intro: Give the pages your agents make a private web link, listed on the **Artifacts** screen. Without this, they are saved as files in your Drive.
 
 ## Turn on Zero Trust
 Who: you
@@ -502,7 +502,7 @@ Time: 5 minutes
 1. Ask your agent to publish a test page.
 2. Open its link in a private window. It must ask you to sign in.
 
-Done: New pages get a private link, on the Pages screen.
+Done: New pages get a private link, on the Artifacts screen.
 
 # If you get stuck
 

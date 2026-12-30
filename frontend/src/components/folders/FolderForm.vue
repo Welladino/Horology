@@ -2,6 +2,7 @@
 import {computed,nextTick,onMounted,ref} from 'vue'
 import {call} from '../../features/api'
 import {errorText,toast} from '../../composables/useToasts'
+import {usualFolders} from '../../features/usualFolders'
 import BaseButton from '../ui/BaseButton.vue'
 import PanelClose from '../layout/PanelClose.vue'
 import TextInput from '../ui/TextInput.vue'
@@ -12,7 +13,8 @@ import {PhArrowUpRight,PhCheckCircle,PhCircleNotch,PhMinusCircle,PhPlus,PhTrash,
 // folder made in Drive, or, when a Drive link is pasted, a folder that already exists. A row can go
 // inside an existing folder or inside a row above it, so a domain, its entities and their folders can
 // be added in one go. A row straight inside a domain becomes an entity's folder when it is given an
-// entity name; folders inside it carry that entity. Rows are saved one call at a time, parents first, and each shows how it went.
+// entity name; folders inside it carry that entity. A new domain or entity also offers the usual folders as
+// ticks, which become rows of their own when it is saved. Rows are saved one call at a time, parents first, and each shows how it went.
 const props=defineProps({builder:{type:Object,default:null},parentRow:{type:Number,default:0}})
 const emit=defineEmits(['close','saved','setup'])
 
@@ -29,7 +31,7 @@ const ENTITY_HELP="This is the entity's own folder, so its type is Node. Add Age
 const FOLDER_TYPES=['Agent output','Agent reference','Node','Others']
 
 let nextId=1
-const blank=parent=>({id:nextId++,parent,label:'',entity:'',type:'Agent output',purpose:'',url:'',status:'',message:'',made:null})
+const blank=parent=>({id:nextId++,parent,label:'',entity:'',type:'Agent output',purpose:'',url:'',status:'',message:'',made:null,skip:[]})
 const rows=ref([]),running=ref(false),root=ref(null)
 
 const folders=computed(()=>(props.builder?.folders||[]).filter(f=>!f.example))
@@ -90,6 +92,21 @@ function problem(r){
   if(!link&&p&&!p.canAdd)return p.linked?'Its parent is a folder you already had, so Horology can\'t create inside it. Paste a link for this one too.':p.name+' was made outside Horology, so Horology can\'t create inside it. Create it in Drive and paste its link.'
   return ''
 }
+// The usual folders a row will make inside itself. Not for a linked folder, which Horology can't create inside, and
+// not for a domain that is given entities here, because its folders go inside them.
+const usual=computed(()=>usualFolders(folders.value))
+const offersUsual=r=>r.status!=='done'&&kindOf(r)!=='folder'&&!r.url.trim()&&filled(r)&&!rows.value.some(x=>x!==r&&x.parent==='n:'+r.id&&kindOf(x)==='business')
+// Digests is one folder for the whole workspace, so only the first row that can take it offers it.
+function choicesFor(r){const first=rows.value.find(offersUsual);const own=rows.value.filter(x=>x.parent==='n:'+r.id).map(x=>x.label.trim().toLowerCase());return usual.value.filter(f=>(f.name!=='Digests'||r===first)&&!own.includes(f.name.toLowerCase()))}
+const picked=r=>offersUsual(r)?choicesFor(r).filter(f=>!r.skip.includes(f.name)):[]
+function toggleUsual(r,name){r.skip=r.skip.includes(name)?r.skip.filter(n=>n!==name):[...r.skip,name]}
+const planned=computed(()=>todo.value.reduce((n,r)=>n+1+picked(r).length,0))
+const tooMany=computed(()=>doneCount.value+planned.value>MAX_ROWS)
+// Ticks become ordinary rows under theirs, so each shows how it went and can be tried again.
+function addUsualRows(){
+  const plan=rows.value.map(r=>[r,r.status==='done'?[]:picked(r)])
+  rows.value=plan.flatMap(([r,list])=>[r,...list.map(f=>({...blank('n:'+r.id),label:f.name,type:f.type,purpose:f.purpose}))])
+}
 const todo=computed(()=>rows.value.filter(r=>filled(r)&&r.status!=='done'))
 const blocked=computed(()=>todo.value.some(r=>problem(r)))
 const doneCount=computed(()=>rows.value.filter(r=>r.status==='done').length)
@@ -116,7 +133,8 @@ onMounted(()=>nextTick(()=>root.value?.querySelector('.fb-row input')?.focus()))
 function onKey(event){if(event.key==='Escape'&&!running.value){event.preventDefault();emit('close')}}
 
 async function submit(){
-  if(running.value||blocked.value||!todo.value.length)return
+  if(running.value||blocked.value||tooMany.value||!todo.value.length)return
+  addUsualRows()
   running.value=true
   let builder=null,last=null
   const warnings=new Set()
@@ -170,6 +188,9 @@ const STATUS={waiting:'Waiting',working:'Adding…',done:'Added',failed:'Failed'
             <small>Leave it empty to create a new folder. Paste a link to use a folder you already have.</small></label>
           <label class="fb-field fb-wide"><span class="select-label">Purpose (optional)</span>
             <textarea v-model="r.purpose" class="fb-purpose" rows="3" maxlength="200" placeholder="What goes in it. Agents read this to decide what belongs here." :disabled="running || r.status==='done'"></textarea></label>
+          <fieldset v-if="offersUsual(r)" class="fb-usual"><legend class="select-label">Folders to make inside it</legend>
+            <label v-for="f in choicesFor(r)" :key="f.name"><input type="checkbox" :checked="!r.skip.includes(f.name)" :disabled="running" @change="toggleUsual(r,f.name)"/><span><b>{{f.name}}</b> {{f.purpose}}</span></label>
+            <small v-if="kindOf(r)==='domain'">If this domain will hold several entities, untick these and add each entity as a folder inside it. Each entity gets its own set.</small></fieldset>
           <div class="fb-meta">
             <span class="fb-row-of">Locations row: {{Object.entries(view(r)).map(([k,v])=>k+' '+v).join(' · ')}}</span>
             <span v-if="r.status" class="fb-status" :class="r.status" role="status">
@@ -185,9 +206,9 @@ const STATUS={waiting:'Waiting',working:'Adding…',done:'Added',failed:'Failed'
       <BaseButton type="button" class="fb-add" :disabled="running || rows.length>=MAX_ROWS" @click="addRow()"><PhPlus :size="15" aria-hidden="true"/> {{rows.length>=MAX_ROWS ? 'Limit of '+MAX_ROWS+' folders' : 'Add another folder'}}</BaseButton>
 
       <footer class="fb-foot">
-        <span class="fb-summary" role="status">{{running ? 'Adding folders, one at a time…' : finished ? doneCount+' added. They are in Locations and the dropdowns.' : todo.length ? todo.length+(todo.length===1 ? ' folder' : ' folders')+' to add' : ''}}</span>
+        <span class="fb-summary" role="status">{{running ? 'Adding folders, one at a time…' : finished ? doneCount+' added. They are in Locations and the dropdowns.' : tooMany ? 'That is more than '+MAX_ROWS+' folders. Untick or remove some, and add them after these.' : todo.length ? planned+(planned===1 ? ' folder' : ' folders')+' to add' : ''}}</span>
         <template v-if="finished"><BaseButton type="button" @click="reset">Add more</BaseButton><BaseButton variant="primary" type="button" @click="emit('close')">Done</BaseButton></template>
-        <template v-else><BaseButton type="button" :disabled="running" @click="emit('close')">Cancel</BaseButton><BaseButton variant="primary" type="submit" :disabled="running || blocked || !todo.length">{{running ? 'Adding…' : doneCount ? 'Try again' : 'Add folders'}}</BaseButton></template>
+        <template v-else><BaseButton type="button" :disabled="running" @click="emit('close')">Cancel</BaseButton><BaseButton variant="primary" type="submit" :disabled="running || blocked || tooMany || !todo.length">{{running ? 'Adding…' : doneCount ? 'Try again' : 'Add folders'}}</BaseButton></template>
       </footer>
     </form>
   </div>
@@ -208,6 +229,12 @@ const STATUS={waiting:'Waiting',working:'Adding…',done:'Added',failed:'Failed'
 .fb-wide{grid-column:1/-1}
 .fb-url{grid-column:span 2}
 .fb-derived{background:#26262b;color:#c9c9d0;border-color:#34343c;cursor:default}
+.fb-usual{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 14px;margin:0;padding:0;border:0;min-width:0}
+.fb-usual legend{padding:0;margin-bottom:8px}
+.fb-usual label{display:flex;align-items:flex-start;gap:8px;color:#a4a4af;font-size:12px;line-height:1.45;cursor:pointer}
+.fb-usual b{color:#e4e4e7;font-weight:600}
+.fb-usual input{flex:none;width:16px;height:16px;margin:1px 0 0;accent-color:#8b7cf6}
+.fb-usual small{grid-column:1/-1;color:#8e8e98;font-size:11px;line-height:1.4}
 .fb-purpose{min-height:72px;font-size:13px;border-radius:8px;padding:8px 11px;background:#fff;border-color:#d4d4d9;color:#18181b}
 .fb-purpose::placeholder{color:#8a8a93}
 .fb-purpose:disabled{opacity:.6}
@@ -228,6 +255,6 @@ const STATUS={waiting:'Waiting',working:'Adding…',done:'Added',failed:'Failed'
 .fb-summary{margin-right:auto;color:#a4a4af;font-size:12px}
 /* The card is half the page on most screens, so the fields wrap by the card's width, not the window's. */
 @container (max-width:700px){.fb-row{grid-template-columns:repeat(2,minmax(0,1fr))}.fb-row>.fb-field:first-of-type{grid-column:1/-1}.fb-url{grid-column:span 1}}
-@container (max-width:420px){.fb-row{grid-template-columns:1fr}.fb-url{grid-column:auto}}
+@container (max-width:420px){.fb-row,.fb-usual{grid-template-columns:1fr}.fb-url{grid-column:auto}}
 @media(prefers-reduced-motion:reduce){.fb-spin{animation:none}}
 </style>

@@ -20,7 +20,9 @@ const emit = defineEmits(['run','release','decision','refresh','item','edit','tr
 // Stage names from workflow.yaml's stages, shortened for the tracker.
 const stages = [['Stage 0','Capture'],['Stage 1','Investigation'],['Stage 2','Decision'],['Stage 3','Deliverable'],['Stage 4','Synthesis']]
 const stageIndex = computed(() => stages.findIndex(([name]) => name === String(props.item.Stage || '').trim()))
-const blocked = computed(()=>runBlockReason(props.item,props.worker))
+// The run status arrives after the item does.
+const checking = computed(()=>!props.worker && !props.statusError)
+const blocked = computed(()=>checking.value ? 'Checking the run status…' : runBlockReason(props.item,props.worker))
 const request = computed(()=>props.worker?.request)
 const stuck = computed(()=>runStuck(request.value,props.worker))
 const links = computed(()=>[['Evidence',props.item.URL,PhLink],['GitHub branch',props.item['GitHub branch'],PhGitBranch],
@@ -42,7 +44,7 @@ const dock = computed(()=>[
   {label:'Agent run',icon:PhRobot,run:()=>{panelOpen.value=true}},
   {label:'Edit',icon:PhPencilSimple,disabled:props.busy,run:()=>emit('edit')},
   {label:'Trace',icon:PhGraph,disabled:props.busy,run:()=>emit('trace')}])
-const workerLabel = computed(()=>!props.worker ? 'Run status unavailable' : !props.worker.enabled ? 'Runs not set up yet' : props.worker.online ? 'Runner connected' : request.value && ['claimed','reserved'].includes(request.value.state) ? 'No recent runner check-in' : 'Runner not connected')
+const workerLabel = computed(()=>checking.value ? 'Checking the runner…' : !props.worker ? 'Run status unavailable' : !props.worker.enabled ? 'Runs not set up yet' : props.worker.online ? 'Runner connected' : request.value && ['claimed','reserved'].includes(request.value.state) ? 'No recent runner check-in' : 'Runner not connected')
 </script>
 <template>
   <div class="detail-split" :class="{'no-panel':shut}"><PanelOpener :show="shut" @open="shut=false">Agent run</PanelOpener>

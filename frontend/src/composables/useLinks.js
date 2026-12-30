@@ -5,8 +5,8 @@ import {loadPages} from '../features/lists'
 import {buildLinks} from '../features/links'
 import {getCachedView, setCachedView} from '../features/viewCache'
 
-// The links between records, shared by the lists and the item, decision and Pages screens. They load after a page's
-// own rows, so a slow or missing register never holds the page up. Knowledge and Pages use the same cached rows.
+// The links between records, shared by the lists and the item, decision and Artifacts screens. They load after a page's
+// own rows, so a slow or missing register never holds the page up. Knowledge and Artifacts use the same cached rows.
 const data = shallowRef(null), state = ref('idle')
 let version = 0
 export const links = computed(() => data.value)

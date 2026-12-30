@@ -6,7 +6,7 @@ import {computed,onBeforeUnmount,onMounted,ref} from 'vue'
 // crosses, and turns only in the gap just before its target lane. Colours are the shared --lane-* and --edge-* variables in style.css.
 const props=defineProps({nodes:{type:Array,default:()=>[]},edges:{type:Array,default:()=>[]},selectedId:{type:String,default:''}})
 const emit=defineEmits(['select'])
-const LANES=[{type:'goal',label:'Goal'},{type:'proposal',label:'Proposals'},{type:'item',label:'Pipeline'},{type:'decision',label:'Decisions'},{type:'document',label:'Documents'},{type:'page',label:'Pages'}]
+const LANES=[{type:'goal',label:'Goal'},{type:'proposal',label:'Proposals'},{type:'item',label:'Pipeline'},{type:'decision',label:'Decisions'},{type:'document',label:'Documents'},{type:'page',label:'Artifacts'}]
 const KINDS={goal:'var(--edge-goal)',proposal:'var(--edge-proposal)',item:'var(--edge-item)',doc:'var(--edge-document)',page:'var(--edge-page)'}
 const CARD_H=66,STEP=92,TOP=62,PAD=18
 const viewport=ref(null),available=ref(1100)
@@ -34,7 +34,7 @@ function head(n){
   if(n.type==='proposal')return ('P-'+n.recordId+' · '+n.kind+' · '+(n.status==='Proposed'?'waiting':n.status)).toUpperCase()
   if(n.type==='item')return ('#'+n.pipelineId+' · '+n.status).toUpperCase()
   if(n.type==='decision')return ('Decision '+n.recordId+' · '+n.status).toUpperCase()
-  if(n.type==='page')return ('Page'+(n.published?' · '+n.published:'')).toUpperCase()
+  if(n.type==='page')return ((n.artifactType||'Page')+(n.published?' · '+n.published:'')).toUpperCase()
   return ('Doc '+String(n.id).replace(/^document:/,'')+(n.documentType?' · '+n.documentType:'')).toUpperCase()
 }
 function tone(n){
@@ -47,7 +47,7 @@ function tone(n){
 
 <template>
   <div ref="viewport" class="trace-viewport" tabindex="0" aria-label="Goal trace. Scroll sideways on a narrow screen to see every lane">
-    <svg :viewBox="`0 0 ${width} ${height}`" :width="width" :height="height" role="group" aria-label="The goal, its proposals, Pipeline items, decisions, documents and pages">
+    <svg :viewBox="`0 0 ${width} ${height}`" :width="width" :height="height" role="group" aria-label="The goal, its proposals, Pipeline items, decisions, documents and artifacts">
       <defs><marker v-for="(color,kind) in KINDS" :id="'trace-'+kind" :key="kind" markerUnits="userSpaceOnUse" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 Z" :style="{fill:color}"/></marker></defs>
       <g v-for="(lane,i) in lanes" :key="lane.type"><rect class="trace-band" :class="lane.type" :x="i*laneW" y="0" :width="laneW" :height="height"/><text class="trace-title" :x="PAD+i*laneW" y="34">{{lane.label}}</text><text class="trace-count" :x="(i+1)*laneW-PAD" y="34" text-anchor="end">{{lane.count||''}}</text></g>
       <path v-for="p in paths" :key="p.id" class="trace-edge" :d="p.d" :style="{stroke:KINDS[p.kind]}" :marker-end="`url(#trace-${p.kind})`"><title>{{p.label}}</title></path>

@@ -16,7 +16,7 @@ Use `horology-data-analyst` when the question is about what already happened, or
 - Read [domains, folders and templates](../horology-research/references/locations.md) before choosing a domain or entity, reading context or saving anything.
 - Read [data, notebooks and Sheets](../horology-data-analyst/references/data-work.md) before opening the data; it covers checking, saving and what to do when a tool is missing.
 - Follow the [presentation rules](../horology-research/references/presentation.md) when creating or filling documents.
-- Read [linking rules](../horology-research/references/linking.md) when saving outputs.
+- Read [linking rules](../horology-research/references/linking.md) when saving outputs, and [listing artifacts](../horology-research/references/artifacts.md) for the notebook and Sheet.
 - Resolve the permanent Pipeline ID, the bounded question, and the decision the answer informs. Search the document graph for earlier analyses and models on the same subject.
 
 ## Workflow
@@ -33,7 +33,7 @@ Use `horology-data-analyst` when the question is about what already happened, or
 6. Give results as ranges, not single numbers, in the user's own units (orders, hours, money). Say when the answer stops holding.
 7. Save the outputs as in the data rules: the notebook, the findings document from the Analysis template, and a Google Sheet when the user will change inputs or read a scenario table.
 8. For Stage 1, show a small working version or the test design, and propose the full work as the decision. For Stage 3, carry out the approved scope.
-9. Register each output and propose the decision following the linking rules, and set the Pipeline item to Awaiting decision when a Stage 1 proposal is ready.
+9. Register the findings document, list the notebook and Sheet as artifacts, and propose the decision following the linking rules, and set the Pipeline item to Awaiting decision when a Stage 1 proposal is ready.
 
 ## Decision and permission boundaries
 
@@ -54,4 +54,4 @@ Use `horology-data-analyst` when the question is about what already happened, or
 - Run the notebook again from a clean start and confirm the same figures.
 - The baseline comparison is in the document, including when the baseline won.
 - Every assumption is listed with its source, or marked as a guess.
-- Read back the document, files and register rows; distinguish saved work from pending writes.
+- Read back the document, files, register row and artifact rows; distinguish saved work from pending writes.

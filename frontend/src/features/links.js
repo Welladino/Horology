@@ -1,5 +1,5 @@
-// What each Pipeline item is connected to: its goal, decisions, documents and published pages. Worked out from the
-// rows Knowledge and Pages already load, so nothing new is read or stored.
+// What each Pipeline item is connected to: its goal, decisions, documents and artifacts. Worked out from the
+// rows Knowledge and Artifacts already load, so nothing new is read or stored.
 const none = () => ({goal: null, decisions: [], documents: [], pages: []})
 
 export function buildLinks(knowledge, pages = []) {
@@ -34,7 +34,7 @@ export function buildLinks(knowledge, pages = []) {
         {type: 'item', label: 'Pipeline', cards: own ? [card('item', own, '#' + own.pipelineId, {recordId: own.pipelineId})] : []},
         {type: 'decision', label: 'Decisions', cards: linked.decisions.map(d => card('decision', d, 'Decision ' + d.recordId, {recordId: d.recordId}))},
         {type: 'document', label: 'Documents', cards: linked.documents.map(d => card('document', d, [d.id.replace(/^document:/, ''), d.documentType].filter(Boolean).join(' · '), {url: d.url, status: ''}))},
-        {type: 'page', label: 'Pages', cards: linked.pages.map(p => ({type: 'page', id: 'page:' + p.row, title: p.title || p.url, sub: p.published || 'Page', status: '', url: p.url}))}]
+        {type: 'page', label: 'Artifacts', cards: linked.pages.map(p => ({type: 'page', id: 'page:' + p.row, title: p.title || p.url, sub: [p.type, p.published].filter(Boolean).join(' · '), status: '', url: p.url}))}]
     }
   }
 }

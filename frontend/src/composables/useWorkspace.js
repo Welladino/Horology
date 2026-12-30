@@ -2,15 +2,19 @@ import {ref,onMounted,onUnmounted} from 'vue'
 import {call} from '../features/api'
 import {loadKnowledge,nameEvidence} from '../features/knowledge'
 import {loadPipeline} from '../features/lists'
-import {getCachedView} from '../features/viewCache'
+import {dropCachedView,getCachedView,setCachedView} from '../features/viewCache'
 import {errorText,toast} from './useToasts'
 
 export function useWorkspace() {
   const area = ref('Pipeline'), rows = ref([]), detail = ref(null), requestedId = ref(null), worker = ref(null)
   const busy = ref(false), refreshing = ref(false), mutating = ref(false), error = ref(''), statusError = ref('')
-  const listCache = new Map()
-  let generation = 0, timer, checking = false
-  function invalidateLists(){listCache.clear()}
+  // The last copy of each opened item and decision, with its text to tell whether a newer copy differs.
+  const details = new Map()
+  let generation = 0, writes = 0, timer, checking = false
+  // After a save, opened records are read again. The lists stay on screen and refresh behind.
+  function wrote(){writes++; details.clear()}
+  // The Sheets themselves changed, such as when the workspace is created, so nothing kept still applies.
+  function forgetAll(){wrote(); ['list:Pipeline','list:Decisions'].forEach(dropCachedView)}
   async function refreshStatus() {
     if (checking || busy.value || mutating.value || area.value !== 'Pipeline' || !detail.value || document.hidden) return
     const seq = generation, id = detail.value.ID
@@ -25,28 +29,34 @@ export function useWorkspace() {
   onUnmounted(()=>{clearInterval(timer); generation++})
   async function load(section = area.value, id, {fresh = false} = {}) {
     if (mutating.value) return
-    const seq = ++generation
-    const cached = !id && listCache.get(section)
-    area.value = section; requestedId.value = id || null; detail.value = null; worker.value = null; rows.value = cached || []
-    busy.value = !cached; refreshing.value = !!cached; error.value = ''; statusError.value = ''
+    const seq = ++generation, started = writes, key = section + ':' + id
+    const cached = id ? null : getCachedView('list:' + section), kept = id ? details.get(key) : null
+    area.value = section; requestedId.value = id || null; detail.value = kept?.record || null; worker.value = null; rows.value = cached || []
+    busy.value = !cached && !kept; refreshing.value = !busy.value; error.value = ''; statusError.value = ''
     toast.clear('error')
     try {
       const pipeline = section === 'Pipeline'
       if (id) {
         const record = await call(pipeline ? 'getPipelineItem' : 'getDecisionReview', id)
+        const text = JSON.stringify(record), same = kept?.text === text
+        if (!same && started === writes) details.set(key, {record, text})
         if (seq !== generation) return
-        detail.value = record
+        // The same copy stays in place, so an open review or panel is not reset.
+        if (!same) detail.value = record
+        refreshing.value = false; busy.value = false
         if (pipeline) {
           try {const state = await call('getLocalRunStatus',id); if (seq === generation) worker.value = state}
           catch (_) {if (seq === generation) statusError.value = 'Run status is unavailable. Refresh status to reconnect.'}
-        } else if (!record.evidence && record.links?.length) nameLinks(record.links, seq)
+        } else if (!detail.value.evidence && record.links?.length) nameLinks(record.links, seq)
       } else {
         const list = await (pipeline ? loadPipeline(call, fresh) : call('getReviewDashboard', {fresh}))
+        const next = pipeline ? list.rows : [...list.pending, ...list.recent]
+        // Rows read before a save finished are out of date. They are read again if the list is still open.
+        if (started !== writes) {if (seq === generation) return load(section, id); return}
+        setCachedView('list:' + section, next)
         if (seq === generation) {
-          const next = pipeline ? list.rows : [...list.pending, ...list.recent]
           if (pipeline && list.duplicateIds?.length) toast.warning('Pipeline ID '+list.duplicateIds.join(', ')+
             (list.duplicateIds.length > 1 ? ' are' : ' is')+' used on more than one row. Give one of the rows a new ID in the Pipeline sheet.')
-          listCache.set(section, next)
           rows.value = next
         }
       }
@@ -76,7 +86,7 @@ export function useWorkspace() {
   async function mutate(method, input) {
     if (mutating.value) return
     generation++ // Discard an older status response if it races with this write.
-    invalidateLists(); busy.value = false; refreshing.value = false
+    wrote(); busy.value = false; refreshing.value = false
     mutating.value = true; error.value = ''
     try {
       const result = ['requestLocalRun', 'releaseLocalRun'].includes(method)
@@ -95,5 +105,5 @@ export function useWorkspace() {
     } catch (e) { toast.error(errorText(e)) }
     finally { mutating.value = false }
   }
-  return {area,rows,detail,requestedId,worker,busy,refreshing,mutating,error,statusError,load,mutate,refreshStatus,invalidateLists}
+  return {area,rows,detail,requestedId,worker,busy,refreshing,mutating,error,statusError,load,mutate,refreshStatus,wrote,forgetAll}
 }

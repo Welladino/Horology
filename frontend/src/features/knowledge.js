@@ -157,16 +157,16 @@ export function goalTrace(overview, knowledge, goalId, pages = []) {
     if (byId.has(doc) && documents.size < TRACE_LIMIT) documents.set(doc, byId.get(doc))
     if (documents.has(doc)) add(record, doc, 'doc', e.label)
   }
-  // Pages published for these items or their documents. The lane is there only when the caller sends pages.
+  // Artifacts made for these items or their documents. The lane is there only when the caller sends pages.
   const published = pages.map(p => ({page: p, record: itemIds.has('item:' + p.pipelineId) ? 'item:' + p.pipelineId : 'document:' + p.documentId}))
     .filter(({record}) => itemIds.has(record) || documents.has(record)).slice(0, TRACE_LIMIT)
-  for (const {page, record} of published) add(documents.has('document:' + page.documentId) ? 'document:' + page.documentId : record, 'page:' + page.row, 'page', 'published page')
+  for (const {page, record} of published) add(documents.has('document:' + page.documentId) ? 'document:' + page.documentId : record, 'page:' + page.row, 'page', 'artifact')
   const card = n => ({id: n.id, type: n.type, recordId: n.recordId || n.pipelineId || '', label: n.label, status: n.status || '',
     documentType: n.documentType || '', url: n.url || '', pipelineId: n.pipelineId || ''})
   const summary = {id: goal.id, name: goal.name, tool: goal.tool, link: goal.link, due: goal.due, state: goal.state, done: goal.counts.done, total: goal.items.length}
   const nodes = [{id: from, type: 'goal', label: goal.name, status: goal.state, tool: goal.tool, link: goal.link, due: goal.due, done: summary.done, total: summary.total},
     ...proposals, ...[...items, ...decisions, ...documents.values()].map(card),
-    ...published.map(({page}) => ({id: 'page:' + page.row, type: 'page', label: page.title || page.url, status: '', url: page.url, published: page.published}))]
+    ...published.map(({page}) => ({id: 'page:' + page.row, type: 'page', label: page.title || page.url, status: '', url: page.url, published: page.published, artifactType: page.type}))]
   const present = new Set(nodes.map(node => node.id))
   return {goal: summary, nodes, edges: edges.filter(e => present.has(e.source) && present.has(e.target))}
 }

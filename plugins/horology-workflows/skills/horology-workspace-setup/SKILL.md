@@ -40,9 +40,13 @@ Start with:
 2. Work out the folders through choices:
    - **Where:** for a new domain, next to the existing domains' root folders (the parent of an existing Hub folder in Drive), unless the user names another place. For anything else, under the domain or entity folder it belongs to.
    - **Which folders:** offer the standard set first, then "pick from it" and "my own":
-     - `01_Strategy` (Node) with `01_Direction` and `02_Plans` (Agent output)
-     - `02_Research` (Node) with `01_Marketing`, `02_Tech` and `03_Product` (Agent output)
-     - `03_Brand_and_Identity` (Agent reference)
+     - `01_Strategy` (Agent output): direction and plans
+     - `02_Research` (Agent output): research, assessments and data findings
+     - `03_Synthesis` (Agent output): finished artifacts, such as pages, notebooks, Sheets and slides
+     - `04_Assets` (Agent output): images, charts and data files that artifacts use
+     - `05_Brand` (Agent reference): the user's own brand and background material
+     - `06_Digests` (Agent output): daily digests, once for the whole workspace, only when no digests folder exists
+     Synthesis is where a finished item's page or notebook goes, so say what stops working if the user leaves it out. For a large domain, offer to split Strategy or Research into subfolders, which makes the parent a Node.
    - **Numbering:** continue the parent folder's existing numbers, e.g. `04_` after `03_`.
    - **Type and Purpose** for each folder; offer a one-line Purpose the user can accept or change.
 3. **Show the plan before doing anything:** the folder tree, marking which folders exist and which are new, with each one's Type, then the Locations rows to be added. For example:

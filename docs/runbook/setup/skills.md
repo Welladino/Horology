@@ -52,7 +52,7 @@ The supervisor picks these for you. Name one when you want that kind of work and
 | **horology-synthesis-artifacts** | A page or visual briefing of a finished deliverable | "Make the Stage 4 page for item 42" | An HTML page or visual document in the Synthesis folder |
 | **horology-content-planner** | What to publish, when, and the drafts | "Plan a month of newsletter content" · "Draft the launch post" | A content calendar, briefs and draft copy |
 
-Data notebooks are saved in the Synthesis folder, and their findings documents in the folder that fits the work.
+Notebooks and Google Sheets from data work are saved in the Synthesis folder and listed on the **Artifacts** screen. Their findings documents go in the folder that fits the work and are the record.
 
 They go in a natural order: research or a technical assessment to answer a question; go-to-market before a marketing plan; a marketing plan before content. If you ask for a later step without the earlier one, the specialist says so and recommends the earlier step.
 

@@ -16,7 +16,7 @@ Use `horology-data-scientist` when the question is about the future, a what-if, 
 - Read [domains, folders and templates](../horology-research/references/locations.md) before choosing a domain or entity, reading context or saving anything.
 - Read [data, notebooks and Sheets](references/data-work.md) before opening the data; it covers checking, saving and what to do when a tool is missing.
 - Follow the [presentation rules](../horology-research/references/presentation.md) when creating or filling documents.
-- Read [linking rules](../horology-research/references/linking.md) when saving outputs.
+- Read [linking rules](../horology-research/references/linking.md) when saving outputs, and [listing artifacts](../horology-research/references/artifacts.md) for the notebook and Sheet.
 - Resolve the permanent Pipeline ID, the bounded question, and the decision the answer informs. Find where the data is from the item's links and the domain's reference folders. If it isn't there or can't be opened, say what is needed and stop.
 - Search the document graph for earlier analyses of the same data, and reuse their definitions so figures can be compared.
 
@@ -29,7 +29,7 @@ Use `horology-data-scientist` when the question is about the future, a what-if, 
 5. For each finding give the figure, its unit and period, and what it means for the user. Small samples and small differences are said to be small.
 6. Save the outputs as in the data rules: the notebook, the findings document from the Analysis template, and a Google Sheet when the user will edit, filter or recalculate.
 7. For Stage 1, do a first look: confirm the data can answer the question, show early figures, and propose the full analysis as the decision. For Stage 3, carry out the approved scope.
-8. Register each output and propose the decision following the linking rules, and set the Pipeline item to Awaiting decision when a Stage 1 proposal is ready.
+8. Register the findings document, list the notebook and Sheet as artifacts, and propose the decision following the linking rules, and set the Pipeline item to Awaiting decision when a Stage 1 proposal is ready.
 
 ## Decision and permission boundaries
 
@@ -48,4 +48,4 @@ Use `horology-data-scientist` when the question is about the future, a what-if, 
 
 - Totals match the source, and every figure in the document appears in the notebook.
 - The checks in the data rules are done; any that couldn't be done are named.
-- Read back the document, files and register rows; distinguish saved work from pending writes.
+- Read back the document, files, register row and artifact rows; distinguish saved work from pending writes.

@@ -10,7 +10,7 @@ const props=defineProps({activeSection:{type:String,required:true},activePage:{t
 const emit=defineEmits(['navigate'])
 // Three groups. An entry is [label, section, page under that section].
 const groups=[['Work',[['Overview','Overview'],['Goals','Goals'],['Proposals','Goals','proposals'],['Activity','Goals','activity'],['Pipeline','Pipeline'],['Decisions','Decisions']]],
-  ['Knowledge',[['Records','Knowledge'],['Entities','Knowledge','entities'],['Documents','Knowledge','documents'],['Pages','Pages']]],
+  ['Knowledge',[['Documents','Knowledge','documents'],['Artifacts','Artifacts'],['Entities','Knowledge','entities']]],
   ['Workspace',[['Folders','Folders'],['Computers','Computers'],['MCP','MCP']]]]
 const isCurrent=(section,page='')=>props.activeSection===section&&(!['Goals','Knowledge'].includes(section)||(props.activePage.startsWith('trace-')?'':props.activePage)===page)
 const open=ref(false),trigger=ref(null),panel=ref(null)

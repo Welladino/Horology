@@ -120,9 +120,23 @@ def test_supervisor_writes_a_stage_1_document_and_leaves_graph_inclusion_alone()
 
 # Item 71 (04/11/2026): the Pages tab lists a Stage 4 page, and its Document ID is the page's source document.
 def test_pages_tab_document_id_is_the_source_document():
-    text = (PLUGINS / "horology-specialists/skills/horology-synthesis-artifacts/references/visuals-and-pages.md").read_text()
+    text = (PLUGINS / "horology-specialists/skills/horology-research/references/artifacts.md").read_text()
     row = next(line for line in text.splitlines() if line.startswith("| Document ID |"))
     assert "source document" in row and "Implementation report" in row
+
+
+# 30/12/2026: notebooks and Sheets are artifacts on the Pages tab, not documents with their own ID.
+def test_data_work_lists_notebooks_and_sheets_as_artifacts():
+    rules = (PLUGINS / "horology-specialists/skills/horology-data-analyst/references/data-work.md").read_text()
+    assert "no Document ID" in rules and "Pages tab" in rules
+    listing = (PLUGINS / "horology-specialists/skills/horology-research/references/artifacts.md").read_text()
+    for kind in ("Page", "Notebook", "Sheet", "Slides", "Image", "Data file"):
+        assert f"**{kind}**" in listing
+
+
+def test_workspace_setup_offers_a_place_for_artifacts():
+    text = _skill_text("horology-workspace-setup")
+    assert "_Synthesis` (Agent output)" in text and "_Assets` (Agent output)" in text
 
 
 # Item 71 follow-up (04/11/2026): on the implementation route the Stage 4 page is made only on request,

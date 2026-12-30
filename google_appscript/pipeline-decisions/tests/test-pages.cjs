@@ -23,10 +23,18 @@ const sheet = values => ({getDataRange:()=>({getDisplayValues:()=>values})})
   assert.equal(result.pages[0].row, 2)
   assert.equal(result.pages[1].url, '')
   assert.equal(result.warnings.length, 0)
+  // A row from before the Type column gets its type from its link.
+  assert.equal(result.pages[0].type, 'Page')
+  tab = sheet([['Title','URL','Type'],
+    ['Forecast','https://drive.google.com/file/d/abc/view','Notebook'],
+    ['Model','https://docs.google.com/spreadsheets/d/abc/edit',''],
+    ['Deck','https://docs.google.com/presentation/d/abc/edit',''],
+    ['Export','https://drive.google.com/file/d/abc/view','']])
+  assert.deepEqual(list().pages.map(p => p.type), ['Notebook','Sheet','Slides','File'])
   // Columns are found by name, so a reordered tab still reads; a missing URL column is reported.
   tab = sheet([['URL','Title'],['https://a.example.com/','A']])
   assert.equal(list().pages[0].url, 'https://a.example.com/')
   tab = sheet([['Title'],['A']])
   assert.match(list().warnings[0], /missing URL/)
-  console.log('Published pages list passed')
+  console.log('Artifacts list passed')
 })().catch(error => { console.error(error); process.exit(1) })
