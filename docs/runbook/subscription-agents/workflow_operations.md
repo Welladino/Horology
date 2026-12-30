@@ -18,7 +18,7 @@ The tests fail if a move or status in `workflow.yaml` is missing from the diagra
 
 ## Run Ready items
 
-Set the item's Agent status to Ready and choose an executable Agent type. Claude Code and Codex may use Local or Cloud; ChatGPT Work uses Cloud only; Hermes uses Local only. Then ask the matching supervisor entry point:
+Set the item's Agent status to Ready and choose an executable Agent type. Claude Code and Codex may use Local or Cloud; ChatGPT uses Cloud only; Hermes uses Local only. Then ask the matching supervisor entry point:
 
 > Use horology-supervisor to run the Ready items.
 

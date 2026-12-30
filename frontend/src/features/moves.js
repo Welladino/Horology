@@ -4,9 +4,9 @@ const IMPLEMENTATION = ['Feature', 'Enhancement', 'Refactor', 'Fix']
 const PARK = {to: 'Parked', note: 'Keep it for later'}, REJECT = {to: 'Rejected', note: 'Drop it and keep the history'}
 const BACK = {to: 'Inbox', note: 'Bring it back to the queue'}
 const MOVES = {Inbox: [PARK, REJECT], Rework: [PARK], Parked: [BACK, REJECT], Rejected: [{to: 'Inbox', note: 'Start it again from Stage 0'}]}
-export const AGENTS = ['Claude Code', 'Codex', 'ChatGPT Work', 'Hermes']
+export const AGENTS = ['Claude Code', 'Codex', 'ChatGPT', 'Hermes']
 // The places an agent can run.
-export const locationsOf = agent => agent === 'ChatGPT Work' ? ['Cloud'] : agent === 'Hermes' ? ['Local'] : ['Local', 'Cloud']
+export const locationsOf = agent => agent === 'ChatGPT' ? ['Cloud'] : agent === 'Hermes' ? ['Local'] : ['Local', 'Cloud']
 
 // {moves, why}: the choices, and why there are none, or fewer than you might expect.
 export function statusMoves(row) {

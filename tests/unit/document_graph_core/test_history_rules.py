@@ -9,7 +9,7 @@ from graph_core.history import service as history, workflow
 
 def test_workflow_values_come_from_workflow_yaml():
     assert workflow.values("Agent status") == ["No action", "Plan", "Ready"]
-    assert workflow.values("Agent type") == ["Claude Code", "Codex", "ChatGPT Work", "Hermes", "Manual", "Unassigned"]
+    assert workflow.values("Agent type") == ["Claude Code", "Codex", "ChatGPT", "Hermes", "Manual", "Unassigned"]
     assert workflow.values("Run location") == ["Local", "Cloud"]
     assert workflow.values("Not a field") is None
 

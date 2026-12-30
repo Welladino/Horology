@@ -28,7 +28,7 @@ test('Ready and Plan are offered only where the script lets an item run', () => 
   assert.deepEqual(agentMoves({Status: 'In progress', Type: 'Fix', Stage: 'Stage 3', 'Agent status': 'Ready'}).moves, [])
 })
 test('each agent is offered only the places it can run', () => {
-  for (const agent of ['Claude Code', 'Codex', 'ChatGPT Work', 'Hermes']) for (const place of ['Local', 'Cloud'])
+  for (const agent of ['Claude Code', 'Codex', 'ChatGPT', 'Hermes']) for (const place of ['Local', 'Cloud'])
     assert.equal(locationsOf(agent).includes(place), !ctx.agentLocationError(agent, place), agent + ' ' + place)
 })
 test('every agent choice is one the script saves, with a place that agent can run', () => {
@@ -40,7 +40,7 @@ test('every agent choice is one the script saves, with a place that agent can ru
   assert.deepEqual(agentFields({'Run location': 'Cloud'}, 'Codex'), {'Agent type': 'Codex'})
 })
 test('a Ready item keeps an agent that can run it, and a working item keeps its agent', () => {
-  assert.deepEqual(agentChoices({Status: 'Approved', 'Agent status': 'Ready', 'Agent type': 'Codex'}).moves.map(m => m.to), ['Claude Code', 'ChatGPT Work', 'Hermes'])
+  assert.deepEqual(agentChoices({Status: 'Approved', 'Agent status': 'Ready', 'Agent type': 'Codex'}).moves.map(m => m.to), ['Claude Code', 'ChatGPT', 'Hermes'])
   for (const Status of ['Researching', 'In progress', 'Completed', 'Rejected']) {
     const {moves, why} = agentChoices({Status, Type: 'Research'}); assert.deepEqual(moves, []); assert.ok(why)
   }

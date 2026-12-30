@@ -136,7 +136,7 @@ flowchart LR
   class donei success
 ```
 
-Nothing runs by itself. A row marked Ready only says what should be done next; work starts when you ask its Claude Code, Codex or Hermes supervisor to "run the Ready items" or "run item 42". ChatGPT Work rows are started by Codex. Agents never accept their own proposals, and approving research doesn't approve building anything: only an implementation-route item is built.
+Nothing runs by itself. A row marked Ready only says what should be done next; work starts when you ask its Claude Code, Codex or Hermes supervisor to "run the Ready items" or "run item 42". ChatGPT rows are started by Codex. Agents never accept their own proposals, and approving research doesn't approve building anything: only an implementation-route item is built.
 
 ## What the agents do
 
@@ -173,7 +173,7 @@ The same tab holds the other agents you can run on a schedule, each marked in it
 
 1. **Add work** with **New item** on the Pipeline page, by typing a row into Master, or by asking an agent to capture it.
 2. **Mark what's next:** Plan for items that need scoping, Ready for items to run.
-3. **Start a run:** "run the Ready items" in Claude Code, Codex or Hermes Coordinator. ChatGPT Work is selected in the Pipeline and started by Codex. With a [connected computer](../subscription-agents/local_runner.md), you can press **Request run** on the item instead.
+3. **Start a run:** "run the Ready items" in Claude Code, Codex or Hermes Coordinator. ChatGPT is selected in the Pipeline and started by Codex. With a [connected computer](../subscription-agents/local_runner.md), you can press **Request run** on the item instead.
 4. **Read the results** in your Agent output folders, or ask the supervisor for a summary.
 5. **Decide** on the Decisions page. Rework needs instructions; the item goes back to Ready with them.
 6. **Keep your material current:** put the documents you want agents to use in Agent reference folders, and add new folders on the Folders page.

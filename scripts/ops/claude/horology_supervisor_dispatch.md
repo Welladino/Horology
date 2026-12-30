@@ -1,6 +1,6 @@
 # Claude dispatch adapter
 
-This adapter is packaged for the Claude supervisor. It handles only Pipeline Agent type **Claude Code**. The sheet value is authoritative: do not infer an Agent type, route Codex or ChatGPT Work rows, or run Manual or Unassigned rows.
+This adapter is packaged for the Claude supervisor. It handles only Pipeline Agent type **Claude Code**. The sheet value is authoritative: do not infer an Agent type, route Codex or ChatGPT rows, or run Manual or Unassigned rows.
 
 Use **Claude Code** as `claim_item.agent_type` for every item this adapter dispatches.
 

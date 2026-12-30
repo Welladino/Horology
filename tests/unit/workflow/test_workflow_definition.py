@@ -238,7 +238,7 @@ def test_agent_types_match_the_pipeline_decisions_script(wf):
     expected = {value for value in wf["fields"]["Agent type"]["values"] if value not in {"Manual", "Unassigned"}}
     assert set(re.findall(r"'([^']+)'", executable)) == expected
     assert set(re.findall(r"'([^']+)'", ready)) == {value.lower() for value in expected}
-    assert "ChatGPT Work uses Run location Cloud only" in item_rules
+    assert "ChatGPT uses Run location Cloud only" in item_rules
     assert "Hermes uses Run location Local only" in item_rules
 
 

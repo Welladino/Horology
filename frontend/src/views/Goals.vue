@@ -41,7 +41,7 @@ const selectedGoal=ref(''),selectedProposal=ref(props.page==='proposals'?props.f
 const mode=ref(''),acting=ref(false),edit=ref({}),reason=ref(''),prompt=ref('')
 const goalFilters=useFilters('Not done'),proposalFilters=useFilters('Waiting for you'),infoOpen=ref(false)
 const ITEM_TYPES=['Idea','Research','Direction','Plan','Feature','Enhancement','Refactor','Fix']
-const AGENTS=['Unassigned','Claude Code','Codex','ChatGPT Work','Hermes','Manual']
+const AGENTS=['Unassigned','Claude Code','Codex','ChatGPT','Hermes','Manual']
 const ADDS_ITEM=['Gap','New item']
 const KIND_CLASS={Risk:'is-risk','Missing link':'is-link','New watcher':'is-watch','Pause watcher':'is-watch'}
 const GOAL_QUICK=['Not done','Done','All goals']

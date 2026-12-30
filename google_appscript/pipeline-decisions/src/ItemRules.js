@@ -11,17 +11,17 @@ const ITEM_FIELDS = ['Title', 'Domain', 'Entity', 'Type', 'Summary / Why', 'Next
 const ITEM_OPTIONS = {
   'Type': ['Idea', 'Research', 'Direction', 'Plan', 'Feature', 'Enhancement', 'Refactor', 'Fix'],
   'Agent status': ['No action', 'Plan', 'Ready'],
-  'Agent type': ['Unassigned', 'Claude Code', 'Codex', 'ChatGPT Work', 'Hermes', 'Manual'],
+  'Agent type': ['Unassigned', 'Claude Code', 'Codex', 'ChatGPT', 'Hermes', 'Manual'],
   'Run location': ['Local', 'Cloud'],
   'Link type': ['GitHub', 'Website', 'Service endpoint', 'Other']
 };
 
 const IMPLEMENTATION_TYPES = ['Feature', 'Enhancement', 'Refactor', 'Fix'];
-const EXECUTABLE_AGENT_TYPES = ['Claude Code', 'Codex', 'ChatGPT Work', 'Hermes'];
+const EXECUTABLE_AGENT_TYPES = ['Claude Code', 'Codex', 'ChatGPT', 'Hermes'];
 
 function agentLocationError(agentType, runLocation) {
   const agent = String(agentType || '').trim(), location = String(runLocation || '').trim();
-  if (agent === 'ChatGPT Work' && location !== 'Cloud') return 'ChatGPT Work uses Run location Cloud only.';
+  if (agent === 'ChatGPT' && location !== 'Cloud') return 'ChatGPT uses Run location Cloud only.';
   if (agent === 'Hermes' && location !== 'Local') return 'Hermes uses Run location Local only.';
   return '';
 }
@@ -88,7 +88,7 @@ function itemValues(form, domains, options, ids, today) {
   });
   if (f['Agent status'] === 'Ready') {
     if (!EXECUTABLE_AGENT_TYPES.includes(f['Agent type']))
-      errors.push('A Ready item needs Agent type Claude Code, Codex, ChatGPT Work or Hermes.');
+      errors.push('A Ready item needs Agent type Claude Code, Codex, ChatGPT or Hermes.');
     if (!f['Next step / Research question']) errors.push('A Ready item needs a Next step / Research question.');
     if (!f['Run location']) errors.push('A Ready item needs a Run location.');
   }

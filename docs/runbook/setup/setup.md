@@ -216,8 +216,8 @@ The skills carry no workbook links. An agent uses the Pipeline link you give it,
 
 ## 6. Run your first item
 
-1. On the workspace's **Pipeline** page, press **New item**. Give it a Title and a Domain, write the question in **Next step or research question**, and add it. A new item starts as Unassigned with no action. Open it, press **Edit**, choose Claude Code, Codex, ChatGPT Work or Hermes as **Agent type**, and set **Agent status** to **Ready**. ChatGPT Work requires Cloud and Hermes requires Local. You can also type the row into Master yourself, or ask an agent: "capture this idea in the Pipeline".
-2. Ask the matching Claude Code, Codex or Hermes supervisor to "run the Ready items". ChatGPT Work is started by Codex. The item-mode worker claims the item, runs the specialists and saves their documents in your Agent output folders.
+1. On the workspace's **Pipeline** page, press **New item**. Give it a Title and a Domain, write the question in **Next step or research question**, and add it. A new item starts as Unassigned with no action. Open it, press **Edit**, choose Claude Code, Codex, ChatGPT or Hermes as **Agent type**, and set **Agent status** to **Ready**. ChatGPT requires Cloud and Hermes requires Local. You can also type the row into Master yourself, or ask an agent: "capture this idea in the Pipeline".
+2. Ask the matching Claude Code, Codex or Hermes supervisor to "run the Ready items". ChatGPT is started by Codex. The item-mode worker claims the item, runs the specialists and saves their documents in your Agent output folders.
 3. When the item reaches **Awaiting decision**, read the documents, then record your decision in the Decision Register (accepted, rework with instructions, parked or rejected). The script applies it.
 
 Ask the supervisor "what's happening?" at any point. For a vague item, set Agent status to **Plan** first and the planner turns it into a sharper question or steps.

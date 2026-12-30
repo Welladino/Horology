@@ -20,7 +20,8 @@ cd google_appscript/pipeline-decisions && npm install && npm run update
 
 - **Change Status from the Pipeline list:** park, reject, bring back or reopen an item without opening it. Other statuses still move when an agent finishes or you decide.
 - **Change Agent status from the list:** choose Plan or Ready, or set it back to No action before a run starts.
-- **Choose the agent from the list:** pick Claude Code, Codex, ChatGPT Work, Hermes, Manual or no agent. An item an agent is working on keeps its agent.
+- **Choose the agent from the list:** pick Claude Code, Codex, ChatGPT, Hermes, Manual or no agent. An item an agent is working on keeps its agent.
+- **ChatGPT Work is now ChatGPT:** after updating the script, change the name in the **Agent type** drop-down on your Pipeline's Master tab, the **Suggested agent** drop-down on Proposals if it has one, and any rows that use it. The old name is no longer accepted.
 - **One look for every list:** on a computer, lists are grouped, with column headings inside each group and coloured status chips.
 - **One pop-up for filters and information:** the Filters button at the top of a list opens both, so lists use the whole width. You can pick more than one choice in each group, and the list changes when you press Show.
 - **Straight to the page:** a row on Pipeline or Decisions opens its page, and going back shows the list as you left it.

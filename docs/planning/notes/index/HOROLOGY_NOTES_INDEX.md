@@ -40,6 +40,7 @@ Implementation notes under `docs/planning/notes/`, grouped by area. Add a row wh
 | 2026-11-04 | [Stage 4 HTML out of the Document Index](../2026-11-04_stage-4-html-out-of-document-index_note.md) | Stage 4 HTML stays in Drive with no Document Index row; the Pages tab's Document ID is the source document; Documents 24, 33, 40 and 45 removed; Implementation report metadata as a table (item 71, HOR-9) |
 | 2026-11-04 | [Hermes supervisor and Agent types](../2026-11-04_hermes-supervisor-and-agent-types_note.md) | Hermes Coordinator dispatch/status, Operator item mode and Explorer code-task chaining; Hermes and ChatGPT Work become enforced Agent types; bootstrap installs a clean harness-specific supervisor (item 72) |
 | 2026-12-30 | [Cloud dispatch, one item at a time](../2026-12-30_cloud-one-by-one-dispatch_note.md) | Sessions where they can be started; otherwise one supervisor runs Cloud items in turn with subagents for specialists; what the Claude cloud check found |
+| 2026-12-30 | [ChatGPT agent name](../2026-12-30_chatgpt-agent-name_note.md) | Agent type ChatGPT Work becomes ChatGPT, with no alias; the order for moving a workspace over |
 
 ## MCP gateway
 

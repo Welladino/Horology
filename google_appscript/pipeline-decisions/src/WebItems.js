@@ -162,7 +162,7 @@ function updatePipelineItemFromWeb(request) {
     if (!moving && locationError) errors.push(locationError);
     if (after === 'Ready') {
       if (!EXECUTABLE_AGENT_TYPES.includes(next['Agent type']))
-        errors.push('A Ready item needs Agent type Claude Code, Codex, ChatGPT Work or Hermes.');
+        errors.push('A Ready item needs Agent type Claude Code, Codex, ChatGPT or Hermes.');
       if (!next['Next step / Research question'])
         errors.push('A Ready item needs a Next step / Research question.');
       if (!next['Run location']) errors.push('A Ready item needs a Run location.');

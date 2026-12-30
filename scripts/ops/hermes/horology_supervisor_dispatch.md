@@ -2,7 +2,7 @@
 
 This adapter is installed for Hermes Coordinator and Operator. It handles only
 Pipeline Agent type **Hermes**. The sheet value is authoritative: do not route
-Claude Code, Codex, ChatGPT Work, Manual or Unassigned rows through Hermes.
+Claude Code, Codex, ChatGPT, Manual or Unassigned rows through Hermes.
 Hermes rows are **Local** only.
 
 Hermes separates dispatch from execution:

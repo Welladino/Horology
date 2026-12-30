@@ -27,7 +27,7 @@ const is=key=>({'is-changed':changed.value.includes(key)})
 // Agent status moves forward only: No action → Plan or Ready, Plan → Ready, and only for ready statuses.
 const statuses=computed(()=>{const current=props.item['Agent status']||'No action';return [...new Set([current,...((props.item.readyStatuses||[]).includes(props.item.Status)?current==='No action'?['Plan','Ready']:current==='Plan'?['Ready']:[]:[])])]})
 const locations=computed(()=>(data.value?.options?.['Run location']||[]).filter(v=>locationsOf(fields.value['Agent type']).includes(v)))
-// ChatGPT Work runs only in the cloud and Hermes only on a computer.
+// ChatGPT runs only in the cloud and Hermes only on a computer.
 function agentPicked(){const now=fields.value['Run location'];if(now&&!locations.value.includes(now)||!now&&locations.value.length===1)fields.value['Run location']=locations.value[0]}
 function undo(){fields.value={...original};round.value++}
 async function save(){if(busy.value||!changed.value.length)return;busy.value=true;try{await call('updatePipelineItemFromWeb',{pipelineId:props.item.ID,version:props.item.version,fields:fields.value});emit('saved',props.item.ID)}catch(e){toast.error(errorText(e))}finally{busy.value=false}}

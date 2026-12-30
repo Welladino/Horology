@@ -53,7 +53,7 @@ class WorkerTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(self.reports[-1]["closed"])
 
     async def test_unsupported_agent_is_released_without_claim(self):
-        for agent_type in ("Hermes", "ChatGPT Work", ["Codex"]):
+        for agent_type in ("Hermes", "ChatGPT", ["Codex"]):
             with self.subTest(agent_type=agent_type):
                 await self.exercise(agent_type=agent_type)
                 self.assertEqual(self.events, ["released"])

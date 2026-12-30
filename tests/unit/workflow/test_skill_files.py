@@ -159,7 +159,7 @@ def test_supervisor_core_delegates_dispatch_to_the_packaged_adapter():
     assert not SUPERVISOR_DISPATCH.exists(), "each builder supplies dispatch.md; plugins/ stays harness-neutral"
     assert "[dispatch adapter](references/dispatch.md)" in supervisor
     assert "claiming supervisor harness" in runs
-    assert "**Codex** and **ChatGPT Work**" in codex
+    assert "**Codex** and **ChatGPT**" in codex
     assert "Use **Codex** as `claim_item.agent_type`" in codex
     assert "`create_thread`" in codex and "`wait_threads`" in codex
     assert "Always Cloud" in codex
@@ -241,7 +241,7 @@ def test_claude_supervisor_zip_substitutes_only_its_dispatch_adapter(tmp_path):
         dispatch = archive.read("horology-supervisor/references/dispatch.md").decode()
         supervisor = archive.read("horology-supervisor/SKILL.md").decode()
     assert "only Pipeline Agent type **Claude Code**" in dispatch
-    assert "ChatGPT Work rows" in dispatch
+    assert "ChatGPT rows" in dispatch
     assert "`create_thread`" not in dispatch
     assert "[dispatch adapter](references/dispatch.md)" in supervisor
 
@@ -262,7 +262,7 @@ def test_codex_workflows_zip_gets_its_config_and_only_its_dispatch_adapter(tmp_p
         dispatch = archive.read(builder.DISPATCH_PATH).decode()
         manifest = archive.read("plugin.json").decode()
         names = archive.namelist()
-    assert "**Codex** and **ChatGPT Work**" in dispatch and "`create_thread`" in dispatch
+    assert "**Codex** and **ChatGPT**" in dispatch and "`create_thread`" in dispatch
     assert "## Cloud conversation: one item at a time" in dispatch
     assert "`claude -p" not in dispatch
     assert '"name": "welladino-workflows"' in manifest

@@ -299,7 +299,7 @@ const WATCHERS=[
   ['','Strategist','Strategy','','','Every goal against the Pipeline','Mondays 09:07','Claude routine','Active','Sheets, ClickUp, Horology document graph','','Use the horology-strategist skill…'],
   ['4','Competitor pricing','Watcher','Store',GOAL_STORE,'Price changes on three competitor stores','Mondays 08:07','Codex task','Active','Drive, Sheets, Horology gateway','3','Check the three competitor stores…'],
   ['1','Technology watch','Watcher','Horology','','MCP, agent SDK and Apps Script releases','Daily 09:00','Claude routine','Active','Web search, Drive','2','Search for…'],
-  ['2','Daily digest','Digest','','','','Daily 17:30','ChatGPT Work','Active','Sheets, Drive','',''],
+  ['2','Daily digest','Digest','','','','Daily 17:30','ChatGPT','Active','Sheets, Drive','',''],
   ['3','Planner','Planner','','','','Weekdays','Claude routine','Paused','','','']
 ].map(([ID,Name,Type,Domain,goal,watch,Schedule,Platform,Status,Connectors,cap,Prompt])=>({ID,Name,Type,Domain,'Goal link':goal,'What to watch':watch,Schedule,
   Timezone:'Asia/Singapore',Platform,Status,Connectors,'Proposal cap':cap,Prompt,'Report folder':'','Schedule reference':ID?'':'https://claude.ai/code/routines'}))
@@ -417,7 +417,7 @@ export const fixture = {
     if(action==='approve'&&p.kind==='Missing link'){items.find(x=>x.ID===p.pipelineId)['Goal link']=p.goalLink;result.pipelineId=p.pipelineId}
     if(action==='approve'&&p.kind.includes('watcher'))result.prompt='Use the horology-watcher-setup skill to set up a new watcher, from Horology proposal P-'+id+': '+p.title+'.'
     return result},
-  getPipelineFormData:()=>({domains:{Product:['Horology'],Editorial:[],Commerce:[]},options:{Type:['Idea','Research','Direction','Plan','Feature','Enhancement','Refactor','Fix'],'Agent type':['Unassigned','Claude Code','Codex','ChatGPT Work','Hermes','Manual'],'Run location':['Local','Cloud'],'Link type':['GitHub','Website','Service endpoint','Other']}}),
+  getPipelineFormData:()=>({domains:{Product:['Horology'],Editorial:[],Commerce:[]},options:{Type:['Idea','Research','Direction','Plan','Feature','Enhancement','Refactor','Fix'],'Agent type':['Unassigned','Claude Code','Codex','ChatGPT','Hermes','Manual'],'Run location':['Local','Cloud'],'Link type':['GitHub','Website','Service endpoint','Other']}}),
   addPipelineItemFromWeb:form=>{const id=String(Math.max(...items.map(item=>Number(item.ID)))+1);items.push({ID:id,...form,Status:'Inbox',Stage:'Stage 0'});return {id,title:form.Title,status:'Inbox',stage:'Stage 0'}},
   getPipelineItem:id => {const item=items.find(x => x.ID === id);return item&&{...item,...dependencies(id)}},
   updatePipelineItemFromWeb:({pipelineId,fields})=>{const item=items.find(x=>x.ID===pipelineId),before=item.Status;Object.assign(item,fields,{Updated:daysAgo(0)})
