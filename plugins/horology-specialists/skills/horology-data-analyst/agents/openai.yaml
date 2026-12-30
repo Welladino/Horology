@@ -1,0 +1,6 @@
+interface:
+  display_name: "Horology Data Analyst"
+  short_description: "Answer a question from your data, with a notebook"
+  default_prompt: "Use $horology-data-analyst to answer this Pipeline item's question from the data and save the findings."
+policy:
+  allow_implicit_invocation: true

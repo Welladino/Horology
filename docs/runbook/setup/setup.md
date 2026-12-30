@@ -38,7 +38,7 @@ You copy one Sheet, the starter Pipeline. Its script comes with it, and creates 
 | Horology — Decision Register (starter) | User decisions, one row per review round |
 | Horology — Document Index (starter) | Every document, by Pipeline ID, with entity types for the document graph |
 | Horology — Agent Register (starter) | Watchers (scheduled agents and their prompts) and MCP access |
-| Research, Direction, Plan, Decision fields, Technical Assessment, Implementation report — Template | The document templates agents copy |
+| Research, Direction, Plan, Decision fields, Technical Assessment, Implementation report, Digest, Analysis — Template | The document templates agents copy |
 
 The registers start empty. Decision and Document IDs start at 1, and the Pipeline's first item is ID 1. The Pipeline's Locations tab holds three example domains so you can see how rows fit together: `Software (Example)` with the product `My app (Example)`, `E-commerce (Example)` with the shop `My shop (Example)`, and `Newsletter (Example)` with no businesses, its folders straight under the root. The dropdowns offer only these until step 3.
 

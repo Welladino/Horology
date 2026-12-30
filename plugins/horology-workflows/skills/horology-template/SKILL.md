@@ -20,7 +20,7 @@ The user asks for a new template ("make a template for competitor briefs") or a 
 Ask one question at a time, offering short numbered choices built from what you've read, with the likely answer first and "something else" last:
 
 1. What the document is for, and which decision or work it supports.
-2. Who reads it, and which specialists would produce it (research, GTM, marketing, content, technical assessment, security review, or a new use).
+2. Who reads it, and which specialists would produce it (research, data analyst, data scientist, GTM, marketing, content, technical assessment, security review, or a new use).
 3. The sections: propose a list based on the purpose and the closest existing template; the user keeps, drops, renames or adds sections.
 4. For a revision: what changes, and whether to edit the template itself or start a new version alongside it.
 

@@ -37,6 +37,8 @@ cd google_appscript/pipeline-decisions && npm install && npm run update
 - **Proposals and Activity in the menu:** each opens straight from the workspace menu, like Entities and Documents. The cards that led to them are gone.
 - **Created date:** the Pipeline list shows when each item was added.
 - **Connected work:** goals, items, decisions, documents and pages link to each other.
+- **Two data specialists:** the data analyst answers questions from your data, and the data scientist makes forecasts, experiments and simulations. Both save a Python notebook and a short findings document, and a Google Sheet when you'll work with the numbers.
+- **Digest and Analysis templates:** the daily digest follows a template you can change. An existing workspace needs both added to its Templates tab.
 
 ## Release 2 — 25 December 2026
 

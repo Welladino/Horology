@@ -13,7 +13,7 @@ A scheduled run, or when the user asks to "plan the Plan items" or "plan item 42
 
 - Read [domains, folders and templates](../horology-capture-triage/references/locations.md) before choosing a domain or entity, reading context or saving anything.
 - Pipeline field rules are in the capture-triage skill's [records reference](../horology-capture-triage/references/records.md); claiming, finishing and the steps format in the supervisor skill's [runs reference](../horology-supervisor/references/runs.md). Map columns by header name.
-- Know the specialists: the installed specialist `horology-*` skills (research, technical assessment, security review, GTM, marketing strategy, content planner) and their descriptions.
+- Know the specialists: the installed specialist `horology-*` skills (research, data analyst, data scientist, technical assessment, security review, GTM, marketing strategy, content planner) and their descriptions.
 - The document-graph connector is required for claims; if it isn't available, stop and say so. Use the `horology-document-graph` skill to see what's already known.
 
 ## Workflow
@@ -33,7 +33,7 @@ For each Pipeline row with Agent status Plan (or the one item you were given, if
    - Find this item's rows by Pipeline ID and Step, never by position, and don't touch other items' rows. When re-planning, overwrite this item's rows in place and set Status `Skipped` on any old step you drop; never delete rows.
    - If an older item's Next step still holds a numbered list, move those steps to the Steps tab the same way.
    - For a Feature, Enhancement, Refactor or Fix item (implementation route), each step is an implementation task with what "done" looks like (for example a file or component changed and the tests that prove it), not an investigation question. The item's run implements them; it writes its own plan when none exists. Leave a last step for the Implementation report, which every implementation run ends with (a Stage 4 page is made only if the user asks).
-   - The planner writes no documents. Every item's Stage 1 run still writes its specialist document in Drive (Research, Direction, Plan or Technical Assessment template) beside these Steps rows.
+   - The planner writes no documents. Every item's Stage 1 run still writes its specialist document in Drive (Research, Direction, Plan, Analysis or Technical Assessment template) beside these Steps rows.
    - If the workbook has no Steps tab, write the numbered list in Next step instead (one step per line, actual cell line breaks) and say the tab is missing.
 7. Set Planner output to **Yes** (unless nothing changed), Agent status to **No action**, and Updated to today. Call `finish_run` as done, with the old wording and a one-line reason in notes.
 

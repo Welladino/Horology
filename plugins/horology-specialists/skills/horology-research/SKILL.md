@@ -31,7 +31,7 @@ Edit Pipeline Master only; filter its table to see one domain. Resolve records b
 
 Pipeline, Decision and Document IDs are permanent: never renumber after sorting or reuse a removed ID. Research never creates Pipeline items; Decision and Document IDs come from `reserve_id`, never from the next unused number in the sheet. External ID is optional and holds historical EPIC-NEWS or other source identifiers. Domain and Entity come from the Domains tab: set Entity only when the domain lists entities.
 
-Agent status is No action, Plan or Ready; Agent type is Claude Code, Codex, Manual or Unassigned; Run location is Local or Cloud (blank means Local). Default new captures to No action and Unassigned unless the user selects otherwise. Ready selects the stated Next step / Research question but does not launch an automatic run. A user request or authorised schedule starts work; selection never implies acceptance of a recommendation or permission for unrelated implementation.
+Agent status is No action, Plan or Ready; Agent type is Claude Code, Codex, ChatGPT, Hermes, Manual or Unassigned; Run location is Local or Cloud (blank means Local). Default new captures to No action and Unassigned unless the user selects otherwise. Ready selects the stated Next step / Research question but does not launch an automatic run. A user request or authorised schedule starts work; selection never implies acceptance of a recommendation or permission for unrelated implementation.
 
 
 - Research tags alone do not authorize recurring research. A requested research test is not acceptance of its recommendation.

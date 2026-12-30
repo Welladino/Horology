@@ -1,0 +1,6 @@
+interface:
+  display_name: "Horology Data Scientist"
+  short_description: "Forecasts, what-ifs and simulations, tested"
+  default_prompt: "Use $horology-data-scientist to forecast, test or simulate the answer to this Pipeline item and save the findings."
+policy:
+  allow_implicit_invocation: true

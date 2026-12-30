@@ -7,9 +7,9 @@ Horology has four plugins, matching the source folders under `plugins/`. Skills 
 | `horology-tools` | 1 |
 | `horology-document-graph` | 1 |
 | `horology-workflows` | 8 |
-| `horology-specialists` | 7 |
+| `horology-specialists` | 9 |
 
-The workflow plugin contains capture-triage, digest, planner, strategist, supervisor, template, watcher-setup and workspace-setup. The specialist plugin includes Stage 4 synthesis alongside research, technical, security, GTM, marketing and content skills. The obsolete `welladino-*` skill copies were removed from the workflow release. Platform-generated internal package names may differ from visible names; preserve backend identities on updates.
+The workflow plugin contains capture-triage, digest, planner, strategist, supervisor, template, watcher-setup and workspace-setup. The specialist plugin includes Stage 4 synthesis alongside research, data analyst, data scientist, technical, security, GTM, marketing and content skills. The obsolete `welladino-*` skill copies were removed from the workflow release. Platform-generated internal package names may differ from visible names; preserve backend identities on updates.
 
 ## Connections and verification
 

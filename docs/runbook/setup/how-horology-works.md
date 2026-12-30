@@ -19,7 +19,7 @@ flowchart TB
   end
   subgraph agents["Agents in Claude or Codex sessions"]
     supervisor["<b>Supervisor</b><br/>Picks the right specialist and checks the result"]
-    specialists["<b>Specialists</b><br/>Research, technical assessment, security review,<br/>go-to-market, marketing, content"]
+    specialists["<b>Specialists</b><br/>Research, data analysis and forecasts,<br/>technical assessment, security review,<br/>go-to-market, marketing, content"]
     helpers["<b>Planner, capture and digest</b><br/>Scope items, record ideas, report daily"]
     setup["<b>Workspace setup and templates</b><br/>Add domains and folders, write templates"]
   end
@@ -149,12 +149,14 @@ You talk to one agent, the **supervisor**, unless you name another. It reads the
 | Strategist | Compares your goals with the Pipeline and proposes the work that's missing |
 | Capture and triage   | Records ideas and requests as Pipeline rows, without duplicates                                                                                   |
 | Research             | Answers a bounded question with sources, options and a recommendation                                                                             |
+| Data analyst         | Answers a question from your data, with a notebook and a short findings document |
+| Data scientist       | Forecasts, experiments and simulations, tested against a simple baseline |
 | Technical assessment | Decides whether and how to build a software change: options, cost, effort, uncertainty                                                            |
 | Security review      | Read-only review of a repository or system, with prioritised findings                                                                             |
 | Go-to-market         | Who the customer is, positioning, first channels                                                                                                  |
 | Marketing strategy   | A marketing plan once the go-to-market direction is agreed                                                                                        |
 | Content planner      | A content calendar, briefs and draft copy                                                                                                         |
-| Digest               | A daily Google Doc: counts, what finished, what's waiting on you, anything wrong                                                                  |
+| Digest               | A daily Google Doc from the Digest template: counts, what needs you, what finished, what was decided, problems                                                                  |
 | Workspace setup      | Adds domains, businesses and folders: shows the folder tree, creates it after your yes, adds the Locations rows                                   |
 | Template             | Writes or revises a document template, then offers to add it to the Templates tab                                                                 |
 | Watcher setup        | Sets up a watcher, or schedules the digest, planner, a security review or the graph sync: its prompt, schedule and connectors, on Claude or Codex |

@@ -43,12 +43,16 @@ The supervisor picks these for you. Name one when you want that kind of work and
 | Skill | Answers | Say something like | Produces |
 |---|---|---|---|
 | **horology-research** | A bounded question that needs evidence | "Research whether our readers would pay for a weekly digest" | A research document with evidence, options, a recommendation and sources |
+| **horology-data-analyst** | What does our data say happened, and why? | "Which products drove the drop in October sales?" | A findings document, a Python notebook with its results, and a Google Sheet when you'll work with the numbers |
+| **horology-data-scientist** | What is likely, or what if we change something? | "Forecast next quarter's orders" · "Simulate a second packing station" | A tested forecast, experiment or simulation with its range, a notebook and a findings document |
 | **horology-technical-assessment** | Should we build this software change, and how? | "Assess adding single sign-on to the app (item 42)" | A Stage 1 assessment: questions, options, effort, cost, uncertainty and a chart |
 | **horology-security-review** | Is this repository or system safe? What are the risks? | "Run a security review of the gateway repo" | Prioritised findings with evidence and suggested fixes; never changes code |
 | **horology-gtm** | Who is the customer, how to position it, which channels first | "Work out the go-to-market for the cap brand" | A go-to-market recommendation with a first test |
 | **horology-marketing-strategy** | A marketing plan once the go-to-market direction is agreed | "Turn the agreed GTM into a marketing plan" | Audience, messaging pillars, channels, campaigns, budget assumptions, metrics |
 | **horology-synthesis-artifacts** | A page or visual briefing of a finished deliverable | "Make the Stage 4 page for item 42" | An HTML page or visual document in the Synthesis folder |
 | **horology-content-planner** | What to publish, when, and the drafts | "Plan a month of newsletter content" · "Draft the launch post" | A content calendar, briefs and draft copy |
+
+Data notebooks are saved in the Synthesis folder, and their findings documents in the folder that fits the work.
 
 They go in a natural order: research or a technical assessment to answer a question; go-to-market before a marketing plan; a marketing plan before content. If you ask for a later step without the earlier one, the specialist says so and recommends the earlier step.
 

@@ -22,14 +22,15 @@ A scheduled daily run, or when the user asks "what happened?", "give me the dige
 1. Find the previous digest in the Document Index (Document Type report, title starting "Horology digest"). The period runs from its date to now; if there is none, use the last 24 hours.
 2. Gather the data for each section in [what to check](references/checks.md).
 3. For each item finished in the period, open its output documents and pull the key finding and the recommendation in a sentence or two each. Don't copy whole sections; the user should be able to skip opening most reports.
-4. Write the digest as a new Google Doc titled "Horology digest — YYYY-MM-DD", in the Agent output folder for digests in Locations, under the domain that holds the registers (the domain of the Pipeline's Sheet row). If there is none, use that domain's root folder and say in the digest that a digests folder should be added; this is the one exception to asking first, because digests run unattended. Use a digest template from the Templates tab if there is one.
-5. The base content, in this order:
-   - **Report card:** counts of Pipeline items by Status, by Agent status and by Agent type, and per domain; Ready and Plan counts stand out.
-   - **Done since the last digest:** one row per finished item — item, specialists used, key finding, recommendation, link to the output, run status.
-   - **Waiting on you:** items Awaiting decision (oldest first, with days waiting), proposed decisions, and Plan rows not yet planned.
-   - **Health and graph checks:** only problems, each with what to do; a clean area gets one line.
-6. Choose the presentation freely: tables, short prose, charts or diagrams, whatever makes the state quickest to grasp. Follow the presentation rules.
-7. Charts and diagrams go in as images. A Google Doc can only take an image from a URL Google can fetch: insert one only where the platform can host the image privately for Google to read. Never make a file public to embed it. Otherwise put the chart on a Digest tab in the Pipeline workbook (native chart) and link to it from the Doc.
+4. Copy the Digest template from the Templates tab, title the copy "Horology digest — YYYY-MM-DD", and save it in the Agent output folder for digests in Locations, under the domain that holds the registers (the domain of the Pipeline's Sheet row). If there is no such folder, use that domain's root folder and say in the digest that a digests folder should be added; this is the one exception to asking first, because digests run unattended.
+5. Fill every section of the template, keeping its headings and order. If the user changed the template, follow their version. If the Templates tab has no digest template, or it can't be copied, build a new Google Doc with these sections and say so in the reply:
+   - **At a glance:** the number of items Ready, In progress, Awaiting decision and finished this period, then one sentence on the most important thing to know.
+   - **Needs you:** a numbered list of what to decide or do, oldest or most urgent first, each linked: items Awaiting decision (with days waiting), proposed decisions, and Plan rows not yet planned.
+   - **Finished:** one row per finished item: item, main finding or result, recommendation, link to the output. A failed run goes under Problems to fix.
+   - **Decided:** decisions the user made in the period and what happens to the item now.
+   - **Problems to fix:** failed or stalled runs, missing records and graph errors, each with what to do, then anything that couldn't be checked. One line when nothing is wrong.
+6. Aim for one page. A request or schedule may ask for less or for a focus: shorten the other sections, but keep their headings. When a section has nothing, say so in one line. For a long list, show the most important and give the total.
+7. Keep it to text, native tables and lists, with no charts or images, as in the presentation rules.
 8. Register the Doc in the Document Index under a Document ID from the document-graph tool `reserve_id` (register `document`, no Pipeline ID), after `check_register_write` confirms it; never take the next number from the sheet. Document Type report, Graph Inclusion FALSE, with the Domain of the folder it was saved in, so digests don't fill the knowledge graph with near-duplicates.
 
 ## Decision and permission boundaries
@@ -40,11 +41,11 @@ A scheduled daily run, or when the user asks "what happened?", "give me the dige
 
 ## Output requirements
 
-- One Google Doc per digest, linked in the reply, with the four base sections.
-- A short reply: the link, the three numbers that matter most (Ready, awaiting decision, problems), and anything you couldn't check.
+- One Google Doc per digest, linked in the reply, with every section of the Digest template, in its order.
+- A short reply: the link, the three numbers that matter most (Ready, Awaiting decision, problems), and anything you couldn't check.
 
 ## Verification before finishing
 
 - Re-read the Doc: every section present, tables readable, links working, no placeholder text.
-- Check the report-card numbers against a second read of Pipeline Master.
+- Check the At a glance numbers against a second read of Pipeline Master.
 - Confirm the Document Index row exists with Graph Inclusion FALSE.

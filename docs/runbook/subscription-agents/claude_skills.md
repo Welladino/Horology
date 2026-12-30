@@ -35,7 +35,7 @@ Upload each changed zip: Customize (desktop app sidebar) or claude.ai skills set
 open plugins/dist/claude
 ```
 
-There are 17 skills: eight workflows (supervisor, planner, strategist, digest, capture-triage, template, watcher-setup and workspace-setup); seven specialists (research, technical assessment, security review, GTM, marketing strategy, content planner and synthesis artifacts); `horology-mcp-access`; and `horology-document-graph`.
+There are 19 skills: eight workflows (supervisor, planner, strategist, digest, capture-triage, template, watcher-setup and workspace-setup); nine specialists (research, data analyst, data scientist, technical assessment, security review, GTM, marketing strategy, content planner and synthesis artifacts); `horology-mcp-access`; and `horology-document-graph`.
 
 ## Check
 

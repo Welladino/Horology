@@ -13,7 +13,7 @@ On the investigation route the supervisor invokes this specialist as the final s
 
 1. Receive the Pipeline ID and active run ID from the supervisor. The supervisor owns `claim_item` and `finish_run`; do not claim or finish that run again. For a standalone recovery request, first check the live row and Document Index, then claim and finish exactly one separate run.
 2. Read the live Pipeline, Decision Register and Document Index by header name, and find rows by their IDs, never by position. Read the Stage 3 deliverable, prior investigation, earlier decisions and source documents. Prefer the latest nonsuperseded documents. Treat a proposed decision as **pending user review**; never present it as accepted.
-3. Check the Synthesis folder and the Document Index workbook's Pages tab for a Stage 4 artifact already made for this Pipeline ID and its current Stage 3 deliverable or Implementation report. Reuse a verified artifact instead of duplicating it. If the source changes materially, save a new version beside the old one in Drive and keep the old file.
+3. Check the Synthesis folder and the Document Index workbook's Pages tab for a Stage 4 artifact already made for this Pipeline ID and its current Stage 3 deliverable or Implementation report. A data notebook (`.ipynb`) saved there is source material, not a Stage 4 artifact. Reuse a verified artifact instead of duplicating it. If the source changes materially, save a new version beside the old one in Drive and keep the old file.
 4. Read [locations](../horology-research/references/locations.md) and the Pipeline Locations tab. Use only the Synthesis folder for the item's Domain and Entity; place supporting assets in its Assets folder.
 
 ## Visual briefing
