@@ -253,6 +253,12 @@ def test_codex_workflows_zip_gets_its_config_and_only_its_dispatch_adapter(tmp_p
         manifest = archive.read("plugin.json").decode()
         names = archive.namelist()
     assert "**Codex** and **ChatGPT Work**" in dispatch and "`create_thread`" in dispatch
+    cloud = dispatch.split("## Cloud subagents\n")[1].split("## Native desktop threads")[0]
+    assert "Agent type **Codex** and explicit Run location **Cloud**" in cloud
+    assert cloud.index("`claim_item`") < cloud.index("`spawn_agent`") < cloud.index("`wait_agent`")
+    assert "Pipeline item <ID>, run <RUN-ID>" in cloud
+    assert "`list_runs`" in cloud and "`finish_run`" in cloud
+    assert "`create_thread`" not in cloud
     assert "`claude -p" not in dispatch
     assert '"name": "welladino-workflows"' in manifest
     assert "skills/horology-supervisor/SKILL.md" in names
