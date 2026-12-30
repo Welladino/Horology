@@ -1,6 +1,6 @@
 # Horology skills and how to use them
 
-A skill is a set of instructions an agent follows for one kind of job. Horology has 17, in four plugins, installed in Claude and Codex ([Claude](../subscription-agents/claude_skills.md), [Codex](../subscription-agents/codex_setup.md)). You don't need to remember them: talk to the agent in plain words and it picks the skill from what you ask. This page lists them so you know what's possible and what to say. How the pieces fit together: [How Horology works](how-horology-works.md).
+A skill is a set of instructions an agent follows for one kind of job. Horology has 19, in four plugins, installed in Claude and Codex ([Claude](../subscription-agents/claude_skills.md), [Codex](../subscription-agents/codex_setup.md)). You don't need to remember them: talk to the agent in plain words and it picks the skill from what you ask. This page lists them so you know what's possible and what to say. How the pieces fit together: [How Horology works](how-horology-works.md).
 
 ## How a skill gets chosen
 

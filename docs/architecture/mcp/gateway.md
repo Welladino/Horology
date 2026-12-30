@@ -39,7 +39,7 @@ Tavily and Firecrawl each have **50 credits per UTC day and 500 per calendar mon
 
 URLs supplied by agents must be public HTTPS. Local, private, link-local and metadata addresses, and DNS answers mixing public and private addresses, are refused (`horology_runtime.urls`). A local DNS check can't prove how the provider will resolve or redirect. Results are untrusted content; common token patterns are redacted on a best-effort basis. HTTP responses are size-bounded, redirects and environment proxies are off.
 
-GitHub and Google Drive adapters were removed in favour of the platforms' own connectors, which this gateway doesn't police. They remain in Git history at commit `d643223`. The Supabase metadata tools were removed too; use Supabase's own connector.
+The gateway has no GitHub, Google Drive or Supabase tools. Agents use those platforms' own connectors, which this gateway doesn't police.
 
 Pages publishing is a separate write capability. The verified Google email must have exactly one active workspace membership; `access.workspace_pages` maps it to a Pages project in the Cloudflare account set by `CLOUDFLARE_ACCOUNT_ID`, and two Access applications. The gateway checks the live project and both exact-email policies on every publish. Missing or unsafe setup returns `needs_admin_setup` with an administrator-contact message and uploads nothing. Setup: [Cloudflare Pages](../../runbook/gcp/cloudflare_pages.md).
 
