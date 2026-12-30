@@ -168,6 +168,16 @@ def test_supervisor_core_delegates_dispatch_to_the_packaged_adapter():
     assert "`claude -p" in claude and "`claude --cloud" in claude
     assert "`start_session`" in claude and "CLI fallback" in claude
     assert "`create_thread`" not in claude
+    for adapter, agent, spawn in ((claude, "Claude Code", "`Agent` tool"), (codex, "Codex", "`spawn_agent`")):
+        cloud = adapter.split("## Cloud conversation: one item at a time\n")[1].split("## Native desktop threads")[0]
+        assert f"Agent type **{agent}** and explicit Run location **Cloud**" in cloud
+        assert "never have two items claimed at once" in cloud
+        assert "Never give a whole item to a subagent" in cloud
+        assert cloud.index("Call `claim_item`") < cloud.index(spawn) < cloud.index("Call `finish_run`") < cloud.index("move to the next item")
+        assert "`list_runs`" in cloud
+        assert not any(tool in cloud for tool in ("claude --cloud", "`start_session`", "`create_thread`"))
+    assert "claim, run and finish each item in this conversation before claiming the next" in supervisor
+    assert "Never switch modes after a launch failure" in claude
     assert "only\nPipeline Agent type **Hermes**" in hermes
     assert "Coordinator" in hermes and "never calls\n  `claim_item`" in hermes
     assert "Operator" in hermes and "`agent_type: \"Hermes\"`" in hermes
@@ -253,12 +263,7 @@ def test_codex_workflows_zip_gets_its_config_and_only_its_dispatch_adapter(tmp_p
         manifest = archive.read("plugin.json").decode()
         names = archive.namelist()
     assert "**Codex** and **ChatGPT Work**" in dispatch and "`create_thread`" in dispatch
-    cloud = dispatch.split("## Cloud subagents\n")[1].split("## Native desktop threads")[0]
-    assert "Agent type **Codex** and explicit Run location **Cloud**" in cloud
-    assert cloud.index("`claim_item`") < cloud.index("`spawn_agent`") < cloud.index("`wait_agent`")
-    assert "Pipeline item <ID>, run <RUN-ID>" in cloud
-    assert "`list_runs`" in cloud and "`finish_run`" in cloud
-    assert "`create_thread`" not in cloud
+    assert "## Cloud conversation: one item at a time" in dispatch
     assert "`claude -p" not in dispatch
     assert '"name": "welladino-workflows"' in manifest
     assert "skills/horology-supervisor/SKILL.md" in names

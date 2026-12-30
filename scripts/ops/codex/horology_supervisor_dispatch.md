@@ -1,33 +1,36 @@
 # Codex dispatch adapter
 
-Desktop handles Pipeline Agent types **Codex** and **ChatGPT Work**. Cloud subagents handle only **Codex**. Use the sheet's Agent type as written. Skip Claude Code, Manual and Unassigned rows.
+Desktop handles Pipeline Agent types **Codex** and **ChatGPT Work**. A Cloud conversation handles only **Codex**. Use the sheet's Agent type as written. Skip Claude Code, Manual and Unassigned rows.
 
 Use **Codex** as `claim_item.agent_type` for every item this adapter dispatches. That field records the claiming supervisor harness; the Pipeline row remains the source of truth for whether the child is Codex or ChatGPT Work.
 
 ## Choose one mode before claiming
 
 1. Prefer native desktop threads when `list_projects` and `create_thread` are available. Follow only the desktop section below.
-2. Otherwise, in a Cloud conversation with `spawn_agent` and `wait_agent`, follow only the cloud subagent section.
+2. Otherwise, in a Cloud conversation with `spawn_agent` and `wait_agent`, follow only the cloud conversation section.
 3. If neither mode is available, report the missing tools and claim nothing. Never switch modes after a launch failure.
 
-## Cloud subagents
+## Cloud conversation: one item at a time
 
-### Select a batch
+This conversation is the supervisor for the whole batch. It runs each item itself in item mode and uses subagents only for specialist work inside the current item. Never give a whole item to a subagent, and never have two items claimed at once.
 
-- Apply the supervisor's Ready and dependency checks. Require Agent type **Codex** and explicit Run location **Cloud**. Skip Local, blank locations and ChatGPT Work.
-- Check each target against the current environment, including repository and branch when required. Skip and report unavailable or ambiguous targets. Never switch the shared checkout to accommodate a row.
-- Use available agent slots for independent items. Serialize conflicting writes, including implementation work in the same checkout unless isolated. Leave deferred items unclaimed and recheck eligibility before the next batch.
+### Choose the order
 
-### Launch and track each item
+- Apply the supervisor's Ready and dependency checks. Require Agent type **Codex** and explicit Run location **Cloud**. Skip and report Local and blank locations.
+- Take the items in sheet order unless the user gives another. Tell the user the order, then start without waiting for an answer.
 
-1. Call `claim_item` separately per item with Codex, Cloud and kind `run`. Skip unsuccessful claims.
-2. For each successful claim, call `spawn_agent` with a self-contained prompt. Start all independent agents in the batch before waiting. Track Pipeline ID, run ID and returned agent ID together.
+### Run each item
 
-   > Use horology-supervisor in item mode for Pipeline item <ID>, run <RUN-ID>. Work only on this item. Do not claim again or dispatch other rows. Verify required connector and skill access before making changes. Follow the existing register safeguards. Call finish_run once for this run, confirm acceptance and return the outcome and output links. Use your agent ID as session_link when known and include the parent conversation reference in notes when available. Report any access or recording failure.
+1. Reread the item's row. Continue only if it is still Ready, still matches the rules above and isn't waiting on another item. Confirm the connectors it needs are on. For implementation work, confirm its repository and branch are available here and the checkout has no uncommitted changes. Otherwise skip it unclaimed and report why.
+2. Call `claim_item` for this item only, with Codex, Cloud and kind `run`. If the claim is unsuccessful, skip it.
+3. Run it in item mode in this conversation. Start its specialists with `spawn_agent`. Independent specialists of this item may run side by side. Give each the Pipeline ID, run ID, bounded question and skill to follow; ask it to save its full output and return only a short summary with links.
+4. Use `wait_agent` for outstanding specialists. A timeout or request for input is not a failure. Check their results and complete the item's register updates. For code, commit and push to the item's branch before moving on.
+5. Call `finish_run` once, with this conversation's link as `session_link` when known, and confirm it was accepted. If the item fails, finish it as failed with the reason. If it needs a user decision, save the proposed decision and finish the run as item mode says; don't wait for the answer.
+6. Give the user a short result with links, then move to the next item. Reread Pipeline Master first: a finished item may have cleared another's dependency. Don't run an item twice in one batch.
 
-3. Use `wait_agent` for outstanding agents and `list_agents` when available to check status. A timeout or request for input is not a failure. Keep monitoring other agents and surface user decisions separately.
-4. If launch fails or an agent terminates without confirming completion, check `list_runs` for that Pipeline ID and exact run ID. Only if that claim is still active and no worker can continue, call `finish_run` as failed with the reason and known agent ID. Preserve recorded outcomes. If the state is uncertain, report it without closing the run.
-5. Report each item's run ID, agent ID when available, result and outputs separately. Agent IDs belong to the parent conversation and may not be reopenable links.
+Stop the batch only if the user asks, if something every item needs is unavailable (such as the document graph), or if `finish_run` can't be confirmed for the current item. In that last case check `list_runs` for its run ID and report the state. Leave the remaining items Ready and unclaimed.
+
+End with one summary: each item's run ID, result and links, then anything failed, skipped, not started or waiting on the user.
 
 ## Native desktop threads
 

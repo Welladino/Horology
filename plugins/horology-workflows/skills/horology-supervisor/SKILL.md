@@ -1,6 +1,6 @@
 ---
 name: horology-supervisor
-description: Start here for any request about Pipeline work unless a specific skill is named — running, planning, scoping or continuing an item, or asking what ran and what it found. Dispatch mode finds Ready rows for this platform, claims them and starts one session per item, locally or in the cloud. Item mode handles one item end to end — reads it, chooses the specialist skills, runs them, checks the results and saves. Status mode reports what is running, what finished and what it found, and answers questions about it. Sends items that need scoping to the planner.
+description: Start here for any request about Pipeline work unless a specific skill is named — running, planning, scoping or continuing an item, or asking what ran and what it found. Dispatch mode finds Ready rows for this platform, claims them and starts one session per item, or in a cloud conversation works through them one at a time. Item mode handles one item end to end — reads it, chooses the specialist skills, runs them, checks the results and saves. Status mode reports what is running, what finished and what it found, and answers questions about it. Sends items that need scoping to the planner.
 ---
 
 # Supervisor
@@ -27,6 +27,8 @@ The user starts investigation, implementation and Stage 3 runs. Within each inve
 ## Dispatch mode
 
 Read the packaged [dispatch adapter](references/dispatch.md) first. It names the Agent types this harness handles and gives the harness-specific session, monitoring and follow-up instructions. The Pipeline value is the dispatch choice; never infer or change it.
+
+When the adapter chooses its one-item-at-a-time mode, use steps 1 and 2 to list the items, then follow the adapter instead of steps 3–5: claim, run and finish each item in this conversation before claiming the next.
 
 1. Read Pipeline Master. Select rows with Agent status **Ready** whose Agent type is handled by this adapter. Skip Manual, Unassigned and every type the adapter does not handle. Also skip a row whose **Depends on** lists a Pipeline ID whose Status isn't **Completed**, and report it as waiting on that item; never change its Agent status or Depends on.
 2. Resolve any project or environment the adapter requires without loading the target repository into this supervisor's context.
