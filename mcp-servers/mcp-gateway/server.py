@@ -47,7 +47,7 @@ def build_server(policy, database, tokens, oauth_config=None):
         provider = GoogleOAuthProvider(
             OAuthRepository(database, 'gateway_auth.records'), public_url, legacy=Verifier(), scope='gateway',
             consent=lambda: (*gateway_consent(policy), NOTE),
-            check=check, **oauth_config)
+            check=check, service='your gateway', **oauth_config)
         auth.client_registration_options = ClientRegistrationOptions(enabled=True, valid_scopes=['gateway'], default_scopes=['gateway'])
         auth.revocation_options = RevocationOptions(enabled=True)
         mcp = MCPServer('Welladino restricted gateway', auth_server_provider=provider, auth=auth)

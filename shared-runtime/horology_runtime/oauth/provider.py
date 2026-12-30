@@ -19,7 +19,9 @@ from mcp.server.auth.provider import AccessToken, AuthorizationCode, Authorizati
 from mcp.shared.auth import OAuthClientInformationFull, OAuthToken
 from starlette.responses import RedirectResponse, HTMLResponse
 from horology_runtime.settings import TIMEOUTS, OAUTH
-from .consent_page import render_consent
+from .consent_page import render_consent, render_message
+
+START_AGAIN = 'Go back to the app you were connecting and start again. You can close this page.'
 
 
 class GatewayCode(AuthorizationCode):
@@ -37,8 +39,9 @@ class GatewayRefresh(RefreshToken):
 
 class GoogleOAuthProvider:
     def __init__(self, store, public_url, client_id, client_secret, *, scope, consent, check=lambda email: None,
-                 workspaces=None, legacy=None):
+                 workspaces=None, legacy=None, service='Horology'):
         """consent() returns (sections, tool names, note) for the consent page.
+        service names this service there, as in "Connect Claude to your gateway".
         check(email) raises when the signed-in account may not use this service
         right now; it runs at sign-in and on every token load and refresh, and
         may be async (horology_runtime.access.Directory.check).
@@ -54,7 +57,7 @@ class GoogleOAuthProvider:
         self.store, self.url, self.scope = store, public_url, scope
         self.client_id, self.client_secret = client_id, client_secret
         self.consent_info, self.check, self.workspaces = consent, check, workspaces
-        self.legacy = legacy
+        self.legacy, self.service = legacy, service
         # sha256(token) -> (remember_until, record); least recently used dropped first.
         self.verified = OrderedDict()
         self.jwks = jwt.PyJWKClient('https://www.googleapis.com/oauth2/v3/certs', timeout=TIMEOUTS.gateway_http)
@@ -91,11 +94,24 @@ class GoogleOAuthProvider:
         response.headers['Referrer-Policy'] = 'no-referrer'
         return response
 
+    def message(self, title, text, status):
+        body, csp = render_message(title, text)
+        return HTMLResponse(body, status_code=status, headers={'Content-Security-Policy': csp, 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer'})
+
+    def expired(self):
+        return self.message('This sign-in has expired', START_AGAIN, 400)
+
+    def interrupted(self):
+        return self.message("We couldn't confirm this sign-in", 'It may have been opened in another browser or tab. '+START_AGAIN, 400)
+
+    def refused(self):
+        return self.message("This account can't connect", 'Check that you chose the right Google account, and that it has been given access. '+START_AGAIN, 403)
+
     async def start(self, request):
         state = request.query_params.get('state','')
         data = await self.store.get('login', state)
         if not data:
-            return HTMLResponse('Login expired. Start again from your MCP client.', status_code=400)
+            return self.expired()
         response = RedirectResponse('https://accounts.google.com/o/oauth2/v2/auth?'+urlencode({'client_id':self.client_id,'redirect_uri':self.url+'/auth/google/callback','response_type':'code','scope':'openid email','state':state,'nonce':data['nonce'],'prompt':'select_account'}))
         return self.cookie(response, state)
 
@@ -113,10 +129,10 @@ class GoogleOAuthProvider:
     async def callback(self, request):
         state = request.query_params.get('state','')
         if not state or not hmac.compare_digest(state, request.cookies.get('horology_oauth','')):
-            return HTMLResponse('Login rejected. Start again from your MCP client.', status_code=400)
+            return self.interrupted()
         data = await self.store.get('login', state, consume=True)
         if not data:
-            return HTMLResponse('Login expired. Start again.', status_code=400)
+            return self.expired()
         try:
             claims = await self.verify_google(request.query_params.get('code',''), data['nonce'])
             await self._check(claims['email'].lower())
@@ -130,7 +146,7 @@ class GoogleOAuthProvider:
             if client is None:
                 raise ValueError('Client expired')
         except Exception:
-            return HTMLResponse('Sign-in could not be authorized. Check the account is an approved test user.', status_code=403)
+            return self.refused()
         consent = secrets.token_urlsafe(32)
         # Stored in plain text on the grant so scripts/revoke_email.py can find it.
         data.update(subject=claims['sub'], email=claims['email'].lower(), workspaces=choices)
@@ -139,7 +155,7 @@ class GoogleOAuthProvider:
         # only this SDK-validated client callback origin, including its port.
         redirect = urlparse(data['params']['redirect_uri'])
         callback_origin = f'{redirect.scheme}://{redirect.netloc}'
-        body, csp = render_consent(client.client_name or client.client_id, claims["email"], consent, sections, tools, callback_origin, note, choices)
+        body, csp = render_consent(client.client_name or client.client_id, claims["email"], consent, sections, tools, callback_origin, note, choices, self.service)
         response = HTMLResponse(body, headers={"Content-Security-Policy": csp, "X-Content-Type-Options": "nosniff"})
         return self.cookie(response, consent)
 
@@ -147,10 +163,10 @@ class GoogleOAuthProvider:
         form = await request.form()
         secret = str(form.get('consent',''))
         if not secret or not hmac.compare_digest(secret, request.cookies.get('horology_oauth','')):
-            return HTMLResponse('Consent rejected.', status_code=400)
+            return self.interrupted()
         data = await self.store.get('consent', secret, consume=True)
         if not data:
-            return HTMLResponse('Consent expired.', status_code=400)
+            return self.expired()
         params = AuthorizationParams.model_validate(data['params'])
         query = {'state':params.state} if params.state is not None else {}
         if form.get('decision') != 'allow':
@@ -161,11 +177,11 @@ class GoogleOAuthProvider:
                 choices = data.get('workspaces') or []
                 workspace = str(form.get('workspace') or (choices[0] if len(choices) == 1 else ''))
                 if workspace not in choices:
-                    return HTMLResponse('Choose a workspace. Start again from your MCP client.', status_code=400)
+                    return self.message('No workspace was chosen', START_AGAIN, 400)
             try:
                 await self._check(data.get('email', ''), workspace if self.workspaces else None)
             except Exception:
-                return HTMLResponse('Sign-in could not be authorized. Check the account is an approved test user.', status_code=403)
+                return self.refused()
             code = secrets.token_urlsafe(32)
             model = GatewayCode(code=code, scopes=[self.scope], expires_at=time.time()+OAUTH.code_seconds, client_id=data['client_id'], code_challenge=params.code_challenge, redirect_uri=params.redirect_uri, redirect_uri_provided_explicitly=params.redirect_uri_provided_explicitly, resource=self.url+'/mcp', subject=data['subject'], email=data.get('email', ''), workspace=workspace, grant_id=secrets.token_urlsafe(32))
             await self.store.put('code', code, model.model_dump(mode='json',exclude={'code'}), model.expires_at)

@@ -30,15 +30,15 @@ LOCAL_ONLY = TransportSecuritySettings(
 
 SCOPE = 'graph'
 SERVER_ID = 'document-graph'  # its row in mcp_servers
-CONSENT_NOTE = ('Google sign-in verifies your identity. It does not grant Gmail or Google Drive access. '
-                'This connection only sees documents in the workspace shown here.')
+CONSENT_NOTE = "Google only confirms who you are. This doesn't give access to your Gmail or Google Drive."
 
 
 def consent():
     sections = [
-        ("Find documents", "Search by meaning, list and read documents and their links in your workspace."),
-        ("Write documents", "Add documents and links in your workspace. Embeddings are made through OpenRouter."),
-        ("Sync from the Document Index", "Start the sheet sync for your workspace. It imports rows marked TRUE and updates their status."),
+        ("Find documents", "Search, list and read documents and their links in this workspace."),
+        ("Write documents", "Add documents and links. Text is sent to OpenRouter to make it searchable."),
+        ("Sync the Document Index", "Import the rows marked TRUE and update their status."),
+        ("Record runs", "Claim Pipeline items, reserve IDs and save how each run ended."),
     ]
     return sections, [tool.__name__ for tool in TOOLS], CONSENT_NOTE
 
@@ -54,7 +54,7 @@ def build_server(database=None, oauth_config=None):
     directory = Directory(database, SERVER_ID)
     provider = GoogleOAuthProvider(
         OAuthRepository(database, 'graph_auth.records'), public_url, oauth_config['client_id'],
-        oauth_config['client_secret'], scope=SCOPE, consent=consent, check=directory.check,
+        oauth_config['client_secret'], scope=SCOPE, service='your document graph', consent=consent, check=directory.check,
         workspaces=directory.workspaces)
     auth = AuthSettings(issuer_url=public_url, resource_server_url=public_url + '/mcp', required_scopes=[SCOPE],
                         client_registration_options=ClientRegistrationOptions(enabled=True, valid_scopes=[SCOPE], default_scopes=[SCOPE]),

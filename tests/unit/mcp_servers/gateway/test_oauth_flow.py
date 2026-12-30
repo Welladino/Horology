@@ -80,13 +80,15 @@ def test_google_callback_requires_cookie_approved_identity_and_consent(provider)
             await http.get(start)
             # Google refuses accounts outside the Audience test users; any failed verification is rejected.
             provider.verify_google=AsyncMock(side_effect=ValueError('Unverified Google identity'))
-            assert (await http.get('/auth/google/callback',params={'state':state,'code':'google-code'})).status_code==403
+            refused=await http.get('/auth/google/callback',params={'state':state,'code':'google-code'})
+            assert refused.status_code==403 and 'can&#x27;t connect' in refused.text
+            assert "form-action 'none'" in refused.headers['content-security-policy']
             start=await provider.authorize(client(),params)
             state=parse_qs(urlparse(start).query)['state'][0]
             await http.get(start)
             provider.verify_google=AsyncMock(return_value={'email':'owner@example.com','sub':'subject'})
             response=await http.get('/auth/google/callback',params={'state':state,'code':'google-code'})
-            assert response.status_code==200 and 'Authorize Horology access' in response.text
+            assert response.status_code==200 and '<h1>Connect ' in response.text
             assert "form-action 'self' http://localhost:9000;" in response.headers["content-security-policy"]
             assert "style-src 'sha256-" in response.headers["content-security-policy"]
             assert "owner@example.com" in response.text
@@ -97,7 +99,8 @@ def test_google_callback_requires_cookie_approved_identity_and_consent(provider)
             assert response.status_code==303
             assert [v[0]['email'] for k,v in provider.store.data.items() if k[0]=='code']==['owner@example.com']
             assert parse_qs(urlparse(response.headers['location']).query)['state']==['client-state']
-            assert (await http.post('/auth/consent',data={'consent':secret,'decision':'allow'})).status_code==400
+            replay=await http.post('/auth/consent',data={'consent':secret,'decision':'allow'})
+            assert replay.status_code==400 and '<h1>' in replay.text
     asyncio.run(run())
 
 
